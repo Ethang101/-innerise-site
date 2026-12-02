@@ -554,6 +554,7 @@ async function loadOrgs(preferId) {
     S.orgs = mine || [];
     S.staff = staff;
     S.orgsError = null;
+    orgsReadAt = Date.now();
   } catch (e) {
     if (await signedOut(e)) return;
     S.orgs = null;
@@ -565,6 +566,24 @@ async function loadOrgs(preferId) {
   if (!list.some((o) => o.org_id === id)) id = list[0] ? list[0].org_id : null;
   setOrg(id);
 }
+
+// The organization list, read again when someone comes back to this tab or window, so a business registered or joined
+// somewhere else shows in the Organization menu without reloading the page (Ethan, 12-01: a tab opened earlier didn't
+// list the business until it was reloaded). At most once every 15 seconds. The page changes only when the list itself
+// changed, and a failed read keeps the list as it was.
+let orgsReadAt = 0;
+const ORGS_FRESH_MS = 15000;
+async function refreshOrgs() {
+  if (!S.user || S.orgs == null || S.registering || document.hidden || Date.now() - orgsReadAt < ORGS_FRESH_MS) return;
+  orgsReadAt = Date.now();
+  let mine;
+  try { mine = (await rpc.mine()) || []; } catch { return; }
+  if (!S.user || S.orgs == null || JSON.stringify(mine) === JSON.stringify(S.orgs)) return;
+  S.orgs = mine;
+  render();
+}
+window.addEventListener('focus', refreshOrgs);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshOrgs(); });
 
 async function signedOut(e) {
   if (!e || e.code !== 'signed_out') return false;
@@ -671,7 +690,9 @@ async function load(k) {
     if (org === S.orgId && !(await signedOut(e))) S.loadError = e.message;
   } finally {
     inflight.delete(k);
-    if (org === S.orgId) render();
+    // Drawn again even when the organization changed meanwhile: need() skipped this key for the new one while it was in
+    // flight, so this is what starts loading the new organization's copy instead of leaving its page on Loading.
+    render();
   }
 }
 
@@ -1670,6 +1691,10 @@ const intervalWord = (i) => (i === 'year' ? 'Billed yearly' : 'Billed monthly');
 const seatWord = (p) => (p.seat_based ? 'Per seat' : 'One price for the organization');
 const KIND_PLURAL = { business: 'companies', school: 'schools', district: 'school districts', college: 'colleges', partner: 'partner businesses' };
 const dateOf = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: orgTz() }) : '');
+// What Manage billing lets this organization do on Stripe. For partner businesses Stripe's page has the card and invoices
+// only: plan switching, quantity and cancelling are switched off there (the portal settings Ethan confirmed, 12-01).
+const manageWords = (o) => (o.kind === 'partner' ? 'Manage billing opens Stripe: the card and invoices.'
+  : 'Manage billing opens Stripe: the card, invoices, plan and seats.');
 
 function billingPage() {
   const o = currentOrg();
@@ -1727,7 +1752,7 @@ function billingPage() {
       ${rows.length ? facts(rows) : ''}
       ${notes.map(([ic, t]) => `<div class="explain bill-note">${ring(ic, 'sm')}<p>${esc(t)}</p></div>`).join('')}
       ${acts ? `<div class="form-actions start bill-acts">${acts}</div>` : ''}
-      ${acts ? `<p class="field-help">${b.can_manage ? 'Manage billing opens Stripe: the card, invoices, plan and seats.' : 'Choosing a plan opens Stripe\'s secure checkout, which shows the price before you pay.'} Changes show here once Stripe confirms them; use Check again if one hasn't.</p>` : ''}
+      ${acts ? `<p class="field-help">${b.can_manage ? manageWords(o) : 'Choosing a plan opens Stripe\'s secure checkout, which shows the price before you pay.'} Changes show here once Stripe confirms them; use Check again if one hasn't.</p>` : ''}
     </section>`;
   // The plans for this kind of organization, or why there are none yet.
   let plans;
@@ -1744,7 +1769,8 @@ function billingPage() {
       </ul></section>`;
   } else {
     const why = reason === 'not_verified' ? `InneRISE hasn't verified ${o.name} yet, so it can't subscribe yet. You can see the plans now.`
-      : reason === 'already_subscribed' ? `To switch plans${b.plan && b.plan.seat_based ? ' or change seats' : ''}, use Manage billing.` : '';
+      : reason === 'already_subscribed' ? (o.kind === 'partner' ? 'To change plans, write to InneRISE.'
+        : `To switch plans${b.plan && b.plan.seat_based ? ' or change seats' : ''}, use Manage billing.`) : '';
     const rowsHtml = v.plans.map((p) => {
       const current = b.plan && b.plan.key === p.key && subscribed;
       return `<div class="row plan-row">${ring(p.interval === 'year' ? 'calendar' : 'card', 'sm')}
