@@ -1098,6 +1098,19 @@ textarea.input { min-height: 0; resize: vertical; line-height: 1.45; }
 .giver-logo:has(img) { border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.94); }
 .giver-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .giver-card .ch-actions { margin-top: 2px; }
+/* The organization's own logo beside its name (Overview, Business profile): the Prizes logo's frame at the header's size. */
+.company-card .company-logo { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 10px 26px rgba(6, 18, 38, 0.35); }
+button.chip { font: inherit; font-size: 13px; font-weight: 600; line-height: 1.35; cursor: pointer; }
+/* Founding Partner: the request card and its notes. */
+.founding-head { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.stack-tight { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.founding-note { display: flex; align-items: flex-start; gap: 8px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.founding-note .i { flex: none; margin-top: 2px; color: var(--accent); }
+.setup-row .btn, .setup-row .chip { flex: none; }
+.setup-row.done .uname { color: var(--text-2); }
+.ticks li.tip .i { color: var(--text-2); }
+.send-check .link-btn { display: inline; }
+.idea-pick .chips { margin-top: 2px; }
 .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
 .label-row .field-inline .input { min-width: 220px; }
 .row-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex: none; max-width: 48%; }
@@ -1184,3 +1197,74 @@ textarea.input { min-height: 0; resize: vertical; line-height: 1.45; }
   .staff-org-row, .staff-partner-row, .staff-logo-row { flex-wrap: wrap; }
   .staff-logo-row .row-side { padding-left: 0; }
 }
+
+/* Optional sections in a form (reward conditions, the customer preview): a quiet row that opens in place. */
+.more-opts { border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(4, 18, 38, 0.22); }
+.more-opts > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; font-weight: 600; list-style: none; }
+.more-opts > summary::-webkit-details-marker { display: none; }
+.more-opts > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--text-2); border-bottom: 2px solid var(--text-2); transform: rotate(45deg); transition: transform 0.15s ease; }
+.more-opts[open] > summary::after { transform: rotate(-135deg); }
+.more-opts > summary small { color: var(--text-3); font-weight: 500; }
+.more-opts > summary .i { color: var(--accent); }
+.more-opts[open] { padding-bottom: 14px; }
+.more-opts[open] > :not(summary) { margin: 0 14px; }
+.more-opts[open] > :not(summary) + :not(summary) { margin-top: 14px; }
+.geo-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.geo-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); min-width: 0; }
+.geo-box p { font-weight: 600; color: var(--text); }
+.geo-box small { color: var(--text-2); font-size: 12.5px; line-height: 1.4; }
+.geo-box .pick-list { max-height: 180px; }
+@media (max-width: 560px) { .geo-pair { grid-template-columns: 1fr; } }
+.terms-full > summary { cursor: pointer; color: var(--link); font-weight: 600; font-size: 14px; }
+.terms-full ol { margin: 8px 0 6px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, 0.9); }
+.sponsor-terms-ok .terms-full { margin: 4px 0 0 26px; }
+
+/* The customer preview: the app's Discover row and join screen, at phone width, in the app's own look. */
+.phone-pv { width: 100%; max-width: 340px; margin: 0 auto; padding: 10px; border-radius: 36px; background: var(--navy-bottom); border: 1px solid var(--glass-border); box-shadow: var(--shadow); }
+.pv-screen { display: flex; flex-direction: column; gap: 12px; padding: 18px 14px 20px; border-radius: 28px; background: linear-gradient(180deg, var(--navy-top), var(--ocean-mid) 55%, var(--navy-bottom)); }
+.pv-kicker { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
+.pv-row, .pv-join { padding: 12px; border-radius: 16px; background: var(--glass-light), var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--glass-top); }
+.pv-row, .pv-head { display: flex; align-items: center; gap: 12px; }
+.pv-join { display: flex; flex-direction: column; gap: 10px; }
+.pv-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pv-text strong { font-size: 15px; line-height: 1.3; }
+.pv-text small { font-size: 12.5px; color: var(--text-2); line-height: 1.35; }
+.pv-text h4 { font-family: var(--display); font-size: 18px; line-height: 1.25; font-weight: 700; }
+.pv-logo { flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: rgba(255, 255, 255, 0.94); border: 1px solid var(--glass-border); }
+.pv-logo img { width: 100%; height: 100%; object-fit: contain; }
+.pv-sm { width: 44px; height: 44px; }
+.pv-lg { width: 60px; height: 60px; border-radius: 16px; }
+.pv-initial { background: var(--accent-soft); color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 20px; }
+.pv-badge { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); }
+.pv-badge .i { width: 12px; height: 12px; }
+.modal-body .pv-summary, .pv-summary { font-size: 13.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.88); }
+.pv-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.pv-facts dt { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--label); }
+.pv-facts dd { margin: 0; font-size: 13px; font-weight: 600; }
+.pv-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--label); margin-top: 2px; }
+.pv-rewards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pv-rewards li { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 12px; background: rgba(4, 18, 38, 0.3); }
+.pv-rewards li > .i { color: var(--accent); flex: none; margin-top: 2px; }
+.pv-rewards li > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pv-rewards strong { font-size: 14px; }
+.pv-rewards small { font-size: 12.5px; color: var(--text-2); line-height: 1.35; }
+.modal-body .pv-empty, .pv-empty { font-size: 13px; color: var(--text-3); }
+.modal-body .pv-note, .pv-note { font-size: 12px; line-height: 1.4; color: var(--text-2); }
+.pv-btn { display: block; text-align: center; padding: 11px; border-radius: 14px; font-weight: 700; background: var(--raised); box-shadow: var(--raised-shadow); }
+.pv-help { text-align: center; }
+.pv-wrap[open] > .phone-pv { margin-top: 4px; }
+
+/* Item 20: what people read about how a reward is given, under the choice of method. */
+.way-say { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); }
+.way-say p { font-weight: 600; color: var(--text); }
+.way-say small { color: var(--text-2); font-size: 12.5px; line-height: 1.4; }
+.way-say small:empty { display: none; }
+.pv-rewards .pv-fine { opacity: 0.8; }
+
+/* Item 19 draft: the places a Sponsored Challenge's people can join from, one line each. */
+.area-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.area-row .area-remove { margin-bottom: 12px; }
+@media (max-width: 640px) { .area-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.pending-card .field-help { margin-top: 8px; }
+.facts dd .link-btn { max-width: 100%; }
+.facts dd .link-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -17,6 +17,8 @@
 //     'protects'); total_active and not_placed for administrators ('not_in_scope' for managers and teachers, who get a
 //     filtered copy of the administrators' report). The small-group rule is 082's org_report_hide, ported below as it is.
 
+import { billingBlank } from './demo-billing.js';
+
 const DAY = 864e5;
 const err = (code, more = {}) => ({ error: code, ...more });
 const txt = (v) => (v == null ? null : typeof v === 'string' ? v : String(v));
@@ -27,6 +29,7 @@ export const STAFF_SIGNATURES = {
   staff_overview: { args: [], required: [] },
   staff_org_list: { args: ['st', 'q', 'lim', 'off'], required: [], ints: ['lim', 'off'] },
   staff_org_set_status: { args: ['o', 'st', 'note'], required: ['o', 'st', 'note'], uuids: ['o'] },
+  staff_billing_invoice: { args: ['o', 'reason'], required: ['o', 'reason'], uuids: ['o'] },
   staff_library_list: { args: ['st'], required: [] },
   staff_library_set_status: { args: ['template', 'st'], required: ['template', 'st'], uuids: ['template'] },
   org_report_places: { args: ['o'], required: ['o'], uuids: ['o'] },
@@ -156,7 +159,15 @@ export function staffFunctions(h) {
       .sort((a, b) => (a.granted_at < b.granted_at ? -1 : a.granted_at > b.granted_at ? 1 : a.user_id < b.user_id ? -1 : 1))
       .map((r) => ({ user_id: r.user_id, first_name: firstName(r.user_id), email: (D().users[r.user_id] || {}).email || null })),
     email_domains: D().domains.filter((x) => x.org_id === g.id).map((x) => x.domain).sort(),
+    payment: g.kind === 'partner' ? payment(g.id) : null,
   });
+  // Item 15 draft: a partner business is verified only with a card on file or invoice billing InneRISE approved.
+  const payment = (o) => {
+    const b = (D().billing || []).find((x) => x.org_id === o);
+    if (b && b.invoice_approved_at) return { status: 'invoice', at: b.invoice_approved_at, reason: b.invoice_reason ?? null, by: firstName(b.invoice_approved_by) };
+    if (b && (b.card_saved_at || b.stripe_subscription_id)) return { status: 'card', at: b.card_saved_at || b.last_paid_at, reason: null, by: null };
+    return { status: 'none', at: null, reason: null, by: null };
+  };
 
   const fns = {
     innerise_is_staff() {
@@ -197,10 +208,25 @@ export function staffFunctions(h) {
       if (!g) return err('not_found');
       const n = (txt(note) || '').trim() || null;
       if (n != null && n.length > 200) return err('note');
+      if (st === 'active' && !g.verified_at && g.kind === 'partner' && payment(g.id).status === 'none') return err('payment');
       g.status = st;
       if (st === 'active' && !g.verified_at) g.verified_at = new Date().toISOString();
       if (n) g.verified_note = n;
       return { ok: true, status: g.status, verified_at: g.verified_at ?? null };
+    },
+
+    // Item 15 draft: invoice billing instead of a card, for an institution. The reason and who approved it are kept.
+    staff_billing_invoice({ o, reason }) {
+      if (!isStaff()) notStaff();
+      const g = h.org(o);
+      if (!g || g.kind !== 'partner') return err('not_found');
+      const why = (txt(reason) || '').trim();
+      if (why.length < 5 || why.length > 200) return err('reason');
+      let b = (D().billing || []).find((x) => x.org_id === o);
+      if (!b) { b = billingBlank(o); D().billing.push(b); }
+      if (b.invoice_approved_at) return { ok: true, already: true };
+      Object.assign(b, { invoice_approved_at: new Date().toISOString(), invoice_approved_by: h.me(), invoice_reason: why, updated_at: new Date().toISOString() });
+      return { ok: true, already: false };
     },
 
     staff_library_list({ st = null }) {

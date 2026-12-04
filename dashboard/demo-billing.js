@@ -53,6 +53,7 @@ const fail = (code) => {
 const DEMO_STOP = {
   'billing-checkout': "Payments are off in this demo, so nothing was charged. On innerise.app, this opens Stripe's secure checkout, which shows the price before you pay.",
   'billing-portal': "Payments are off in this demo. On innerise.app, this opens Stripe's billing portal, where the card, invoices, plan and seats are managed.",
+  'billing-card': "Payments are off in this demo, so no card was asked for. On innerise.app, this opens Stripe's secure page, which saves the card and charges nothing. Here it's marked as saved so you can see the next step.",
 };
 
 // h: db(), me(), org(o), hasRole(o, uid, roles, u) (068's org_has_role).
@@ -90,6 +91,9 @@ export function billingFunctions(h) {
           payment_failed_at: b ? b.payment_failed_at : null,
           last_paid_at: b ? b.last_paid_at : null,
           can_manage: !!(b && b.stripe_customer_id),
+          // Item 15 draft: a card on file (never its number), or invoice billing InneRISE approved instead.
+          card: b && b.invoice_approved_at ? { status: 'invoice', at: b.invoice_approved_at }
+            : b && (b.card_saved_at || b.stripe_subscription_id) ? { status: 'saved', at: b.card_saved_at || b.last_paid_at } : { status: 'none', at: null },
           updated_at: b ? b.updated_at : null,
         },
         access: access(o),
@@ -109,7 +113,14 @@ export function billingFunctions(h) {
     const o = body.org_id.toLowerCase();
     const g = h.org(o);
     const b = row(o);
-    if (name === 'billing-checkout') {
+    if (name === 'billing-card') {
+      // Item 15 draft: org_billing_card_start(o, uid). Any partner, verified or not (the card is part of verifying it).
+      if (!g) return fail('not_found');
+      if (['suspended', 'closed'].includes(g.status)) return fail(g.status);
+      if (!h.hasRole(o, uid, ['billing_contact'])) return fail('not_allowed');
+      // What Stripe's signed message (setup_intent.succeeded) would record: only that a card is on file, and when.
+      stripe(o, { card_saved_at: new Date().toISOString() });
+    } else if (name === 'billing-checkout') {
       const { plan, seats } = body;
       if (typeof plan !== 'string' || plan.length > 40) return fail('bad_request');
       if (seats !== undefined && seats !== null && !(typeof seats === 'number' && Number.isInteger(seats) && seats >= 1 && seats <= 100000)) return fail('seats');
@@ -149,15 +160,20 @@ export function billingFunctions(h) {
   return { fns, invoke, stripe };
 }
 
+export const billingBlank = (o) => blank(o);
 const blank = (o) => ({ org_id: o, stripe_customer_id: null, stripe_subscription_id: null, livemode: null, plan_key: null, stripe_price_id: null,
   status: 'none', seats: null, current_period_end: null, cancel_at_period_end: false, payment_failed_at: null, last_paid_at: null,
-  updated_at: null });
+  card_saved_at: null, invoice_approved_at: null, invoice_approved_by: null, invoice_reason: null, updated_at: null });
 
 export function seedBilling(db, start, refs) {
   Object.assign(db, { billingPlans: [], billing: [] });
-  if (start !== 'billing') return db; // as on the real server today: no plans yet
   const now = Date.now();
   const at = (days) => new Date(now + days * DAY).toISOString();
+  // Item 15 draft: Peak Fitness (verified) saved a card on Stripe when it signed up; nothing has been charged.
+  if (start === 'sponsor' && refs && refs.peak) {
+    db.billing.push({ ...blank(refs.peak), stripe_customer_id: 'cus_demoPeakFitness', livemode: false, card_saved_at: at(-40), updated_at: at(-40) });
+  }
+  if (start !== 'billing') return db; // as on the real server today: no plans yet
   // Made-up plans (InneRISE staff add the real ones with org_billing_plan_set; the price is only on Stripe).
   const plan = (key, name, kinds, price, ivl, seat, sort) => db.billingPlans.push({ key, display_name: name, org_kinds: kinds,
     stripe_price_id: price, billing_interval: ivl, seat_based: seat, active: true, sort_order: sort });

@@ -39,6 +39,7 @@ import { LIBRARY_SIGNATURES, LIBRARY_SERVICE_ROLE, libraryFunctions, seedLibrary
 import { BILLING_SIGNATURES, BILLING_SERVICE_ROLE, billingFunctions, seedBilling } from './demo-billing.js';
 import { PRIZE_SIGNATURES, PRIZE_SERVICE_ROLE, prizeFunctions, seedPrizes, rotating } from './demo-prizes.js';
 import { STAFF_SIGNATURES, staffFunctions, seedStaff, INNERISE_TEAM } from './demo-staff.js';
+import { FOUNDING_SIGNATURES, foundingFunctions, seedFounding } from './demo-founding.js';
 
 const DAY = 864e5;
 const LATENCY = 90;
@@ -62,7 +63,7 @@ const ROLES = ['admin', 'unit_manager', 'teacher', 'challenge_coordinator', 'rew
 
 // Signatures: every argument by name, and the ones without a default.
 const SIGNATURES = {
-  org_create: { args: ['k', 'nm', 'tz'], required: ['k', 'nm'] },
+  org_create: { args: ['k', 'nm', 'tz', 'my_name'], required: ['k', 'nm'] }, // my_name: item 16 draft
   org_unit_add: { args: ['o', 'parent', 'k', 'nm', 'grade'], required: ['o', 'parent', 'k', 'nm'], uuids: ['o', 'parent'] },
   org_unit_rename: { args: ['u', 'nm'], required: ['u', 'nm'], uuids: ['u'] },
   org_unit_remove: { args: ['u'], required: ['u'], uuids: ['u'] },
@@ -81,9 +82,10 @@ const SIGNATURES = {
   org_unit_details_set: { args: ['u', 'd'], required: ['u', 'd'], uuids: ['u'] },
   org_domain_add: { args: ['o', 'dom'], required: ['o', 'dom'], uuids: ['o'] },
   org_domain_remove: { args: ['o', 'dom'], required: ['o', 'dom'], uuids: ['o'] },
+  org_domain_code_check: { args: ['o', 'addr', 'code'], required: ['o', 'addr', 'code'], uuids: ['o'] },
   org_details: { args: ['o'], required: ['o'], uuids: ['o'] },
 };
-Object.assign(SIGNATURES, PROGRAM_SIGNATURES, FOCUS_SIGNATURES, LIBRARY_SIGNATURES, BILLING_SIGNATURES, PRIZE_SIGNATURES, STAFF_SIGNATURES);
+Object.assign(SIGNATURES, PROGRAM_SIGNATURES, FOCUS_SIGNATURES, LIBRARY_SIGNATURES, BILLING_SIGNATURES, PRIZE_SIGNATURES, STAFF_SIGNATURES, FOUNDING_SIGNATURES);
 const SERVICE_ROLE_ONLY = ['org_staff_set_status', 'org_staff_set_offerings', 'org_staff_set_admin', 'org_last_admin_of',
   'org_challenge_award', 'partner_staff_queue', 'partner_staff_approve', 'partner_staff_reject', ...FOCUS_SERVICE_ROLE,
   ...LIBRARY_SERVICE_ROLE, ...BILLING_SERVICE_ROLE, ...PRIZE_SERVICE_ROLE];
@@ -121,8 +123,9 @@ function validTimeZone(tz) {
 function seed(start) {
   const now = Date.now();
   const db = { orgs: [], units: [], members: [], unitMembers: [], roles: [], invitations: [], domains: [], usage: {}, users: {} };
+  const personal = typeof location !== 'undefined' && new URLSearchParams(location.search).get('mail') === 'personal';
   db.users[ME] = start === 'new'
-    ? { id: ME, first_name: 'Sam', email: 'sam@harborlight.example', email_confirmed_at: iso(now - 30 * DAY) }
+    ? { id: ME, first_name: 'Sam', email: personal ? 'sam.harbor@hotmail.com' : 'sam@harborlight.example', email_confirmed_at: iso(now - 30 * DAY) }
     : start === 'manager'
       ? { id: ME, first_name: 'Jordan', email: 'jordan@northsidehealth.example', email_confirmed_at: iso(now - 150 * DAY) }
       : start === 'counter'
@@ -402,7 +405,7 @@ function seed(start) {
       status: 'open', created_by: ALEX, created_at: iso(now - 10 * DAY), expires_at: iso(now + 20 * DAY) });
     refs.dealers = { org: L, ids: lids, people: lpeople, stores, greatLakes, ohioValley, detroit, westMi, nwOhio, central };
   }
-  return seedStaff(seedPrizes(seedBilling(seedLibrary(seedFocus(seedPrograms(db, start, refs), start, refs), start, refs), start, refs), start, refs), start, refs);
+  return seedFounding(seedStaff(seedPrizes(seedBilling(seedLibrary(seedFocus(seedPrograms(db, start, refs), start, refs), start, refs), start, refs), start, refs), start, refs), start, refs);
 }
 
 // The demo client: the same shape as supabase-js (auth + rpc) -------------------------------------
@@ -539,11 +542,14 @@ export function createDemoClient(start = 'sample') {
 
   // The functions ------------------------------------------------------------------------------------
   const fns = {
-    org_create({ k, nm, tz = 'America/New_York' }) {
+    org_create({ k, nm, tz = 'America/New_York', my_name = null }) {
       const uid = me();
       if (!ORG_KINDS.includes(k)) return err('kind');
       const name = trimmed(nm);
       if (name.length < 2 || name.length > 80) return err('name');
+      // Item 16 draft: the registering person's name, kept with this organization (never their app profile).
+      const work = trimmed(my_name);
+      if (work.length > 60) return err('my_name');
       const zone = trimmed(tz);
       if (zone && !validTimeZone(zone)) return err('time_zone');
       if (!count(uid, 'orgs', 3)) return err('rate_limited');
@@ -554,7 +560,7 @@ export function createDemoClient(start = 'sample') {
         legal_name: null, website: null, contact_email: null, contact_phone: null, street: null, city: null, region: null,
         postal_code: null, country: null });
       db.members.push({ org_id: o, user_id: uid, member_type: ['business', 'partner'].includes(k) ? 'employee' : 'staff',
-        age_band: 'adult', status: 'active', joined_at: iso(Date.now()), ended_at: null });
+        age_band: 'adult', status: 'active', joined_at: iso(Date.now()), ended_at: null, work_name: work || null });
       db.roles.push({ id: newId(), org_id: o, user_id: uid, role: 'admin', unit_id: null, granted_by: uid, granted_at: iso(Date.now()) });
       return { ok: true, org_id: o, status };
     },
@@ -702,7 +708,7 @@ export function createDemoClient(start = 'sample') {
         .slice(offset, offset + limit);
       const members = people.map((p) => ({
         user_id: p.user_id,
-        first_name: trimmed(db.users[p.user_id] && db.users[p.user_id].first_name) || null,
+        first_name: trimmed(p.work_name) || trimmed(db.users[p.user_id] && db.users[p.user_id].first_name) || null,
         member_type: p.member_type,
         status: p.status,
         can_be_admin: p.status === 'active' && p.age_band === 'adult' && p.member_type !== 'student',
@@ -863,6 +869,39 @@ export function createDemoClient(start = 'sample') {
       return { ok: true, domain: d };
     },
 
+    // A work email's code (the Edge Function org-domain-code makes it; in the demo the code is always 246810).
+    org_domain_code_check({ o, addr, code }) {
+      const uid = me();
+      if (!hasRole(o, uid, ['admin'])) return err('not_allowed');
+      const email = trimmed(addr).toLowerCase();
+      const c = (db.domainCodes || []).filter((x) => x.org_id === o && x.email === email && x.sent_by === uid && !x.used_at).pop();
+      if (!c) return err('no_code');
+      if (Date.parse(c.expires_at) < Date.now()) return err('expired');
+      if (c.tries >= 5) return err('too_many_tries');
+      if (String(code || '').trim() !== c.code) { c.tries += 1; return err(c.tries >= 5 ? 'too_many_tries' : 'wrong_code'); }
+      if (db.domains.filter((x) => x.org_id === o).length >= 10 && !db.domains.some((x) => x.org_id === o && x.domain === c.domain)) return err('too_many');
+      c.used_at = iso(Date.now());
+      if (!db.domains.some((x) => x.org_id === o && x.domain === c.domain)) db.domains.push({ org_id: o, domain: c.domain, verified_by: uid, verified_at: iso(Date.now()) });
+      return { ok: true, domain: c.domain };
+    },
+    domainCodeSend(uid, body) {
+      const o = body && body.org_id, email = trimmed(body && body.email).toLowerCase();
+      if (!uid) return { status: 401, body: { error: 'not_signed_in' } };
+      if (!o || !hasRole(o, uid, ['admin'])) return { status: 403, body: { error: 'not_allowed' } };
+      const m = email.match(/^[^\s@]+@([^\s@]+)$/);
+      const d = m ? m[1] : '';
+      if (!d || d.length > 253 || !DOMAIN.test(d)) return { status: 400, body: { error: 'email' } };
+      if (FREE_MAIL.includes(d)) return { status: 400, body: { error: 'free_mail' } };
+      if (db.domains.some((x) => x.org_id === o && x.domain === d)) return { status: 200, body: { ok: true, already: true, domain: d, email } };
+      if (db.domains.filter((x) => x.org_id === o).length >= 10) return { status: 409, body: { error: 'too_many' } };
+      db.domainCodes = db.domainCodes || [];
+      const last = db.domainCodes.filter((x) => x.org_id === o && x.email === email).pop();
+      if (last && Date.now() - Date.parse(last.created_at) < 60e3) return { status: 429, body: { error: 'wait' } };
+      db.domainCodes.forEach((x) => { if (x.org_id === o && x.domain === d && !x.used_at) x.used_at = iso(Date.now()); });
+      db.domainCodes.push({ org_id: o, domain: d, email, code: '246810', sent_by: uid, tries: 0, used_at: null,
+        created_at: iso(Date.now()), expires_at: iso(Date.now() + 15 * 60e3) });
+      return { status: 200, body: { ok: true, domain: d, email, expires_at: iso(Date.now() + 15 * 60e3) } };
+    },
     org_domain_remove({ o, dom }) {
       if (!hasRole(o, me(), ['admin'])) return err('not_allowed');
       const d = trimmed(dom).replace(/^\.+|\.+$/g, '').toLowerCase();
@@ -911,6 +950,8 @@ export function createDemoClient(start = 'sample') {
   Object.assign(fns, prizes.fns);
   // InneRISE administration (082's staff_* functions, for InneRISE staff only) and the Reports section's org_report_places.
   Object.assign(fns, staffFunctions({ db: () => db, me, org, unitOf, hasRole }).fns);
+  // Founding Partners: an administrator's request, InneRISE staff's decision, the badge (a label only).
+  Object.assign(fns, foundingFunctions({ db: () => db, me, hasRole }).fns);
   // The flow test: lose the answer to the next calls of these functions, as a dropped connection would (after the server ran
   // the call, or before it got there).
   let lose = null;
@@ -958,7 +999,8 @@ export function createDemoClient(start = 'sample') {
   const functionsApi = {
     async invoke(name, { body } = {}) {
       await wait(LATENCY);
-      const r = billing.invoke(name, session ? session.user.id : null, clone(body));
+      const r = name === 'org-domain-code' ? fns.domainCodeSend(session ? session.user.id : null, clone(body))
+        : billing.invoke(name, session ? session.user.id : null, clone(body));
       if (r.status >= 200 && r.status < 300) return { data: r.body, error: null };
       const error = new Error('Edge Function returned a non-2xx status code');
       error.name = 'FunctionsHttpError';

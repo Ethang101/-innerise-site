@@ -238,6 +238,7 @@ a.stat { border-color: var(--glass-border); }
   .company-card { padding: 26px 22px; border-radius: 28px; }
   .company-card .ring.lg { width: 72px; height: 72px; }
   .company-card .ring.lg .i { width: 32px; height: 32px; }
+  .company-card .company-logo { width: 72px; height: 72px; }
   .company-name { font-size: 32px; }
   .feature { padding: 24px 20px 22px; }
   .feature-title { font-size: 22px; }

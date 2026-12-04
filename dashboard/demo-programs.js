@@ -138,7 +138,7 @@ export function seedPrograms(db, start, refs) {
   Object.assign(db, {
     challenges: [], cpart: [], rewards: [], earned: [], rcodes: [], consents: [],
     campaigns: [], pclaims: [], pcodes: [], pchallengePeople: [], predeem: [], pstats: [], pprofiles: [], pusage: [],
-    partnerSettings: { hide_from_under_18: true }, seq: { earned: 100, rcode: 1000, claim: 500, pcode: 5000, redeem: 300 },
+    partnerSettings: { hide_from_under_18: true, max_areas: 100, max_centers: 1, max_miles: 100 }, seq: { earned: 100, rcode: 1000, claim: 500, pcode: 5000, redeem: 300 },
     challengeLimits: { ...CHALLENGE_LIMITS }, sponsorTerms: [],
   });
   if (start === 'new') return db; // Sam has no organization yet: nothing running, nothing to show
@@ -1030,15 +1030,52 @@ export function programFunctions(h) {
     return { id: c.id, org_id: c.org_id, kind: c.kind, reward_type: c.reward_type, status: c.status, state: state(c), paused: !!c.paused,
       paused_at: c.paused_at ?? null, title: c.title, summary: c.summary,
       link: c.link, image_path: c.image_path, country: c.country, region: c.region, city: c.city,
+      join: c.join ?? null, areas: c.areas ?? null, centers: c.centers ?? null,
       starts_on: c.starts_on ?? (p ? p.starts_on : null), ends_on: c.ends_on ?? (p ? p.ends_on : null), challenge,
       challenge_id: c.challenge_id ?? (p ? p.challenge_id : null), for_campaign: c.for_campaign, for_title: p ? p.title : null,
-      earns: c.earns, quantity: c.quantity, per_person: c.per_person, code_source: c.code_source,
+      earns: c.earns, quantity: c.quantity, per_person: c.per_person, code_source: c.code_source, top_n: c.top_n ?? null, place_from: c.place_from ?? null, tie_extra: c.tie_extra ?? null,
       // An approved one's changes waiting for InneRISE's review (only the keys that differ from the live version).
       revision: c.revision ?? null, revision_at: c.revision_at ?? null,
       review_note: c.review_note, submitted_at: c.submitted_at, reviewed_at: c.reviewed_at, approved_at: c.approved_at, updated_at: c.updated_at };
   }
-  const EDIT_KEYS = ['title', 'summary', 'link', 'image_path', 'country', 'region', 'city', 'starts_on', 'ends_on', 'rules', 'earns', 'quantity',
-    'per_person', 'code_source'];
+  const EDIT_KEYS = ['title', 'summary', 'link', 'image_path', 'country', 'region', 'city', 'join', 'areas', 'centers', 'starts_on', 'ends_on', 'rules',
+    'earns', 'quantity', 'per_person', 'code_source', 'top_n', 'place_from', 'tie_extra'];
+  // Item 19 draft (the areas server change): a Sponsored Challenge's join choice, its areas or a distance from its locations
+  // (centers: a list, one for now). How many of each, and the most miles, are InneRISE settings (partner_settings), not fixed
+  // in the code, so larger regional campaigns and several centers need no rebuild. Joining goes by home ZIP or postal code;
+  // the business never sees anyone's location.
+  const JOIN_KINDS = ['open', 'nationwide', 'locals', 'visitors'];
+  function checkJoin(cur, d, co) {
+    const lim = D().partnerSettings;
+    let jn = cur.join ?? null; let ar = cur.areas ?? null; let rd = cur.centers ?? null;
+    if ('join' in d) jn = d.join == null ? null : txt(d.join);
+    if (jn != null && !JOIN_KINDS.includes(jn)) return err('join');
+    if ('areas' in d) ar = d.areas;
+    if ('centers' in d) rd = d.centers;
+    if (jn === 'open' || jn === 'nationwide') { ar = null; rd = null; }
+    if (jn === 'nationwide' && co == null) return err('area');
+    if (ar != null) {
+      if (!Array.isArray(ar) || ar.length < 1) return err('areas');
+      if (ar.length > lim.max_areas) return err('areas_max', { max: lim.max_areas });
+      ar = ar.map((a) => ({ country: txt(a && a.country) ? txt(a.country).toUpperCase() : null, region: (txt(a && a.region) || '').trim() || null,
+        city: (txt(a && a.city) || '').trim() || null }));
+      if (ar.some((a) => !a.country || !/^[A-Z]{2}$/.test(a.country) || (a.region && len(a.region) > 100) || (a.city && len(a.city) > 100) || (a.city && !a.region))) return err('areas');
+    }
+    if (rd != null) {
+      if (!Array.isArray(rd) || rd.length < 1) return err('centers');
+      if (rd.length > lim.max_centers) return err('centers_max', { max: lim.max_centers });
+      const seen = new Set();
+      for (const x of rd) {
+        const u = isObj(x) && D().units.find((y) => y.id === x.unit_id && y.org_id === cur.org_id && y.kind === 'location');
+        if (!u || seen.has(u.id) || !Number.isInteger(x.miles) || x.miles < 1 || x.miles > lim.max_miles) return err('centers', { max_miles: lim.max_miles });
+        seen.add(u.id);
+      }
+      rd = rd.map((x) => ({ unit_id: x.unit_id, miles: x.miles }));
+      ar = null;
+    }
+    if (['locals', 'visitors'].includes(jn) && ar == null && rd == null) return err('areas');
+    return { join: jn, areas: ar, centers: rd };
+  }
   const sameJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const sameKey = (k, a, b) => (k !== 'rules' ? sameJson(a, b) : a == null || b == null ? (a ?? null) === (b ?? null) // jsonb equality: key order aside
     : Object.keys({ ...a, ...b }).every((x) => sameJson(a[x], b[x])));
@@ -1048,7 +1085,7 @@ export function programFunctions(h) {
     const g = h.org(cur.org_id);
     const today = dayIn(g ? g.time_zone : 'UTC');
     let { title: t, summary: sm, link: ln, image_path: im, country: co, region: rg, city: ct, starts_on: st, ends_on: en, rules: rl, earns: ea,
-      quantity: qn, per_person: pp, code_source: cs } = cur;
+      quantity: qn, per_person: pp, code_source: cs, top_n: tn, place_from: pf, tie_extra: tx } = cur;
     let f = fieldOf(d, 'title');
     if (f.present) t = f.val;
     if (t == null || len(t) < 2 || len(t) > (cur.kind === 'sponsored_challenge' ? 60 : 80)) return err('title');
@@ -1065,6 +1102,11 @@ export function programFunctions(h) {
     f = fieldOf(d, 'city'); if (f.present) ct = f.val;
     if (ct != null && len(ct) > 100) return err('city');
     if ((rg != null || ct != null) && co == null) return err('area');
+    let jw = { join: cur.join ?? null, areas: cur.areas ?? null, centers: cur.centers ?? null };
+    if (cur.kind === 'sponsored_challenge') {
+      jw = checkJoin(cur, d, co);
+      if (jw.error) return jw;
+    }
     if (cur.kind === 'sponsored_challenge') {
       if ((txt(d.unit_id) || '').trim()) return err('unit');
       if ((txt(d.sides) || '').trim()) return err('sides');
@@ -1094,18 +1136,42 @@ export function programFunctions(h) {
     } else {
       const p = camp(cur.for_campaign);
       if (!p || p.org_id !== cur.org_id || p.kind !== 'sponsored_challenge' || p.status === 'withdrawn') return err('for_campaign');
+      // Draft (reward allocation, item 20): four separate ways. goal / finish: everyone who qualifies (no number; own codes:
+      // at least one per person who can join). first_n: the first N to reach the target (First to Finish). top_n: places
+      // place_from to top_n by score, among those who reach the target when there is one. Never more than the number the
+      // business set (Ethan 12-01 03:05Z): a tie at the cut gives extra rewards only if it chose so (tie_extra, up to that
+      // many more); otherwise the tie is broken (the time it was reached, then who joined first).
       if ('earns' in d) ea = txt(d.earns);
-      if (ea == null || !['goal', 'finish'].includes(ea) || (ea === 'goal' && (p.rules == null || p.rules.target == null))) return err('earns');
-      try { if ('quantity' in d) qn = asInt(d.quantity); } catch { return err('invalid'); }
-      if (qn == null || qn < 1 || (limits().max_quantity != null && qn > limits().max_quantity)) return err('quantity');
+      const hasTarget = p.rules != null && p.rules.target != null;
+      if (ea == null || !['goal', 'finish', 'top_n', 'first_n'].includes(ea) || (['goal', 'first_n'].includes(ea) && !hasTarget)) return err('earns');
+      try {
+        if ('quantity' in d) qn = d.quantity == null || d.quantity === '' ? null : asInt(d.quantity);
+        if ('top_n' in d) tn = d.top_n == null || d.top_n === '' ? null : asInt(d.top_n);
+        if ('place_from' in d) pf = d.place_from == null || d.place_from === '' ? null : asInt(d.place_from);
+        if ('tie_extra' in d) tx = d.tie_extra == null || d.tie_extra === '' ? null : asInt(d.tie_extra);
+      } catch { return err('invalid'); }
+      const csNow = cur.code_source ?? txt(d.code_source);
+      if (ea === 'top_n') {
+        pf = pf ?? 1;
+        if (tn == null || tn < 1 || pf < 1 || pf > tn || (limits().max_top_n != null && tn > limits().max_top_n)) return err('top_n');
+        qn = tn - pf + 1;
+      } else { tn = null; pf = null; }
+      if (!['first_n', 'top_n'].includes(ea)) tx = null;
+      if (tx != null && (tx < 1 || (limits().max_quantity != null && tx > limits().max_quantity))) return err('tie_extra');
+      if (ea === 'first_n' && (qn == null || qn < 1)) return err('quantity');
+      if (['goal', 'finish'].includes(ea)) {
+        if (csNow !== 'pool') qn = null;
+        else if (p.rules.max_people == null || qn == null || qn < p.rules.max_people) return err('pool_everyone');
+      }
+      if (qn != null && (qn < 1 || (limits().max_quantity != null && qn > limits().max_quantity))) return err('quantity');
     }
     if (cur.kind === 'reward_offer') {
       if ('code_source' in d && cur.code_source != null && txt(d.code_source) !== cur.code_source) return err('locked');
       cs = cs ?? txt(d.code_source);
       if (cs == null || !['generated', 'pool'].includes(cs)) return err('code_source');
     }
-    return { title: t, summary: sm, link: ln, image_path: im, country: co, region: rg, city: ct, starts_on: st, ends_on: en, rules: rl, earns: ea,
-      quantity: qn, per_person: pp, code_source: cs };
+    return { title: t, summary: sm, link: ln, image_path: im, country: co, region: rg, city: ct, ...jw, starts_on: st, ends_on: en, rules: rl, earns: ea,
+      quantity: qn, per_person: pp, code_source: cs, top_n: tn ?? null, place_from: pf ?? null, tie_extra: tx ?? null };
   }
   const putChallenge = (c) => { // partner_put_challenge, for a campaign InneRISE approved again (title and description only)
     const engine = ch(c.challenge_id);
@@ -1114,9 +1180,10 @@ export function programFunctions(h) {
 
   Object.assign(fns, {
     partner_options() {
-      return { kinds: ['sponsored_challenge', 'reward_offer'], reward_types: ['offer', 'achievement'], achievement_earns: ['goal', 'finish'],
+      return { kinds: ['sponsored_challenge', 'reward_offer'], reward_types: ['offer', 'achievement'], achievement_earns: ['goal', 'finish', 'top_n', 'first_n'], first_to_finish: true,
         code_sources: ['generated', 'pool'], plans: [...PLANS], metrics: [...METRICS], modes: ['participation', 'goal', 'total'],
-        reviewed_by_innerise: true, hidden_from_under_18: D().partnerSettings.hide_from_under_18, portal_url: 'https://innerise.app/partners' };
+        reviewed_by_innerise: true, hidden_from_under_18: D().partnerSettings.hide_from_under_18,
+        max_areas: D().partnerSettings.max_areas, max_centers: D().partnerSettings.max_centers, max_miles: D().partnerSettings.max_miles, portal_url: 'https://innerise.app/partners' };
     },
 
     partner_profile_set({ o, d }) {
@@ -1169,7 +1236,8 @@ export function programFunctions(h) {
       if (k == null || !['sponsored_challenge', 'reward_offer'].includes(k)) return err('kind');
       if (!partnerCan(o, uid, k)) return err('not_allowed');
       const c = { org_id: o, kind: k, reward_type: null, for_campaign: null, title: null, summary: null, link: null, image_path: null, country: null,
-        region: null, city: null, starts_on: null, ends_on: null, rules: null, earns: null, quantity: null, per_person: null, code_source: null };
+        region: null, city: null, join: null, areas: null, centers: null, starts_on: null, ends_on: null, rules: null, earns: null, quantity: null,
+        per_person: null, code_source: null, top_n: null, place_from: null, tie_extra: null };
       if (k === 'reward_offer') {
         c.reward_type = txt(d.reward_type);
         if (c.reward_type == null || !['offer', 'achievement'].includes(c.reward_type)) return err('reward_type');
@@ -1184,6 +1252,7 @@ export function programFunctions(h) {
       const id = h.newId();
       const now = new Date().toISOString();
       D().campaigns.push({ id, ...c, ...r, rules: k === 'sponsored_challenge' ? r.rules : null, earns: r.earns ?? null, quantity: r.quantity ?? null,
+        top_n: r.top_n ?? null, place_from: r.place_from ?? null, tie_extra: r.tie_extra ?? null,
         per_person: k === 'reward_offer' && c.reward_type === 'offer' ? r.per_person : null, starts_on: c.reward_type === 'achievement' ? null : r.starts_on,
         ends_on: c.reward_type === 'achievement' ? null : r.ends_on, code_source: k === 'reward_offer' ? r.code_source : null,
         status: 'draft', challenge_id: null, reward_id: null, review_note: null, created_by: uid, created_at: now, updated_at: now,
@@ -1208,11 +1277,13 @@ export function programFunctions(h) {
       if (!changed.length) return { ok: true, changed: [], status: c.status, revision: c.revision ?? null };
       // Once approved: its Challenge is in the engine, its reward on that Challenge.
       if (c.approved_at && ((c.kind === 'sponsored_challenge' && changed.some((k) => ['rules', 'starts_on', 'ends_on'].includes(k)))
-        || (c.reward_type === 'achievement' && changed.some((k) => ['earns', 'quantity'].includes(k))))) return err('locked');
+        || (c.reward_type === 'achievement' && changed.some((k) => ['earns', 'quantity', 'top_n', 'place_from', 'tie_extra'].includes(k))))) return err('locked');
       if (c.reward_id && D().rewards.some((w) => w.id === c.reward_id && w.awarded_at)) return err('earned');
       if (c.reward_type === 'offer' && r.quantity < D().pcodes.filter((x) => x.campaign_id === campaign && x.assigned_at).length) return err('quantity');
-      if (['submitted', 'approved'].includes(c.status) && c.code_source === 'pool' && poolHas(c) < r.quantity) {
-        return { error: 'codes_short', short: r.quantity - poolHas(c) };
+      // A pool needs a code for each one it can give out: the number, plus any extra the business allowed for ties.
+      const needR = (r.quantity ?? 0) + (r.tie_extra ?? 0);
+      if (['submitted', 'approved'].includes(c.status) && c.code_source === 'pool' && poolHas(c) < needR) {
+        return { error: 'codes_short', short: needR - poolHas(c) };
       }
       const now = new Date().toISOString();
       if (c.status === 'approved') {
@@ -1224,8 +1295,10 @@ export function programFunctions(h) {
       // A draft stays a draft, a rejected one becomes a draft again, and one waiting for review keeps waiting, sent again now.
       const ns = c.status === 'rejected' ? 'draft' : c.status;
       Object.assign(c, { title: r.title, summary: r.summary, link: r.link, image_path: r.image_path, country: r.country, region: r.region, city: r.city,
+        join: r.join ?? null, areas: r.areas ?? null, centers: r.centers ?? null,
         starts_on: r.starts_on ?? null, ends_on: r.ends_on ?? null, rules: c.kind === 'sponsored_challenge' ? r.rules : null, earns: r.earns ?? null,
-        quantity: r.quantity ?? null, per_person: r.per_person ?? null, status: ns, updated_at: now, submitted_at: ns === 'submitted' ? now : c.submitted_at });
+        quantity: r.quantity ?? null, per_person: r.per_person ?? null, top_n: r.top_n ?? null, place_from: r.place_from ?? null, tie_extra: r.tie_extra ?? null, status: ns, updated_at: now,
+        submitted_at: ns === 'submitted' ? now : c.submitted_at });
       return { ok: true, changed, status: ns, revision: null };
     },
 
@@ -1246,7 +1319,8 @@ export function programFunctions(h) {
         if (r.error) return r;
       }
       if (c.reward_type === 'offer' && c.starts_on < dayIn(g.time_zone)) return err('starts_on');
-      if (c.code_source === 'pool' && poolHas(c) < c.quantity) return { error: 'codes_short', short: c.quantity - poolHas(c) };
+      const needC = (c.quantity ?? 0) + (c.tie_extra ?? 0);
+      if (c.code_source === 'pool' && poolHas(c) < needC) return { error: 'codes_short', short: needC - poolHas(c) };
       if (c.reward_type === 'achievement' && (camp(c.for_campaign) || {}).status === 'withdrawn') return err('for_campaign');
       Object.assign(c, { status: 'submitted', submitted_at: new Date().toISOString(), submitted_by: uid, updated_at: new Date().toISOString() });
       return { ok: true, status: 'submitted' };
@@ -1453,7 +1527,7 @@ export function programFunctions(h) {
     if (!p || !p.challenge_id || c.reward_id) return c.reward_id || null;
     const now = new Date().toISOString();
     const row = { id: h.newId(), challenge_id: p.challenge_id, org_id: c.org_id, title: c.title, description: c.summary, kind: 'prize', earns: c.earns,
-      top_n: null, quantity: c.quantity ?? null, each_group: false, created_by: c.created_by, created_at: now, approved_by: null, approved_at: now, awarded_at: null };
+      top_n: c.top_n ?? null, place_from: c.place_from ?? null, tie_extra: c.tie_extra ?? null, quantity: c.quantity ?? null, each_group: false, created_by: c.created_by, created_at: now, approved_by: null, approved_at: now, awarded_at: null };
     D().rewards.push(row);
     return row.id;
   };

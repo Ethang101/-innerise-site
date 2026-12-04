@@ -8,7 +8,7 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF } from './api.js';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF } from './api.js';
 import { APP_SCHEME } from './config.js';
 
 const app = document.getElementById('app');
@@ -274,11 +274,13 @@ const WORDS = {
     units: 'Business locations', unitsLower: 'business locations', addressKinds: 'locations',
     unitKinds: ['location', 'team'], childKinds: { location: ['team'], team: ['team'] },
     topKinds: ['location'], topLabel: 'Locations', topOne: 'Location', subLabel: 'Teams',
+    // Item 17: the existing roles under a business's own names. A marketing manager is 068's challenge coordinator and
+    // rewards manager together; a location manager is a manager of one location; redemption staff is Can Redeem Prizes.
     roles: [
-      { role: 'unit_manager', unit: true, give: 'Make manager of…', label: 'Manager', help: 'They look after this location and everything under it.' },
-      { role: 'rewards_manager', give: 'Make rewards manager', label: 'Rewards manager' },
-      CHALLENGE_ROLE,
+      { role: 'unit_manager', unit: true, give: 'Make location manager of…', label: 'Location manager', help: 'They look after this location and everything under it.' },
+      { role: 'challenge_coordinator', also: ['rewards_manager'], give: 'Make marketing manager', label: 'Marketing manager' },
     ],
+    redeem: { give: 'Make redemption staff…', label: 'Redemption staff' },
     noUnit: 'No location yet',
     setting: 'a business',
     staffWho: 'administrators and managers',
@@ -324,6 +326,7 @@ const typeLabel = (t, w = words()) => (w.typeLabel && w.typeLabel[t]) || TYPE_LA
 const typePlural = (t, w = words()) => (w.typePlural && w.typePlural[t]) || TYPE_PLURAL[t] || t;
 const roleDef = (role, w = words()) => w.roles.find((d) => d.role === role);
 const roleLabel = (role, w = words()) => (roleDef(role, w) || {}).label || ROLE_LABEL[role] || role;
+const redeemWords = (w = words()) => w.redeem || { give: 'Give Can Redeem Prizes…', label: 'Can Redeem Prizes' };
 const familyOf = (kindParam) => (kindParam === 'education' ? 'education' : FAMILY[kindParam] || 'any');
 
 // State --------------------------------------------------------------------------------------------
@@ -467,6 +470,7 @@ function setOrg(id) {
     S.counter = null;
     S.disputesAll = false;
     S.pickState = '';
+    S.foundingEdit = false;
   }
   if (id) store.set(ORG_KEY, id);
 }
@@ -614,6 +618,8 @@ const LOADERS = {
   // The Prize Wallet (078): where I may redeem, the logo, disputes, pickups and deliveries, the report
   places: async () => (await rpc.prizeStaffPlaces(S.orgId)) || { whole_org: false, manager: false, units: [] },
   giver: () => loadGiver(),
+  // The logo beside the name in the Overview and Business profile headers: the same one (078), or none for someone who can't see it.
+  logo: () => loadGiver().catch((e) => (e && e.code === 'not_signed_in' ? Promise.reject(e) : { path: null, state: null, url: null })),
   disputes: () => rpc.prizeDisputes(S.orgId, !S.disputesAll, null, 50),
   pickups: () => rpc.prizeFulfillmentList(S.orgId, S.pickState || null, null, 100),
   prizeReport: () => loadPrizeReport(),
@@ -789,7 +795,7 @@ const sectionTitle = (section, w = words()) => ({ overview: 'Overview', people: 
 const param = (k) => new URLSearchParams(location.search).get(k);
 // InneRISE administration's pages (082), for InneRISE staff only: ?section=staff, staff-orgs (&st=, &q=), staff-org&id=,
 // staff-partners, staff-library (&st=) and staff-prizes.
-const STAFF_SECTIONS = ['staff', 'staff-orgs', 'staff-org', 'staff-partners', 'staff-library', 'staff-prizes'];
+const STAFF_SECTIONS = ['staff', 'staff-orgs', 'staff-org', 'staff-partners', 'staff-library', 'staff-prizes', 'staff-founding'];
 const routeName = () => { const s = param('section'); return s === 'register' || SECTIONS.includes(s) || STAFF_SECTIONS.includes(s) ? s : ''; };
 // ?demo (and which demo) rides along on every address, so a reload stays in the demo.
 const DEMO_PART = (() => {
@@ -1003,14 +1009,20 @@ function whyNotSection(o, section) {
 function roleSummary(o, w = words()) {
   const units = (S.data.view && S.data.view.units) || (S.data.placeCounts && S.data.placeCounts.places) || [];
   const parts = unitRolesOf(o).map((r) => roleText(r, units, w));
-  if (hasRoleIn(o, 'challenge_coordinator')) parts.push('Challenge coordinator');
-  if (hasRoleIn(o, 'rewards_manager')) parts.push('Rewards manager');
+  const bundle = roleDef('challenge_coordinator', w);
+  const both = !!(bundle && bundle.also) && hasRoleIn(o, 'challenge_coordinator') && hasRoleIn(o, 'rewards_manager');
+  if (both) parts.push(bundle.label);
+  else {
+    if (hasRoleIn(o, 'challenge_coordinator')) parts.push('Challenge coordinator');
+    if (hasRoleIn(o, 'rewards_manager')) parts.push('Rewards manager');
+  }
   const redeem = rolesOf(o).filter((r) => r.role === 'prize_redeemer');
   if (redeem.length) {
     // Can Redeem Prizes, and where: names from the administration view, or from the counter's own list of places.
     const named = (S.data.places && S.data.places.units) || [];
     const where = redeem.map((r) => (r.unit_id ? unitPath(r.unit_id, units) || (named.find((u) => u.id === r.unit_id) || {}).name || '' : null));
-    parts.push(where.includes(null) || !where.some(Boolean) ? 'Can Redeem Prizes' : `Can Redeem Prizes · ${where.filter(Boolean).join(', ')}`);
+    const rl = redeemWords(w).label;
+    parts.push(where.includes(null) || !where.some(Boolean) ? rl : `${rl} · ${where.filter(Boolean).join(', ')}`);
   }
   if (isBillingOf(o)) parts.push('Billing contact');
   return parts.join(', ');
@@ -1174,7 +1186,8 @@ function registerPage() {
   const kind = r ? r.kind : S.regKind;
   const w = words(kind);
   const step = r ? r.step : 1;
-  const steps = [w.Org, 'Details', 'Email domain'];
+  // Item 15 (draft): a partner business adds a payment method as the last step (Stripe saves it; nothing is charged).
+  const steps = kind === 'partner' ? [w.Org, 'Details', 'Confirm', 'Payment'] : [w.Org, 'Details', 'Confirm'];
   const stepper = `<ol class="steps" aria-label="Steps">${steps.map((t, i) => `<li class="${i + 1 < step ? 'done' : i + 1 === step ? 'current' : ''}"${i + 1 === step ? ' aria-current="step"' : ''}>
       <span class="step-dot">${i + 1 < step ? icon('check') : i + 1}</span><span class="step-text">${esc(t)}</span></li>`).join('')}</ol>`;
   const memberOf = (S.orgs || []).filter((o) => ORG_KINDS.includes(o.kind) && ['active', 'pending'].includes(o.status) && !sectionsFor(o).length);
@@ -1217,6 +1230,11 @@ function registerPage() {
       <label class="field"><span class="field-label">Time zone</span>
         <select id="reg-tz" class="input" name="tz">${tzOptions(LOCAL_TZ)}</select>
         <span class="field-help">Used for challenge days and report dates. You can change it later.</span></label>
+      ${kind === 'partner' ? `<label class="field"><span class="field-label">Your name</span>
+        <input id="reg-my-name" class="input" name="my_name" maxlength="60" autocomplete="name" placeholder="Dana Lee">
+        <span class="field-help">Shown to your team and on terms you accept for your ${esc(w.org)}.</span></label>
+      <div class="explain">${ring('shield', 'sm')}<p>No InneRISE app profile needed: this sign-in is only for running your ${esc(w.org)}.
+        If you also use the InneRISE app with it, your own Challenges, health information and friends stay in the app and are never shared with your ${esc(w.org)}.</p></div>` : ''}
       ${checked}
       <p class="form-error" role="alert" hidden></p>
       <div class="form-actions"><button class="btn btn-primary" type="submit">Register ${esc(w.org)}</button></div>
@@ -1230,19 +1248,10 @@ function registerPage() {
       <div class="form-actions"><button class="btn" type="button" data-act="reg-skip">Skip</button>
         <button class="btn btn-primary" type="submit">Save and continue</button></div>
     </form>`;
+  } else if (step === 4) {
+    card = paymentStep(r, w);
   } else {
-    const at = (S.user.email.split('@')[1] || '').toLowerCase();
-    const guess = at && !FREE_MAIL.includes(at) ? at : '';
-    card = `<form data-form="reg-3" class="stack" novalidate>
-      <h2 class="card-title">${esc(w.Org)} email domain</h2>
-      <p>Add the domain of your ${esc(w.org)}'s email, like <strong>acme.com</strong>. People see it when they join, ${esc(w.domainWhy)}.</p>
-      ${domainExplainer(w)}
-      <label class="field"><span class="field-label">Email domain</span>
-        <input id="reg-domain" class="input" name="domain" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="acme.com" value="${esc(guess)}" data-autofocus></label>
-      <p class="form-error" role="alert" hidden></p>
-      <div class="form-actions"><button class="btn" type="button" data-act="reg-finish">Skip</button>
-        <button class="btn btn-primary" type="submit">Confirm domain</button></div>
-    </form>`;
+    card = confirmCard(r, w, kind);
   }
   const back = !r && (dashOrgs().length || S.staff) ? `<a class="link-btn small back-link" href="${esc(urlFor({}))}" data-nav>${icon('arrow')}<span>Back to dashboard</span></a>` : '';
   const account = `${demoTag()}<span class="site-email" title="${esc(S.user.email)}">${esc(S.user.email)}</span><button class="link-btn" data-act="sign-out">Sign out</button>`;
@@ -1251,7 +1260,7 @@ function registerPage() {
       ${back}
       ${noticeBanner()}
       <h1 class="page-title">${esc(r ? w.registerTitle : entry.title)}</h1>
-      <p class="page-sub">Three short steps. You can change everything later.</p>
+      <p class="page-sub">${steps.length === 4 ? 'Four' : 'Three'} short steps. You can change everything later.</p>
       ${memberNote}
       ${joinCard}
       ${stepper}
@@ -1260,10 +1269,96 @@ function registerPage() {
 }
 
 function domainExplainer(w = words()) {
-  const relay = /@privaterelay\.appleid\.com$/i.test(S.user.email);
-  return `<div class="explain">${ring('shield', 'sm')}<p>We confirm it with your own sign-in email, so it must be at this domain.
-    You're signed in as <strong>${esc(S.user.email || 'an account without an email')}</strong>.
-    ${relay ? `You signed in with Apple's Hide My Email, so your sign-in email is a private relay address and can't confirm ${article(w.org)} domain.` : ''}</p></div>`;
+  return `<div class="explain">${ring('shield', 'sm')}<p>Optional. Enter any address at your ${esc(w.org)}'s own domain, like you@acme.com, and we email it
+    a 6-digit code. You stay signed in as <strong>${esc(S.user.email || 'an account without an email')}</strong>.
+    Plenty of organizations use Gmail, Hotmail or another personal email, and that's fine: skip this.</p></div>`;
+}
+
+// Registration step 3: how InneRISE (and people who join) can tell it's really this organization. Optional, and never tied
+// to the sign-in email: the website or an online listing and the public phone number (070's details, which InneRISE uses to
+// check it by hand), or any address at the organization's own domain, confirmed with a code emailed there.
+const signInDomain = () => {
+  const at = String(S.user.email || '').split('@')[1] || '';
+  return at && !FREE_MAIL.includes(at.toLowerCase()) && !/privaterelay\.appleid\.com$/i.test(at) ? at.toLowerCase() : '';
+};
+function confirmCard(r, w, kind) {
+  const d = r.details || {};
+  const how = r.how || (signInDomain() ? 'email' : 'contact');
+  const checks = kind !== 'business';
+  const sent = how === 'email' && r.code;
+  const opt = (v, ic, t, sub) => `<label class="kind-opt"><input type="radio" name="how" value="${v}"${how === v ? ' checked' : ''} data-change="reg-how">
+    <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${t}</strong><small>${sub}</small></span></span></label>`;
+  const contact = d.website && d.contact_phone
+    ? `<p class="static-value">${icon('check')}<span>InneRISE has your website and phone from the last step.</span></p>`
+    : `<div class="form-grid">${d.website ? '' : `
+      <label class="field span-2"><span class="field-label">Website or online listing</span>
+        <input id="reg3-website" class="input" name="website" type="url" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="https://acme.com" value="${esc(d.website || '')}" data-autofocus>
+        <span class="field-help">Your website, or your Google, Facebook or Yelp page.</span></label>`}${d.contact_phone ? '' : `
+      <label class="field span-2"><span class="field-label">Public phone number</span>
+        <input id="reg3-phone" class="input" name="contact_phone" type="tel" autocomplete="tel" placeholder="+1 555 010 0000" value="${esc(d.contact_phone || '')}">
+        <span class="field-help">${checks ? `The number customers call. InneRISE calls it to confirm your ${esc(w.org)}. Only InneRISE and your administrators see it.`
+          : 'The number people call. Only InneRISE and your administrators see it.'}</span></label>`}
+    </div>`;
+  const email = sent
+    ? `<p>We emailed a 6-digit code to <strong>${esc(r.code.email)}</strong>. Enter it to confirm <strong>${esc(r.code.domain)}</strong>.</p>
+      <label class="field"><span class="field-label">Code</span>
+        <input id="reg3-code" class="input input-narrow" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" data-autofocus></label>
+      <div class="row-links"><button class="link-btn small" type="button" data-act="reg-code-again">Send a new code</button>
+        <button class="link-btn small" type="button" data-act="reg-code-reset">Use a different address</button></div>`
+    : `<label class="field"><span class="field-label">Work email</span>
+        <input id="reg3-email" class="input" name="work_email" type="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@acme.com" value="${esc(r.email || (signInDomain() ? S.user.email : ''))}" data-autofocus>
+        <span class="field-help">Any address at your ${esc(w.org)}'s own domain. We email it a 6-digit code. You stay signed in as ${esc(S.user.email || 'you')}.</span></label>`;
+  const submit = how === 'contact' ? (d.website && d.contact_phone ? 'Finish' : 'Save and finish') : sent ? 'Confirm' : 'Email me a code';
+  return `<form data-form="reg-3" data-keep="reg3" class="stack" novalidate>
+      <h2 class="card-title">Confirm your ${esc(w.org)}</h2>
+      <p class="muted">Optional. ${checks ? `It helps InneRISE verify your ${esc(w.org)} faster.` : `People see it when they join, ${esc(w.domainWhy)}.`}
+        Plenty of organizations use Gmail, Hotmail or another personal email, and that's fine: pick what fits.</p>
+      <fieldset class="kind-choice"><legend class="field-label">Confirm with</legend>
+        <div class="kind-options">${opt('contact', 'globe', 'Website and phone', `Works for any ${esc(w.org)}`)}${opt('email', 'mail', 'Work email', 'An address at your own domain')}</div></fieldset>
+      ${how === 'contact' ? contact : email}
+      <p class="form-error" role="alert" hidden></p>
+      <div class="form-actions"><button class="btn" type="button" data-act="reg-finish">Skip for now</button>
+        <button class="btn btn-primary" type="submit">${submit}</button></div>
+    </form>`;
+}
+// A work email's domain: at once when it's the domain of the email this person signs in with (070's org_domain_add, as
+// before); otherwise a code to that address (the Edge Function org-domain-code). { domain } when confirmed, { code } when sent.
+const EMAIL_SHAPE = /^[^\s@]+@([a-z0-9-]+(\.[a-z0-9-]+)+)$/i;
+async function domainStart(orgId, value) {
+  const email = String(value || '').trim().toLowerCase();
+  const m = email.match(EMAIL_SHAPE);
+  if (!m) {
+    const err = new Error(email && !email.includes('@')
+      ? 'Enter the whole email address, like you@acme.com, so we can send it a code.'
+      : "That email address doesn't look right. Enter the whole address, like you@acme.com.");
+    err.code = 'email';
+    throw err;
+  }
+  const domain = m[1].replace(/^www\./, '');
+  if (FREE_MAIL.includes(domain)) {
+    const err = new Error(`That's a personal email service, so it can't show it's your ${words().org}. Use an address at your ${words().org}'s own domain, or skip this.`);
+    err.code = 'free_mail';
+    throw err;
+  }
+  const mine = signInDomain();
+  if (mine && (mine === domain || mine.endsWith(`.${domain}`))) {
+    const res = await rpc.domainAdd(orgId, domain);
+    return { domain: res.domain || domain };
+  }
+  const res = await domainCode.send(orgId, email);
+  if (res && res.already) return { domain: res.domain || domain };
+  return { code: { email: (res && res.email) || email, domain: (res && res.domain) || domain } };
+}
+// The first location, from the organization's own address: a company or partner business with one site shouldn't type its
+// address twice. 068's org_unit_add and 070's org_unit_details_set, as Add a location and its address do.
+const LOCATION_ADDRESS = ['street', 'city', 'region', 'postal_code', 'country'];
+const hasAddress = (a) => !!(a && (String(a.street || '').trim() || String(a.city || '').trim()));
+async function firstLocation(orgId, name, addr) {
+  const res = await rpc.unitAdd(orgId, null, 'location', name);
+  const payload = {};
+  for (const k of LOCATION_ADDRESS) if (addr[k]) payload[k] = addr[k];
+  if (Object.keys(payload).length) await rpc.unitDetailsSet(res.unit_id, payload);
+  return res.unit_id;
 }
 
 // Company details fields (registration step 2 and Settings).
@@ -1305,7 +1400,8 @@ function overviewPage() {
   const org = currentOrg();
   const admin = amAdmin();
   const programs = sectionsFor(org).some((x) => ['challenges', 'rewards', 'sponsored', 'offers'].includes(x));
-  const wait = pageBody([...(admin ? ['view', 'details'] : ['view', 'details', 'all']), ...(programs ? ['summary'] : [])]);
+  const guided = admin && org.kind === 'partner';
+  const wait = pageBody([...(admin ? ['view', 'details', 'logo'] : ['view', 'details', 'all']), ...(programs ? ['summary'] : []), ...(guided ? ['partner', 'founding', 'billing'] : [])]);
   if (wait) return pageHead('Overview', `${org.name} on InneRISE, at a glance.`) + wait;
   const v = S.data.view;
   const d = S.data.details;
@@ -1325,7 +1421,13 @@ function overviewPage() {
     <span class="stat-title">${esc(title)}</span>${sub ? `<span class="stat-sub">${esc(sub)}</span>` : ''}</a>`;
   const see = ['First names', 'Who is a member, and who is still waiting', `Which ${w.unitsLower} people are in`, 'Challenge results that people choose to share'];
   const never = ['Screen time or which apps people use', 'Health or activity records', 'Where people are (their location)', 'Messages', 'Anything people save in InneRISE'];
-  const action = pending && admin
+  // A partner's checklist carries its next steps, so the header doesn't repeat one of them.
+  const setup = guided ? setupCard(org, d, tops) : '';
+  const fromAddress = admin && !tops && w.topKinds.includes('location') && hasAddress(d.org);
+  const action = setup ? ''
+    : fromAddress
+    ? `<button class="btn btn-primary" data-act="first-location">${icon('pin')}<span>Use your address as your location</span></button>`
+    : pending && admin
     ? `<a class="btn btn-primary" href="${esc(sectionUrl('places'))}" data-nav>${icon('plus')}<span>Add ${esc(w.topLabel.toLowerCase())}</span></a>`
     : `<a class="btn btn-primary" href="${esc(sectionUrl('invites'))}" data-nav>${icon('plus')}<span>Invite people</span></a>`;
   const codeStat = stat('invites', 'ticket', codes, codes === 1 ? 'Open invite code' : 'Open invite codes', pending ? 'once verified' : '');
@@ -1339,16 +1441,17 @@ function overviewPage() {
       codeStat];
   return `${pageHead('Overview', `${v.org.name} on InneRISE, at a glance.`)}
     <section class="glass card company-card">
-      <div class="company-main">${ring(KIND_CHOICES[v.org.kind] ? KIND_CHOICES[v.org.kind].icon : 'building', 'lg')}
+      <div class="company-main">${companyLogo(v.org.name, KIND_CHOICES[v.org.kind] ? KIND_CHOICES[v.org.kind].icon : 'building')}
         <div class="company-text">
           <h2 class="company-name">${esc(v.org.name)}</h2>
-          <div class="chips">${status}${domains}</div>
+          <div class="chips">${guided && S.data.founding && S.data.founding.badge ? foundingChip() : ''}${status}${domains}${logoChips(admin)}</div>
           <p class="meta">${icon('clock')}<span>${esc(v.org.time_zone)}${tzName(v.org.time_zone) ? ` · ${esc(tzName(v.org.time_zone))}` : ''}</span></p>
         </div>
       </div>
-      <div class="company-actions">${action}</div>
+      ${action ? `<div class="company-actions">${action}</div>` : ''}
     </section>
-    ${pending ? pendingCard() : ''}
+    ${setup}
+    ${pending ? pendingCard(cardState() === 'none' ? `<p class="field-help">${icon('card')}<span>Verification finishes once a payment method, or invoice billing InneRISE approves, is on file.</span></p>` : '') : ''}
     ${programCards()}
     ${label('At a glance')}
     <div class="stats${admin ? '' : ' stats-3'}">${stats.join('')}</div>
@@ -1363,6 +1466,44 @@ function overviewPage() {
           <ul class="ticks never">${never.map((t) => `<li>${icon('x')}<span>${esc(t)}</span></li>`).join('')}</ul></div>
       </div>
     </section>`;
+}
+
+// The guided setup's checklist (Ethan 12-01): each step ticks itself from what's already saved, and only asks for
+// what isn't. It goes once every step is done.
+function setupCard(o, d, tops) {
+  const camps = S.data.summary && S.data.summary.campaigns;
+  if (!Array.isArray(camps)) return '';
+  const p = S.data.partner;
+  const sponsored = camps.filter((c) => c.kind === 'sponsored_challenge' && c.status !== 'withdrawn');
+  const hasReward = (c) => camps.some((x) => x.for_campaign === c.id && x.status !== 'withdrawn');
+  const noReward = sponsored.find((c) => !hasReward(c) && c.state !== 'ended');
+  const draft = sponsored.find((c) => ['draft', 'rejected'].includes(c.status) && c.state !== 'ended');
+  const open = verified(o);
+  const go = (section, text, then = '') => `<a class="btn btn-sm" href="${esc(sectionUrl(section))}" data-nav${then ? ` data-then="${then}"` : ''}>${esc(text)}</a>`;
+  const btn = (act, text, extra = '') => `<button class="btn btn-sm" data-act="${act}"${extra}>${esc(text)}</button>`;
+  const steps = [
+    [!!(d.org.website && d.org.contact_phone) || open || (d.domains || []).length > 0, 'globe', 'Add your website and phone',
+      `So InneRISE can check ${o.name} is yours.`, go('settings', 'Add them')],
+    ...(cardState() ? [[cardState() !== 'none', 'card', 'Add a payment method', `Helps verify ${o.name} and gets you ready for campaigns. Needed before verification finishes. Nothing is charged.`, btn('card-add', 'Add card')]] : []),
+    [!!(S.data.logo && S.data.logo.path), 'camera', 'Add your logo', 'It shows beside your name once InneRISE checks it.', btn('logo-pick', 'Add logo')],
+    [tops > 0, 'pin', 'Set your location', hasAddress(d.org) ? 'Your sign-up address can be your first location.' : 'Where people visit you.',
+      hasAddress(d.org) ? btn('first-location', 'Use my address') : go('places', 'Add a location')],
+    [!!(p && p.profile && p.profile.about), 'store', `Say what ${o.name} is about`, 'One or two sentences. They show with your Sponsored Challenges.', go('profile', 'Write it')],
+    [sponsored.length > 0, 'trophy', 'Make your first Sponsored Challenge', 'Start from an idea for your kind of business, then change anything.',
+      go('sponsored', 'Start', 'sp-new')],
+    [sponsored.length > 0 && !noReward, 'gift', 'Add a reward for it', sponsored.length ? 'Something people get for taking part, like a free class.' : 'Right after your first Sponsored Challenge.',
+      noReward ? btn('sp-reward', 'Add a reward', ` data-campaign="${esc(noReward.id)}"`) : ''],
+    [sponsored.some((c) => ['submitted', 'approved'].includes(c.status) || c.approved_at), 'send', 'Send it to InneRISE for review',
+      open ? 'InneRISE reviews it, then it goes live on its start date.' : `Opens once InneRISE verifies ${o.name}.`,
+      open && draft ? btn('cp-submit', 'Check and send', ` data-campaign="${esc(draft.id)}"`) : ''],
+  ];
+  const done = steps.filter((x) => x[0]).length;
+  if (done === steps.length) return '';
+  return `<section class="glass card setup-card"><h2 class="card-title">Get set up</h2>
+    <p class="muted">${num(done)} of ${num(steps.length)} done. Each step ticks itself off.</p>
+    <div class="list inset">${steps.map(([ok, ic, t, sub, act]) => `<div class="row setup-row${ok ? ' done' : ''}">${ring(ok ? 'check' : ic, 'sm')}
+      <div class="grow"><div class="uname">${esc(t)}</div>${ok ? '' : `<div class="usub">${esc(sub)}</div>`}</div>
+      ${ok ? `<span class="chip chip-ok">${icon('check')}<span>Done</span></span>` : act}</div>`).join('')}</div></section>`;
 }
 
 // People -------------------------------------------------------------------------------------------
@@ -1452,14 +1593,15 @@ function personMenu(m) {
       }
     }
     if (givesPrizes(currentOrg())) {
-      if (!roles.some((x) => x.role === 'prize_redeemer' && !x.unit_id)) out += item('role-redeem', 'Give Can Redeem Prizes…');
+      const rw = redeemWords(w);
+      if (!roles.some((x) => x.role === 'prize_redeemer' && !x.unit_id)) out += item('role-redeem', rw.give);
       for (const r of roles.filter((x) => x.role === 'prize_redeemer')) {
-        out += item('role-take', `Remove Can Redeem Prizes${r.unit_id ? ` · ${unitPath(r.unit_id, units) || 'a removed place'}` : ''}`,
+        out += item('role-take', `Remove ${rw.label}${r.unit_id ? ` · ${unitPath(r.unit_id, units) || 'a removed place'}` : ''}`,
           `data-role="prize_redeemer"${r.unit_id ? ` data-unit="${esc(r.unit_id)}"` : ''}`, 'danger');
       }
     }
   } else {
-    out = off('Make administrator') + w.roles.map((def) => off(def.give)).join('') + (givesPrizes(currentOrg()) ? off('Give Can Redeem Prizes…') : '')
+    out = off('Make administrator') + w.roles.map((def) => off(def.give)).join('') + (givesPrizes(currentOrg()) ? off(redeemWords(w).give) : '')
       + `<p class="menu-note">${m.status === 'pending' ? "People who are still waiting to join can't have a role yet." : "Only adults who aren't students can have a role."}</p>`;
   }
   return `<div class="menu-title">${isMe ? 'You' : esc(personName(m))}</div>${out}
@@ -2013,7 +2155,8 @@ function enrollResults(r, v, w) {
 function settingsPage() {
   const w = words();
   const head = pageHead('Settings', w.sub.settings);
-  const wait = pageBody(['view', 'details', 'all']);
+  const foundingHere = (currentOrg() || {}).kind !== 'partner';
+  const wait = pageBody(foundingHere ? ['view', 'details', 'all', 'founding'] : ['view', 'details', 'all']);
   if (wait) return head + wait;
   const v = S.data.view;
   const d = S.data.details;
@@ -2052,13 +2195,24 @@ function settingsPage() {
     <section class="glass card">
       ${domainExplainer(w)}
       ${domains ? `<div class="list inset">${domains}</div>` : '<p class="muted">No confirmed domain yet.</p>'}
-      <form data-form="domain-add" data-keep="domain" class="inline-form" novalidate>
-        <label class="field grow"><span class="field-label">Add a domain</span>
-          <input id="set-domain" class="input" name="domain" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="acme.com"></label>
-        <button class="btn" type="submit">${icon('plus')}<span>Add domain</span></button>
+      ${S.domainCode && S.domainCode.org === org()
+    ? `<form data-form="domain-add" data-keep="domain" class="stack" novalidate>
+        <p>We emailed a 6-digit code to <strong>${esc(S.domainCode.email)}</strong>. Enter it to confirm <strong>${esc(S.domainCode.domain)}</strong>.</p>
+        <div class="inline-form"><label class="field"><span class="field-label">Code</span>
+          <input id="set-code" class="input input-narrow" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" data-autofocus></label>
+          <button class="btn btn-primary" type="submit">Confirm</button></div>
+        <div class="row-links"><button class="link-btn small" type="button" data-act="domain-code-again">Send a new code</button>
+          <button class="link-btn small" type="button" data-act="domain-code-reset">Use a different address</button></div>
         <p class="form-error" role="alert" hidden></p>
-      </form>
+      </form>`
+    : `<form data-form="domain-add" data-keep="domain" class="inline-form" novalidate>
+        <label class="field grow"><span class="field-label">Work email at your domain</span>
+          <input id="set-domain" class="input" name="work_email" type="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@acme.com"></label>
+        <button class="btn" type="submit">${icon('mail')}<span>Email me a code</span></button>
+        <p class="form-error" role="alert" hidden></p>
+      </form>`}
     </section>
+    ${foundingHere ? foundingSection() : ''}
     ${label('Reports')}
     <section class="glass card">
       <form data-form="report-floor" data-keep="floor" class="inline-form" novalidate>
@@ -3732,12 +3886,513 @@ const STATE = {
   live: ['Live', 'chip-ok'], ended: ['Ended', 'chip-muted'], approved: ['Approved · waiting for its challenge', 'chip-accent'],
 };
 const stateChip = (c) => { const [t, cls] = STATE[c.state] || [c.state, '']; return `<span class="chip ${cls}">${c.state === 'live' ? '<span class="dot"></span>' : ''}<span>${esc(t)}</span></span>`; };
-const areaText = (c) => [c.city, c.region, c.country ? countryName(c.country) : null].filter(Boolean).join(', ') || 'Everywhere';
+const oneArea = (a) => [a.city, a.region, a.country ? countryName(a.country) : null].filter(Boolean).join(', ');
+const unitName = (id) => { const u = ((S.data.view && S.data.view.units) || []).find((x) => x.id === id); return u ? u.name : 'your location'; };
+// Several places in one country read "Michigan, Wisconsin or Indiana (United States)"; across countries, one by one.
+const orList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`);
+function areaList(areas) {
+  const one = new Set(areas.map((a) => a.country)).size === 1;
+  if (!one) return orList(areas.map(oneArea));
+  const parts = areas.map((a) => [a.city, a.region].filter(Boolean).join(', ')).filter(Boolean);
+  return parts.length === areas.length ? `${orList(parts)} (${countryName(areas[0].country)})` : orList(areas.map(oneArea));
+}
+// Distance from one or more of the business's locations (centers: a list; one for now).
+const centerList = (cs) => orList(cs.map((x) => `${num(x.miles)} miles of ${unitName(x.unit_id)}`)).replace(/^/, 'Within ');
+const areaText = (c) => {
+  // Item 19 draft: who can join, from the Challenge's join choice and its areas or distance.
+  const visitors = c.join === 'visitors' ? ', visitors welcome' : '';
+  if (c.join === 'open') return 'Everywhere';
+  if (c.centers && c.centers.length) return `${centerList(c.centers)}${visitors}`;
+  if (c.areas && c.areas.length) return `${areaList(c.areas)}${visitors}`;
+  return [c.city, c.region, c.country ? countryName(c.country) : null].filter(Boolean).join(', ') || 'Everywhere';
+};
 const PLANS = [['local', 'Local'], ['regional', 'Regional'], ['national', 'National']];
 const PLAN_KEY = { local: 'local_rewards', regional: 'regional', national: 'national' }; // the server's plan keys
 const planName = (key) => (PLANS.find(([k]) => PLAN_KEY[k] === key) || [null, null])[1];
 const partnerVerifyNote = (o) => (verified(o) ? '' : `<section class="glass card pending-card" role="status">${ring('clock')}<div><h2 class="card-title">Being verified</h2>
   <p>You can write drafts now. Sending them to InneRISE for review starts once InneRISE verifies ${esc(o.name)}.</p></div></section>`);
+
+// The guided setup (Ethan 12-01): never ask anything twice, and suggest the rest. A new Sponsored Challenge can start from
+// an idea for the kind of business, with the website and address from sign-up already in; its reward is the very next
+// step and asks only what's new; a quick check comes before sending. Ideas only fill in the form: the partner changes
+// anything, and InneRISE reviews it like any other. Rewards are never cash or gift cards.
+const BIZ = [['golf', 'Golf or country club'], ['food', 'Restaurant or café'], ['fitness', 'Gym or studio'], ['shop', 'Shop or store'], ['other', 'Something else']];
+const ACTIVE_MONTH = { title: 'Active Month', summary: 'Be active on 20 of the next 30 days. Any activity counts.', metric: 'steps', mode: 'participation', target: 20, days: 30 };
+const STEP_UP = { title: 'Two-Week Step Up', summary: 'Reach 8,000 steps on 10 of the next 14 days.', metric: 'steps', mode: 'goal', daily_goal: 8000, target: 10, days: 14 };
+const WALK_100K = { title: 'Neighborhood Steps', summary: 'Walk 100,000 steps in two weeks, about 7,000 a day.', metric: 'steps', mode: 'total', target: 100000, days: 14 };
+const IDEAS = {
+  golf: { reward: 'A free bucket of range balls', list: [
+    { title: 'Walk the Course', summary: 'Walk 140,000 steps in two weeks, about 10,000 a day. Steps on the course and off it count.', metric: 'steps', mode: 'total', target: 140000, days: 14 },
+    { ...STEP_UP, title: 'Fairway Fortnight' }, ACTIVE_MONTH] },
+  food: { reward: 'A free dessert', list: [{ ...STEP_UP, title: 'Walk to Lunch', summary: 'Reach 7,500 steps on 10 of the next 14 days.', daily_goal: 7500 }, WALK_100K, ACTIVE_MONTH] },
+  fitness: { reward: 'A free class', list: [ACTIVE_MONTH,
+    { title: 'Climb It', summary: 'Climb 300 floors in two weeks, about 20 a day.', metric: 'floors', mode: 'total', target: 300, days: 14 },
+    { title: 'Ride It Out', summary: 'Ride 150 km in 30 days.', metric: 'cycling_distance', mode: 'total', target: 150000, days: 30 }] },
+  shop: { reward: 'A free tote bag', list: [WALK_100K, STEP_UP, ACTIVE_MONTH] },
+  other: { reward: '', list: [STEP_UP, WALK_100K, ACTIVE_MONTH] },
+};
+const BIZ_KEY = 'innerise.dashboard.biz.';
+const bizOf = () => { const b = store.get(BIZ_KEY + S.orgId); return IDEAS[b] ? b : ''; };
+// What sign-up already gave: the website as the link, the address as where it shows.
+function homeDefaults() {
+  const d = S.data.details && S.data.details.org;
+  if (!d) return {};
+  return { link: d.website || '', country: d.country || '', region: d.country ? d.region || '' : '', city: d.country ? d.city || '' : '' };
+}
+const ideaChips = (biz) => (IDEAS[biz] || IDEAS.other).list.map((x, i) => `<button type="button" class="chip chip-link" data-idea="${i}">${icon('spark')}<span>${esc(x.title)}</span></button>`).join('');
+const ideaBlock = () => `<div class="explain idea-pick">${ring('spark', 'sm')}<div class="grow stack-sm">
+    <label class="field"><span class="field-label">Start from an idea (optional)</span><select class="input" name="biz">
+      <option value="">Your kind of business</option>${BIZ.map(([k, t]) => `<option value="${k}"${k === bizOf() ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <div class="chips" data-idea-list>${ideaChips(bizOf())}</div>
+    <p class="field-help" data-idea-note>Tap one to fill in the form, then change anything.</p></div></div>`;
+function wireIdeas(form) {
+  const pick = form.elements.biz;
+  const list = form.querySelector('[data-idea-list]');
+  if (!pick || !list) return;
+  pick.addEventListener('change', () => { store.set(BIZ_KEY + S.orgId, pick.value); list.innerHTML = ideaChips(pick.value); });
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-idea]');
+    const x = b && (IDEAS[pick.value] || IDEAS.other).list[Number(b.dataset.idea)];
+    if (!x) return;
+    const f = form.elements;
+    const km = (METRIC[x.metric] || METRIC.steps).km;
+    f.title.value = x.title;
+    f.summary.value = x.summary;
+    f.metric.value = x.metric;
+    f.mode.value = x.mode;
+    f.daily_goal.value = x.daily_goal == null ? '' : String(km ? x.daily_goal / 1000 : x.daily_goal);
+    f.target.value = x.target == null ? '' : String(x.mode === 'total' && km ? x.target / 1000 : x.target);
+    f.days.value = String(x.days);
+    f.metric.dispatchEvent(new Event('change', { bubbles: true }));
+    list.querySelectorAll('[data-idea]').forEach((el) => el.classList.toggle('chip-accent', el === b));
+    form.querySelector('[data-idea-note]').textContent = `Filled in from ${x.title}. Change anything you like.`;
+  });
+}
+// A suggestion under the rules, kept in step with them.
+const PER_DAY = { steps: 8000, walk_run_distance: 5000, cycling_distance: 10000, floors: 20 };
+function wireRuleTip(form) {
+  const el = form.querySelector('[data-rule-tip]');
+  if (!el) return;
+  const sync = () => {
+    const f = form.elements;
+    const metric = f.metric.value;
+    const days = Number(f.days.value);
+    const parts = [];
+    if (Number.isInteger(days) && days > 0) {
+      if (f.mode.value === 'goal') parts.push(`Suggested daily goal: ${amount(metric, PER_DAY[metric])}.`);
+      parts.push(f.mode.value === 'total' ? `Suggested target: ${amount(metric, PER_DAY[metric] * days)}, about ${amount(metric, PER_DAY[metric])} a day.`
+        : `Suggested target: ${num(Math.max(1, Math.round((days * 2) / 3)))} of ${num(days)} days, which leaves room for busy days.`);
+      if (days < 7 || days > 31) parts.push('Two to four weeks is a good length for a first one.');
+    }
+    const st = String(f.starts_on.value || '');
+    if (st && daysFrom(dayIn(orgTz()), st) < 7) parts.push("A start date a week or more away leaves time for InneRISE's review.");
+    el.textContent = parts.join(' ');
+  };
+  form.addEventListener('change', sync);
+  form.addEventListener('input', sync);
+  sync();
+}
+
+// A reward for a Sponsored Challenge: the step right after its draft, asking only what's new. The challenge's dates, area,
+// link and business carry over. 072 gives rewards out by place, best first, up to how many there are (org_challenge_award),
+// so "the top places" is everyone who takes part, limited to that many.
+// The ways a sponsored reward is given (item 20). Each is its own method, and people read the same sentence before they
+// join: everyone who reaches the target; the first N to reach it (First to Finish); the top scores, by place (tiers: from
+// place to place, one reward each); everyone who takes part. Everyone means everyone: to cap it, a business limits how many
+// can join or picks First to Finish.
+const WAYS = [
+  ['goal', 'star', 'Everyone who reaches the target', 'Each person who reaches it gets one'],
+  ['first_n', 'flag', 'The first to reach the target', 'First to Finish, in the order people reach it'],
+  ['top_n', 'trophy', 'The top scores', 'By place at the end, with tiers if you like'],
+  ['finish', 'people', 'Everyone who takes part', 'Each person who takes part gets one'],
+];
+const EVERYONE = ['goal', 'finish'];
+// The fine print people read before they join (Ethan 12-01 03:05Z): never more than the business's number, unless it
+// chose to give extra rewards for ties, up to a number it sets (tie_extra). First to Finish keeps the 24-hour period:
+// each place is confirmed 24 hours after the 15 minutes it was reached in, so late syncs from that time still count.
+function tieFine(x, ch) {
+  const extra = Number.isInteger(x.tie_extra) && x.tie_extra > 0 ? x.tie_extra : 0;
+  if (x.earns === 'first_n') {
+    const n = x.quantity || 0;
+    return `In the order people reach it, by when the activity happened, not when it synced. Each place is confirmed 24 hours later, so everyone's data has time to sync. ${extra
+      ? `If more people reach it in the same 15 minutes than there are rewards left, each of them gets one, up to ${num(extra)} extra.`
+      : `No more than ${num(n)} are given: if more people reach it in the same 15 minutes than there are rewards left, the ones who joined the Challenge first get them.`}`;
+  }
+  if (x.earns === 'top_n') {
+    const n = (x.top_n || 1) - (x.place_from || 1) + 1;
+    const by = ch && ch.mode !== 'total' ? 'the longer run of days in a row, then to whoever joined the Challenge first' : 'whoever joined the Challenge first';
+    return extra ? `If people tie at the last place, each of them gets one, up to ${num(extra)} extra.`
+      : `A tie at the last place goes to ${by}, so no more than ${num(n)} ${n === 1 ? 'is' : 'are'} given.`;
+  }
+  return '';
+}
+// The target in words: "reaches 50 miles" (inf: "reach 50 miles"), "reaches 10,000 steps on 20 days", "is active on 20 days".
+function reachWords(ch, inf = false) {
+  if (!ch || ch.target == null) return '';
+  if (ch.mode === 'total') return `${inf ? 'reach' : 'reaches'} ${amount(ch.metric, ch.target)}`;
+  if (ch.mode === 'goal') return `${inf ? 'reach' : 'reaches'} ${amount(ch.metric, ch.daily_goal)} on ${plural(ch.target, 'day', 'days')}`;
+  return `${inf ? 'be' : 'is'} active on ${plural(ch.target, 'day', 'days')}`;
+}
+// How a reward is given, in the words people read before they join.
+function wayLine(x, ch) {
+  const among = ch && ch.target != null ? ` among everyone who ${reachWords(ch)}` : '';
+  if (x.earns === 'goal') return `Everyone who ${reachWords(ch) || 'reaches the target'} gets one.`;
+  if (x.earns === 'finish') return 'Everyone who takes part gets one.';
+  if (x.earns === 'first_n') {
+    const n = x.quantity || 0;
+    return `${n === 1 ? 'The first person' : `The first ${num(n)}`} to ${reachWords(ch, true) || 'reach the target'} ${n === 1 ? 'gets' : 'get'} one.`;
+  }
+  if (x.earns === 'top_n') {
+    const from = x.place_from || 1;
+    const to = x.top_n || from;
+    if (from === 1) return to === 1 ? `The top score${among} gets one.` : `The top ${num(to)} by score${among} get one.`;
+    const places = from === to ? `${ordinal(from)} place` : to === from + 1 ? `${ordinal(from)} and ${ordinal(to)} place` : `${ordinal(from)} to ${ordinal(to)} place`;
+    return `${places}${among} ${from === to ? 'gets' : 'get'} one.`;
+  }
+  return EARNS[x.earns] || '';
+}
+function waysBlock(v, ch, { locked = false } = {}) {
+  const way = v && v.earns ? v.earns : ch && ch.target != null ? 'goal' : 'top_n';
+  const dis = locked ? ' disabled' : '';
+  const n = (name, label, val) => `<label class="field" data-way-show="${name === 'codes_n' ? 'codes' : name === 'first_n' ? 'first_n' : 'top_n'}"><span class="field-label">${label}</span>
+      <input class="input input-narrow" name="${name}" type="number" inputmode="numeric" min="1" step="1" value="${esc(val)}"${dis}></label>`;
+  return `<fieldset class="kind-choice"${dis}><legend class="field-label">Who gets one</legend><div class="kind-options">
+      ${WAYS.map(([k, ic, t, s]) => `<label class="kind-opt" data-way="${k}"><input type="radio" name="way" value="${k}"${k === way ? ' checked' : ''}>
+        <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${t}</strong><small>${s}</small></span></span></label>`).join('')}
+    </div></fieldset>
+    <div class="form-grid">
+      ${n('first_n', 'How many get one', v && v.earns === 'first_n' ? v.quantity : 25)}
+      ${n('place_from', 'From place', (v && v.place_from) || 1)}
+      ${n('place_to', 'To place', (v && v.top_n) || 3)}
+      ${n('codes_n', 'How many codes you\'ll upload', (v && EVERYONE.includes(v.earns) && v.quantity) || (ch && ch.max_people) || 100)}
+    </div>
+    <div class="stack-sm" data-way-show="ties">
+      <label class="pick-row"><input type="checkbox" name="tie_more"${v && v.tie_extra ? ' checked' : ''}${dis}><span class="pick-text"><span class="pick-name">Give extra rewards for ties</span>
+        <small>Off: never more than your number. On: people tied for the last places each get one, up to the extra you set.</small></span></label>
+      <label class="field" data-tie-n><span class="field-label">Up to how many extra</span>
+        <input class="input input-narrow" name="tie_extra" type="number" inputmode="numeric" min="1" step="1" value="${esc((v && v.tie_extra) || 5)}"${dis}></label>
+    </div>
+    <div class="way-say"><span class="field-label">What people read before they join</span><p data-way-line></p><small data-way-help></small></div>`;
+}
+const ownCodes = (form) => { const f = form.elements; return f.own_codes ? f.own_codes.checked : !!f.code_source && f.code_source.value === 'pool'; };
+// The chosen way, as the server takes it: earns, quantity (none: everyone who qualifies), top_n and place_from.
+function readWay(form, ch) {
+  const f = form.elements;
+  const way = f.way.value;
+  const whole = (el, what) => {
+    const n = Number(String(el.value || '').trim());
+    if (!Number.isInteger(n) || n < 1) throw new Error(`Enter ${what} as a whole number, 1 or more.`);
+    return n;
+  };
+  const tie = () => (f.tie_more.checked ? whole(f.tie_extra, 'how many extra rewards for ties') : null);
+  if (way === 'first_n') return { earns: 'first_n', quantity: whole(f.first_n, 'how many get one'), top_n: null, place_from: null, tie_extra: tie() };
+  if (way === 'top_n') {
+    const from = whole(f.place_from, 'the first place');
+    const to = whole(f.place_to, 'the last place');
+    if (to < from) throw new Error('The last place comes before the first place.');
+    return { earns: 'top_n', place_from: from, top_n: to, quantity: to - from + 1, tie_extra: tie() };
+  }
+  if (!ownCodes(form)) return { earns: way, quantity: null, top_n: null, place_from: null, tie_extra: null };
+  // Your own codes for everyone: enough for everyone who can join.
+  if (!ch || !ch.max_people) throw new Error('To use your own codes for everyone, set how many people can join the Challenge, so you know how many codes you need.');
+  const n = whole(f.codes_n, 'how many codes you\'ll upload');
+  if (n < ch.max_people) throw new Error(`Upload a code for everyone who can join: at least ${num(ch.max_people)}.`);
+  return { earns: way, quantity: n, top_n: null, place_from: null, tie_extra: null };
+}
+function wireWays(form, parentOf) {
+  const f = form.elements;
+  const sync = () => {
+    const ch = (parentOf() || {}).challenge || {};
+    const hasTarget = ch.target != null;
+    for (const k of ['goal', 'first_n']) form.querySelector(`[data-way="${k}"]`).hidden = !hasTarget;
+    if (!hasTarget && ['goal', 'first_n'].includes(f.way.value)) form.querySelector('input[name="way"][value="top_n"]').checked = true;
+    const way = f.way.value;
+    for (const el of form.querySelectorAll('[data-way-show]')) {
+      el.hidden = el.dataset.wayShow === 'codes' ? !(ownCodes(form) && EVERYONE.includes(way))
+        : el.dataset.wayShow === 'ties' ? !['first_n', 'top_n'].includes(way) : el.dataset.wayShow !== way;
+    }
+    form.querySelector('[data-tie-n]').hidden = !f.tie_more.checked;
+    const x = { earns: way, quantity: Number(f.first_n.value) || 0, place_from: Number(f.place_from.value) || 1, top_n: Number(f.place_to.value) || 0,
+      tie_extra: f.tie_more.checked ? Number(f.tie_extra.value) || 0 : 0 };
+    form.querySelector('[data-way-line]').textContent = wayLine(x, ch);
+    form.querySelector('[data-way-help]').textContent = way === 'first_n' ? tieFine(x, ch)
+      : way === 'top_n' ? `${tieFine(x, ch)} For a different reward by place, add one reward for 1st place and another for 2nd to 3rd.`
+        : ch.max_people ? `Up to ${num(ch.max_people)} people can join, so you give at most ${num(ch.max_people)}.`
+          : 'However many people that is. To cap it, set how many can join the Challenge, or choose The first to reach the target.';
+  };
+  form.addEventListener('change', sync);
+  form.addEventListener('input', sync);
+  sync();
+}
+function rewardStepBody(parent, sponsors) {
+  const idea = (IDEAS[bizOf()] || IDEAS.other).reward;
+  const o = currentOrg();
+  const pick = parent ? `<p class="static-value">${icon('trophy')}<span>For ${esc(parent.title)}</span></p>`
+    : sponsors.length === 1 ? `<p class="static-value">${icon('trophy')}<span>For ${esc(sponsors[0].title)}</span></p><input type="hidden" name="for_campaign" value="${esc(sponsors[0].id)}">`
+      : `<label class="field"><span class="field-label">For which Sponsored Challenge</span><select class="input" name="for_campaign">${sponsors
+        .map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}</select></label>`;
+  return `${sponsorTermsCard('modal')}${pick}
+    <label class="field"><span class="field-label">What do they get?</span><input class="input" name="title" maxlength="80" value="${esc(idea)}" placeholder="A free class" data-autofocus>
+      <span class="field-help">Something from ${esc(o.name)}, not cash or gift cards.</span></label>
+    ${waysBlock(null, parent && parent.challenge)}
+    ${conditionsBlock(parent)}
+    <label class="pick-row"><input type="checkbox" name="own_codes"><span class="pick-text"><span class="pick-name">Use my own codes</span>
+      <small>Only if your till or booking system needs its own. Otherwise InneRISE makes a code for each person.</small></span></label>`;
+}
+// Where and when a reward can be used (078's prize terms, saved with the reward). Who can join comes from the Challenge's
+// area; where the reward is used is the business's own places, so the two are set apart and shown side by side.
+const PRIZE_GUESS = { fitness: 'service', golf: 'free_item', food: 'free_item', shop: 'free_item' };
+function conditionsBlock(parent) {
+  const units = placeNames();
+  const places = units.filter((u) => ADDRESS_KINDS.includes(u.kind));
+  const pick = places.length ? places : units;
+  const guess = PRIZE_GUESS[bizOf()] || 'free_item';
+  return `<details class="more-opts" data-conditions><summary>${icon('tag')}<span>Where and when it can be used</span><small>Optional</small></summary>
+    <div class="geo-pair">
+      <div class="geo-box"><span class="field-label">Who can join</span><p data-join-area>${esc(parent ? areaText(parent) : 'Everywhere')}</p>
+        <small>From the Challenge. Edit the Challenge to change it.</small></div>
+      <div class="geo-box"><span class="field-label">Where they use it</span><div class="pill-options">
+        <label class="pill-opt"><input type="radio" name="where" value="all" checked><span class="pill">Every place</span></label>
+        ${pick.length > 1 ? '<label class="pill-opt"><input type="radio" name="where" value="some"><span class="pill">Only some places</span></label>' : ''}</div>
+        ${pick.length > 1 ? `<div class="pick-list" data-places hidden>${pick.map((u) => `<label class="pick-row"><input type="checkbox" name="units" value="${esc(u.id)}">
+          <span>${esc(unitPath(u.id, units) || u.name)}</span></label>`).join('')}</div>` : ''}
+        <small>${pick.length === 1 ? esc(pick[0].name) : pick.length ? `${num(pick.length)} places` : 'Your places'}. People can join from anywhere above and still come here to use it.</small></div>
+    </div>
+    <div class="form-grid">
+      <label class="field"><span class="field-label">First day it can be used</span><input class="input" type="date" name="valid_from"></label>
+      <label class="field"><span class="field-label">Good until</span><select class="input" name="until">
+        ${[['none', 'No end date'], ['date', 'A last day'], ['days', 'Days after winning']].map(([x, n]) => `<option value="${x}">${n}</option>`).join('')}</select></label>
+      <label class="field" data-until="date" hidden><span class="field-label">Last day</span><input class="input" type="date" name="valid_until"></label>
+      <label class="field" data-until="days" hidden><span class="field-label">How many days</span><input class="input" type="number" inputmode="numeric" min="1" step="1" name="valid_days" value="30"></label>
+    </div>
+    <label class="field"><span class="field-label">Restrictions and how to use it</span>
+      <textarea class="input" name="instructions" rows="2" maxlength="1000" placeholder="For example: Show this at the pro shop. Not on tournament days."></textarea>
+      <span class="field-help">Winners see this on their reward.</span></label>
+    <label class="field"><span class="field-label">What kind of prize</span><select class="input" name="prize_type">${PRIZE_TYPES.map(([x, n]) => `<option value="${x}"${x === guess ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+  </details>`;
+}
+function wireConditions(form, parentOf) {
+  const box = form.querySelector('[data-conditions]');
+  if (!box) return;
+  const sync = () => {
+    const f = form.elements;
+    for (const el of box.querySelectorAll('[data-until]')) el.hidden = el.dataset.until !== f.until.value;
+    const places = box.querySelector('[data-places]');
+    if (places) places.hidden = f.where.value !== 'some';
+    const p = parentOf();
+    box.querySelector('[data-join-area]').textContent = p ? areaText(p) : 'Everywhere';
+  };
+  form.addEventListener('change', sync);
+  sync();
+}
+// The prize terms to save with the reward, or null when nothing in the section was set.
+function readConditions(form) {
+  const f = form.elements;
+  if (!form.querySelector('[data-conditions]')) return null;
+  const ins = f.instructions.value.trim();
+  const some = f.where.value === 'some';
+  if (!some && f.until.value === 'none' && !f.valid_from.value && !ins) return null;
+  const d = { prize_type: f.prize_type.value, method: 'voucher' };
+  if (some) {
+    const ids = [...form.querySelectorAll('input[name=units]:checked')].map((x) => x.value);
+    if (!ids.length) throw new Error('Pick at least one place where it can be used, or every place.');
+    d.locations = ids;
+  } else d.locations = 'all';
+  if (f.valid_from.value) d.valid_from = f.valid_from.value;
+  if (f.until.value === 'date') {
+    if (!f.valid_until.value) throw new Error('Pick the last day it can be used.');
+    if (d.valid_from && f.valid_until.value < d.valid_from) throw new Error('The last day comes before the first day.');
+    d.valid_until = f.valid_until.value;
+  }
+  if (f.until.value === 'days') {
+    const n = Number(f.valid_days.value);
+    if (!Number.isInteger(n) || n < 1) throw new Error('Use a whole number of days after winning, 1 or more.');
+    d.valid_days = n;
+  }
+  if (ins) d.instructions = ins;
+  return d;
+}
+function wireRewardStep(form, parent) {
+  const f = form.elements;
+  const parentOf = () => parent || findCampaign(f.for_campaign ? f.for_campaign.value : '') || null;
+  wireWays(form, parentOf);
+  wireConditions(form, parentOf);
+}
+function readRewardStep(form, parent) {
+  const f = form.elements;
+  const p = parent || findCampaign(f.for_campaign ? f.for_campaign.value : '');
+  if (!p) throw new Error('Pick the Sponsored Challenge it belongs to.');
+  const title = f.title.value.trim();
+  if (title.length < 2) throw new Error('Say what people get, in at least 2 characters.');
+  return { parent: p, terms: readConditions(form), d: { reward_type: 'achievement', for_campaign: p.id, title, summary: null, link: p.link || null,
+    ...readWay(form, p.challenge), code_source: f.own_codes.checked ? 'pool' : 'generated' } };
+}
+async function openRewardStep(parent, { flow = false } = {}) {
+  // The places a reward can name, and whether the Sponsor Reward Terms still need accepting (shown at the top if so).
+  for (const k of ['view', 'sponsorTerms']) {
+    try { await ensure([k]); } catch (e) { if (e.code === 'signed_out') throw e; }
+  }
+  const sponsors = (S.data.campaigns ? S.data.campaigns.list : []).filter((x) => x.kind === 'sponsored_challenge' && x.status !== 'withdrawn' && x.state !== 'ended');
+  if (!parent && !sponsors.length) {
+    openModal({ title: 'Make a Sponsored Challenge first', body: '<p>A challenge reward belongs to one of your Sponsored Challenges. Make that first, and its reward is the next step.</p>', cancel: 'OK' });
+    return;
+  }
+  openModal({
+    title: parent ? `What do people get for ${esc(parent.title)}?` : 'What do people get?',
+    body: rewardStepBody(parent, sponsors),
+    submit: 'Save reward',
+    cancel: flow ? 'Skip for now' : 'Cancel',
+    onOpen: (form) => wireRewardStep(form, parent),
+    onSubmit: async (form) => {
+      const { parent: p, d, terms } = readRewardStep(form, parent);
+      let res;
+      try {
+        res = await rpc.campaignCreate(org(), 'reward_offer', d);
+      } catch (e) {
+        const card = e.code === 'sponsor_terms' && form.querySelector('[data-sponsor-terms]');
+        if (card) card.scrollIntoView({ block: 'nearest' });
+        throw e;
+      }
+      // Where and when it can be used goes with it; if that part can't be saved, the reward stays and says how to add it.
+      let more = '';
+      if (terms && res && res.campaign_id) {
+        try { await rpc.prizeTermsSet('campaign', res.campaign_id, terms); more = ', with where and when it can be used'; } catch (e) {
+          if (e.code === 'signed_out') throw e;
+          more = `. Where and when it can be used wasn't saved (${e.message}): add it with Prize terms on the reward`;
+        }
+      }
+      await refresh(['campaigns'], ['summary', 'partner', 'perf']);
+      const fresh = findCampaign(p.id) || p;
+      if (verified() && ['draft', 'rejected'].includes(fresh.status)) {
+        toast(`Saved ${d.title} for ${p.title}${more}.`);
+        setTimeout(() => openSendCheck(fresh), 0);
+      } else {
+        toast(`Saved ${d.title} for ${p.title}${more}.${verified() ? '' : ` You can send both for review once InneRISE verifies ${currentOrg().name}.`}`);
+      }
+    },
+  });
+}
+
+// How a Sponsored Challenge looks to people in the InneRISE app: its Discover row and its join screen, with the business's
+// logo, Founding Partner badge, summary, rules, dates, who can join and every reward with where and when it's used.
+// Drawn here in the app's own look; it reads only what the dashboard already has.
+const PREVIEW_KEYS = ['campaigns', 'logo', 'founding', 'partner'];
+async function previewData() {
+  for (const k of PREVIEW_KEYS) {
+    try { await ensure([k]); } catch (e) { if (e.code === 'signed_out') throw e; }
+  }
+}
+const rewardWho = (x) => wayLine(x, ((findCampaign(x.for_campaign) || {}).challenge) || null);
+function customerPreview(c) {
+  const o = currentOrg();
+  const all = S.data.campaigns ? S.data.campaigns.list : [];
+  // Best places first, then First to Finish, then the rewards everyone who qualifies gets.
+  const rank = (x) => (x.earns === 'top_n' ? (x.place_from || 1) : x.earns === 'first_n' ? 1e6 : x.earns === 'goal' ? 2e6 : 3e6);
+  const rewards = all.filter((x) => x.for_campaign === c.id && x.status !== 'withdrawn').sort((a, b) => rank(a) - rank(b));
+  const terms = (S.data.campaigns && S.data.campaigns.terms) || {};
+  const ch = c.challenge || {};
+  const r = ruleText(ch);
+  const g = S.data.logo || {};
+  const about = S.data.partner && S.data.partner.profile ? S.data.partner.profile.about : '';
+  const logo = (size) => (g.url ? `<span class="pv-logo pv-${size}"><img src="${esc(g.url)}" alt=""></span>`
+    : `<span class="pv-logo pv-${size} pv-initial" aria-hidden="true">${esc((o.name || '?').trim().charAt(0).toUpperCase())}</span>`);
+  const badge = S.data.founding && S.data.founding.badge ? `<span class="pv-badge">${icon('star')}<span>Founding Partner</span></span>` : '';
+  const n = ch.starts_on ? daysFrom(dayIn(orgTz()), ch.starts_on) : null;
+  const when = n == null ? '' : n <= 0 ? 'Starts today' : n === 1 ? 'Starts tomorrow' : `Starts ${fmtDay(ch.starts_on)}`;
+  const rewardRow = (x) => {
+    const pt = terms[x.id];
+    const t = pt && (pt.next || pt.live);
+    return `<li>${icon('gift')}<span><strong>${esc(x.title)}</strong><small>${esc(rewardWho(x))}</small>
+      ${['first_n', 'top_n'].includes(x.earns) ? `<small class="pv-fine">${esc(tieFine(x, ch))}</small>` : ''}
+      ${t ? `<small>${esc(useLine(t))}</small>` : ''}${t && t.instructions ? `<small>${esc(t.instructions)}</small>` : ''}</span></li>`;
+  };
+  // Where and until when, in a winner's words.
+  const useLine = (t) => {
+    const names = Array.isArray(t.units) ? t.units.map((id) => (placeNames().find((u) => u.id === id) || {}).name).filter(Boolean) : [];
+    const where = Array.isArray(t.units) ? `Use it at ${names.length ? listWords(names) : plural(t.units.length, 'place', 'places')}` : `Use it at any ${o.name} location`;
+    const from = t.valid_from ? ` from ${fmtDay(t.valid_from)}` : '';
+    const until = t.valid_until ? ` until ${fmtDay(t.valid_until, true)}` : t.valid_days ? ` within ${plural(t.valid_days, 'day', 'days')} of winning` : '';
+    return `${where}${from}${until}.`;
+  };
+  return `<div class="phone-pv" role="img" aria-label="How ${esc(c.title)} looks in the InneRISE app">
+    <div class="pv-screen">
+      <p class="pv-kicker">Discover · Sponsored Challenges</p>
+      <div class="pv-row">${logo('sm')}<div class="pv-text"><strong>${esc(c.title)}</strong><small>${esc(o.name)}${when ? ` · ${esc(when)}` : ''}</small>
+        <small>${esc(r.how)} · ${esc(r.target)}</small></div></div>
+      <div class="pv-join">
+        <div class="pv-head">${logo('lg')}<div class="pv-text"><h4>${esc(c.title)}</h4><small>Sponsored by ${esc(o.name)}</small>${badge}</div></div>
+        ${c.summary ? `<p class="pv-summary">${esc(c.summary)}</p>` : ''}
+        <dl class="pv-facts"><div><dt>Counts</dt><dd>${esc(r.how)}</dd></div><div><dt>Target</dt><dd>${esc(r.target)}</dd></div>
+          ${ch.starts_on ? `<div><dt>Dates</dt><dd>${esc(fmtRange(ch.starts_on, addDay(ch.starts_on, ch.days - 1)))}</dd></div>` : ''}
+          <div><dt>Who can join</dt><dd>${esc(areaText(c))}</dd></div></dl>
+        <p class="pv-label">What you can earn</p>
+        ${rewards.length ? `<ul class="pv-rewards">${rewards.map(rewardRow).join('')}</ul>` : '<p class="pv-empty">No reward yet.</p>'}
+        ${about ? `<p class="pv-label">About ${esc(o.name)}</p><p class="pv-summary">${esc(about)}</p>` : ''}
+        <p class="pv-note">Joining shows your first name, rank and verified score on this Challenge's leaderboard to everyone in it. Your health records, devices and activity details are never shown.</p>
+        <span class="pv-btn">Agree and Join</span>
+      </div>
+    </div>
+  </div>
+  <p class="field-help pv-help">How it looks in the InneRISE app${g.url ? '' : g.path ? '. Your logo shows once InneRISE checks it' : '. Add your logo and it shows here'}.</p>`;
+}
+async function openPreview(c) {
+  await previewData();
+  const fresh = findCampaign(c.id) || c;
+  const canSend = verified() && ['draft', 'rejected'].includes(fresh.status) && fresh.state !== 'ended';
+  openModal({
+    title: `How people see ${esc(fresh.title)}`,
+    body: customerPreview(fresh),
+    submit: canSend ? 'Check and send' : undefined,
+    cancel: 'Close',
+    onSubmit: canSend ? async () => { setTimeout(() => openSendCheck(fresh), 0); } : undefined,
+  });
+}
+
+// Reward names in one sentence: "A free smoothie, a free guest pass and a free class pack". Only a leading A / An / The
+// is lowercased after the first name, so a sponsor's own names (Peak Fitness T-shirt) stay as written.
+const rewardNames = (xs) => listWords(xs.map((x, i) => (i > 0 ? String(x).replace(/^(A|An|The) /, (m) => m.toLowerCase()) : String(x))));
+
+// A quick check before a Sponsored Challenge goes to InneRISE, and its reward with it. Nothing here stops the send.
+function openSendCheck(c) {
+  const all = S.data.campaigns ? S.data.campaigns.list : [];
+  const rewards = all.filter((x) => x.for_campaign === c.id && x.status !== 'withdrawn');
+  const admin = amAdmin();
+  const alsoSend = admin ? rewards.filter((x) => ['draft', 'rejected'].includes(x.status)) : [];
+  const ok = (t, s) => `<li>${icon('check')}<span><strong>${esc(t)}:</strong> ${s}</span></li>`;
+  const tip = (t, s, extra = '') => `<li class="tip">${icon('flag')}<span><strong>${esc(t)}:</strong> ${s}${extra}</span></li>`;
+  const items = [];
+  const ch = c.challenge;
+  if (ch) {
+    const n = daysFrom(dayIn(orgTz()), ch.starts_on);
+    const dates = `${esc(fmtRange(ch.starts_on, addDay(ch.starts_on, ch.days - 1)))}, so it ${n <= 0 ? 'starts today' : n === 1 ? 'starts tomorrow' : `starts in ${num(n)} days`}.`;
+    items.push(n >= 7 ? ok('Dates', dates) : tip('Dates', `${dates} A later start leaves InneRISE time to review it.`));
+  }
+  items.push(joinOf(c) !== 'open' ? ok('Who can join', esc(areaText(c)))
+    : tip('Who can join', 'Anyone, anywhere. For a local business, Edit it and pick Locals Only.'));
+  items.push(rewards.length ? ok(rewards.length === 1 ? 'Reward' : 'Rewards', `${esc(rewards.map((x) => x.title).join(', '))} <button type="button" class="link-btn small" data-act="sp-reward" data-campaign="${esc(c.id)}">Add another</button>`)
+    : tip('Reward', "None yet, so there's nothing to earn.", ` <button type="button" class="link-btn small" data-act="sp-reward" data-campaign="${esc(c.id)}">Add a reward</button>`));
+  if (!c.summary) items.push(tip('Summary', 'None yet. One sentence helps people decide to join.'));
+  openModal({
+    title: `Send ${esc(c.title)} for review?`,
+    body: `<ul class="ticks send-check">${items.join('')}</ul>
+      <details class="more-opts pv-wrap" open><summary>${icon('eye')}<span>How people see it</span></summary>${customerPreview(c)}</details>
+      ${alsoSend.length ? `<p class="field-help">${esc(rewardNames(alsoSend.map((x) => x.title)))} ${alsoSend.length === 1 ? 'goes' : 'go'} with it.</p>`
+    : rewards.some((x) => ['draft', 'rejected'].includes(x.status)) ? '<p class="field-help">An administrator sends its reward for review.</p>' : ''}
+      <p class="muted">InneRISE reviews it, then it goes live on its start date.</p>`,
+    submit: 'Send for review',
+    cancel: 'Not yet',
+    onSubmit: async () => {
+      await rpc.campaignSubmit(c.id);
+      const missed = [];
+      for (const x of alsoSend) {
+        try { await rpc.campaignSubmit(x.id); } catch (e) { if (e.code === 'signed_out') throw e; missed.push(`${x.title}: ${e.message}`); }
+      }
+      toast(missed.length ? `Sent ${c.title} to InneRISE for review. Not sent yet: ${missed.join(' ')}`
+        : `Sent ${c.title}${alsoSend.length ? ' and its reward' : ''} to InneRISE for review.`);
+      await refresh(['campaigns'], ['summary', 'partner']);
+    },
+  });
+}
 
 function campaignCard(c, all, details) {
   const admin = amAdmin();
@@ -3764,7 +4419,8 @@ function campaignCard(c, all, details) {
     rows.push(['Counts', esc(r.how)], ['Target', esc(r.target)], ['Dates', esc(fmtRange(c.challenge.starts_on, addDay(c.challenge.starts_on, c.challenge.days - 1)))],
       ['Open to', esc(openTo(c.challenge.max_people))]);
   } else if (c.reward_type === 'achievement') {
-    rows.push(['For', esc(c.for_title || 'A Sponsored Challenge')], ['Who earns it', esc(EARNS[c.earns] || c.earns || '')], ['Available', num(c.quantity)]);
+    rows.push(['For', esc(c.for_title || 'A Sponsored Challenge')], ['Who gets one', esc(rewardWho(c))],
+      ['Available', c.quantity == null ? 'One for everyone who qualifies' : num(c.quantity)]);
   } else {
     rows.push(['Dates', c.starts_on && c.ends_on ? esc(fmtRange(c.starts_on, c.ends_on)) : '—'], ['Available', `${num(c.quantity)} · ${plural(c.per_person, 'per person', 'per person')}`]);
   }
@@ -3774,9 +4430,12 @@ function campaignCard(c, all, details) {
   }
   if (c.reward_type !== 'achievement') rows.push(['Area', esc(areaText(c))]);
   const linked = sponsored ? all.filter((x) => x.for_campaign === c.id && x.status !== 'withdrawn') : [];
+  const canReward = sponsored && !ended && sectionsFor(currentOrg()).includes('offers');
   const acts = [
     canSubmit ? `<button class="btn btn-sm btn-primary" data-act="cp-submit" data-campaign="${esc(c.id)}">${icon('send')}<span>Send for review</span></button>` : '',
     canEdit ? `<button class="btn btn-sm" data-act="cp-edit" data-campaign="${esc(c.id)}">${icon('edit')}<span>Edit</span></button>` : '',
+    canReward ? `<button class="btn btn-sm" data-act="sp-reward" data-campaign="${esc(c.id)}">${icon('gift')}<span>${linked.length ? 'Add another reward' : 'Add a reward'}</span></button>` : '',
+    sponsored && c.challenge && !ended ? `<button class="btn btn-sm" data-act="sp-preview" data-campaign="${esc(c.id)}">${icon('eye')}<span>Preview</span></button>` : '',
     canPause ? `<button class="btn btn-sm" data-act="cp-pause" data-campaign="${esc(c.id)}">${icon('pause')}<span>Pause</span></button>` : '',
     canResume ? `<button class="btn btn-sm" data-act="cp-resume" data-campaign="${esc(c.id)}">${icon('play')}<span>Resume</span></button>` : '',
     c.kind === 'reward_offer' && c.code_source === 'pool' && !ended ? `<button class="btn btn-sm" data-act="cp-codes" data-campaign="${esc(c.id)}">${icon('key')}<span>Add codes</span></button>` : '',
@@ -3860,14 +4519,122 @@ function partnerPromiseCard() {
     <p class="muted">${minors ? "Sponsored Challenges and offers aren't shown to anyone under 18. " : ''}Small counts read "fewer than" a number, so no one can be picked out.</p></section>`;
 }
 
+// Item 19 (draft, needs the areas server change): who can join a Sponsored Challenge, and who can find it. Joining goes by
+// each person's home ZIP or postal code (Home Base). People traveling can find it nearby by sharing an approximate
+// location when they choose to; that only lets them find it, unless the business picks Visitors Welcome. Businesses never
+// see anyone's location, only counts. The names are Ethan's (Nov 23): Open, Nationwide, Locals Only, Visitors Welcome.
+const JOINS = [['locals', 'pin', 'Locals Only', 'People who live in your area'], ['visitors', 'map', 'Visitors Welcome', 'People who live in your area, and people visiting it'],
+  ['nationwide', 'layers', 'Nationwide', 'Anyone who lives in one country'], ['open', 'globe', 'Open', 'Anyone on InneRISE, wherever they live']];
+// How many places and how many miles are InneRISE settings (partner_options), not fixed here, so a larger regional
+// campaign or several centers needs no rebuild. Until the options load, the same defaults as the server's.
+const joinMax = (k, or) => (S.data.options && Number.isInteger(S.data.options[k]) ? S.data.options[k] : or);
+const areaMax = () => joinMax('max_areas', 100);
+const joinOf = (v) => v.join || ((v.areas && v.areas.length) || (v.centers && v.centers.length) || v.city || v.region ? 'locals' : v.country ? 'nationwide' : 'open');
+const areasOf = (v) => (v.areas && v.areas.length ? v.areas : v.country && (v.region || v.city) ? [{ country: v.country, region: v.region || null, city: v.city || null }] : []);
+const areaRow = (a) => `<div class="area-row">
+    <label class="field"><span class="field-label">Country</span><select class="input" name="area_country">${COUNTRIES
+      .map(([k, n]) => `<option value="${k}"${k === (a.country || 'US') ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+    <label class="field"><span class="field-label">State or region</span><input class="input" name="area_region" maxlength="100" value="${esc(a.region || '')}"></label>
+    <label class="field"><span class="field-label">City (optional)</span><input class="input" name="area_city" maxlength="100" value="${esc(a.city || '')}"></label>
+    <button type="button" class="link-btn small area-remove" data-area-remove aria-label="Remove this place" title="Remove this place">${icon('x')}</button></div>`;
+function joinBlock(v, fromHome) {
+  const join = joinOf(v);
+  const areas = areasOf(v);
+  if (!areas.length) areas.push({ country: v.country || 'US', region: v.region || '', city: v.city || '' });
+  const locs = ((S.data.view && S.data.view.units) || []).filter((u) => u.kind === 'location');
+  const center = (v.centers && v.centers[0]) || null; // one center on screen for now; the server keeps a list
+  const by = center ? 'distance' : 'places';
+  return `<fieldset class="kind-choice"><legend class="field-label">Who can join</legend><div class="kind-options">${JOINS.map(([k, ic, t, sub]) => `<label class="kind-opt">
+      <input type="radio" name="join" value="${k}"${k === join ? ' checked' : ''}>
+      <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${esc(t)}</strong><small>${esc(sub)}</small></span></span></label>`).join('')}</div></fieldset>
+    <label class="field" data-join-show="nationwide"><span class="field-label">Country</span><select class="input" name="nation">${COUNTRIES
+      .map(([k, n]) => `<option value="${k}"${k === (v.country || 'US') ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+    <div class="stack-sm" data-join-show="locals visitors">
+      <span class="field-label">Your area</span>
+      <div class="pill-options">
+        <label class="pill-opt"><input type="radio" name="area_by" value="places"${by === 'places' ? ' checked' : ''}><span class="pill">Cities, states or countries</span></label>
+        <label class="pill-opt"><input type="radio" name="area_by" value="distance"${by === 'distance' ? ' checked' : ''}><span class="pill">Distance from a location</span></label></div>
+      <div class="stack-sm" data-area-by="places"><div class="stack-sm" data-area-rows>${areas.map(areaRow).join('')}</div>
+        <div><button type="button" class="link-btn small" data-area-add>${icon('plus')}<span>Add another place</span></button></div>
+        <p class="field-help">${fromHome ? 'From your address. ' : ''}Add every place people can join from, like your town plus nearby states.</p>
+        <p class="field-help" data-area-full hidden>That's the most places for one Challenge right now. For a larger area, choose Nationwide, or write to InneRISE.</p></div>
+      <div class="form-grid" data-area-by="distance">
+        <label class="field"><span class="field-label">Miles</span><input class="input" name="miles" type="number" inputmode="numeric" min="1" max="${joinMax('max_miles', 100)}" step="1" value="${esc(center ? center.miles : 10)}"></label>
+        <label class="field"><span class="field-label">From</span>${locs.length ? `<select class="input" name="radius_unit">${locs
+          .map((u) => `<option value="${esc(u.id)}"${center && center.unit_id === u.id ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`
+          : '<span class="static-value">Add a location with its address first.</span>'}</label></div>
+    </div>
+    <div class="way-say"><span class="field-label">Who can join and who can find it</span><p data-join-line></p><small data-join-help></small></div>`;
+}
+function readJoin(form) {
+  const f = form.elements;
+  const join = (form.querySelector('input[name=join]:checked') || {}).value || 'open';
+  const out = { join, areas: null, centers: null, country: null, region: null, city: null };
+  if (join === 'nationwide') return { ...out, country: f.nation.value };
+  if (join === 'open') return out;
+  if ((form.querySelector('input[name=area_by]:checked') || {}).value === 'distance') {
+    const miles = Number(String(f.miles.value || '').trim());
+    const most = joinMax('max_miles', 100);
+    if (!Number.isInteger(miles) || miles < 1 || miles > most) throw new Error(`Pick a distance from 1 to ${num(most)} miles.`);
+    if (!f.radius_unit) throw new Error('Add a location with its address first, or pick cities, states or countries.');
+    return { ...out, centers: [{ unit_id: f.radius_unit.value, miles }] };
+  }
+  const areas = [...form.querySelectorAll('.area-row')].map((row) => ({ country: row.querySelector('[name=area_country]').value,
+    region: row.querySelector('[name=area_region]').value.trim() || null, city: row.querySelector('[name=area_city]').value.trim() || null }));
+  if (!areas.length) throw new Error('Add at least one place people can join from.');
+  if (areas.some((a) => a.city && !a.region)) throw new Error('Add the state or region for each city.');
+  return { ...out, areas, ...areas[0] };
+}
+function wireJoin(form) {
+  const rows = form.querySelector('[data-area-rows]');
+  if (!rows) return;
+  const sync = () => {
+    let d = null;
+    try { d = readJoin(form); } catch { d = null; }
+    const join = (form.querySelector('input[name=join]:checked') || {}).value || 'open';
+    for (const el of form.querySelectorAll('[data-join-show]')) el.hidden = !el.dataset.joinShow.split(' ').includes(join);
+    const by = (form.querySelector('input[name=area_by]:checked') || {}).value || 'places';
+    for (const el of form.querySelectorAll('[data-area-by]')) el.hidden = el.dataset.areaBy !== by;
+    for (const b of rows.querySelectorAll('[data-area-remove]')) b.hidden = rows.children.length < 2;
+    const full = rows.children.length >= areaMax();
+    form.querySelector('[data-area-add]').hidden = full;
+    form.querySelector('[data-area-full]').hidden = !full;
+    const where = !d ? 'in your area' : d.centers ? centerList(d.centers).replace(/^Within/, 'within')
+      : d.areas ? `in ${areaList(d.areas)}` : 'in your area';
+    form.querySelector('[data-join-line]').textContent = join === 'open' ? 'Anyone on InneRISE can join, wherever they live.'
+      : join === 'nationwide' ? `Anyone who lives in ${d ? countryName(d.country) : 'the country you pick'} can join.`
+        : join === 'visitors' ? `People who live ${where} can join, and so can people visiting.`
+          : `Only people who live ${where} can join.`;
+    form.querySelector('[data-join-help]').textContent = join === 'open' ? 'Everyone can find it in Discover. You never see where anyone lives or is, only counts.'
+      : join === 'visitors' ? "Locals join by their home ZIP or postal code. Visitors join while they're there, by sharing an approximate location if they choose to. You never see where anyone lives or is, only counts."
+        : join === 'locals' ? "Joining goes by each person's home ZIP or postal code. People traveling nearby can still find it if they share an approximate location, and the app tells them it's for locals. You never see where anyone lives or is, only counts."
+          : "Joining goes by each person's home ZIP or postal code. You never see where anyone lives or is, only counts.";
+  };
+  form.addEventListener('change', sync);
+  form.addEventListener('input', sync);
+  form.addEventListener('click', (e) => {
+    if (e.target.closest('[data-area-add]') && rows.children.length < areaMax()) {
+      const last = rows.lastElementChild;
+      rows.insertAdjacentHTML('beforeend', areaRow({ country: last ? last.querySelector('[name=area_country]').value : 'US' }));
+      sync();
+    } else if (e.target.closest('[data-area-remove]') && rows.children.length > 1) {
+      e.target.closest('.area-row').remove();
+      sync();
+    }
+  });
+  sync();
+}
+
 // One form for every kind: a Sponsored Challenge, an offer, or a reward for a Sponsored Challenge.
 function campaignForm(kind, rtype, c, sponsors) {
+  const home = !c && rtype !== 'achievement' ? homeDefaults() : {};
   // Editing a live one again starts from the changes already waiting for InneRISE.
   const pending = c && c.revision && c.status === 'approved'
-    ? Object.fromEntries(['title', 'summary', 'link', 'country', 'region', 'city', 'starts_on', 'ends_on', 'quantity', 'per_person']
+    ? Object.fromEntries(['title', 'summary', 'link', 'country', 'region', 'city', 'join', 'areas', 'centers', 'starts_on', 'ends_on', 'quantity', 'per_person']
       .filter((k) => k in c.revision).map((k) => [k, c.revision[k]])) : {};
-  const v = c ? { ...c, ...pending } : {};
+  const v = c ? { ...c, ...pending } : { ...home };
   const sponsored = kind === 'sponsored_challenge';
+  const fromHome = !c && !!(home.city || home.region || home.country);
   const approved = !!(c && c.approved_at);
   const rules = sponsored ? (v.challenge || { metric: 'steps', mode: 'participation', days: 30, starts_on: dayIn(orgTz(), 7), max_people: null }) : null;
   const sent = c && c.status === 'approved';
@@ -3877,7 +4644,7 @@ function campaignForm(kind, rtype, c, sponsors) {
         .map(([k, n]) => `<option value="${k}"${k === v.country ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <label class="field"><span class="field-label">State or region (optional)</span><input class="input" name="region" maxlength="100" value="${esc(v.region || '')}"></label>
       <label class="field span-2"><span class="field-label">City (optional)</span><input class="input" name="city" maxlength="100" value="${esc(v.city || '')}"></label>
-    </div>`;
+    </div><p class="field-help">${fromHome ? 'From your address. Clear the city to reach your whole state or region.' : 'For a local business, pick your city so people nearby see it.'}</p>`;
   const codeChoice = (locked) => `<fieldset class="kind-choice"${locked ? ' disabled' : ''}><legend class="field-label">Codes</legend><div class="kind-options">
       ${[['generated', 'key', 'InneRISE makes them', 'A new code for each person'], ['pool', 'enroll', 'Upload your own', 'From your till or booking system']]
         .map(([k, ic, t, s]) => `<label class="kind-opt"><input type="radio" name="code_source" value="${k}"${k === (v.code_source || 'generated') ? ' checked' : ''}>
@@ -3886,6 +4653,7 @@ function campaignForm(kind, rtype, c, sponsors) {
   if (sponsored) {
     terms = `${approved ? `<div class="explain">${ring('shield', 'sm')}<p>InneRISE approved its rules and dates, so they stay as they are. You can change the words, the link and the area.</p></div>` : ''}
       ${ruleFields(rules, { locked: approved })}
+      ${approved ? '' : '<p class="field-help" data-rule-tip></p>'}
       ${maxField(rules, approved ? ' disabled' : '')}`;
   } else if (rtype === 'offer') {
     terms = `<div class="form-grid">
@@ -3898,17 +4666,17 @@ function campaignForm(kind, rtype, c, sponsors) {
     terms = `${c ? `<p class="static-value">${icon('trophy')}<span>For ${esc(v.for_title || 'its Sponsored Challenge')}</span></p>`
       : `<label class="field"><span class="field-label">For which Sponsored Challenge</span><select class="input" name="for_campaign">${sponsors
         .map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}</select></label>`}
-      ${approved ? `<div class="explain">${ring('shield', 'sm')}<p>InneRISE approved who earns it and how many there are, so those stay as they are.</p></div>` : ''}
-      <div class="form-grid">
-        <label class="field"><span class="field-label">Who earns it</span><select class="input" name="earns"${approved ? ' disabled' : ''}>${[['goal', EARNS.goal], ['finish', EARNS.finish]]
-          .map(([k, t]) => `<option value="${k}"${k === (v.earns || 'goal') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-        <label class="field"><span class="field-label">How many there are</span><input class="input" name="quantity" type="number" inputmode="numeric" min="1" step="1" value="${esc(v.quantity ?? 100)}"${approved ? ' disabled' : ''}></label>
-      </div>${codeChoice(!!c)}`;
+      ${approved ? `<div class="explain">${ring('shield', 'sm')}<p>InneRISE approved who gets one and how many, so those stay as they are.</p></div>` : ''}
+      ${waysBlock(c ? v : null, c ? (findCampaign(c.for_campaign) || {}).challenge : (sponsors[0] || {}).challenge, { locked: approved })}${codeChoice(!!c)}`;
   }
-  return `<label class="field"><span class="field-label">Title</span><input class="input" name="title" maxlength="${sponsored ? 60 : 80}" value="${esc(v.title || '')}" data-autofocus></label>
-    <label class="field"><span class="field-label">Summary (optional)</span><textarea class="input" name="summary" rows="2" maxlength="280">${esc(v.summary || '')}</textarea></label>
-    <label class="field"><span class="field-label">Link (optional)</span><input class="input" name="link" type="url" inputmode="url" maxlength="300" autocapitalize="off" spellcheck="false" placeholder="https://" value="${esc(v.link || '')}"></label>
-    ${rtype === 'achievement' ? '' : `<div class="stack-sm"><span class="field-label">Where it shows</span>${area}</div>`}
+  const tipTitle = sponsored ? 'Short and clear, like "Walk the Course".' : rtype === 'offer' ? 'What people get, like "A free class". Not cash or gift cards.' : '';
+  const tipSummary = sponsored ? 'One or two sentences on what people do.' : rtype === 'offer' ? 'What it includes, and how to use the code.' : '';
+  return `${sponsored && !c ? ideaBlock() : ''}
+    <label class="field"><span class="field-label">Title</span><input class="input" name="title" maxlength="${sponsored ? 60 : 80}" value="${esc(v.title || '')}" data-autofocus>${tipTitle ? `<span class="field-help">${esc(tipTitle)}</span>` : ''}</label>
+    <label class="field"><span class="field-label">Summary (optional)</span><textarea class="input" name="summary" rows="2" maxlength="280">${esc(v.summary || '')}</textarea>${tipSummary ? `<span class="field-help">${esc(tipSummary)}</span>` : ''}</label>
+    <label class="field"><span class="field-label">Link (optional)</span><input class="input" name="link" type="url" inputmode="url" maxlength="300" autocapitalize="off" spellcheck="false" placeholder="https://" value="${esc(v.link || '')}">
+      <span class="field-help">${!c && home.link ? 'Your website, from sign-up. Use a booking page instead if you like.' : 'Your website or booking page, so people can find you.'}</span></label>
+    ${rtype === 'achievement' ? '' : sponsored ? joinBlock(v, fromHome) : `<div class="stack-sm"><span class="field-label">Where it shows</span>${area}</div>`}
     ${terms}
     ${sent ? '<p class="field-help">It stays live as it is. Your changes go to InneRISE for review, and show in the app once approved.</p>'
     : waiting ? '<p class="field-help">It stays with InneRISE for review, with your changes, and counts as sent again now.</p>'
@@ -3919,7 +4687,8 @@ function readCampaign(form, kind, rtype, c) {
   const title = f.title.value.trim();
   if (title.length < 2) throw new Error('Give it a title of at least 2 characters.');
   const d = { title, summary: f.summary.value.trim() || null, link: f.link.value.trim() || null };
-  if (rtype !== 'achievement') Object.assign(d, { country: f.country.value || null, region: f.region.value.trim() || null, city: f.city.value.trim() || null });
+  if (kind === 'sponsored_challenge') Object.assign(d, readJoin(form));
+  else if (rtype !== 'achievement') Object.assign(d, { country: f.country.value || null, region: f.region.value.trim() || null, city: f.city.value.trim() || null });
   const int = (el, what) => { const n = Number(String(el.value || '').trim()); if (!Number.isInteger(n)) throw new Error(`Enter ${what} as a whole number.`); return n; };
   const approved = !!(c && c.approved_at);
   if (kind === 'sponsored_challenge') {
@@ -3929,7 +4698,7 @@ function readCampaign(form, kind, rtype, c) {
       per_person: int(f.per_person, 'how many per person') });
     if (!c) d.code_source = f.code_source.value;
   } else {
-    if (!approved) Object.assign(d, { earns: f.earns.value, quantity: int(f.quantity, 'how many there are') });
+    if (!approved) Object.assign(d, readWay(form, (findCampaign(c ? c.for_campaign : f.for_campaign.value) || {}).challenge));
     if (!c) Object.assign(d, { reward_type: 'achievement', for_campaign: f.for_campaign.value, code_source: f.code_source.value });
   }
   if (kind === 'reward_offer' && rtype === 'offer' && !c) d.reward_type = 'offer';
@@ -3937,16 +4706,17 @@ function readCampaign(form, kind, rtype, c) {
 }
 function openCampaignForm(kind, rtype, c) {
   const sponsors = (S.data.campaigns ? S.data.campaigns.list : []).filter((x) => x.kind === 'sponsored_challenge' && x.status !== 'withdrawn' && x.state !== 'ended');
-  if (rtype === 'achievement' && !c && !sponsors.length) {
-    openModal({ title: 'Make a Sponsored Challenge first', body: '<p>A challenge reward belongs to one of your Sponsored Challenges. Make that first, then add its reward here.</p>', cancel: 'OK' });
-    return;
-  }
+  if (rtype === 'achievement' && !c) { openRewardStep(null); return; }
+  const rewardsToo = kind === 'sponsored_challenge' && !c && sectionsFor(currentOrg()).includes('offers');
   const what = kind === 'sponsored_challenge' ? 'Sponsored Challenge' : rtype === 'achievement' ? 'challenge reward' : 'offer';
   openModal({
     title: c ? `Edit ${esc(c.title)}` : `New ${what}`,
     body: (kind === 'reward_offer' ? sponsorTermsCard('modal') : '') + campaignForm(kind, rtype, c, sponsors),
     submit: c ? 'Save changes' : 'Save draft',
-    onOpen: (form) => { if (kind === 'sponsored_challenge') wireRules(form); },
+    onOpen: (form) => {
+      if (kind === 'sponsored_challenge') { wireRules(form); wireIdeas(form); wireRuleTip(form); wireJoin(form); }
+      if (rtype === 'achievement') wireWays(form, () => findCampaign(c ? c.for_campaign : form.elements.for_campaign && form.elements.for_campaign.value) || null);
+    },
     onSubmit: async (form) => {
       const d = readCampaign(form, kind, rtype, c);
       if (c) {
@@ -3956,8 +4726,13 @@ function openCampaignForm(kind, rtype, c) {
             : 'Saved. It matches the live version again, so nothing waits for review.')
             : res.status === 'submitted' ? `Saved. ${d.title} is still with InneRISE for review, with your changes.` : `Saved ${d.title}.`);
       } else {
-        await rpc.campaignCreate(org(), kind, d);
+        const res = await rpc.campaignCreate(org(), kind, d);
         toast(`Saved ${d.title} as a draft.`);
+        await refresh(['campaigns'], ['summary', 'partner', 'perf']);
+        // The reward is the next step, with everything above carried over.
+        const made = res && findCampaign(res.campaign_id);
+        if (rewardsToo && made) setTimeout(() => openRewardStep(made, { flow: true }), 0);
+        return;
       }
       await refresh(['campaigns'], ['summary', 'partner', 'perf']);
     },
@@ -4019,11 +4794,12 @@ function performancePage() {
 function profilePage() {
   const o = currentOrg();
   const head = pageHead('Business profile & plan', `How ${o.name} shows with its Sponsored Challenges and offers, and the plan you'd like.`);
-  const wait = pageBody(['partner']);
+  const planner = amAdmin() || isBillingOf(o);
+  const wait = pageBody(amAdmin() ? ['partner', 'founding', 'logo', 'billing'] : planner ? ['partner', 'billing'] : ['partner']);
   if (wait) return head + wait;
   const p = S.data.partner;
   const admin = amAdmin();
-  const planner = admin || isBillingOf(o);
+  const founding = S.data.founding && S.data.founding.badge ? foundingChip() : '';
   const about = admin
     ? `<form data-form="partner-about" data-keep="about" class="stack" novalidate>
         <label class="field"><span class="field-label">About ${esc(o.name)}</span><textarea id="about" class="input" name="about" rows="3" maxlength="280" placeholder="A neighborhood gym with classes for every level.">${esc(p.profile.about || '')}</textarea>
@@ -4043,24 +4819,114 @@ function profilePage() {
     : '<p class="muted">Your administrators and billing contact choose the plan.</p>';
   return `${head}
     <section class="glass card company-card">
-      <div class="company-main">${ring('store', 'lg')}<div class="company-text"><h2 class="company-name">${esc(p.org.name)}</h2>
-        <div class="chips">${p.org.status === 'active' ? '<span class="chip chip-ok"><span class="dot"></span>Verified partner</span>'
-    : `<span class="chip chip-wait">${icon('clock')}<span>Being verified</span></span>`}${p.org.website ? `<span class="chip">${icon('globe')}<span>${esc(p.org.website.replace(/^https:\/\//, ''))}</span></span>` : ''}</div></div></div>
+      <div class="company-main">${companyLogo(p.org.name, 'store')}<div class="company-text"><h2 class="company-name">${esc(p.org.name)}</h2>
+        <div class="chips">${founding}${p.org.status === 'active' ? '<span class="chip chip-ok"><span class="dot"></span>Verified partner</span>'
+    : `<span class="chip chip-wait">${icon('clock')}<span>Being verified</span></span>`}${p.org.website ? `<span class="chip">${icon('globe')}<span>${esc(p.org.website.replace(/^https:\/\//, ''))}</span></span>` : ''}${logoChips(admin)}</div></div></div>
       ${admin ? `<div class="company-actions"><a class="btn" href="${esc(sectionUrl('settings'))}" data-nav>${icon('gear')}<span>Name, website and contact</span></a></div>` : ''}
     </section>
     ${label('Profile')}<section class="glass card">${about}</section>
     ${label('Plan')}<section class="glass card">${plan}</section>
+    ${planner ? paymentCard(o) : ''}
+    ${foundingSection()}
     ${partnerRolesCard()}`;
+}
+// Item 15 (draft): a card on file as one more check that a business is real. Stripe's secure page saves it (setup mode),
+// nothing is charged, and InneRISE keeps only that a card is on file and when, never the card. No plan starts and nothing is
+// charged until someone chooses a plan on Stripe's checkout, which shows its price, and accepts its terms. InneRISE can
+// approve invoice billing instead (schools, districts, large organizations), with the reason and who approved it kept.
+// What a payment method is for, in the same words everywhere: it helps verification and readies the account, and it is
+// one check among several, never proof on its own. Verification finishes only with a card or approved invoice billing.
+const PAY_WHY = (name) => `A payment method helps InneRISE verify ${name} and gets your account ready for future campaigns. It's one check among several, with your website, phone and business listing, so it isn't proof on its own. You add it on Stripe's secure page.`;
+const PAY_NEEDED = 'You can add it later, but InneRISE finishes verifying a business only once a payment method, or invoice billing InneRISE approves, is on file.';
+const cardState = () => { const b = S.data.billing; return b && !b.missing && b.billing && b.billing.card ? b.billing.card.status : null; };
+function paymentCard(o) {
+  const c = cardState();
+  if (!c) return '';
+  const at = S.data.billing.billing.card.at;
+  const body = c === 'invoice'
+    ? `<div class="card-head-row"><h2 class="card-title">Billed by invoice</h2><span class="chip chip-ok">${icon('check')}<span>Approved by InneRISE</span></span></div>
+      <p class="muted">InneRISE approved invoice billing for ${esc(o.name)}${at ? ` on ${esc(staffDay(at))}` : ''}, so no card is needed.</p>`
+    : c === 'saved'
+      ? `<div class="card-head-row"><h2 class="card-title">Card saved on Stripe</h2><span class="chip chip-ok">${icon('check')}<span>Nothing charged</span></span></div>
+        <p class="muted">${at ? `Saved ${esc(staffDay(at))}. ` : ''}It's only used once you choose a plan on Stripe's checkout, which shows the price, and accept its terms.</p>
+        <div class="form-actions"><button class="btn" type="button" data-act="bill-manage">${icon('card')}<span>Change card</span></button></div>`
+      : `<h2 class="card-title">Add a payment method</h2>
+        <p>${esc(PAY_WHY(o.name))}</p>
+        <ul class="ticks bill-ready">
+          <li>${icon('check')}<span>Nothing is charged now.</span></li>
+          <li>${icon('check')}<span>No plan starts until you choose one, see its price and accept its terms.</span></li>
+          <li>${icon('check')}<span>InneRISE never sees or keeps the card number.</span></li></ul>
+        <div class="form-actions"><button class="btn btn-primary" type="button" data-act="card-add">${icon('card')}<span>Add a card on Stripe</span></button></div>
+        <p class="field-help">${esc(PAY_NEEDED)} Schools, districts and large organizations can ask InneRISE to bill by invoice instead.</p>`;
+  return `${label('Payment method')}<section class="glass card payment-card">${body}</section>`;
 }
 function partnerRolesCard() {
   const rows = [['crown', 'Administrators', 'Everything here, and the only ones who send rewards and offers to InneRISE for review.'],
-    ['trophy', 'Challenge coordinators', 'Sponsored Challenges: write them, send them for review, pause and withdraw them.'],
-    ['gift', 'Rewards managers', 'Rewards and offers: write them, upload codes, and confirm prizes at the counter.'],
-    ['scan', 'Can Redeem Prizes', 'Confirm prizes at the counter, and nothing else.'],
+    ['trophy', 'Marketing managers', 'Sponsored Challenges, rewards and offers: write them, upload codes, pause and withdraw them.'],
+    ['store', 'Location managers', 'Their own location: its team, its invite codes and its team Challenges.'],
+    ['scan', 'Redemption staff', 'Confirm prizes at the counter, at one location or all of them, and nothing else.'],
     ['card', 'Billing contact', 'Choose the plan.']];
   return `${label('Who does what')}<section class="glass card roles-card"><ul class="role-list">${rows.map(([ic, t, d]) => `<li>${ring(ic, 'sm')}
     <div><strong>${esc(t)}</strong><p class="muted">${esc(d)}</p></div></li>`).join('')}</ul>
     ${amAdmin() ? '<p class="field-help">Give these roles from a person\'s menu in People.</p>' : ''}</section>`;
+}
+
+// Founding Partners ----------------------------------------------------------------------------------------------------
+// An organization's administrators ask to become a Founding Partner, the same way for every organization; InneRISE checks
+// each request by hand (InneRISE administration > Founding Partners). Once designated, the Founding Partner badge shows
+// beside the name wherever members see it: its Sponsored Challenges, offers and prizes. The badge is recognition only: it
+// never changes the order or place of anything in Discover. Prices, benefits and terms are not on this page.
+// Before the server has Founding Partners (or for anyone who isn't an administrator) the section isn't shown.
+const FOUNDING_CATS = [['local', 'Local', 'pin'], ['regional', 'Regional', 'layers'], ['national', 'National', 'globe'],
+  ['education_enterprise', 'Education & Enterprise', 'building']];
+const FOUNDING_CAT = Object.fromEntries(FOUNDING_CATS.map(([k, t]) => [k, t]));
+const foundingChip = () => `<span class="chip chip-accent chip-founding">${icon('star')}<span>Founding Partner</span></span>`;
+Object.assign(LOADERS, {
+  founding: async () => {
+    try { return await rpc.foundingGet(S.orgId); } catch (e) { if (['missing_function', 'not_allowed', 'no_access'].includes(e.code)) return { missing: true }; throw e; }
+  },
+});
+function foundingSection() {
+  const f = S.data.founding;
+  const o = currentOrg();
+  if (!f || f.missing || !o || !amAdmin()) return '';
+  const fromUs = (t) => (t ? `<p class="founding-note">${icon('shield')}<span>From InneRISE: ${esc(t)}</span></p>` : '');
+  let body;
+  if (f.status === 'designated') {
+    body = `<div class="founding-head">${ring('star', 'lg')}<div class="stack-tight">
+        <h2 class="card-title">${esc(o.name)} is a Founding Partner</h2>
+        <div class="chips">${f.badge ? foundingChip() : `<span class="chip chip-wait">${icon('clock')}<span>Badge hidden while ${esc(o.name)} is paused</span></span>`}</div>
+        <p class="muted">Since ${esc(staffDay(f.designated_at))}. The badge shows beside your name on your Sponsored Challenges, offers and prizes.</p></div></div>
+      ${fromUs(f.decision_note)}`;
+  } else if (f.status === 'removed') {
+    body = `<h2 class="card-title">No longer a Founding Partner</h2>${fromUs(f.decision_note)}
+      <p class="muted">Write to InneRISE if you'd like to talk about it.</p>`;
+  } else if (f.status === 'requested' && !S.foundingEdit) {
+    body = `<div class="card-head-row"><h2 class="card-title">Founding Partner request sent</h2>
+        <span class="chip chip-wait">${icon('clock')}<span>Waiting for InneRISE</span></span></div>
+      <p>Category: <strong>${esc(FOUNDING_CAT[f.category] || f.category)}</strong> · sent ${esc(staffDay(f.requested_at))}</p>
+      ${f.request_note ? `<p class="muted">Your note: ${esc(f.request_note)}</p>` : ''}
+      <p class="field-help">InneRISE checks every request by hand and writes back here.</p>
+      <div class="form-actions"><button class="btn" type="button" data-act="founding-withdraw">Take back request</button>
+        <button class="btn" type="button" data-act="founding-edit">${icon('edit')}<span>Change request</span></button></div>`;
+  } else {
+    const editing = f.status === 'requested';
+    body = `${f.status === 'declined' ? `<p class="founding-note">${icon('shield')}<span>Not this time${f.decision_note ? `: ${esc(f.decision_note)}` : '.'} You can ask again.</span></p>` : ''}
+      <form data-form="founding-request" class="stack" novalidate>
+        <div class="founding-head">${ring('star', 'lg')}<div class="stack-tight"><h2 class="card-title">${editing ? 'Change your request' : 'Become a Founding Partner'}</h2>
+          <p>Founding Partners are among the first businesses and organizations on InneRISE. InneRISE checks every request by hand. Once approved, the Founding Partner badge shows beside ${esc(o.name)} on its Sponsored Challenges, offers and prizes.</p></div></div>
+        <fieldset class="kind-choice"><legend class="field-label">Category</legend><div class="kind-options plan-options">${FOUNDING_CATS.map(([k, t, ic]) => `<label class="kind-opt">
+          <input type="radio" name="category" value="${k}"${editing && k === f.category ? ' checked' : ''}>
+          <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${esc(t)}</strong></span></span></label>`).join('')}</div></fieldset>
+        <label class="field"><span class="field-label">Anything InneRISE should know (optional)</span>
+          <textarea class="input" name="note" rows="3" maxlength="500" placeholder="What you'd like to sponsor, and where">${editing ? esc(f.request_note || '') : ''}</textarea>
+          <span class="field-help">Up to 500 characters. The badge is recognition only: it never changes where you show in Discover.</span></label>
+        <p class="form-error" role="alert" hidden></p>
+        <div class="form-actions">${editing ? '<button class="btn" type="button" data-act="founding-cancel">Cancel</button>' : ''}
+          <button class="btn btn-primary" type="submit">${editing ? 'Save request' : 'Ask to become a Founding Partner'}</button></div>
+      </form>`;
+  }
+  return `${label('Founding Partner')}<section class="glass card founding-card">${body}</section>`;
 }
 
 // The Prize Wallet (078): the counter, and the prizes a giver's managers look after -----------------------------
@@ -4102,18 +4968,35 @@ const listCodes = (pt) => !!(pt && ((pt.live && pt.live.code_mode === 'list') ||
 // The Sponsor Reward Terms (072's terms round): one of the organization's administrators accepts them, once for each version,
 // before new prize terms, business codes or a partner's reward offers go out. The version label goes back as it came.
 const SPONSOR_TERMS = 'Before offering rewards, your business accepts the Sponsor Reward Terms: you provide and fulfill each reward, keep offers accurate and available, set expiration terms, follow applicable laws, and handle customer service.';
+// The full text, kept here by version (the server records which version each business accepted, not the text). A version
+// with no text here shows the short statement above. The draft is the statement's own points until the attorney's text is in.
+const SPONSOR_TERMS_TEXT = {
+  'draft-pending-attorney': ['Your business provides each reward and gives it to the people who earn it.',
+    'Your offers stay accurate and available for as long as they say.', 'You set when each reward can be used and when it expires.',
+    'You follow the laws that apply to your rewards and your business.', 'You handle customer service for your rewards.'],
+};
+const termsVersionName = (v) => (v === 'draft-pending-attorney' ? 'Draft version (final text from the attorney to come)' : `Version ${v}`);
 const sponsorTermsDue = () => { const st = S.data.sponsorTerms; return !!st && !st.none && !st.accepted; };
+function sponsorTermsFull(st) {
+  const text = SPONSOR_TERMS_TEXT[st.version];
+  return `<details class="terms-full"><summary>Read the full terms</summary>
+    ${text ? `<ol>${text.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>` : `<p>${esc(SPONSOR_TERMS)}</p>`}
+    <p class="field-help">${esc(termsVersionName(st.version))}. When InneRISE changes them, an administrator reads and accepts the new version.</p></details>`;
+}
 function sponsorTermsCard(where = 'page') {
   if (!sponsorTermsDue()) return '';
+  const st = S.data.sponsorTerms;
   return `<section class="${where === 'modal' ? 'sponsor-terms in-modal' : 'glass card sponsor-terms'}" data-sponsor-terms>${ring('shield', 'sm')}
-    <div class="grow"><h2 class="sponsor-terms-title">Sponsor Reward Terms</h2><p>${esc(SPONSOR_TERMS)}</p>
-      ${amAdmin() ? `<div class="ch-actions"><button type="button" class="btn btn-primary" data-act="sponsor-accept">${icon('check')}<span>Accept</span></button></div>`
+    <div class="grow"><h2 class="sponsor-terms-title">Sponsor Reward Terms</h2><p>${esc(SPONSOR_TERMS)}</p>${sponsorTermsFull(st)}
+      ${amAdmin() ? `<div class="ch-actions"><button type="button" class="btn btn-primary" data-act="sponsor-accept">${icon('check')}<span>Accept</span></button></div>
+      <p class="field-help">InneRISE records the version you accept, the date and who accepted.</p>`
     : '<p class="field-help">An administrator needs to accept these.</p>'}</div></section>`;
 }
 function sponsorTermsAccepted() {
   const st = S.data.sponsorTerms;
   if (!st || st.none || !st.accepted) return '';
-  return `<p class="usub-line sponsor-terms-ok">${icon('check')}<span>Sponsor Reward Terms accepted${st.accepted_at ? ` on ${esc(dayAt(st.accepted_at))}` : ''}${st.accepted_by ? ` by ${esc(st.accepted_by)}` : ''}.</span></p>`;
+  return `<div class="sponsor-terms-ok"><p class="usub-line">${icon('check')}<span>Sponsor Reward Terms accepted${st.accepted_at ? ` on ${esc(dayAt(st.accepted_at))}` : ''}${st.accepted_by ? ` by ${esc(st.accepted_by)}` : ''}. ${esc(termsVersionName(st.version))}.</span></p>
+    ${sponsorTermsFull(st)}</div>`;
 }
 const termsNote = (pt) => (pt && pt.next && pt.next.state === 'rejected' ? `<div class="review-note sent-back">${icon('mail')}<div>
   <div class="review-note-label">Note from InneRISE about the prize terms</div><p>${esc(pt.next.review_note || 'InneRISE sent the prize terms back.')}</p></div></div>` : '');
@@ -4160,7 +5043,7 @@ function counterPage() {
   if (wait) return head + wait;
   const places = counterPlaces();
   if (!places.length) {
-    return `${head}<section class="glass list">${emptyRow('scan', 'No place to redeem at yet', 'Your Can Redeem Prizes role is for a place that is no longer there. Ask an administrator to give it to you again.')}</section>`;
+    return `${head}<section class="glass list">${emptyRow('scan', 'No place to redeem at yet', `Your ${redeemWords().label} role is for a place that is no longer there. Ask an administrator to give it to you again.`)}</section>`;
   }
   const at = counterPlace();
   const picker = places.length > 1
@@ -4401,6 +5284,21 @@ async function loadGiver() {
   const g = await rpc.prizeGiverGet(S.orgId);
   const path = g.logo_path || null;
   return { path, state: path ? g.logo_state || null : null, note: g.review_note || null, url: path ? await logos.url(path) : null };
+}
+// The header's picture: the organization's own logo when it has one, otherwise the kind's icon. An administrator can
+// upload one right there (the same upload as on Prizes); a partner's waits for InneRISE before anyone else sees it.
+function companyLogo(name, fallback) {
+  const g = S.data.logo || {};
+  return g.url ? `<div class="giver-logo company-logo"><img src="${esc(g.url)}" alt="${esc(name)} logo"></div>` : ring(fallback, 'lg');
+}
+function logoChips(admin) {
+  const g = S.data.logo || {};
+  if (!admin) return '';
+  const input = '<input id="logo-file" class="file-hidden" type="file" accept="image/png,image/jpeg,image/webp" data-change="logo-file" tabindex="-1" aria-hidden="true">';
+  if (!g.path) return `<button class="chip chip-link" type="button" data-act="logo-pick">${icon('plus')}<span>Add your logo</span></button>${input}`;
+  const state = g.state === 'waiting' ? `<span class="chip chip-wait">${icon('clock')}<span>Logo waiting for InneRISE review</span></span>`
+    : g.state === 'rejected' ? `<span class="chip chip-back">${icon('x')}<span>Logo sent back by InneRISE</span></span>` : '';
+  return `${state}<button class="chip chip-link" type="button" data-act="logo-pick">Change logo</button>${input}`;
 }
 // Prizes for the whole organization (disputes, pickups and deliveries, every place's uses): administrators and rewards managers
 // for all of it. A rewards manager for some places sees their places' uses.
@@ -4843,11 +5741,11 @@ function programCards() {
 // verify, partners' Sponsored Challenges, rewards and offers (new and changed), InneRISE's own library templates, and
 // partners' logos and prize terms. Every page reads 082's staff_* functions, which check again that the account is staff;
 // every answer and refusal is a plain sentence (api.js). The organization or partner sees every note written here.
-const STAFF_KEYS = ['staffOverview', 'staffOrgs', 'staffOrg', 'staffPartners', 'staffLibrary', 'staffPrizes'];
+const STAFF_KEYS = ['staffOverview', 'staffOrgs', 'staffOrg', 'staffPartners', 'staffLibrary', 'staffPrizes', 'staffFounding', 'staffFoundingWaiting'];
 const STAFF_TITLES = { staff: 'Overview', 'staff-orgs': 'Organizations', 'staff-org': 'Organization', 'staff-partners': 'Partner reviews',
-  'staff-library': 'Library', 'staff-prizes': 'Prize logos & terms' };
+  'staff-library': 'Library', 'staff-prizes': 'Prize logos & terms', 'staff-founding': 'Founding Partners' };
 const STAFF_PAGES = { staff: staffOverviewPage, 'staff-orgs': staffOrgsPage, 'staff-org': staffOrgPage, 'staff-partners': staffPartnersPage,
-  'staff-library': staffLibraryPage, 'staff-prizes': staffPrizesPage };
+  'staff-library': staffLibraryPage, 'staff-prizes': staffPrizesPage, 'staff-founding': staffFoundingPage };
 const ORG_STATUS = [['pending', 'Waiting for verification'], ['active', 'Verified'], ['suspended', 'Suspended'], ['closed', 'Closed'], ['all', 'All']];
 const LIB_STATUS = [['draft', 'Drafts'], ['published', 'Published'], ['retired', 'Retired'], ['all', 'All']];
 const staffSt = (list, fallback) => { const s = param('st'); return list.some(([k]) => k === s) ? s : fallback; };
@@ -4874,7 +5772,22 @@ Object.assign(LOADERS, {
   },
   staffLibrary: async () => { const st = staffSt(LIB_STATUS, 'draft'); return { st, list: (await rpc.staffLibraryList(st === 'all' ? null : st)) || [] }; },
   staffPrizes: () => loadStaffPrizes(),
+  // Founding Partners: the list for the filter; before the server has it, { missing: true }.
+  staffFounding: async () => {
+    const st = staffSt(FOUND_STATUS, 'requested');
+    try {
+      const d = (await rpc.foundingStaffList(st === 'all' ? null : st)) || {};
+      (d.requests || []).forEach((x) => staffSeen.set(x.org_id, x.name));
+      return { st, list: d.requests || [] };
+    } catch (e) { if (e.code === 'missing_function') return { st, list: [], missing: true }; throw e; }
+  },
+  staffFoundingWaiting: async () => {
+    try { return { n: (((await rpc.foundingStaffList('requested')) || {}).requests || []).length }; }
+    catch (e) { if (e.code === 'missing_function') return { missing: true }; throw e; }
+  },
 });
+const FOUND_STATUS = [['requested', 'Waiting'], ['designated', 'Founding Partners'], ['declined', 'Declined'], ['withdrawn', 'Taken back'],
+  ['removed', 'Removed'], ['all', 'All']];
 // A page of organizations for the filter and search in the address ("All" asks with no status), added to what is shown.
 async function loadStaffOrgs(have = null) {
   const st = staffSt(ORG_STATUS, 'pending');
@@ -4917,7 +5830,7 @@ const STAFF_NAV = [
   { cls: 'nav-home', name: 'Home', items: [{ id: 'staff', label: 'Overview', icon: 'shield' }] },
   { cls: 'nav-admin', name: 'Reviews', title: 'Reviews', items: [{ id: 'staff-orgs', label: 'Organizations', icon: 'building' },
     { id: 'staff-partners', label: 'Partner reviews', icon: 'store' }, { id: 'staff-library', label: 'Library', icon: 'book' },
-    { id: 'staff-prizes', label: 'Prize logos & terms', icon: 'tag' }] },
+    { id: 'staff-prizes', label: 'Prize logos & terms', icon: 'tag' }, { id: 'staff-founding', label: 'Founding Partners', icon: 'star' }] },
 ];
 // The same frame as every organization's pages: the switcher (with InneRISE administration picked), the menu, the account.
 function staffShell(route, content) {
@@ -4953,9 +5866,10 @@ function staffShell(route, content) {
 // Overview: six counts, each opening its list.
 function staffOverviewPage() {
   const head = staffHead('InneRISE administration', 'What is waiting for InneRISE, across every organization.');
-  const wait = pageBody(['staffOverview']);
+  const wait = pageBody(['staffOverview', 'staffFoundingWaiting']);
   if (wait) return head + wait;
   const v = S.data.staffOverview || {};
+  const fw = S.data.staffFoundingWaiting || {};
   const tile = (key, ic, title, sub, section, st = null) => `<a class="glass stat" href="${esc(urlFor({ section, st }))}" data-nav data-count="${key}">${ring(ic)}
     <span class="stat-num">${num(v[key])}</span><span class="stat-title">${esc(title)}</span><span class="stat-sub">${esc(sub)}</span></a>`;
   return `${head}
@@ -4968,6 +5882,8 @@ function staffOverviewPage() {
       ${tile('logos_waiting', 'star', 'Logos', 'before winners see them', 'staff-prizes')}
       ${tile('terms_waiting', 'tag', 'Prize terms', 'before prizes follow them', 'staff-prizes')}
     </div>
+    ${fw.missing ? '' : `<div class="stats stats-3 staff-tiles"><a class="glass stat" href="${esc(urlFor({ section: 'staff-founding' }))}" data-nav data-count="founding_waiting">${ring('star')}
+      <span class="stat-num">${num(fw.n)}</span><span class="stat-title">Founding Partners</span><span class="stat-sub">requests waiting</span></a></div>`}
     ${label('How review works')}
     <section class="glass card explain-card">${ring('shield')}<div class="stack">
       <h2 class="card-title">Checked by hand, before anyone sees it</h2>
@@ -5055,7 +5971,11 @@ function staffOrgPage() {
     ['Phone', esc(g.contact_phone || '—')], ['City', esc([g.city, g.region].filter(Boolean).join(', ') || '—')],
     ['Country', esc(g.country ? countryName(g.country) : '—')],
     ['Members', `${num(g.member_count)}${g.pending_member_count ? ` · ${esc(num(g.pending_member_count))} waiting to join` : ''}`],
-    ['Registered', esc(staffDay(g.created_at))], ['Verified', esc(g.verified_at ? staffDay(g.verified_at) : 'Not yet')]])}
+    ['Registered', esc(staffDay(g.created_at))], ['Verified', esc(g.verified_at ? staffDay(g.verified_at) : 'Not yet')],
+    ...(g.payment ? [['Payment method', esc(g.payment.status === 'card' ? `Card saved on Stripe${g.payment.at ? `, ${staffDay(g.payment.at)}` : ''}`
+      : g.payment.status === 'invoice' ? `Invoice billing, approved${g.payment.by ? ` by ${g.payment.by}` : ''}${g.payment.at ? ` ${staffDay(g.payment.at)}` : ''}${g.payment.reason ? `: ${g.payment.reason}` : ''}`
+        : 'None yet. It can be verified once it adds a card, or you approve invoice billing.')]] : [])])}
+      ${g.payment && g.payment.status === 'none' ? `<div class="form-actions"><button class="btn" data-act="staff-invoice">${icon('card')}<span>Approve invoice billing</span></button></div>` : ''}
       ${g.verified_note ? `<div class="review-note${noteBack ? ' sent-back' : ''} staff-note">${icon('mail')}<div><div class="review-note-label">Note from InneRISE</div><p>${esc(g.verified_note)}</p></div></div>` : ''}
     </section>
     ${pp ? `${label('Partner business')}<section class="glass card staff-partner">
@@ -5098,6 +6018,73 @@ function staffOrgModal(to) {
     } });
 }
 
+// Founding Partners: requests from organizations' administrators. Designate (a verified organization only), decline or
+// remove, each with a note the organization sees; restore a removed one. The badge is recognition only.
+function staffFoundingPage() {
+  const st = staffSt(FOUND_STATUS, 'requested');
+  const head = staffHead('Founding Partners', 'Requests to become a Founding Partner, oldest first. The badge is recognition only: it never changes the order or place of anything in Discover.');
+  if (S.data.staffFounding && S.data.staffFounding.st !== st) delete S.data.staffFounding;
+  const tools = `<div class="lib-filters staff-tools"><select id="staff-found-st" class="input" data-change="staff-found-st" aria-label="Show">${FOUND_STATUS
+    .map(([k, t]) => `<option value="${k}"${k === st ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+  const wait = pageBody(['staffFounding']);
+  if (wait) return head + tools + wait;
+  const d = S.data.staffFounding;
+  if (d.missing) {
+    return `${head}<section class="glass list">${emptyRow('star', 'Not on yet', "Founding Partners isn't on InneRISE's server yet. Requests show here once it is.")}</section>`;
+  }
+  const named = Object.fromEntries(FOUND_STATUS)[st];
+  return `${head}${tools}
+    ${label(`${st === 'all' ? 'Every request' : named} (${d.list.length})`)}
+    <section class="glass list staff-founding" aria-label="Founding Partner requests">${d.list.map(staffFoundingRow).join('')
+    || emptyRow('star', st === 'requested' ? 'Nothing waiting' : 'None here', st === 'requested'
+      ? "Requests show here, oldest first, until InneRISE decides." : 'Requests with this status show here.')}</section>
+    <p class="foot-note">${icon('shield')}<span>The organization sees every note you write. Only a verified organization can be made a Founding Partner: check new ones under Organizations first.</span></p>`;
+}
+const FOUND_WORD = { requested: 'Waiting', designated: 'Founding Partner', declined: 'Declined', withdrawn: 'Taken back', removed: 'Removed' };
+function staffFoundingRow(x) {
+  const sub = [kindName(x.kind), FOUNDING_CAT[x.category] || x.category, `asked ${staffDay(x.requested_at)}`, [x.city, x.region].filter(Boolean).join(', ')]
+    .filter(Boolean).join(' · ');
+  const chip = x.status === 'designated' && x.badge ? foundingChip()
+    : `<span class="chip${x.status === 'requested' ? ' chip-wait' : ' chip-muted'}">${x.status === 'requested' ? icon('clock') : ''}<span>${esc(FOUND_WORD[x.status] || x.status)}</span></span>`;
+  const verify = x.org_status !== 'active'
+    ? `<a class="btn btn-sm" href="${esc(urlFor({ section: 'staff-org', id: x.org_id }))}" data-nav>${icon('building')}<span>Check the organization</span></a>` : '';
+  const btns = x.status === 'requested'
+    ? `${verify}<button class="btn btn-sm" data-act="staff-found-set" data-org="${esc(x.org_id)}" data-to="declined">Decline</button>
+       ${x.org_status === 'active' ? `<button class="btn btn-sm btn-primary" data-act="staff-found-set" data-org="${esc(x.org_id)}" data-to="designated">${icon('star')}<span>Make Founding Partner</span></button>` : ''}`
+    : x.status === 'designated' ? `<button class="btn btn-sm" data-act="staff-found-set" data-org="${esc(x.org_id)}" data-to="removed">Remove</button>`
+      : x.status === 'removed' && x.org_status === 'active' ? `<button class="btn btn-sm" data-act="staff-found-set" data-org="${esc(x.org_id)}" data-to="designated">Restore</button>` : '';
+  return `<div class="row staff-found-row" data-org="${esc(x.org_id)}">${ring(kindIcon(x.kind), 'sm')}
+    <div class="grow"><div class="uname">${esc(x.name)}</div><div class="usub">${esc(sub)}</div>
+      ${x.request_note ? `<div class="usub">"${esc(x.request_note)}"</div>` : ''}
+      ${x.org_status !== 'active' ? `<div class="chips">${orgStatusChip(x.org_status)}</div>` : ''}
+      ${x.decision_note && x.status !== 'requested' ? `<div class="usub">Note: ${esc(x.decision_note)}</div>` : ''}</div>
+    <div class="row-side">${chip}${btns}</div></div>`;
+}
+function staffFoundingModal(o, to) {
+  const x = ((S.data.staffFounding || {}).list || []).find((r) => r.org_id === o);
+  if (!x) return;
+  const spec = {
+    designated: [x.status === 'removed' ? `Restore ${x.name}?` : `Make ${x.name} a Founding Partner?`, x.status === 'removed' ? 'Restore' : 'Make Founding Partner', false, false,
+      `The Founding Partner badge shows beside ${x.name} at once, on its Sponsored Challenges, offers and prizes. Nothing else changes.`, `${x.name} is a Founding Partner.`],
+    declined: [`Decline ${x.name}'s request?`, 'Decline', true, true, `${x.name} can ask again later. Say why in a note.`, 'Declined.'],
+    removed: [`Remove ${x.name} as a Founding Partner?`, 'Remove', true, true, `The badge comes off at once. Say why in a note.`, `${x.name} is no longer a Founding Partner.`],
+  }[to];
+  if (!spec) return;
+  const [title, submit, danger, needed, text, done] = spec;
+  openModal({ title: esc(title), submit, danger,
+    body: `<p>${esc(text)}</p>
+      <label class="field"><span class="field-label">Note to ${esc(x.name)}${needed ? '' : ' (optional)'}</span>
+        <textarea class="input" name="note" rows="3" maxlength="200" data-autofocus></textarea>
+        <span class="field-help">${needed ? '5 to 200 characters.' : 'Up to 200 characters.'} The organization sees it.</span></label>`,
+    async onSubmit(form) {
+      const note = form.elements.note.value.trim();
+      if (needed && note.length < 5) throw new Error('Say why in a note of 5 to 200 characters. The organization sees it.');
+      await rpc.foundingStaffSet(x.org_id, to, note || null);
+      toast(done);
+      await refresh(['staffFounding'], ['staffFoundingWaiting']);
+    } });
+}
+
 // Partner reviews: campaigns waiting (new, or changed since InneRISE approved them), and partner businesses to verify.
 const REV_LABEL = { title: 'Title', summary: 'Summary', link: 'Link', image_path: 'Picture', country: 'Country', region: 'State or region', city: 'City',
   starts_on: 'Starts', ends_on: 'Ends', quantity: 'Number available', per_person: 'Per person' };
@@ -5127,7 +6114,8 @@ function staffCampaignCard(c) {
     rows.push(['Counts', esc(r.how)], ['Target', esc(r.target)],
       ['Dates', esc(fmtRange(c.challenge.starts_on, addDay(c.challenge.starts_on, c.challenge.days - 1)))], ['Open to', esc(openTo(c.challenge.max_people))]);
   } else if (c.reward_type === 'achievement') {
-    rows.push(['For', esc(c.for_title || 'A Sponsored Challenge')], ['Who earns it', esc(EARNS[c.earns] || c.earns || '')], ['Available', num(c.quantity)]);
+    rows.push(['For', esc(c.for_title || 'A Sponsored Challenge')], ['Who gets one', esc(rewardWho(c))],
+      ['Available', c.quantity == null ? 'One for everyone who qualifies' : num(c.quantity)]);
   } else {
     rows.push(['Dates', c.starts_on && c.ends_on ? esc(fmtRange(c.starts_on, c.ends_on)) : '—'],
       ['Available', `${num(c.quantity)} · ${plural(c.per_person, 'per person', 'per person')}`]);
@@ -5488,6 +6476,36 @@ const actions = {
   // Registration
   'reg-skip'() { S.registering = { ...S.registering, step: 3 }; render(); },
   'reg-finish'() { finishRegistration(); },
+  'reg-done'() { const r = S.registering; S.registering = { ...r, step: 5 }; finishRegistration(); },
+  async 'reg-code-again'(btn) {
+    const r = S.registering;
+    if (!r || !r.code) return;
+    await tryAct(btn, async () => {
+      const res = await domainStart(r.orgId, r.code.email);
+      if (res.domain) { toast(`${res.domain} is confirmed.`); finishRegistration(); return; }
+      toast(`Sent a new code to ${res.code.email}.`);
+    });
+  },
+  'reg-code-reset'() { S.registering = { ...S.registering, code: null }; render(); },
+  async 'domain-code-again'(btn) {
+    const w = S.domainCode;
+    if (!w) return;
+    await tryAct(btn, async () => {
+      const res = await domainStart(w.org, w.email);
+      if (res.domain) { S.domainCode = null; toast(`${res.domain} is confirmed.`); await refresh(['details']); return; }
+      toast(`Sent a new code to ${res.code.email}.`);
+    });
+  },
+  'domain-code-reset'() { S.domainCode = null; render(); },
+  async 'first-location'(btn) {
+    const o = currentOrg(), d = S.data.details && S.data.details.org;
+    if (!o || !hasAddress(d)) return;
+    await tryAct(btn, async () => {
+      await firstLocation(o.org_id, o.name, d);
+      toast(`Added ${o.name} as your first location, at your ${words().org}'s address.`);
+      await refresh(['view', 'details']);
+    });
+  },
 
   // People
   'person-menu'(btn) {
@@ -5523,7 +6541,7 @@ const actions = {
     const role = el.dataset.role;
     closeMenu();
     try {
-      await rpc.roleSet(org(), m.user_id, role, null, true);
+      for (const r of [role, ...((roleDef(role) || {}).also || [])]) await rpc.roleSet(org(), m.user_id, r, null, true);
       await afterPeopleChange(`${personName(m)} is now ${article(roleLabel(role).toLowerCase())}.`);
     } catch (e) { if (!(await signedOut(e))) toast(e.message); }
   },
@@ -5533,11 +6551,13 @@ const actions = {
     const unit = el.dataset.unit || null;
     closeMenu();
     try {
-      await rpc.roleSet(org(), m.user_id, role, unit, false);
+      for (const r of [role, ...((roleDef(role) || {}).also || [])]) await rpc.roleSet(org(), m.user_id, r, unit, false);
       const units = S.data.view.units || [];
       const what = `${roleLabel(role).toLowerCase()} role${unit ? ` for ${unitPath(unit, units)}` : ''}`;
-      await afterPeopleChange(role === 'prize_redeemer'
-        ? `${personName(m)} can't redeem prizes${unit ? ` at ${unitPath(unit, units)}` : ''} anymore.` : `Removed ${personName(m)}'s ${what}.`);
+      await afterPeopleChange(role === 'prize_redeemer' && !words().redeem
+        ? `${personName(m)} can't redeem prizes${unit ? ` at ${unitPath(unit, units)}` : ''} anymore.`
+        : role === 'prize_redeemer' ? `${personName(m)} isn't ${redeemWords().label.toLowerCase()}${unit ? ` at ${unitPath(unit, units)}` : ''} anymore.`
+          : `Removed ${personName(m)}'s ${what}.`);
     } catch (e) { if (!(await signedOut(e))) toast(e.message); }
   },
   // A role for one place and everything under it (manager, leader, teacher).
@@ -5840,14 +6860,40 @@ async function afterLeaving(msg) {
   render();
 }
 
+// Registration step 4, partners only (item 15 draft): a card on file, saved on Stripe's secure page with nothing charged.
+// Later leaves it on the Overview's checklist; InneRISE finishes verifying a business once it has a card (or approved
+// invoice billing instead).
+function paymentStep(r, w) {
+  const saved = r.card === 'saved';
+  return `<form data-form="reg-4" class="stack" novalidate>
+      <h2 class="card-title">${saved ? 'Card saved on Stripe' : 'Add a payment method'}</h2>
+      ${saved ? `<p class="static-value">${icon('check')}<span>Your card is on file. Nothing has been charged.</span></p>`
+    : `<p class="muted">${esc(PAY_WHY(r.name || `your ${w.org}`))}</p>`}
+      <ul class="ticks bill-ready">
+        <li>${icon('check')}<span>Nothing is charged, now or while InneRISE verifies your ${esc(w.org)}.</span></li>
+        <li>${icon('check')}<span>No plan starts until you choose one, see its price and accept its terms.</span></li>
+        <li>${icon('check')}<span>InneRISE never sees or keeps the card number.</span></li></ul>
+      ${saved ? '' : `<p class="field-help">${esc(PAY_NEEDED)} Schools, districts and large organizations can ask InneRISE to bill by invoice instead.</p>`}
+      <p class="form-error" role="alert" hidden></p>
+      <div class="form-actions">${saved ? '<button class="btn btn-primary" type="button" data-act="reg-done">Finish</button>'
+    : `<button class="btn" type="button" data-act="reg-done">Later</button>
+        <button class="btn btn-primary" type="submit">${icon('card')}<span>Continue to Stripe</span></button>`}</div>
+    </form>`;
+}
 function finishRegistration() {
   const r = S.registering;
+  // A partner business ends with the payment step (item 15), whichever step it finished from.
+  if (r && r.kind === 'partner' && r.step < 4) { S.registering = { ...r, step: 4 }; render(); return; }
   const o = dashOrgs().find((x) => x.org_id === (r && r.orgId));
   S.registering = null;
-  const w = words(o ? o.kind : r && r.kind);
-  say(o && o.status === 'pending'
-    ? `${o.name} is registered. Set up your ${w.unitsLower} while InneRISE checks it.`
-    : `${o ? o.name : `Your ${w.org}`} is ready. Next, add your ${w.topLabel.toLowerCase()} and create an invite code.`);
+  const kind = o ? o.kind : r && r.kind;
+  const w = words(kind);
+  const located = !!(r && r.located);
+  // A partner's Overview carries a checklist of what's left; nothing already done is asked again.
+  say(kind === 'partner' ? `${o ? o.name : 'Your business'} is registered. Your Overview shows the few steps left.`
+    : o && o.status === 'pending'
+      ? `${o.name} is registered. ${located ? 'InneRISE checks it next.' : `Set up your ${w.unitsLower} while InneRISE checks it.`}`
+      : `${o ? o.name : `Your ${w.org}`} is ready. Next, ${located ? '' : `add your ${w.topLabel.toLowerCase()} and `}create an invite code.`);
   setOrg(r ? r.orgId : S.orgId);
   S.data = {};
   go({ org: S.orgId, section: 'overview' }, true);
@@ -5939,12 +6985,14 @@ const forms = {
     const name = form.elements.name.value.trim();
     const kind = S.regKind || 'business';
     if (name.length < 2) return setError(form, `Enter your ${words(kind).org} name (at least 2 characters).`);
+    const myName = form.elements.my_name ? form.elements.my_name.value.trim() : '';
+    if (form.elements.my_name && myName.length < 1) return setError(form, 'Enter your name, so your team knows who you are.');
     const btn = form.querySelector('[type=submit]');
     busy(btn, true);
     try {
-      const res = await rpc.create(kind, name, form.elements.tz.value);
+      const res = await rpc.create(kind, name, form.elements.tz.value, myName || null);
       clean(form);
-      S.registering = { step: 2, orgId: res.org_id, kind };
+      S.registering = { step: 2, orgId: res.org_id, kind, name };
       await loadOrgs(res.org_id);
       render();
     } catch (e) {
@@ -5956,23 +7004,79 @@ const forms = {
     const btn = form.querySelector('[type=submit]');
     busy(btn, true);
     try {
-      if (Object.keys(d).length) await rpc.profileSet(S.registering.orgId, d);
-      S.registering = { ...S.registering, step: 3 };
+      const r = S.registering;
+      if (Object.keys(d).length) await rpc.profileSet(r.orgId, d);
+      // One address is enough: it also becomes the first location (more sites are added under Locations).
+      let located = r.located || false;
+      if (!located && hasAddress(d) && words(r.kind).topKinds.includes('location')) {
+        try { await firstLocation(r.orgId, r.name || words(r.kind).Org, d); located = true; } catch (e) { if (await signedOut(e)) return; }
+      }
+      const details = { ...(r.details || {}), ...d };
+      // Never ask twice: with the website and phone in hand, step 3 has nothing new to ask (a work email can be added any
+      // time in Settings), unless the sign-in email is at the organization's own domain, which confirms in one tap.
+      if (details.website && details.contact_phone && !signInDomain()) { S.registering = { ...r, details, located }; finishRegistration(); return; }
+      S.registering = { ...r, step: 3, details, located };
       render();
     } catch (e) {
       if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
     }
   },
-  async 'reg-3'(form) {
-    const dom = cleanDomain(form.elements.domain.value);
-    if (!dom) return setError(form, 'Enter your email domain, or choose Skip.');
+  async 'reg-4'(form) {
+    const r = S.registering;
     const btn = form.querySelector('[type=submit]');
     busy(btn, true);
     try {
-      await rpc.domainAdd(S.registering.orgId, dom);
-      finishRegistration();
+      const url = await billing.card(r.orgId);
+      location.assign(url);
     } catch (e) {
-      if (!(await signedOut(e))) { busy(btn, false); setError(form, domainError(e)); }
+      if (await signedOut(e)) return;
+      busy(btn, false);
+      if (e.code !== 'demo_payments_off') return setError(form, e.message);
+      toast(e.message);
+      S.registering = { ...r, card: 'saved' };
+      render();
+    }
+  },
+  async 'reg-3'(form) {
+    const r = S.registering;
+    const how = form.elements.how ? [...form.elements.how].find((x) => x.checked)?.value : 'contact';
+    const btn = form.querySelector('[type=submit]');
+    if (how === 'contact') {
+      const d = readDetails(form, r.details || {});
+      const had = r.details || {};
+      const website = form.elements.website ? form.elements.website.value.trim() : had.website || '';
+      const phone = form.elements.contact_phone ? form.elements.contact_phone.value.trim() : had.contact_phone || '';
+      if (!website && !phone) return setError(form, 'Add your website or listing and your phone number, or choose Skip for now.');
+      busy(btn, true);
+      try {
+        if (Object.keys(d).length) await rpc.profileSet(r.orgId, d);
+        finishRegistration();
+      } catch (e) {
+        if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
+      }
+      return;
+    }
+    if (r.code) {
+      const code = String(form.elements.code.value || '').replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(code)) return setError(form, 'Enter the 6-digit code from the email.');
+      busy(btn, true);
+      try {
+        const res = await domainCode.check(r.orgId, r.code.email, code);
+        toast(`${res.domain || r.code.domain} is confirmed.`);
+        finishRegistration();
+      } catch (e) {
+        if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
+      }
+      return;
+    }
+    busy(btn, true);
+    try {
+      const res = await domainStart(r.orgId, form.elements.work_email.value);
+      if (res.domain) { toast(`${res.domain} is confirmed.`); finishRegistration(); return; }
+      S.registering = { ...S.registering, code: res.code, email: res.code.email };
+      render();
+    } catch (e) {
+      if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
     }
   },
   async profile(form) {
@@ -5993,17 +7097,35 @@ const forms = {
     }
   },
   async 'domain-add'(form) {
-    const dom = cleanDomain(form.elements.domain.value);
-    if (!dom) return setError(form, 'Enter a domain, like acme.com.');
+    const o = org();
     const btn = form.querySelector('[type=submit]');
+    const waiting = S.domainCode && S.domainCode.org === o ? S.domainCode : null;
+    if (waiting) {
+      const code = String(form.elements.code.value || '').replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(code)) return setError(form, 'Enter the 6-digit code from the email.');
+      busy(btn, true);
+      try {
+        const res = await domainCode.check(o, waiting.email, code);
+        S.domainCode = null;
+        clean(form);
+        toast(`${res.domain || waiting.domain} is confirmed.`);
+        await refresh(['details']);
+      } catch (e) {
+        if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
+      }
+      return;
+    }
+    const value = form.elements.work_email.value.trim();
+    if (!value) return setError(form, 'Enter an address at your domain, like you@acme.com.');
     busy(btn, true);
     try {
-      const res = await rpc.domainAdd(org(), dom);
+      const res = await domainStart(o, value);
       clean(form);
-      toast(`${res.domain || dom} is confirmed.`);
-      await refresh(['details']);
+      if (res.domain) { toast(`${res.domain} is confirmed.`); await refresh(['details']); return; }
+      S.domainCode = { org: o, ...res.code };
+      render();
     } catch (e) {
-      if (!(await signedOut(e))) { busy(btn, false); setError(form, domainError(e)); }
+      if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
     }
   },
   async 'report-floor'(form) {
@@ -6325,16 +7447,44 @@ Object.assign(actions, {
   },
 
   // Sponsored Challenges, Rewards & offers
-  async 'sp-new'() { await tryAct(null, async () => { await ensure(['campaigns']); openCampaignForm('sponsored_challenge', null, null); }); },
-  async 'of-new'() { await tryAct(null, async () => { await ensure(['campaigns']); openCampaignForm('reward_offer', 'offer', null); }); },
+  async 'sp-new'() {
+    await tryAct(null, async () => {
+      await ensure(['campaigns']);
+      try { await ensure(['details']); } catch (e) { if (e.code === 'signed_out') throw e; } // only to carry the website and address over
+      openCampaignForm('sponsored_challenge', null, null);
+    });
+  },
+  async 'sp-preview'(el) {
+    await tryAct(null, async () => {
+      await ensure(['campaigns']);
+      const c = findCampaign(el.dataset.campaign);
+      if (c) await openPreview(c);
+    });
+  },
+  async 'sp-reward'(el) {
+    await tryAct(null, async () => {
+      await ensure(['campaigns']);
+      const c = findCampaign(el.dataset.campaign);
+      if (c) openRewardStep(c);
+    });
+  },
+  async 'of-new'() {
+    await tryAct(null, async () => {
+      await ensure(['campaigns']);
+      try { await ensure(['details']); } catch (e) { if (e.code === 'signed_out') throw e; } // only to carry the website and address over
+      openCampaignForm('reward_offer', 'offer', null);
+    });
+  },
   async 'ar-new'() { await tryAct(null, async () => { await ensure(['campaigns']); openCampaignForm('reward_offer', 'achievement', null); }); },
   'cp-edit'(el) {
     const c = findCampaign(el.dataset.campaign);
     if (c) openCampaignForm(c.kind, c.reward_type, c);
   },
   async 'cp-submit'(btn) {
+    await tryAct(null, async () => { await ensure(['campaigns']); });
     const c = findCampaign(btn.dataset.campaign);
     if (!c) return;
+    if (c.kind === 'sponsored_challenge') { await tryAct(null, previewData); openSendCheck(findCampaign(c.id) || c); return; }
     await tryAct(btn, async () => {
       await rpc.campaignSubmit(c.id);
       toast(`Sent ${c.title} to InneRISE for review.`);
@@ -6428,16 +7578,6 @@ Object.assign(forms, {
 });
 
 
-function cleanDomain(v) {
-  return String(v || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^.*@/, '').replace(/^www\./, '');
-}
-function domainError(e) {
-  if (e.code === 'email_not_at_domain') {
-    return `Your sign-in email (${S.user.email}) isn't at that domain, so we can't confirm it. Sign in with your work email at that domain, then add it.`;
-  }
-  return e.message;
-}
-
 const changes = {
   'switch-org'(el) {
     if (el.value === STAFF_PICK && S.staff) {
@@ -6461,6 +7601,7 @@ const changes = {
   },
   'people-filter'(el) { S.peopleUnit = el.value || null; delete S.data.people; render(); },
   'reg-kind'(el) { S.regKind = el.value; render(); },
+  'reg-how'(el) { S.registering = { ...S.registering, how: el.value }; render(); },
 };
 
 Object.assign(changes, {
@@ -6566,6 +7707,31 @@ Object.assign(actions, {
     } finally {
       if (btn.isConnected) busy(btn, false);
     }
+  },
+  'card-add'() {
+    const o = currentOrg();
+    openModal({
+      title: 'Add a payment method',
+      body: `<p>Next is Stripe's secure page, where you enter the card. It helps InneRISE verify ${esc(o.name)} and gets your account ready for future campaigns.</p>
+        <ul class="ticks bill-ready">
+          <li>${icon('check')}<span>Nothing is charged, now or while InneRISE verifies ${esc(o.name)}.</span></li>
+          <li>${icon('check')}<span>No plan starts until you choose one, see its price and accept its terms.</span></li>
+          <li>${icon('check')}<span>InneRISE never sees or keeps the card number.</span></li></ul>
+        <p class="muted">You come back here afterwards.</p>`,
+      submit: 'Continue to Stripe',
+      onSubmit: async () => {
+        try {
+          const url = await billing.card(org());
+          location.assign(url);
+          return true; // the page is leaving for Stripe
+        } catch (e) {
+          if (e.code !== 'demo_payments_off') throw e;
+          await refresh(['billing']);
+          toast(e.message);
+          return true;
+        }
+      },
+    });
   },
   async 'bill-check'(btn) {
     await tryAct(btn, async () => {
@@ -6828,12 +7994,12 @@ Object.assign(actions, {
     const units = S.data.view.units || [];
     closeMenu();
     openModal({
-      title: `Give ${esc(personName(m))} Can Redeem Prizes`,
-      body: `<p class="muted">They can check prize codes and confirm prizes at the counter, and nothing else. Administrators and rewards managers can already.</p>
+      title: `${w.redeem ? 'Make' : 'Give'} ${esc(personName(m))} ${esc(redeemWords(w).label.replace(/^./, (c) => (w.redeem ? c.toLowerCase() : c)))}`,
+      body: `<p class="muted">They can check prize codes and confirm prizes at the counter, and nothing else. ${w.redeem ? 'Administrators and marketing managers' : 'Administrators and rewards managers'} can already.</p>
         <label class="field"><span class="field-label">Where</span>
         <select class="input" name="unit" data-autofocus>${unitOptions(units, '', `The whole ${w.org}`)}</select>
         <span class="field-help">A place covers everything under it.</span></label>`,
-      submit: 'Give Can Redeem Prizes',
+      submit: w.redeem ? 'Make redemption staff' : 'Give Can Redeem Prizes',
       onSubmit: async (form) => {
         const unit = form.elements.unit.value || null;
         await rpc.roleSet(org(), m.user_id, 'prize_redeemer', unit, true);
@@ -6888,7 +8054,7 @@ Object.assign(changes, {
       const old = ((await logos.list(orgId)) || []).filter((f) => /^logo\./i.test(f.name) && `${orgId}/${f.name}` !== path).map((f) => `${orgId}/${f.name}`);
       if (old.length) await logos.remove(old);
       toast(res.logo_state === 'waiting' ? 'Sent your new logo to InneRISE for review. Winners see it once InneRISE approves it.' : 'Saved. Your logo shows on your prizes now.');
-      if (S.orgId === orgId) await refresh(['giver']);
+      if (S.orgId === orgId) await refresh(['giver', 'logo']);
     });
   },
   'pick-filter'(el) { S.pickState = el.value; delete S.data.pickups; render(); },
@@ -6919,6 +8085,23 @@ Object.assign(actions, {
     });
   },
   'staff-org-set'(el) { staffOrgModal(el.dataset.to); },
+  // Item 15 draft: invoice billing instead of a card, for a school, district or large organization. The reason is kept.
+  'staff-invoice'() {
+    const g = S.data.staffOrg && S.data.staffOrg.org;
+    if (!g) return;
+    openModal({ title: `Approve invoice billing for ${esc(g.name)}?`, submit: 'Approve invoice billing',
+      body: `<p>${esc(g.name)} won't need a card. Its plan is billed by invoice instead, and it can be verified once everything else checks out.</p>
+        <label class="field"><span class="field-label">Why</span>
+          <textarea class="input" name="reason" rows="3" maxlength="200" data-autofocus></textarea>
+          <span class="field-help">5 to 200 characters, for example the school district or the contract. Kept with your name.</span></label>`,
+      async onSubmit(form) {
+        const reason = form.elements.reason.value.trim();
+        if (reason.length < 5) throw new Error('Say why in 5 to 200 characters.');
+        await rpc.staffBillingInvoice(g.id, reason);
+        toast(`Invoice billing approved for ${g.name}.`);
+        await refresh(['staffOrg']);
+      } });
+  },
   'staff-cp'(el) { staffCampaignModal(el.dataset.campaign, el.dataset.approve === '1'); },
   'staff-lib-set'(el) { staffLibraryModal(el.dataset.template, el.dataset.to); },
   'staff-prize'(el) { staffPrizeModal(el.dataset.k, el.dataset.id, el.dataset.approve === '1'); },
@@ -6933,6 +8116,40 @@ Object.assign(forms, {
 Object.assign(changes, {
   'staff-st'(el) { go({ section: 'staff-orgs', st: el.value, q: staffQ() || null }, true); render(); },
   'staff-lib-st'(el) { go({ section: 'staff-library', st: el.value }, true); render(); },
+  'staff-found-st'(el) { go({ section: 'staff-founding', st: el.value }, true); render(); },
+});
+// Founding Partners: an administrator's request, and InneRISE staff's decision.
+Object.assign(actions, {
+  'staff-found-set'(el) { staffFoundingModal(el.dataset.org, el.dataset.to); },
+  'founding-edit'() { S.foundingEdit = true; render(); },
+  'founding-cancel'() { S.foundingEdit = false; render(); },
+  'founding-withdraw'() {
+    openModal({ title: 'Take back the request?', submit: 'Take back', danger: true,
+      body: '<p>InneRISE stops checking it. You can ask again any time.</p>',
+      async onSubmit() {
+        await rpc.foundingWithdraw(org());
+        toast('Request taken back.');
+        await refresh(['founding']);
+      } });
+  },
+});
+Object.assign(forms, {
+  async 'founding-request'(form) {
+    const pick = form.querySelector('input[name="category"]:checked');
+    if (!pick) return setError(form, 'Pick a category.');
+    const note = form.elements.note.value.trim();
+    if (note.length > 500) return setError(form, 'Keep the note to 500 characters or fewer.');
+    const btn = form.querySelector('[type=submit]');
+    busy(btn, true);
+    try {
+      await rpc.foundingRequest(org(), { category: pick.value, note: note || null });
+      S.foundingEdit = false;
+      toast('Sent. InneRISE checks every request by hand and writes back here.');
+      await refresh(['founding']);
+    } catch (e) {
+      if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
+    }
+  },
 });
 
 // Events -------------------------------------------------------------------------------------------

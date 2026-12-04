@@ -111,10 +111,19 @@ const GENERAL = {
 };
 
 const BY_FUNCTION = {
+  org_domain_code_check: {
+    not_allowed: 'Only an administrator can confirm a work email domain.',
+    no_code: 'There is no code waiting for that address. Ask for a new code.',
+    expired: 'That code has expired. Ask for a new code.',
+    wrong_code: "That code didn't work. Check the 6 digits and try again.",
+    too_many_tries: 'Too many wrong tries for that code. Ask for a new code.',
+    too_many: 'A {org} can have up to 10 email domains.',
+  },
   org_create: {
     not_allowed: "This account can't register a {org}. Only an adult's own InneRISE account can.",
     rate_limited: "You've registered 3 organizations today, the daily limit. Please try again tomorrow.",
     kind: "That kind of organization isn't available.",
+    my_name: 'Keep your name to 60 characters.',
   },
   org_invite_create: {
     rate_limited: "You've made 200 codes today, the daily limit. Please try again tomorrow.",
@@ -189,6 +198,12 @@ const CAMPAIGN = {
   region: 'The state or region can be 100 characters at most.',
   city: 'The city can be 100 characters at most.',
   area: 'Pick a country before a state or city.',
+  join: 'Pick who can join: Locals Only, Visitors Welcome, Nationwide or Open.',
+  areas: 'Add at least one place people can join from, each with a country, and a state or region for each city.',
+  areas_max: "That's more places than InneRISE takes in one Challenge right now ({max}). Choose Nationwide, or write to InneRISE about a larger area.",
+  centers: 'Pick one of your locations and a distance from 1 to {max_miles} miles.',
+  centers_max: 'Pick up to {max} of your locations for the distance.',
+  tie_extra: 'Enter how many extra rewards ties can get, as a whole number, 1 or more.',
   unit: "Sponsored Challenges are open to everyone, so they can't be limited to one place.",
   sides: "Sponsored Challenges are open to everyone, so they can't be split into sides.",
   metric: CHALLENGE.metric,
@@ -203,7 +218,11 @@ const CAMPAIGN = {
   quantity: 'Set how many there are: at least 1, and no fewer than are already given out. A challenge reward can have no more than InneRISE allows.',
   per_person: 'Set how many each person can have: 1 or more.',
   code_source: 'Pick where the codes come from: InneRISE makes them, or you upload your own.',
-  earns: 'Pick who earns it: everyone who takes part, or everyone who reaches the target (the challenge needs a target for that).',
+  earns: 'Pick who gets one: everyone who reaches the target, the first to reach it, the top scores, or everyone who takes part. The first two need a challenge with a target.',
+  top_n: 'Set the places as whole numbers: from place 1 or more, to the same place or a later one, and no more than InneRISE allows.',
+  places_overlap: "Another reward on this Challenge already covers some of these places. Pick places that don't overlap, or put both prizes in one reward.",
+  pool_everyone: 'To use your own codes for everyone, set how many people can join the Challenge and upload a code for each of them.',
+  first_n_off: "First to Finish isn't switched on yet. InneRISE switches it on once it has been tested with real phones and watches.",
   locked: "That part is set now. Once InneRISE approves them, a challenge's rules and dates and a reward's terms stay as they are, and where codes come from never changes.",
   withdrawn: 'This was withdrawn. Make a new one instead.',
   ended: 'This has ended, so it can no longer change.',
@@ -491,6 +510,7 @@ Object.assign(BY_FUNCTION, {
   org_billing_view: { not_allowed: BILLING.not_allowed, not_found: BILLING.not_found, suspended: BILLING.suspended, closed: BILLING.closed },
   'billing-checkout': BILLING,
   'billing-portal': BILLING,
+  'billing-card': BILLING,
 });
 
 // InneRISE administration (082, APP_CONTRACT_082.md): the staff_* functions wrap 068's org_staff_set_status, 074's
@@ -505,7 +525,10 @@ Object.assign(BY_FUNCTION, {
   staff_org_list: { not_staff: STAFF_ONLY, status: "That filter isn't available. Refresh the page." },
   staff_org_set_status: { not_staff: STAFF_ONLY, not_found: "We couldn't find that organization. Refresh the list and try again.",
     status: "That status isn't available. Refresh the page and try again.", note: 'Keep the note to 200 characters or fewer. The organization sees it.',
+    payment: 'This business has no payment method on file and no approved invoice billing, so it can\'t be verified yet. Ask them to add a card, or approve invoice billing for it.',
     failed: "That didn't go through, and nothing was changed. Refresh the page and try again." },
+  staff_billing_invoice: { not_staff: STAFF_ONLY, not_found: "We couldn't find that business. Refresh the page and try again.",
+    reason: 'Say why in 5 to 200 characters, for example the school district or the contract.' },
   staff_partner_queue: { not_staff: STAFF_ONLY },
   staff_partner_decide: {
     not_staff: STAFF_ONLY,
@@ -522,6 +545,8 @@ Object.assign(BY_FUNCTION, {
     starts_on: 'Its start date has passed, so it can no longer start as sent. Send it back so the partner can pick new dates.',
     sponsor_terms: "This partner hasn't accepted the current Sponsor Reward Terms, so its rewards and offers can't be approved yet. One of its administrators accepts them in Rewards & offers.",
     not_approved: "It couldn't be approved: one of its settings can't be used now. Send it back with a note so the partner can change it.",
+    'not_approved.places_overlap': 'Another reward on this Challenge already has some of these places. Send it back so the partner can pick other places, or put both prizes in one reward.',
+    'not_approved.places_given': "Lower places on this Challenge were already given, and giving this one now would change who should have got them. Nobody gets it and nothing already given changes. Send it back with a note.",
     invalid: STAFF_SETTING, days: STAFF_SETTING, daily_goal: STAFF_SETTING, target: STAFF_SETTING, max_people: STAFF_SETTING,
   },
   staff_library_list: { not_staff: STAFF_ONLY },
@@ -532,6 +557,22 @@ Object.assign(BY_FUNCTION, {
     not_waiting: "That logo isn't waiting any more: the business changed or removed it, or someone at InneRISE already decided. Refresh the page." },
   staff_prize_terms: { not_staff: STAFF_ONLY, approve: 'Pick Approve or Send back.', note: STAFF_REVIEW_NOTE,
     not_waiting: "Those prize terms aren't waiting any more: the partner changed them, or someone at InneRISE already decided. Refresh the page." },
+  // Founding Partners: the request (an organization's administrators) and InneRISE staff's decision.
+  founding_partner_get: { not_allowed: 'Only administrators can see or change the Founding Partner request.' },
+  founding_partner_request: { not_allowed: 'Only administrators can ask to become a Founding Partner.',
+    details: 'Pick a category, then send it again.', category: 'Pick one of the four categories.',
+    note: 'Keep the note to 500 characters or fewer.', already_designated: 'This organization is already a Founding Partner.',
+    removed: 'InneRISE ended this Founding Partner designation. Write to InneRISE to talk about it.' },
+  founding_partner_withdraw: { not_allowed: 'Only administrators can take the request back.',
+    not_requested: "There is no request waiting any more: InneRISE may have decided already. Refresh the page." },
+  founding_staff_list: { not_staff: STAFF_ONLY, status: "That filter isn't available. Refresh the page." },
+  founding_staff_set: { not_staff: STAFF_ONLY, not_found: "We couldn't find that organization. Refresh the list and try again.",
+    status: "That choice isn't available. Refresh the page and try again.",
+    note: 'Write a note of 5 to 200 characters to decline or remove (up to 200 otherwise). The organization sees it.',
+    no_request: "This organization hasn't asked to become a Founding Partner.",
+    not_requested: "It isn't waiting any more: the organization changed or took back its request, or someone at InneRISE already decided. Refresh the list.",
+    not_designated: "It isn't a Founding Partner now, so there is nothing to remove. Refresh the list.",
+    not_verified: "This organization isn't verified yet. Check it under Organizations and approve it first, then make it a Founding Partner." },
   // The Reports section (082): counts per place, those under the smallest group (and those that would give one away) already
   // hidden by the server.
   org_report_places: { not_allowed: 'Only administrators, and managers and teachers for their own places, can see reports.',
@@ -541,10 +582,14 @@ Object.assign(BY_FUNCTION, {
 
 export function explain(fn, code, data = null) {
   // Some refusals say more with the state they report (org_focus_answer's already_answered carries the request's status).
-  const keyed = data && typeof data.status === 'string' && BY_FUNCTION[fn] ? BY_FUNCTION[fn][`${code}.${data.status}`] : null;
+  // partner_staff_approve's not_approved carries the reason in detail (places_overlap, places_given).
+  const byKey = (k) => (data && typeof data[k] === 'string' && BY_FUNCTION[fn] ? BY_FUNCTION[fn][`${code}.${data[k]}`] : null);
+  const keyed = byKey('status') || byKey('detail');
   const text = keyed || (BY_FUNCTION[fn] && BY_FUNCTION[fn][code]) || GENERAL[code] || 'Something went wrong. Please try again.';
   const n = data && Number.isInteger(data.short) && data.short > 0 ? data.short : null;
-  const vars = { ...nouns, short: n ? `${n.toLocaleString('en-US')} more ${n === 1 ? 'code' : 'codes'}` : 'more codes' };
+  const whole = (k, or) => (data && Number.isInteger(data[k]) ? data[k].toLocaleString('en-US') : or);
+  const vars = { ...nouns, short: n ? `${n.toLocaleString('en-US')} more ${n === 1 ? 'code' : 'codes'}` : 'more codes',
+    max: whole('max', 'the most allowed'), max_miles: whole('max_miles', 'the most allowed') };
   return text.replace(/\{(\w+)\}/g, (all, k) => (vars[k] != null ? vars[k] : all));
 }
 
@@ -585,7 +630,7 @@ async function call(fn, args) {
 // The functions the portal uses (argument names match the SQL exactly) ----------------------------
 export const rpc = {
   mine: () => call('org_mine'),
-  create: (k, nm, tz) => call('org_create', { k, nm, tz }),
+  create: (k, nm, tz, my_name = null) => call('org_create', my_name ? { k, nm, tz, my_name } : { k, nm, tz }),
   profileSet: (o, d) => call('org_profile_set', { o, d }),
   details: (o) => call('org_details', { o }),
   domainAdd: (o, dom) => call('org_domain_add', { o, dom }),
@@ -684,6 +729,7 @@ export const rpc = {
   staffOverview: () => call('staff_overview'),
   staffOrgList: (st = 'pending', q = null, lim = 50, off = 0) => call('staff_org_list', { st, q, lim, off }),
   staffOrgSetStatus: (o, st, note) => call('staff_org_set_status', { o, st, note }),
+  staffBillingInvoice: (o, reason) => call('staff_billing_invoice', { o, reason }),
   staffPartnerQueue: () => call('staff_partner_queue'),
   staffPartnerDecide: (campaign, approve, note) => call('staff_partner_decide', { campaign, approve, note }),
   staffLibraryList: (st = null) => call('staff_library_list', { st }),
@@ -691,6 +737,12 @@ export const rpc = {
   staffPrizeQueue: () => call('staff_prize_queue'),
   staffPrizeLogo: (o, approve, note) => call('staff_prize_logo', { o, approve, note }),
   staffPrizeTerms: (campaign, approve, note) => call('staff_prize_terms', { campaign, approve, note }),
+  // Founding Partners (founding-partners-2026-12-01): an administrator's request, InneRISE staff's decision, the badge.
+  foundingGet: (o) => call('founding_partner_get', { o }),
+  foundingRequest: (o, d) => call('founding_partner_request', { o, d }),
+  foundingWithdraw: (o) => call('founding_partner_withdraw', { o }),
+  foundingStaffList: (st = 'requested') => call('founding_staff_list', { st }),
+  foundingStaffSet: (o, st, note) => call('founding_staff_set', { o, st, note }),
 };
 
 // A giver's logo (078): the private bucket prize-logos, under the organization's id. An administrator uploads, replaces and
@@ -720,9 +772,9 @@ export const logos = {
   remove: (paths) => store((b) => b.remove(paths)),
 };
 
-// Billing's Edge Functions (076): POST { org_id, plan, seats? } to billing-checkout, or { org_id } to billing-portal, with
-// the signed-in person's token (supabase-js adds it). The answer is { url } of Stripe's page: the only thing used from it.
-async function invoke(fn, body) {
+// An Edge Function, POSTed with the signed-in person's token (supabase-js adds it). It answers JSON, or { error, message } with
+// a non-2xx status; `known` turns its error codes into the sentences the page shows.
+async function invokeData(fn, body, known) {
   let res;
   try {
     res = await client.functions.invoke(fn, { body });
@@ -739,21 +791,52 @@ async function invoke(fn, body) {
     // Signed out: the function's own not_signed_in, or the gateway turning down an expired token (401).
     if ((said && said.error === 'not_signed_in') || (error.context && error.context.status === 401)) throw new ApiError('signed_out', GENERAL.signed_out);
     if (said && typeof said.error === 'string') {
-      const known = BILLING[said.error];
-      throw new ApiError(said.error, known || (typeof said.message === 'string' && said.message) || BILLING.try_again, said);
+      throw new ApiError(said.error, known[said.error] || (typeof said.message === 'string' && said.message) || known.try_again, said);
     }
     if (error.name === 'FunctionsFetchError' || /Failed to fetch|NetworkError|Load failed|fetch failed/i.test(String(error.message || ''))) {
       throw new ApiError('network', GENERAL.network);
     }
-    throw new ApiError('try_again', BILLING.try_again);
+    throw new ApiError('try_again', known.try_again);
   }
+  return data;
+}
+// Billing's Edge Functions (076): POST { org_id, plan, seats? } to billing-checkout, or { org_id } to billing-portal. The
+// answer is { url } of Stripe's page: the only thing used from it.
+async function invoke(fn, body) {
+  const data = await invokeData(fn, body, BILLING);
   const url = data && typeof data.url === 'string' ? data.url : '';
   if (!/^https:\/\//.test(url)) throw new ApiError('try_again', BILLING.try_again);
   return url;
 }
+// A work email's domain, confirmed with a code (the Edge Function org-domain-code emails it; org_domain_code_check takes it).
+const DOMAIN_CODE = {
+  method_not_allowed: 'Something went wrong. Refresh the page and try again.',
+  origin: 'This can only be done from innerise.app.',
+  bad_request: 'Something went wrong. Refresh the page and try again.',
+  parent_approval_required: 'This account needs a parent to approve this sign-in first.',
+  not_allowed: 'Only an administrator can confirm a work email domain.',
+  email: "That email address doesn't look right. Enter the whole address, like you@acme.com.",
+  free_mail: "That's a personal email service, so it can't show it's your {org}. Use an address at your {org}'s own domain, or choose Website and phone.",
+  too_many: 'A {org} can have up to 10 email domains.',
+  wait: 'We just sent a code to that address. Please wait a minute before asking for another.',
+  rate_limited: "That's a lot of codes for today. Please try again tomorrow, or choose Website and phone.",
+  not_configured: "Codes by email aren't switched on yet. Choose Website and phone for now.",
+  send_failed: "We couldn't send the email just now. Check the address, or try again in a few minutes.",
+  try_again: 'Something went wrong on our side. Please try again in a few minutes.',
+};
+export const domainCode = {
+  send: async (org_id, email) => {
+    try { return await invokeData('org-domain-code', { org_id, email }, DOMAIN_CODE); }
+    catch (e) { if (e instanceof ApiError) e.message = e.message.replace(/\{(\w+)\}/g, (all, k) => (nouns[k] != null ? nouns[k] : all)); throw e; }
+  },
+  check: (o, addr, code) => call('org_domain_code_check', { o, addr, code }),
+};
+
 export const billing = {
   checkout: (org_id, plan, seats = null) => invoke('billing-checkout', seats == null ? { org_id, plan } : { org_id, plan, seats }),
   portal: (org_id) => invoke('billing-portal', { org_id }),
+  // Item 15 (draft, not on the server yet): Stripe's secure page in setup mode saves a card with nothing charged.
+  card: (org_id) => invoke('billing-card', { org_id }),
 };
 
 // Sign-in -----------------------------------------------------------------------------------------
