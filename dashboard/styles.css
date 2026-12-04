@@ -530,6 +530,9 @@ fieldset:disabled .static-value { opacity: 0.5; }
 .site-foot-brand .wordmark { font-size: 20px; }
 .site-foot nav { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .main > .site-foot { width: 100%; max-width: 1100px; margin-top: 64px; padding-bottom: 0; }
+.site-foot-credit { flex-basis: 100%; margin: 0; font-size: 12.5px; }
+.site-foot-credit a { color: inherit; text-decoration: underline; }
+.form-grid > .cross-border { grid-column: 1 / -1; }
 
 /* Front doors: enterprise, education, partners --------------------------------------------------- */
 .door-main { max-width: 1180px; margin: 0 auto; padding: 48px 32px 72px; }

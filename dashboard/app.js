@@ -854,7 +854,8 @@ function siteTop(family, action = '', cls = '') {
     <div class="site-action">${action}</div></header>`;
 }
 const siteFoot = () => `<footer class="site-foot"><div class="site-foot-brand">${wordmark()}<span>One InneRISE account for everything.</span></div>
-  <nav aria-label="Other InneRISE programs">${DOOR_LINKS.map(([f, , brand]) => `<a class="link-btn small" href="${esc(doorUrl(f))}">${esc(brand)}</a>`).join('')}</nav></footer>`;
+  <nav aria-label="Other InneRISE programs">${DOOR_LINKS.map(([f, , brand]) => `<a class="link-btn small" href="${esc(doorUrl(f))}">${esc(brand)}</a>`).join('')}</nav>
+  <p class="site-foot-credit">Postal code data: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (geonames.org), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Adapted by InneRISE.</p></footer>`;
 const setTitle = (page, family) => { document.title = page ? `${page} · ${brandOf(family)}` : brandOf(family); };
 
 function render() {
@@ -3897,7 +3898,8 @@ function areaList(areas) {
   return parts.length === areas.length ? `${orList(parts)} (${countryName(areas[0].country)})` : orList(areas.map(oneArea));
 }
 // Distance from one or more of the business's locations (centers: a list; one for now).
-const centerList = (cs) => orList(cs.map((x) => `${num(x.miles)} miles of ${unitName(x.unit_id)}`)).replace(/^/, 'Within ');
+// Each location says whether its distance crosses a border (cross_border; off unless the business turns it on).
+const centerList = (cs) => orList(cs.map((x) => `${num(x.miles)} miles of ${unitName(x.unit_id)}${x.cross_border ? ' (any country)' : ''}`)).replace(/^/, 'Within ');
 const areaText = (c) => {
   // Item 19 draft: who can join, from the Challenge's join choice and its areas or distance.
   const visitors = c.join === 'visitors' ? ', visitors welcome' : '';
@@ -4562,7 +4564,9 @@ function joinBlock(v, fromHome) {
         <label class="field"><span class="field-label">Miles</span><input class="input" name="miles" type="number" inputmode="numeric" min="1" max="${joinMax('max_miles', 100)}" step="1" value="${esc(center ? center.miles : 10)}"></label>
         <label class="field"><span class="field-label">From</span>${locs.length ? `<select class="input" name="radius_unit">${locs
           .map((u) => `<option value="${esc(u.id)}"${center && center.unit_id === u.id ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`
-          : '<span class="static-value">Add a location with its address first.</span>'}</label></div>
+          : '<span class="static-value">Add a location with its address first.</span>'}</label>
+        <label class="pick-row cross-border"><input type="checkbox" name="cross_border"${center && center.cross_border ? ' checked' : ''}>
+          <span class="pick-text"><span class="pick-name">Include people across the border</span><small>Off: only people in this location's country. On: people within this distance in any country, like Detroit and Windsor.</small></span></label></div>
     </div>
     <div class="way-say"><span class="field-label">Who can join and who can find it</span><p data-join-line></p><small data-join-help></small></div>`;
 }
@@ -4577,7 +4581,7 @@ function readJoin(form) {
     const most = joinMax('max_miles', 100);
     if (!Number.isInteger(miles) || miles < 1 || miles > most) throw new Error(`Pick a distance from 1 to ${num(most)} miles.`);
     if (!f.radius_unit) throw new Error('Add a location with its address first, or pick cities, states or countries.');
-    return { ...out, centers: [{ unit_id: f.radius_unit.value, miles }] };
+    return { ...out, centers: [{ unit_id: f.radius_unit.value, miles, ...(f.cross_border && f.cross_border.checked ? { cross_border: true } : {}) }] };
   }
   const areas = [...form.querySelectorAll('.area-row')].map((row) => ({ country: row.querySelector('[name=area_country]').value,
     region: row.querySelector('[name=area_region]').value.trim() || null, city: row.querySelector('[name=area_city]').value.trim() || null }));

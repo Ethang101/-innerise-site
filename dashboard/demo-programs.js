@@ -1070,7 +1070,8 @@ export function programFunctions(h) {
         if (!u || seen.has(u.id) || !Number.isInteger(x.miles) || x.miles < 1 || x.miles > lim.max_miles) return err('centers', { max_miles: lim.max_miles });
         seen.add(u.id);
       }
-      rd = rd.map((x) => ({ unit_id: x.unit_id, miles: x.miles }));
+      if (rd.some((x) => x.cross_border != null && typeof x.cross_border !== 'boolean')) return err('centers', { max_miles: lim.max_miles });
+      rd = rd.map((x) => ({ unit_id: x.unit_id, miles: x.miles, ...(x.cross_border === true ? { cross_border: true } : {}) })); // like S7b: kept only when on
       ar = null;
     }
     if (['locals', 'visitors'].includes(jn) && ar == null && rd == null) return err('areas');
