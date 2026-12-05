@@ -855,7 +855,7 @@ function siteTop(family, action = '', cls = '') {
 }
 const siteFoot = () => `<footer class="site-foot"><div class="site-foot-brand">${wordmark()}<span>One InneRISE account for everything.</span></div>
   <nav aria-label="Other InneRISE programs">${DOOR_LINKS.map(([f, , brand]) => `<a class="link-btn small" href="${esc(doorUrl(f))}">${esc(brand)}</a>`).join('')}</nav>
-  <p class="site-foot-credit">Postal code data: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (geonames.org), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Adapted by InneRISE.</p></footer>`;
+  <p class="site-foot-credit">Postal code data: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (geonames.org), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Adapted by InneRISE.<br>Canadian city and metro area boundaries: <a href="https://www.statcan.gc.ca" target="_blank" rel="noopener">Statistics Canada</a>, 2021 Census boundary files. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada" target="_blank" rel="noopener">Open Government Licence &ndash; Canada</a>.</p></footer>`;
 const setTitle = (page, family) => { document.title = page ? `${page} · ${brandOf(family)}` : brandOf(family); };
 
 function render() {
