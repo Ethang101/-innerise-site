@@ -4302,18 +4302,6 @@ function customerPreview(c) {
   const r = ruleText(ch);
   const g = S.data.logo || {};
   const about = S.data.partner && S.data.partner.profile ? S.data.partner.profile.about : '';
-  const logo = (size) => (g.url ? `<span class="pv-logo pv-${size}"><img src="${esc(g.url)}" alt=""></span>`
-    : `<span class="pv-logo pv-${size} pv-initial" aria-hidden="true">${esc((o.name || '?').trim().charAt(0).toUpperCase())}</span>`);
-  const badge = S.data.founding && S.data.founding.badge ? `<span class="pv-badge">${icon('star')}<span>Founding Partner</span></span>` : '';
-  const n = ch.starts_on ? daysFrom(dayIn(orgTz()), ch.starts_on) : null;
-  const when = n == null ? '' : n <= 0 ? 'Starts today' : n === 1 ? 'Starts tomorrow' : `Starts ${fmtDay(ch.starts_on)}`;
-  const rewardRow = (x) => {
-    const pt = terms[x.id];
-    const t = pt && (pt.next || pt.live);
-    return `<li>${icon('gift')}<span><strong>${esc(x.title)}</strong><small>${esc(rewardWho(x))}</small>
-      ${['first_n', 'top_n'].includes(x.earns) ? `<small class="pv-fine">${esc(tieFine(x, ch))}</small>` : ''}
-      ${t ? `<small>${esc(useLine(t))}</small>` : ''}${t && t.instructions ? `<small>${esc(t.instructions)}</small>` : ''}</span></li>`;
-  };
   // Where and until when, in a winner's words.
   const useLine = (t) => {
     const names = Array.isArray(t.units) ? t.units.map((id) => (placeNames().find((u) => u.id === id) || {}).name).filter(Boolean) : [];
@@ -4322,32 +4310,92 @@ function customerPreview(c) {
     const until = t.valid_until ? ` until ${fmtDay(t.valid_until, true)}` : t.valid_days ? ` within ${plural(t.valid_days, 'day', 'days')} of winning` : '';
     return `${where}${from}${until}.`;
   };
-  return `<div class="phone-pv" role="img" aria-label="How ${esc(c.title)} looks in the InneRISE app">
-    <div class="pv-screen">
-      <p class="pv-kicker">Discover · Sponsored Challenges</p>
-      <div class="pv-row">${logo('sm')}<div class="pv-text"><strong>${esc(c.title)}</strong><small>${esc(o.name)}${when ? ` · ${esc(when)}` : ''}</small>
-        <small>${esc(r.how)} · ${esc(r.target)}</small></div></div>
-      <div class="pv-join">
-        <div class="pv-head">${logo('lg')}<div class="pv-text"><h4>${esc(c.title)}</h4><small>Sponsored by ${esc(o.name)}</small>${badge}</div></div>
-        ${c.summary ? `<p class="pv-summary">${esc(c.summary)}</p>` : ''}
-        <dl class="pv-facts"><div><dt>Counts</dt><dd>${esc(r.how)}</dd></div><div><dt>Target</dt><dd>${esc(r.target)}</dd></div>
-          ${ch.starts_on ? `<div><dt>Dates</dt><dd>${esc(fmtRange(ch.starts_on, addDay(ch.starts_on, ch.days - 1)))}</dd></div>` : ''}
-          <div><dt>Who can join</dt><dd>${esc(areaText(c))}</dd></div></dl>
-        <p class="pv-label">What you can earn</p>
-        ${rewards.length ? `<ul class="pv-rewards">${rewards.map(rewardRow).join('')}</ul>` : '<p class="pv-empty">No reward yet.</p>'}
-        ${about ? `<p class="pv-label">About ${esc(o.name)}</p><p class="pv-summary">${esc(about)}</p>` : ''}
-        <p class="pv-note">Joining shows your first name, rank and verified score on this Challenge's leaderboard to everyone in it. Your health records, devices and activity details are never shown.</p>
-        <span class="pv-btn">Agree and Join</span>
-      </div>
-    </div>
+  // The app's own wording and parts (iPhone build 50): DiscoverChallengesView's row, PartnerJoinView and SponsoredJoinNotice.
+  const m = METRIC[ch.metric] || METRIC.steps;
+  const rule = ch.habit || !ch.metric ? `${r.how} · ${r.target}`
+    : ch.mode === 'total' ? `Highest total ${m.what} over ${num(ch.days)} days${ch.target != null ? ` (goal ${amount(ch.metric, ch.target)})` : ''}`
+      : ch.mode === 'goal' ? `Reach ${amount(ch.metric, ch.daily_goal)} on ${num(ch.target)} of ${num(ch.days)} days`
+        : `Any ${m.what}, each day for ${num(ch.days)} days${ch.target != null ? `, ${num(ch.target)} days to finish` : ''}`;
+  const ends = ch.starts_on && ch.days ? addDay(ch.starts_on, ch.days - 1) : null;
+  const place = c.join === 'open' ? 'Anywhere' : c.areas && c.areas.length ? orList(c.areas.map((a) => a.city || a.region || countryName(a.country)))
+    : c.centers && c.centers.length ? `Near ${unitName(c.centers[0].unit_id)}` : [c.city, c.region].filter(Boolean).join(', ') || 'Anywhere';
+  const seal = S.data.founding && S.data.founding.badge ? `<svg viewBox="0 0 24 24" role="img" aria-label="Founding Partner">${APP_ICON.seal}</svg>` : '';
+  const rw = (x) => {
+    const pt = terms[x.id];
+    const t = pt && (pt.next || pt.live);
+    return `<div class="app-rw">${appIcon('gift')}<div class="app-txt"><strong>${esc(x.title)}</strong><small>${esc(rewardWho(x))}</small>
+      ${['first_n', 'top_n'].includes(x.earns) ? `<small class="app-fine">${esc(tieFine(x, ch))}</small>` : ''}
+      ${t ? `<small>${esc(useLine(t))}</small>` : ''}${t && t.instructions ? `<small>${esc(t.instructions)}</small>` : ''}</div></div>`;
+  };
+  const status = `<div class="app-status"><span>9:41</span><span><svg viewBox="0 0 18 11">${APP_ICON.bars}</svg><svg viewBox="0 0 16 11">${APP_ICON.wifi}</svg><svg viewBox="0 0 26 12">${APP_ICON.battery}</svg></span></div>`;
+  return `<div class="app-pv" role="img" aria-label="How ${esc(c.title)} looks in the InneRISE app">
+    <figure class="app-ph"><div class="app-frame"><div class="app-scr"><span class="app-island"></span><div class="app-scroll">
+      ${status}
+      <span class="app-back">${appIcon('left')}</span>
+      <h3 class="app-large">Discover Challenges</h3>
+      <div class="app-intro"><img src="app-art/discover-globe.png" alt=""><p>Challenges from local businesses, brands and places near you or anywhere.</p></div>
+      <div class="app-search">${appIcon('search')}<span>Places, companies, activities or interests</span></div>
+      <div class="app-pills"><span class="app-pill app-raised">${appIcon('pin')}Near me${appIcon('down', 'app-down')}</span><span class="app-pill">${appIcon('sliders')}Refine</span></div>
+      <section class="app-card"><p class="app-cap">Local</p>
+        <div class="app-row">${appIcon(ch.metric === 'floors' ? 'stairs' : 'walk', 'app-sym')}<div class="app-txt"><strong>${esc(c.title)}</strong>
+          <small class="app-line">${esc(o.name)} · ${esc(place)}${seal}</small>
+          ${rewards.length ? `<span class="app-gift">${appIcon('gift')}<span>${esc(rewards.map((x) => x.title).join(', '))}</span></span>` : ''}
+          ${ends ? `<small class="app-ends">Ends ${esc(fmtDay(ends))}</small>` : ''}</div>${appIcon('right', 'app-chev')}</div>
+      </section>
+      <p class="app-foot">Every partner, Challenge and reward is reviewed by InneRISE.</p>
+    </div></div></div><figcaption>Discover Challenges</figcaption></figure>
+    <figure class="app-ph"><div class="app-frame"><div class="app-scr app-sheet-scr"><span class="app-island"></span>${status}
+      <div class="app-sheet"><div class="app-scroll">
+        <span class="app-grab"></span>
+        <div class="app-bar"><span>Cancel</span><strong>Join</strong><i></i></div>
+        <section class="app-card">
+          <div class="app-head">${g.url ? `<img src="${esc(g.url)}" alt="">` : ''}<div class="app-txt"><h4>${esc(c.title)}</h4></div></div>
+          ${c.summary ? `<p>${esc(c.summary)}</p>` : ''}
+          <p>${esc(rule)}</p>
+          <small class="app-soft">Sponsored by ${esc(o.name)}. Counted from Apple Health on this phone.</small>
+          <span class="app-div"></span>
+          <dl class="app-facts">${ch.starts_on ? `<div><dt>Dates</dt><dd>${esc(fmtRange(ch.starts_on, ends))}</dd></div>` : ''}
+            <div><dt>Who can join</dt><dd>${esc(areaText(c))}</dd></div></dl>
+        </section>
+        <section class="app-card"><p class="app-cap">What you can earn</p>
+          ${rewards.length ? rewards.map(rw).join('<span class="app-div"></span>') : '<p>No reward yet.</p>'}</section>
+        ${about ? `<section class="app-card"><p class="app-cap">About ${esc(o.name)}</p><p>${esc(about)}</p></section>` : ''}
+        <section class="app-card">
+          <div class="app-say app-strong">${appIcon('rank')}<span>Joining shows your first name, rank and verified score on this Challenge's leaderboard to everyone in it. Your health records, devices and activity details are never shown.</span></div>
+          <span class="app-div"></span>
+          <div class="app-say">${appIcon('people')}<span>Smack Talk here is only with your Connections.</span></div>
+        </section>
+        <span class="app-btn app-raised">Agree and Join</span>
+      </div></div>
+    </div></div><figcaption>Join</figcaption></figure>
   </div>
-  <p class="field-help pv-help">How it looks in the InneRISE app${g.url ? '' : g.path ? '. Your logo shows once InneRISE checks it' : '. Add your logo and it shows here'}.</p>`;
+  <p class="field-help pv-help">How it looks in the InneRISE app on iPhone${g.url ? '' : g.path ? '. Your logo shows once InneRISE checks it' : '. Add your logo and it shows on the Join screen'}.</p>`;
 }
+// The app's own symbols for the preview (SF Symbols' figure.walk, magnifyingglass, mappin, slider, gift, list.number, person.2, seal).
+const APP_ICON = {
+  walk: '<circle cx="13.5" cy="3.8" r="1.9"/><path d="M11.6 7.4l-3.3 2.2-1 3.6"/><path d="M11.6 7.4l1.6 4.9 3.3 1.8"/><path d="M12.4 9.9l-1.9 5.2 2.9 2.6.8 4"/><path d="M10.5 15.1l-2.2 6.6"/>',
+  stairs: '<path d="M3 20h5v-5h5v-5h5V5h3"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.6-4.6"/>',
+  pin: '<path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/>',
+  sliders: '<path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  left: '<path d="M15 4.5L7.5 12l7.5 7.5"/>',
+  right: '<path d="M9 5l7 7-7 7"/>',
+  gift: '<rect x="3.5" y="8" width="17" height="4.5" rx="1"/><path d="M5 12.5v7.5h14v-7.5M12 8v12"/><path d="M12 8c-1.5-3.5-5.5-4-5.5-1.5S10 8 12 8zM12 8c1.5-3.5 5.5-4 5.5-1.5S14 8 12 8z"/>',
+  rank: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4.5 4.5l1.2-.7v4.4"/><path d="M4 11.3a1.5 1.5 0 0 1 2.6 1L4 15h3"/><path d="M4 17.4a1.4 1.4 0 1 1 1.4 1.4 1.4 1.4 0 1 1-1.4 1.4"/>',
+  people: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.2" r="2.5"/><path d="M15.6 14.1a4.6 4.6 0 0 1 5.4 4.6"/>',
+  seal: '<path d="M12 2.5l2.3 1.7 2.8-.2.9 2.7 2.4 1.5-.9 2.7.9 2.7-2.4 1.5-.9 2.7-2.8-.2L12 21.5l-2.3-1.7-2.8.2-.9-2.7-2.4-1.5.9-2.7-.9-2.7 2.4-1.5.9-2.7 2.8.2z"/>',
+  bars: '<rect x="0" y="7.5" width="3" height="3.5" rx=".7"/><rect x="5" y="5" width="3" height="6" rx=".7"/><rect x="10" y="2.5" width="3" height="8.5" rx=".7"/><rect x="15" y="0" width="3" height="11" rx=".7"/>',
+  wifi: '<path d="M8 10.6l2.2-2.3a3.2 3.2 0 0 0-4.4 0zM3.6 6.1a6.3 6.3 0 0 1 8.8 0l1.5-1.5a8.4 8.4 0 0 0-11.8 0zM.5 3a10.6 10.6 0 0 1 15 0L16 2.4a11.6 11.6 0 0 0-16 0z"/>',
+  battery: '<rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="2.2" y="2.2" width="18.6" height="7.6" rx="1.8"/><rect x="23.5" y="4" width="1.8" height="4" rx=".9" fill-opacity=".5"/>',
+};
+const appIcon = (name, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${APP_ICON[name] || ''}</svg>`;
 async function openPreview(c) {
   await previewData();
   const fresh = findCampaign(c.id) || c;
   const canSend = verified() && ['draft', 'rejected'].includes(fresh.status) && fresh.state !== 'ended';
   openModal({
+    wide: true,
     title: `How people see ${esc(fresh.title)}`,
     body: customerPreview(fresh),
     submit: canSend ? 'Check and send' : undefined,
@@ -4381,6 +4429,7 @@ function openSendCheck(c) {
     : tip('Reward', "None yet, so there's nothing to earn.", ` <button type="button" class="link-btn small" data-act="sp-reward" data-campaign="${esc(c.id)}">Add a reward</button>`));
   if (!c.summary) items.push(tip('Summary', 'None yet. One sentence helps people decide to join.'));
   openModal({
+    wide: true,
     title: `Send ${esc(c.title)} for review?`,
     body: `<ul class="ticks send-check">${items.join('')}</ul>
       <details class="more-opts pv-wrap" open><summary>${icon('eye')}<span>How people see it</span></summary>${customerPreview(c)}</details>
@@ -6390,12 +6439,12 @@ function closeMenu() {
 }
 
 let modalOpen = null;
-function openModal({ title, body, submit, danger = false, onSubmit, cancel = 'Cancel', onOpen }) {
+function openModal({ title, body, submit, danger = false, onSubmit, cancel = 'Cancel', onOpen, wide = false }) {
   closeMenu();
   closeModal();
   const wrap = document.createElement('div');
   wrap.className = 'modal-wrap';
-  wrap.innerHTML = `<div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  wrap.innerHTML = `<div class="modal glass${wide ? ' modal-wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <form class="modal-form stack" novalidate>
       <h2 class="modal-title" id="modal-title">${title}</h2>
       <div class="modal-body stack">${body}</div>
