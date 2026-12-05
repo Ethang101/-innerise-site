@@ -63,6 +63,7 @@ export const PROGRAM_SIGNATURES = {
   partner_plan_set: { args: ['o', 'plan'], required: ['o', 'plan'], uuids: ['o'] },
   partner_overview: { args: ['o'], required: ['o'], uuids: ['o'] },
   partner_campaign_create: { args: ['o', 'k', 'd'], required: ['o', 'k', 'd'], uuids: ['o'] },
+  partner_area_search: { args: ['co', 'q'], required: ['co', 'q'] },
   partner_campaign_edit: { args: ['campaign', 'd'], required: ['campaign', 'd'], uuids: ['campaign'] },
   partner_campaign_submit: { args: ['campaign'], required: ['campaign'], uuids: ['campaign'] },
   partner_campaign_withdraw: { args: ['campaign'], required: ['campaign'], uuids: ['campaign'] },
@@ -613,6 +614,20 @@ export function challengeShape(h, o, d) {
 
 // The functions ------------------------------------------------------------------------------------------
 // h: what demo.js shares: db(), me(), org(o), unitOf(u), member(o, uid), hasRole(o, uid, roles, u), newId().
+// A few real entries of M1's areas list (Statistics Canada and US Census ids, codes = postal codes placed in each, from the
+// Dec 4 lists), so the demo's picker behaves like it.
+const DEMO_AREAS = [
+  { country: 'CA', kind: 'metro', id: '535', name: 'Toronto', region_code: 'ON', detail: 'CMA', codes: 110964 },
+  { country: 'CA', kind: 'metro', id: '462', name: 'Montréal', region_code: 'QC', detail: 'CMA', codes: 104188 },
+  { country: 'CA', kind: 'metro', id: '505', name: 'Ottawa - Gatineau', region_code: null, detail: 'CMA', codes: 35963 },
+  { country: 'CA', kind: 'metro', id: '559', name: 'Windsor', region_code: 'ON', detail: 'CMA', codes: 11288 },
+  { country: 'CA', kind: 'city', id: '3520005', name: 'Toronto', region_code: 'ON', detail: 'C', codes: 51233 },
+  { country: 'US', kind: 'metro', id: '19820', name: 'Detroit-Warren-Dearborn, MI', region_code: 'MI', detail: 'metropolitan', codes: 269 },
+  { country: 'US', kind: 'metro', id: '11460', name: 'Ann Arbor, MI', region_code: 'MI', detail: 'metropolitan', codes: 19 },
+  { country: 'US', kind: 'metro', id: '35620', name: 'New York-Newark-Jersey City, NY-NJ', region_code: null, detail: 'metropolitan', codes: 1113 },
+  { country: 'US', kind: 'city', id: '2622000', name: 'Detroit', region_code: 'MI', detail: 'Detroit city', codes: 37 },
+  { country: 'MX', kind: 'city', id: '09', name: 'Ciudad de México', region_code: 'CMX', detail: 'city', codes: 1395 },
+];
 export function programFunctions(h) {
   const D = () => h.db();
   const ch = (id) => D().challenges.find((x) => x.id === id);
@@ -1057,9 +1072,16 @@ export function programFunctions(h) {
     if (ar != null) {
       if (!Array.isArray(ar) || ar.length < 1) return err('areas');
       if (ar.length > lim.max_areas) return err('areas_max', { max: lim.max_areas });
-      ar = ar.map((a) => ({ country: txt(a && a.country) ? txt(a.country).toUpperCase() : null, region: (txt(a && a.region) || '').trim() || null,
-        city: (txt(a && a.city) || '').trim() || null }));
-      if (ar.some((a) => !a.country || !/^[A-Z]{2}$/.test(a.country) || (a.region && len(a.region) > 100) || (a.city && len(a.city) > 100) || (a.city && !a.region))) return err('areas');
+      // M1: a metro area ({country, metro}) by its id in the areas list, or a city that says which kind (level: city = the
+      // official city, postal = the postal place or neighborhood; left out = either), as partner_check_join.
+      const bad = ar.findIndex((a) => isObj(a) && 'metro' in a && !DEMO_AREAS.some((x) => x.kind === 'metro' && x.country === String(a.country || '').toUpperCase() && x.id === String(a.metro)));
+      if (bad >= 0) return err('metro', { at: bad + 1, why: 'metro' });
+      ar = ar.map((a) => (isObj(a) && 'metro' in a
+        ? (({ country, id, name }) => ({ country, metro: id, name }))(DEMO_AREAS.find((x) => x.kind === 'metro' && x.country === String(a.country).toUpperCase() && x.id === String(a.metro)))
+        : { country: txt(a && a.country) ? txt(a.country).toUpperCase() : null, region: (txt(a && a.region) || '').trim() || null,
+          city: (txt(a && a.city) || '').trim() || null, ...(txt(a && a.level) ? { level: txt(a.level) } : {}) }));
+      if (ar.some((a) => !a.metro && (!a.country || !/^[A-Z]{2}$/.test(a.country) || (a.region && len(a.region) > 100) || (a.city && len(a.city) > 100) || (a.city && !a.region)
+        || (a.level && (!['city', 'postal'].includes(a.level) || !a.city))))) return err('areas');
     }
     if (rd != null) {
       if (!Array.isArray(rd) || rd.length < 1) return err('centers');
@@ -1180,6 +1202,15 @@ export function programFunctions(h) {
   };
 
   Object.assign(fns, {
+    // M1's partner_area_search: metro areas first (largest first), then official cities, names starting with what was typed.
+    partner_area_search({ co, q }) {
+      const key = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      const k = key(q);
+      if (k.length < 2) return [];
+      return DEMO_AREAS.filter((a) => a.country === String(co || '').toUpperCase() && key(a.name).startsWith(k))
+        .sort((a, b) => (a.kind === b.kind ? b.codes - a.codes : a.kind === 'metro' ? -1 : 1)).slice(0, 40)
+        .map(({ kind, id, name, region_code, detail, codes }) => ({ kind, id, name, region_code, detail, codes }));
+    },
     partner_options() {
       return { kinds: ['sponsored_challenge', 'reward_offer'], reward_types: ['offer', 'achievement'], achievement_earns: ['goal', 'finish', 'top_n', 'first_n'], first_to_finish: true,
         code_sources: ['generated', 'pool'], plans: [...PLANS], metrics: [...METRICS], modes: ['participation', 'goal', 'total'],

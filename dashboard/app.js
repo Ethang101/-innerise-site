@@ -3887,13 +3887,15 @@ const STATE = {
   live: ['Live', 'chip-ok'], ended: ['Ended', 'chip-muted'], approved: ['Approved · waiting for its challenge', 'chip-accent'],
 };
 const stateChip = (c) => { const [t, cls] = STATE[c.state] || [c.state, '']; return `<span class="chip ${cls}">${c.state === 'live' ? '<span class="dot"></span>' : ''}<span>${esc(t)}</span></span>`; };
-const oneArea = (a) => [a.city, a.region, a.country ? countryName(a.country) : null].filter(Boolean).join(', ');
+const oneArea = (a) => (a.metro ? `the ${a.name || 'metro'} metro area, ${countryName(a.country)}`
+  : [a.city ? `${a.city}${a.level === 'city' ? ' (city limits)' : a.level === 'postal' ? ' (that neighborhood only)' : ''}` : null, a.region, a.country ? countryName(a.country) : null].filter(Boolean).join(', '));
 const unitName = (id) => { const u = ((S.data.view && S.data.view.units) || []).find((x) => x.id === id); return u ? u.name : 'your location'; };
 // Several places in one country read "Michigan, Wisconsin or Indiana (United States)"; across countries, one by one.
 const orList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`);
 function areaList(areas) {
   const one = new Set(areas.map((a) => a.country)).size === 1;
   if (!one) return orList(areas.map(oneArea));
+  if (areas.some((a) => a.metro || a.level)) return orList(areas.map(oneArea));
   const parts = areas.map((a) => [a.city, a.region].filter(Boolean).join(', ')).filter(Boolean);
   return parts.length === areas.length ? `${orList(parts)} (${countryName(areas[0].country)})` : orList(areas.map(oneArea));
 }
@@ -4533,12 +4535,20 @@ const joinMax = (k, or) => (S.data.options && Number.isInteger(S.data.options[k]
 const areaMax = () => joinMax('max_areas', 100);
 const joinOf = (v) => v.join || ((v.areas && v.areas.length) || (v.centers && v.centers.length) || v.city || v.region ? 'locals' : v.country ? 'nationwide' : 'open');
 const areasOf = (v) => (v.areas && v.areas.length ? v.areas : v.country && (v.region || v.city) ? [{ country: v.country, region: v.region || null, city: v.city || null }] : []);
-const areaRow = (a) => `<div class="area-row">
+// M1: each place says what kind it is, so a business can target each one on its own: a city with its neighborhoods
+// (the default: Toronto takes in North York), the official city limits only, one postal place or neighborhood only, or
+// a whole metro area (Greater Toronto), picked from the government's list as they type.
+const PLACE_KINDS = [['', 'City or state, with its neighborhoods'], ['city', 'City limits only'], ['postal', 'One neighborhood or postal place only'], ['metro', 'Metro area']];
+let areaRowSeq = 0;
+const areaRow = (a) => { const kind = a.metro ? 'metro' : a.level || ''; const n = ++areaRowSeq; return `<div class="area-row" data-area-kind="${kind}">
+    <label class="field area-kind"><span class="field-label">What kind of place</span><select class="input" name="area_kind">${PLACE_KINDS
+      .map(([k, t]) => `<option value="${k}"${k === kind ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
     <label class="field"><span class="field-label">Country</span><select class="input" name="area_country">${COUNTRIES
-      .map(([k, n]) => `<option value="${k}"${k === (a.country || 'US') ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-    <label class="field"><span class="field-label">State or region</span><input class="input" name="area_region" maxlength="100" value="${esc(a.region || '')}"></label>
-    <label class="field"><span class="field-label">City (optional)</span><input class="input" name="area_city" maxlength="100" value="${esc(a.city || '')}"></label>
-    <button type="button" class="link-btn small area-remove" data-area-remove aria-label="Remove this place" title="Remove this place">${icon('x')}</button></div>`;
+      .map(([k, n2]) => `<option value="${k}"${k === (a.country || 'US') ? ' selected' : ''}>${esc(n2)}</option>`).join('')}</select></label>
+    <label class="field" data-not-metro><span class="field-label">State or region</span><input class="input" name="area_region" maxlength="100" value="${esc(a.region || '')}"></label>
+    <label class="field" data-not-metro><span class="field-label" data-city-label>${kind ? 'City or neighborhood' : 'City (optional)'}</span><input class="input" name="area_city" maxlength="100" value="${esc(a.city || '')}"></label>
+    <label class="field area-metro" data-metro-only><span class="field-label">Metro area</span><input class="input" name="area_metro" maxlength="100" autocomplete="off" list="metro-list-${n}" placeholder="Start typing, like Toronto or Detroit" value="${esc(a.name || '')}" data-metro-id="${esc(a.metro || '')}"><datalist id="metro-list-${n}"></datalist></label>
+    <button type="button" class="link-btn small area-remove" data-area-remove aria-label="Remove this place" title="Remove this place">${icon('x')}</button></div>`; };
 function joinBlock(v, fromHome) {
   const join = joinOf(v);
   const areas = areasOf(v);
@@ -4583,11 +4593,20 @@ function readJoin(form) {
     if (!f.radius_unit) throw new Error('Add a location with its address first, or pick cities, states or countries.');
     return { ...out, centers: [{ unit_id: f.radius_unit.value, miles, ...(f.cross_border && f.cross_border.checked ? { cross_border: true } : {}) }] };
   }
-  const areas = [...form.querySelectorAll('.area-row')].map((row) => ({ country: row.querySelector('[name=area_country]').value,
-    region: row.querySelector('[name=area_region]').value.trim() || null, city: row.querySelector('[name=area_city]').value.trim() || null }));
+  const areas = [...form.querySelectorAll('.area-row')].map((row) => {
+    const kind = row.querySelector('[name=area_kind]').value, country = row.querySelector('[name=area_country]').value;
+    if (kind === 'metro') {
+      const m = row.querySelector('[name=area_metro]');
+      if (!m.dataset.metroId) throw new Error('Pick a metro area from the list as you type its name.');
+      return { country, metro: m.dataset.metroId, name: m.value.trim() };
+    }
+    const city = row.querySelector('[name=area_city]').value.trim() || null;
+    if (kind && !city) throw new Error('Add the city or neighborhood for "' + PLACE_KINDS.find((x) => x[0] === kind)[1] + '".');
+    return { country, region: row.querySelector('[name=area_region]').value.trim() || null, city, ...(kind ? { level: kind } : {}) };
+  });
   if (!areas.length) throw new Error('Add at least one place people can join from.');
   if (areas.some((a) => a.city && !a.region)) throw new Error('Add the state or region for each city.');
-  return { ...out, areas, ...areas[0] };
+  return { ...out, areas, country: areas[0].country, region: areas[0].region || null, city: areas[0].city || null };
 }
 function wireJoin(form) {
   const rows = form.querySelector('[data-area-rows]');
@@ -4600,6 +4619,13 @@ function wireJoin(form) {
     const by = (form.querySelector('input[name=area_by]:checked') || {}).value || 'places';
     for (const el of form.querySelectorAll('[data-area-by]')) el.hidden = el.dataset.areaBy !== by;
     for (const b of rows.querySelectorAll('[data-area-remove]')) b.hidden = rows.children.length < 2;
+    for (const row of rows.querySelectorAll('.area-row')) {
+      const kind = row.querySelector('[name=area_kind]').value;
+      row.dataset.areaKind = kind;
+      for (const el of row.querySelectorAll('[data-not-metro]')) el.hidden = kind === 'metro';
+      row.querySelector('[data-metro-only]').hidden = kind !== 'metro';
+      row.querySelector('[data-city-label]').textContent = kind ? 'City or neighborhood' : 'City (optional)';
+    }
     const full = rows.children.length >= areaMax();
     form.querySelector('[data-area-add]').hidden = full;
     form.querySelector('[data-area-full]').hidden = !full;
@@ -4616,6 +4642,27 @@ function wireJoin(form) {
   };
   form.addEventListener('change', sync);
   form.addEventListener('input', sync);
+  // Metro area: names from the government's list as they type (M1's partner_area_search); a name picked from the list
+  // carries its id, and typing anything else clears it, so only a real metro area can be saved.
+  let metroTimer = null;
+  form.addEventListener('input', (e) => {
+    const m = e.target.closest('[name=area_metro]');
+    if (!m) return;
+    const row = m.closest('.area-row'), list = row.querySelector('datalist');
+    const hit = [...list.options].find((o) => o.value === m.value);
+    m.dataset.metroId = hit ? hit.dataset.id : '';
+    if (hit) { sync(); return; }
+    clearTimeout(metroTimer);
+    metroTimer = setTimeout(async () => {
+      let found = [];
+      try { found = await rpc.areaSearch(row.querySelector('[name=area_country]').value, m.value); } catch { found = []; }
+      list.innerHTML = (found || []).filter((x) => x.kind === 'metro')
+        .map((x) => `<option value="${esc(x.name)}" data-id="${esc(x.id)}"></option>`).join('');
+      const again = [...list.options].find((o) => o.value === m.value);
+      m.dataset.metroId = again ? again.dataset.id : '';
+      sync();
+    }, 200);
+  });
   form.addEventListener('click', (e) => {
     if (e.target.closest('[data-area-add]') && rows.children.length < areaMax()) {
       const last = rows.lastElementChild;

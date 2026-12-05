@@ -200,6 +200,7 @@ const CAMPAIGN = {
   area: 'Pick a country before a state or city.',
   join: 'Pick who can join: Locals Only, Visitors Welcome, Nationwide or Open.',
   areas: 'Add at least one place people can join from, each with a country, and a state or region for each city.',
+  metro: 'Pick a metro area from the list as you type its name.',
   areas_max: "That's more places than InneRISE takes in one Challenge right now ({max}). Choose Nationwide, or write to InneRISE about a larger area.",
   centers: 'Pick one of your locations and a distance from 1 to {max_miles} miles.',
   centers_max: 'Pick up to {max} of your locations for the distance.',
@@ -668,6 +669,8 @@ export const rpc = {
   partnerPlanSet: (o, plan) => call('partner_plan_set', { o, plan }),
   partnerOverview: (o) => call('partner_overview', { o }),
   campaignCreate: (o, k, d) => call('partner_campaign_create', { o, k, d }),
+  // M1: metro areas and official cities by name, for the area picker (names and ids only).
+  areaSearch: (co, q) => call('partner_area_search', { co, q }),
   campaignEdit: (campaign, d) => call('partner_campaign_edit', { campaign, d }),
   campaignSubmit: (campaign) => call('partner_campaign_submit', { campaign }),
   campaignWithdraw: (campaign) => call('partner_campaign_withdraw', { campaign }),

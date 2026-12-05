@@ -1267,6 +1267,9 @@ button.chip { font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3
 /* Item 19 draft: the places a Sponsored Challenge's people can join from, one line each. */
 .area-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
 .area-row .area-remove { margin-bottom: 12px; }
+.area-row .area-kind { grid-column: 1 / -1; }
+.area-row .area-metro { grid-column: span 2; }
+@media (max-width: 640px) { .area-row .area-metro { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .area-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .pending-card .field-help { margin-top: 8px; }
 .facts dd .link-btn { max-width: 100%; }
