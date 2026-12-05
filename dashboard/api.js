@@ -526,10 +526,10 @@ Object.assign(BY_FUNCTION, {
   staff_org_list: { not_staff: STAFF_ONLY, status: "That filter isn't available. Refresh the page." },
   staff_org_set_status: { not_staff: STAFF_ONLY, not_found: "We couldn't find that organization. Refresh the list and try again.",
     status: "That status isn't available. Refresh the page and try again.", note: 'Keep the note to 200 characters or fewer. The organization sees it.',
-    payment: 'This business has no payment method on file and no approved invoice billing, so it can\'t be verified yet. Ask them to add a card, or approve invoice billing for it.',
+    payment_method: 'This business has no payment method on file and no approved invoice billing, so it can\'t be verified yet. Ask them to add a card, or approve invoice billing for it.',
     failed: "That didn't go through, and nothing was changed. Refresh the page and try again." },
-  staff_billing_invoice: { not_staff: STAFF_ONLY, not_found: "We couldn't find that business. Refresh the page and try again.",
-    reason: 'Say why in 5 to 200 characters, for example the school district or the contract.' },
+  staff_org_invoice_billing: { not_staff: STAFF_ONLY, not_found: "We couldn't find that business. Refresh the page and try again.",
+    reason: 'Say why in 5 to 200 characters, for example the school district or the contract.', approve: "That didn't go through, and nothing was changed. Refresh the page and try again." },
   staff_partner_queue: { not_staff: STAFF_ONLY },
   staff_partner_decide: {
     not_staff: STAFF_ONLY,
@@ -611,6 +611,30 @@ function fromError(fn, error) {
   if (code === 'PGRST202') return new ApiError('missing_function', GENERAL.missing_function);
   if (code === '42501' || /permission denied/i.test(msg)) return new ApiError('no_access', GENERAL.no_access);
   return new ApiError('unknown', 'Something went wrong. Please try again.');
+}
+
+// S9 (card on file) answers in its own words: org_billing_view's payment_method { card_on_file, card_saved_at, invoice_billing,
+// needed_to_verify } and staff_org_list's payment_method ('card', 'invoice' or none), card_saved_at, invoice_billing
+// { approved_at, reason, approved_by } and payment_needed. The pages read billing.card { status, at } and a row's payment
+// { status, at, by, reason }, so both are put in those words here. Until S9 is on the server neither field comes back, and
+// the card step, the payment card and the invoice button stay hidden.
+function withCard(v) {
+  const pm = v && v.payment_method;
+  if (!pm || !v.billing || v.billing.card) return v;
+  const card = pm.invoice_billing ? { status: 'invoice', at: null }
+    : pm.card_on_file ? { status: 'saved', at: pm.card_saved_at || null } : { status: 'none', at: null };
+  return { ...v, billing: { ...v.billing, card } };
+}
+function withPayment(res) {
+  if (!res || !Array.isArray(res.rows)) return res;
+  return { ...res, rows: res.rows.map((g) => {
+    if (!g || g.payment !== undefined || !('payment_method' in g)) return g;
+    const ib = g.invoice_billing || null;
+    const status = g.payment_method || 'none';
+    if (g.kind !== 'partner' && status === 'none') return { ...g, payment: null };
+    return { ...g, payment: { status, at: status === 'invoice' ? (ib && ib.approved_at) || null : status === 'card' ? g.card_saved_at || null : null,
+      by: status === 'invoice' && ib ? ib.approved_by || null : null, reason: status === 'invoice' && ib ? ib.reason || null : null } };
+  }) };
 }
 
 async function call(fn, args) {
@@ -705,7 +729,7 @@ export const rpc = {
   habitToConfirm: (local_today) => call('org_habit_to_confirm', { local_today }),
   habitAbout: (ids) => call('org_habit_about', { ids }),
   // Billing (076)
-  billingView: (o) => call('org_billing_view', { o }),
+  billingView: async (o) => withCard(await call('org_billing_view', { o })),
   // The Prize Wallet (078): the counter
   prizeStaffPlaces: (o) => call('prize_staff_places', { o }),
   prizeCheck: (o, code_in, at_unit = null) => call('prize_check', { o, code_in, at_unit }),
@@ -730,9 +754,10 @@ export const rpc = {
   // InneRISE administration (082): for InneRISE staff only. The server checks innerise_is_staff() on every call.
   isStaff: () => call('innerise_is_staff'),
   staffOverview: () => call('staff_overview'),
-  staffOrgList: (st = 'pending', q = null, lim = 50, off = 0) => call('staff_org_list', { st, q, lim, off }),
+  staffOrgList: async (st = 'pending', q = null, lim = 50, off = 0) => withPayment(await call('staff_org_list', { st, q, lim, off })),
   staffOrgSetStatus: (o, st, note) => call('staff_org_set_status', { o, st, note }),
-  staffBillingInvoice: (o, reason) => call('staff_billing_invoice', { o, reason }),
+  // S9 (card on file): staff_org_invoice_billing(o, approve, reason). The dashboard only approves; approve false takes it back.
+  staffBillingInvoice: (o, reason) => call('staff_org_invoice_billing', { o, approve: true, reason }),
   staffPartnerQueue: () => call('staff_partner_queue'),
   staffPartnerDecide: (campaign, approve, note) => call('staff_partner_decide', { campaign, approve, note }),
   staffLibraryList: (st = null) => call('staff_library_list', { st }),

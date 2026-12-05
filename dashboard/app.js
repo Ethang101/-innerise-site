@@ -853,9 +853,12 @@ function siteTop(family, action = '', cls = '') {
     <nav class="site-nav" aria-label="InneRISE for organizations">${DOOR_LINKS.map(([f, name]) => `<a href="${esc(doorUrl(f))}">${name}</a>`).join('')}</nav>
     <div class="site-action">${action}</div></header>`;
 }
+// The Mexican metro areas credit (wording approved 12-05 01:26Z) shows once the Mexico data is on Production (postal thread,
+// POSTAL-4). Until then nothing on the server comes from that source.
+const MEXICO_CREDIT = false;
 const siteFoot = () => `<footer class="site-foot"><div class="site-foot-brand">${wordmark()}<span>One InneRISE account for everything.</span></div>
   <nav aria-label="Other InneRISE programs">${DOOR_LINKS.map(([f, , brand]) => `<a class="link-btn small" href="${esc(doorUrl(f))}">${esc(brand)}</a>`).join('')}</nav>
-  <p class="site-foot-credit">Postal code data: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (geonames.org), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Adapted by InneRISE.<br>Canadian city and metro area boundaries: <a href="https://www.statcan.gc.ca" target="_blank" rel="noopener">Statistics Canada</a>, 2021 Census boundary files. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada" target="_blank" rel="noopener">Open Government Licence &ndash; Canada</a>.<br>Mexican metro areas: CONAPO, SEDATU and INEGI, <a href="https://www.datos.gob.mx/dataset/metropolis_mexico_2020" target="_blank" rel="noopener">Las metr&oacute;polis de M&eacute;xico 2020</a> (datos.gob.mx), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Adapted by InneRISE.</p></footer>`;
+  <p class="site-foot-credit">Postal code data: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (geonames.org), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Adapted by InneRISE.<br>Canadian city and metro area boundaries: <a href="https://www.statcan.gc.ca" target="_blank" rel="noopener">Statistics Canada</a>, 2021 Census boundary files. Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada" target="_blank" rel="noopener">Open Government Licence &ndash; Canada</a>.${MEXICO_CREDIT ? '<br>Mexican metro areas: CONAPO, SEDATU and INEGI, <a href="https://www.datos.gob.mx/dataset/metropolis_mexico_2020" target="_blank" rel="noopener">Las metr&oacute;polis de M&eacute;xico 2020</a> (datos.gob.mx), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Adapted by InneRISE.' : ''}</p></footer>`;
 const setTitle = (page, family) => { document.title = page ? `${page} · ${brandOf(family)}` : brandOf(family); };
 
 function render() {
@@ -1188,7 +1191,8 @@ function registerPage() {
   const w = words(kind);
   const step = r ? r.step : 1;
   // Item 15 (draft): a partner business adds a payment method as the last step (Stripe saves it; nothing is charged).
-  const steps = kind === 'partner' ? [w.Org, 'Details', 'Confirm', 'Payment'] : [w.Org, 'Details', 'Confirm'];
+  // The Payment step shows only once the server has it (S9), which is known once the business is registered.
+  const steps = kind === 'partner' && r && r.payments ? [w.Org, 'Details', 'Confirm', 'Payment'] : [w.Org, 'Details', 'Confirm'];
   const stepper = `<ol class="steps" aria-label="Steps">${steps.map((t, i) => `<li class="${i + 1 < step ? 'done' : i + 1 === step ? 'current' : ''}"${i + 1 === step ? ' aria-current="step"' : ''}>
       <span class="step-dot">${i + 1 < step ? icon('check') : i + 1}</span><span class="step-text">${esc(t)}</span></li>`).join('')}</ol>`;
   const memberOf = (S.orgs || []).filter((o) => ORG_KINDS.includes(o.kind) && ['active', 'pending'].includes(o.status) && !sectionsFor(o).length);
@@ -6933,8 +6937,8 @@ function paymentStep(r, w) {
 }
 function finishRegistration() {
   const r = S.registering;
-  // A partner business ends with the payment step (item 15), whichever step it finished from.
-  if (r && r.kind === 'partner' && r.step < 4) { S.registering = { ...r, step: 4 }; render(); return; }
+  // A partner business ends with the payment step (item 15, S9), whichever step it finished from, once the server has S9.
+  if (r && r.kind === 'partner' && r.payments && r.step < 4) { S.registering = { ...r, step: 4 }; render(); return; }
   const o = dashOrgs().find((x) => x.org_id === (r && r.orgId));
   S.registering = null;
   const kind = o ? o.kind : r && r.kind;
@@ -7043,7 +7047,10 @@ const forms = {
     try {
       const res = await rpc.create(kind, name, form.elements.tz.value, myName || null);
       clean(form);
-      S.registering = { step: 2, orgId: res.org_id, kind, name };
+      // A partner's card step (S9) shows only once the server has it: the billing view then says how the business pays.
+      let payments = false;
+      if (kind === 'partner') { try { const v = await rpc.billingView(res.org_id); payments = !!(v && v.billing && v.billing.card); } catch { payments = false; } }
+      S.registering = { step: 2, orgId: res.org_id, kind, name, payments };
       await loadOrgs(res.org_id);
       render();
     } catch (e) {

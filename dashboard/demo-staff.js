@@ -29,7 +29,7 @@ export const STAFF_SIGNATURES = {
   staff_overview: { args: [], required: [] },
   staff_org_list: { args: ['st', 'q', 'lim', 'off'], required: [], ints: ['lim', 'off'] },
   staff_org_set_status: { args: ['o', 'st', 'note'], required: ['o', 'st', 'note'], uuids: ['o'] },
-  staff_billing_invoice: { args: ['o', 'reason'], required: ['o', 'reason'], uuids: ['o'] },
+  staff_org_invoice_billing: { args: ['o', 'approve', 'reason'], required: ['o', 'approve', 'reason'], uuids: ['o'] },
   staff_library_list: { args: ['st'], required: [] },
   staff_library_set_status: { args: ['template', 'st'], required: ['template', 'st'], uuids: ['template'] },
   org_report_places: { args: ['o'], required: ['o'], uuids: ['o'] },
@@ -208,16 +208,17 @@ export function staffFunctions(h) {
       if (!g) return err('not_found');
       const n = (txt(note) || '').trim() || null;
       if (n != null && n.length > 200) return err('note');
-      if (st === 'active' && !g.verified_at && g.kind === 'partner' && payment(g.id).status === 'none') return err('payment');
+      if (st === 'active' && !g.verified_at && g.kind === 'partner' && payment(g.id).status === 'none') return err('payment_method');
       g.status = st;
       if (st === 'active' && !g.verified_at) g.verified_at = new Date().toISOString();
       if (n) g.verified_note = n;
       return { ok: true, status: g.status, verified_at: g.verified_at ?? null };
     },
 
-    // Item 15 draft: invoice billing instead of a card, for an institution. The reason and who approved it are kept.
-    staff_billing_invoice({ o, reason }) {
+    // Item 15 (S9's staff_org_invoice_billing): invoice billing instead of a card, for an institution. The reason and who approved it are kept.
+    staff_org_invoice_billing({ o, approve, reason }) {
       if (!isStaff()) notStaff();
+      if (approve !== true) return err('approve');
       const g = h.org(o);
       if (!g || g.kind !== 'partner') return err('not_found');
       const why = (txt(reason) || '').trim();
