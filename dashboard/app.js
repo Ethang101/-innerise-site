@@ -4323,7 +4323,7 @@ function customerPreview(c) {
   const rw = (x) => {
     const pt = terms[x.id];
     const t = pt && (pt.next || pt.live);
-    return `<div class="app-rw">${appIcon('gift')}<div class="app-txt"><strong>${esc(x.title)}</strong><small>${esc(rewardWho(x))}</small>
+    return `<div class="app-rw">${appArt('result-prize')}<div class="app-txt"><strong>${esc(x.title)}</strong><small>${esc(rewardWho(x))}</small>
       ${['first_n', 'top_n'].includes(x.earns) ? `<small class="app-fine">${esc(tieFine(x, ch))}</small>` : ''}
       ${t ? `<small>${esc(useLine(t))}</small>` : ''}${t && t.instructions ? `<small>${esc(t.instructions)}</small>` : ''}</div></div>`;
   };
@@ -4337,9 +4337,9 @@ function customerPreview(c) {
       <div class="app-search">${appIcon('search')}<span>Places, companies, activities or interests</span></div>
       <div class="app-pills"><span class="app-pill app-raised">${appIcon('pin')}Near me${appIcon('down', 'app-down')}</span><span class="app-pill">${appIcon('sliders')}Refine</span></div>
       <section class="app-card"><p class="app-cap">Local</p>
-        <div class="app-row">${appIcon(ch.metric === 'floors' ? 'stairs' : 'walk', 'app-sym')}<div class="app-txt"><strong>${esc(c.title)}</strong>
+        <div class="app-row">${appArt(ch.habit ? HABIT_ART[ch.habit.kind] || HABIT_ART.positive_habit : METRIC_ART[ch.metric] || METRIC_ART.steps, 'app-sym')}<div class="app-txt"><strong>${esc(c.title)}</strong>
           <small class="app-line">${esc(o.name)} · ${esc(place)}${seal}</small>
-          ${rewards.length ? `<span class="app-gift">${appIcon('gift')}<span>${esc(rewards.map((x) => x.title).join(', '))}</span></span>` : ''}
+          ${rewards.length ? `<span class="app-gift">${appArt('result-prize')}<span>${esc(rewards.map((x) => x.title).join(', '))}</span></span>` : ''}
           ${ends ? `<small class="app-ends">Ends ${esc(fmtDay(ends))}</small>` : ''}</div>${appIcon('right', 'app-chev')}</div>
       </section>
       <p class="app-foot">Every partner, Challenge and reward is reviewed by InneRISE.</p>
@@ -4361,9 +4361,9 @@ function customerPreview(c) {
           ${rewards.length ? rewards.map(rw).join('<span class="app-div"></span>') : '<p>No reward yet.</p>'}</section>
         ${about ? `<section class="app-card"><p class="app-cap">About ${esc(o.name)}</p><p>${esc(about)}</p></section>` : ''}
         <section class="app-card">
-          <div class="app-say app-strong">${appIcon('rank')}<span>Joining shows your first name, rank and verified score on this Challenge's leaderboard to everyone in it. Your health records, devices and activity details are never shown.</span></div>
+          <div class="app-say app-strong">${appArt('result-leader')}<span>Joining shows your first name, rank and verified score on this Challenge's leaderboard to everyone in it. Your health records, devices and activity details are never shown.</span></div>
           <span class="app-div"></span>
-          <div class="app-say">${appIcon('people')}<span>Smack Talk here is only with your Connections.</span></div>
+          <div class="app-say">${appArt('group-connect')}<span>Smack Talk here is only with your Connections.</span></div>
         </section>
         <span class="app-btn app-raised">Agree and Join</span>
       </div></div>
@@ -4389,6 +4389,10 @@ const APP_ICON = {
   wifi: '<path d="M8 10.6l2.2-2.3a3.2 3.2 0 0 0-4.4 0zM3.6 6.1a6.3 6.3 0 0 1 8.8 0l1.5-1.5a8.4 8.4 0 0 0-11.8 0zM.5 3a10.6 10.6 0 0 1 15 0L16 2.4a11.6 11.6 0 0 0-16 0z"/>',
   battery: '<rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="2.2" y="2.2" width="18.6" height="7.6" rx="1.8"/><rect x="23.5" y="4" width="1.8" height="4" rx=".9" fill-opacity=".5"/>',
 };
+// The app's own pictures (iPhone build 50's Assets.xcassets), the same ones its Discover Challenges and Join screens use.
+const METRIC_ART = { steps: 'challenge-steps', walk_run_distance: 'challenge-walking-running', cycling_distance: 'challenge-bike-rides', floors: 'challenge-floors-climbed' };
+const HABIT_ART = { reading: 'challenge-read-every-day', wellness: 'activity-wellbeing', positive_habit: 'challenge-positive-habits' };
+const appArt = (name, cls = '') => `<img class="app-art${cls ? ` ${cls}` : ''}" src="app-art/${name}.png" alt="">`;
 const appIcon = (name, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${APP_ICON[name] || ''}</svg>`;
 async function openPreview(c) {
   await previewData();
