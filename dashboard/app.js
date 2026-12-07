@@ -2891,17 +2891,18 @@ function prizeValueFields(v = {}, { locked = false, hidden = false } = {}) {
   const tie = v.tie_rule || (known ? 'share' : null);
   const cur = v.value_currency || 'USD';
   return `<div class="stack-sm prize-value" data-prize-value${hidden ? ' hidden' : ''}>
-    <div class="form-grid">
-      <label class="field"><span class="field-label">What is one worth?</span><input class="input" name="value_each" type="number" inputmode="decimal" min="0.01" step="0.01"
-        value="${esc(known ? v.value_each : '')}" placeholder="${known || v.value_each === undefined && v.id ? '' : '60'}"${locked ? ' disabled' : ''}></label>
-      <label class="field"><span class="field-label">Currency</span><select class="input" name="value_currency"${locked ? ' disabled' : ''}>${PRIZE_CURRENCIES
-        .map((k) => `<option value="${k}"${k === cur ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
-    </div>
-    <p class="field-help">The usual price of one. People don't see this. InneRISE uses it to apply the right checks.${v.id && v.value_each === undefined ? ' Leave it empty to keep what you set before.' : ''}</p>
-    <fieldset class="kind-choice tie-choice"${locked ? ' disabled' : ''}><legend class="field-label">If people tie</legend><div class="kind-options">
-      ${TIE_RULES.map(([k, t, sub]) => `<label class="kind-opt"><input type="radio" name="tie_rule" value="${k}"${k === tie || (!tie && !v.id && k === 'share') ? ' checked' : ''}>
-        <span class="kind-card"><span class="kind-text"><strong>${t}</strong><small>${sub}</small></span></span></label>`).join('')}</div></fieldset>
-    <p class="field-help">${locked ? 'People have joined, so what it is worth and the tie rule stay as they are.' : 'Never decided by luck or by who joined first. Locked once someone joins.'}</p>
+    <div class="field"><span class="field-label" id="worth-label">What is one worth?</span>
+      <div class="worth-row">
+        <input class="input" name="value_each" type="number" inputmode="decimal" min="0.01" step="0.01" aria-labelledby="worth-label"
+          value="${esc(known ? v.value_each : '')}" placeholder="${v.id && v.value_each === undefined ? '' : '60'}"${locked ? ' disabled' : ''}>
+        <select class="input" name="value_currency" aria-label="Currency"${locked ? ' disabled' : ''}>${PRIZE_CURRENCIES
+          .map((k) => `<option value="${k}"${k === cur ? ' selected' : ''}>${k}</option>`).join('')}</select>
+      </div>
+      <span class="field-help">The usual price of one. People don't see this. InneRISE uses it to apply the right checks.${v.id && v.value_each === undefined ? ' Leave it empty to keep what you set before.' : ''}</span></div>
+    <fieldset class="tie-choice"${locked ? ' disabled' : ''}><legend class="field-label">If people tie</legend><div class="tie-list">
+      ${TIE_RULES.map(([k, t, sub]) => `<label class="tie-row"><input type="radio" name="tie_rule" value="${k}"${k === tie || (!tie && !v.id && k === 'share') ? ' checked' : ''}>
+        <span class="tie-dot" aria-hidden="true"></span><span class="tie-text"><strong>${t}</strong><small>${sub}</small></span></label>`).join('')}</div>
+      <span class="field-help">${locked ? 'People have joined, so what it is worth and the tie rule stay as they are.' : 'Never decided by luck or by who joined first. Locked once someone joins.'}</span></fieldset>
   </div>`;
 }
 // What to send, or null when nothing in the section was set.

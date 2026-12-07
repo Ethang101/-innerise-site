@@ -250,3 +250,27 @@ a.stat { border-color: var(--glass-border); }
   .privacy { padding: 24px 20px; }
   .card-title { font-size: 23px; }
 }
+
+/* Prize value (Prize-grade step 1): the worth and its currency on one line, and the tie rule as one glass list, the way
+   the app's own settings lists look. Number fields never show the browser's grey up and down arrows. */
+.input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.input[type=number]::-webkit-inner-spin-button, .input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.worth-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 10px; }
+.tie-choice { border: 0; padding: 0; margin: 0; min-width: 0; }
+.tie-choice legend { padding: 0; margin-bottom: 8px; }
+.tie-list { border-radius: 16px; overflow: hidden; background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); margin-bottom: 8px; }
+.tie-row { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; cursor: pointer; }
+.tie-row + .tie-row { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.tie-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tie-dot { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.55); }
+.tie-row input:checked + .tie-dot { border-color: #52CAD3; box-shadow: inset 0 0 0 4px rgba(26, 52, 82, 0.9); background: #52CAD3; }
+.tie-row input:focus-visible + .tie-dot { outline: 2px solid var(--teal); outline-offset: 2px; }
+.tie-text { display: flex; flex-direction: column; gap: 2px; line-height: 1.3; min-width: 0; }
+.tie-text strong { font-weight: 600; font-size: 15px; color: #fff; }
+.tie-text small { font-size: 13px; color: rgba(255, 255, 255, 0.78); }
+
+/* Phones and tablets: no dark band under the site header. The page's own name and the menu button sit on the ocean. */
+@media (max-width: 900px) {
+  .topbar { position: relative; top: auto; background: transparent; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
