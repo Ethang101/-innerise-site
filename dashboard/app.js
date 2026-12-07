@@ -2836,8 +2836,9 @@ function rewardCard(c, rewards, today) {
     const st = x.awarded_at ? `<span class="chip chip-ok">${icon('check')}<span>${x.earned ? `Earned by ${esc(countWords(x.earned))}` : 'No one earned it'}</span></span>`
       : x.approved ? `<span class="chip chip-accent">${icon('check')}<span>Approved</span></span>` : '<span class="chip chip-wait"><span>Waiting for approval</span></span>';
     const kind = x.kind === 'recognition' ? 'Recognition: a badge or certificate in the app' : 'Prize';
-    const codes = x.kind === 'prize' && (x.codes || !hasTerms(pt)) ? `<span class="usub-line">${icon('key')}<span>${x.codes ? `${plural(x.codes, 'code', 'codes')} added${x.codes_left != null ? ` · ${esc(countWords(x.codes_left))} not given out yet` : ''}` : 'No codes: hand it over in person'}</span></span>
-      ${x.codes_short ? `<span class="usub-line warn-line">${icon('key')}<span>Someone who earned it is waiting for a code. Add more codes and it goes out to them.</span></span>` : ''}` : '';
+    const worth = x.kind === 'prize' && prizeValueLine(x) ? `<span class="usub-line">${icon('tag')}<span>${esc(prizeValueLine(x))}</span></span>` : '';
+    const codes = worth + (x.kind === 'prize' && (x.codes || !hasTerms(pt)) ? `<span class="usub-line">${icon('key')}<span>${x.codes ? `${plural(x.codes, 'code', 'codes')} added${x.codes_left != null ? ` · ${esc(countWords(x.codes_left))} not given out yet` : ''}` : 'No codes: hand it over in person'}</span></span>
+      ${x.codes_short ? `<span class="usub-line warn-line">${icon('key')}<span>Someone who earned it is waiting for a code. Add more codes and it goes out to them.</span></span>` : ''}` : '');
     const people = x.awarded_at && x.people.length ? `<div class="list inset earned-list">${x.people.map((p) => `<div class="row earned-row">
         <span class="avatar" aria-hidden="true">${esc(p.first_name ? p.first_name[0].toUpperCase() : '·')}</span>
         <div class="grow"><div class="uname">${p.first_name ? esc(p.first_name) : p.under_18 ? 'Someone under 18' : 'Not named'}</div>
@@ -2876,6 +2877,53 @@ function earnsFor(c) {
   const kids = c.org_kind ? ['school', 'district'].includes(c.org_kind) : childrenRules();
   return Object.keys(EARNS).filter((k) => !(kids && ['winner', 'top_n'].includes(k)) && !(k === 'side' && !c.sides) && !(k === 'goal' && c.target == null));
 }
+// Prize-grade step 1: what one prize is worth, and what happens if people tie (org_reward_prize_terms for a reward,
+// partner_campaign_prize_terms for a partner's challenge reward). A prize can't be approved without its worth, and the
+// tie rule is fixed before anyone joins. Until the lists send them back, a value or tie rule that isn't known here is left
+// as it is: only what is typed or picked is sent.
+const PRIZE_CURRENCIES = ['USD', 'CAD', 'MXN', 'EUR', 'GBP', 'AUD'];
+const TIE_RULES = [['share', 'They all get one', 'Ties share the place. If more tie than you have, you add more.'],
+  ['earlier_day', 'Who got there on an earlier day', 'Then the one with more active days. If still tied, they all get one.'],
+  ['more_days', 'Who was active on more days', 'Then the earlier day. If still tied, they all get one.']];
+const TIE_WORDS = { share: 'If people tie, they all get one', earlier_day: 'If people tie, whoever got there on an earlier day', more_days: 'If people tie, whoever was active on more days' };
+function prizeValueFields(v = {}, { locked = false, hidden = false } = {}) {
+  const known = v.value_each != null;
+  const tie = v.tie_rule || (known ? 'share' : null);
+  const cur = v.value_currency || 'USD';
+  return `<div class="stack-sm prize-value" data-prize-value${hidden ? ' hidden' : ''}>
+    <div class="form-grid">
+      <label class="field"><span class="field-label">What is one worth?</span><input class="input" name="value_each" type="number" inputmode="decimal" min="0.01" step="0.01"
+        value="${esc(known ? v.value_each : '')}" placeholder="${known || v.value_each === undefined && v.id ? '' : '60'}"${locked ? ' disabled' : ''}></label>
+      <label class="field"><span class="field-label">Currency</span><select class="input" name="value_currency"${locked ? ' disabled' : ''}>${PRIZE_CURRENCIES
+        .map((k) => `<option value="${k}"${k === cur ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
+    </div>
+    <p class="field-help">The usual price of one. People don't see this. InneRISE uses it to apply the right checks.${v.id && v.value_each === undefined ? ' Leave it empty to keep what you set before.' : ''}</p>
+    <fieldset class="kind-choice tie-choice"${locked ? ' disabled' : ''}><legend class="field-label">If people tie</legend><div class="kind-options">
+      ${TIE_RULES.map(([k, t, sub]) => `<label class="kind-opt"><input type="radio" name="tie_rule" value="${k}"${k === tie || (!tie && !v.id && k === 'share') ? ' checked' : ''}>
+        <span class="kind-card"><span class="kind-text"><strong>${t}</strong><small>${sub}</small></span></span></label>`).join('')}</div></fieldset>
+    <p class="field-help">${locked ? 'People have joined, so what it is worth and the tie rule stay as they are.' : 'Never decided by luck or by who joined first. Locked once someone joins.'}</p>
+  </div>`;
+}
+// What to send, or null when nothing in the section was set.
+function readPrizeValue(form) {
+  const box = form.querySelector('[data-prize-value]');
+  if (!box || box.hidden) return null;
+  const f = form.elements;
+  const d = {};
+  const raw = String(f.value_each.value || '').trim();
+  if (raw) {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) throw new Error('Enter what one is worth: a number more than 0.');
+    if (Math.round(n * 100) !== n * 100) throw new Error('Use no more than 2 decimal places for what one is worth.');
+    d.value_each = raw; d.currency = f.value_currency.value;
+  }
+  const tie = form.querySelector('input[name=tie_rule]:checked');
+  if (tie) d.tie_rule = tie.value;
+  return Object.keys(d).length ? d : null;
+}
+const prizeValueLine = (x) => (x && x.value_each != null
+  ? `${new Intl.NumberFormat('en-US', { style: 'currency', currency: x.value_currency || 'USD' }).format(Number(x.value_each))} each${x.tie_rule ? `. ${TIE_WORDS[x.tie_rule]}` : ''}` : '');
+
 function rewardForm(c, x, choices) {
   const v = x || { kind: 'prize', earns: earnsFor(c)[0] || 'finish' };
   return `${choices ? `<label class="field"><span class="field-label">Challenge</span><select class="input" name="ch" data-reward-ch>${choices
@@ -2892,6 +2940,7 @@ function rewardForm(c, x, choices) {
       <label class="field"><span class="field-label">How many there are (optional)</span><input class="input" name="quantity" type="number" inputmode="numeric" min="1" step="1" value="${esc(v.quantity ?? '')}" placeholder="No limit"></label>
     </div>
     ${eachGroupField(c, v.each_group)}
+    ${prizeValueFields(x || {}, { hidden: v.kind !== 'prize' })}
     <p class="field-help" data-earns-help></p>
     <p class="field-help">${amAdmin() ? 'You approve it next: a reward counts once an administrator approves it.' : 'An administrator approves every reward before it counts.'}${x && x.approved ? ' Saving changes sends it back for approval.' : ''}</p>`;
 }
@@ -2912,6 +2961,7 @@ function wireReward(form, pool) {
   const sync = () => {
     const f = form.elements;
     form.querySelector('[data-show="top_n"]').hidden = f.earns.value !== 'top_n';
+    form.querySelector('[data-prize-value]').hidden = f.kind.value !== 'prize';
     const c = pool.find((y) => y.id === (f.ch ? f.ch.value : pool[0].id)) || pool[0];
     const kids = ['school', 'district'].includes(c.org_kind);
     form.querySelector('[data-earns-help]').textContent = c.habit
@@ -2944,8 +2994,17 @@ function openRewardForm(c, x, choices = null) {
       const int = (el) => { const s = String(el.value || '').trim(); if (!s) return null; const n = Number(s); if (!Number.isInteger(n)) throw new Error('Use whole numbers.'); return n; };
       const d = { title, description: f.description.value.trim() || null, kind: f.kind.value, earns: f.earns.value,
         top_n: f.earns.value === 'top_n' ? int(f.top_n) : null, quantity: int(f.quantity), each_group: readEachGroup(form) };
-      await rpc.rewardSet(ch, x ? x.id : null, d);
-      toast(amAdmin() ? `Saved ${title}. Approve it to make it count.` : `Saved ${title}. It's waiting for an administrator to approve it.`);
+      const pv = d.kind === 'prize' ? readPrizeValue(form) : null;
+      const res = await rpc.rewardSet(ch, x ? x.id : null, d);
+      // What one is worth and the tie rule go with it; if that part can't be saved, the reward stays and says why.
+      let more = '';
+      if (pv && res && res.reward_id) {
+        try { await rpc.rewardPrizeValue(res.reward_id, pv); } catch (e) {
+          if (e.code === 'signed_out') throw e;
+          more = ` What one is worth wasn't saved (${e.message}) Edit the reward to add it.`;
+        }
+      }
+      toast((amAdmin() ? `Saved ${title}. Approve it to make it count.` : `Saved ${title}. It's waiting for an administrator to approve it.`) + more);
       await refresh(['rewards'], ['challenges', 'summary']);
     },
   });
@@ -4142,6 +4201,7 @@ function rewardStepBody(parent, sponsors) {
   return `${sponsorTermsCard('modal')}${pick}
     <label class="field"><span class="field-label">What do they get?</span><input class="input" name="title" maxlength="80" value="${esc(idea)}" placeholder="A free class" data-autofocus>
       <span class="field-help">Something from ${esc(o.name)}, not cash or gift cards.</span></label>
+    ${prizeValueFields({})}
     ${waysBlock(null, parent && parent.challenge)}
     ${conditionsBlock(parent)}
     <label class="pick-row"><input type="checkbox" name="own_codes"><span class="pick-text"><span class="pick-name">Use my own codes</span>
@@ -4263,6 +4323,13 @@ async function openRewardStep(parent, { flow = false } = {}) {
       }
       // Where and when it can be used goes with it; if that part can't be saved, the reward stays and says how to add it.
       let more = '';
+      const pv = readPrizeValue(form);
+      if (pv && res && res.campaign_id) {
+        try { await rpc.campaignPrizeValue(res.campaign_id, pv); } catch (e) {
+          if (e.code === 'signed_out') throw e;
+          more = `. What one is worth wasn't saved (${e.message}): edit the reward to add it`;
+        }
+      }
       if (terms && res && res.campaign_id) {
         try { await rpc.prizeTermsSet('campaign', res.campaign_id, terms); more = ', with where and when it can be used'; } catch (e) {
           if (e.code === 'signed_out') throw e;
@@ -4775,7 +4842,8 @@ function campaignForm(kind, rtype, c, sponsors) {
       : `<label class="field"><span class="field-label">For which Sponsored Challenge</span><select class="input" name="for_campaign">${sponsors
         .map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}</select></label>`}
       ${approved ? `<div class="explain">${ring('shield', 'sm')}<p>InneRISE approved who gets one and how many, so those stay as they are.</p></div>` : ''}
-      ${waysBlock(c ? v : null, c ? (findCampaign(c.for_campaign) || {}).challenge : (sponsors[0] || {}).challenge, { locked: approved })}${codeChoice(!!c)}`;
+      ${waysBlock(c ? v : null, c ? (findCampaign(c.for_campaign) || {}).challenge : (sponsors[0] || {}).challenge, { locked: approved })}${codeChoice(!!c)}
+      ${prizeValueFields(c || {}, { locked: approved })}`;
   }
   const tipTitle = sponsored ? 'Short and clear, like "Walk the Course".' : rtype === 'offer' ? 'What people get, like "A free class". Not cash or gift cards.' : '';
   const tipSummary = sponsored ? 'One or two sentences on what people do.' : rtype === 'offer' ? 'What it includes, and how to use the code.' : '';
@@ -4827,8 +4895,10 @@ function openCampaignForm(kind, rtype, c) {
     },
     onSubmit: async (form) => {
       const d = readCampaign(form, kind, rtype, c);
+      const pv = rtype === 'achievement' && !(c && c.approved_at) ? readPrizeValue(form) : null;
       if (c) {
         const res = await rpc.campaignEdit(c.id, d);
+        if (pv) await rpc.campaignPrizeValue(c.id, pv);
         toast(!res.changed || !res.changed.length ? 'Nothing changed.'
           : res.status === 'approved' ? (res.revision ? 'Saved. Your changes are with InneRISE for review; the live version stays up until then.'
             : 'Saved. It matches the live version again, so nothing waits for review.')

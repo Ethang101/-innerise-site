@@ -232,14 +232,31 @@ const CAMPAIGN = {
   // An uploaded pool holds fewer codes than it gives out ({short}: how many more, from the server's answer).
   codes_short: "Upload {short} first, so there's a code for each one it gives out.",
 };
+// Prize-grade step 1: what one prize is worth and the tie rule (org_reward_prize_terms, partner_campaign_prize_terms).
+// A prize can't be approved without its worth; a prize worth a lot waits until Prize-grade protection is finished.
+const PRIZE_VALUE = {
+  details: 'Something in the form went wrong. Refresh the page and try again.',
+  not_allowed: 'Only the people who look after this reward can change what it is worth.',
+  value_each: 'Enter what one is worth: a number more than 0.',
+  currency: 'Pick the currency.',
+  tie_rule: 'Pick what happens if people tie.',
+  earned: 'People have already earned this reward, so what it is worth stays as it is.',
+  joined: 'People have joined this Challenge, so what one is worth and the tie rule stay as they are.',
+  not_a_prize: 'What one is worth goes on a prize for a Sponsored Challenge.',
+  locked: 'This was approved or withdrawn, so what one is worth and the tie rule stay as they are.',
+  prize_value_needed: 'Say what one is worth first, then approve it.',
+  prize_grade_not_ready: 'Prizes worth this much need extra checks that InneRISE is finishing now. Until then, choose a prize worth less, or keep this one waiting.',
+};
 Object.assign(BY_FUNCTION, {
   org_challenge_create: CHALLENGE,
   org_challenge_edit: CHALLENGE,
   org_challenge_cancel: { ...CHALLENGE, not_open: 'This challenge has already ended or was cancelled.' },
   org_challenge_list: { not_allowed: CHALLENGE.not_allowed },
   org_challenge_report: { not_allowed: 'Only the people who run this challenge can see its results.' },
-  org_reward_set: REWARD,
-  org_reward_approve: { ...REWARD, not_allowed: 'Only an administrator can approve rewards.',
+  org_reward_set: { ...REWARD, prize_value_needed: PRIZE_VALUE.prize_value_needed, prize_grade_not_ready: PRIZE_VALUE.prize_grade_not_ready },
+  org_reward_prize_terms: PRIZE_VALUE,
+  partner_campaign_prize_terms: PRIZE_VALUE,
+  org_reward_approve: { ...REWARD, prize_value_needed: PRIZE_VALUE.prize_value_needed, prize_grade_not_ready: PRIZE_VALUE.prize_grade_not_ready, not_allowed: 'Only an administrator can approve rewards.',
     partner_campaign: 'InneRISE reviews partner rewards.', earns: "This reward no longer fits the challenge's rules. Change who earns it first.",
     each_group: "The challenge no longer groups its sides, so this reward can't be worked out in each group. Change the reward first." },
   org_reward_remove: REWARD,
@@ -533,6 +550,8 @@ Object.assign(BY_FUNCTION, {
   staff_partner_queue: { not_staff: STAFF_ONLY },
   staff_partner_decide: {
     not_staff: STAFF_ONLY,
+    prize_value_needed: "The partner hasn't said what one prize is worth. Send it back so they can add it.",
+    prize_grade_not_ready: 'This prize is worth enough to need Prize-grade protection, which is still off. Send it back, or keep it waiting.',
     approve: 'Pick Approve or Send back.',
     not_found: "We couldn't find that. The partner may have withdrawn it. Refresh the list.",
     not_submitted: "It isn't waiting for review any more: the partner changed or withdrew it, or someone at InneRISE already decided. Refresh the list.",
@@ -605,6 +624,9 @@ function fromError(fn, error) {
   if (/org_last_admin/.test(msg)) return new ApiError('last_admin', GENERAL.last_admin);
   // 075's trigger on 072's rewards: a habit challenge's rewards are goal or finish only.
   if (/^habit_rewards\b/.test(msg)) return new ApiError('habit_rewards', HABIT_REWARDS);
+  // Prize-grade step 1 refuses in the database itself: a prize approved without its worth, or one that needs Prize-grade.
+  const pg = msg.match(/^(prize_value_needed|prize_grade_not_ready)\b/);
+  if (pg) return new ApiError(pg[1], explain(fn, pg[1]));
   if (/parent_approval_required/.test(msg)) return new ApiError('parent_approval_required', GENERAL.parent_approval_required);
   // 082: every staff call raises not_staff for anyone who isn't InneRISE staff.
   if (/^not_staff\b/.test(msg)) return new ApiError('not_staff', explain(fn, 'not_staff'));
@@ -681,6 +703,7 @@ export const rpc = {
   challengeReport: (ch, skip = 0, max_rows = 100) => call('org_challenge_report', { ch, max_rows, skip }),
   rewardSet: (ch, reward, d) => call('org_reward_set', { ch, reward, d }),
   rewardApprove: (reward, yes) => call('org_reward_approve', { reward, yes }),
+  rewardPrizeValue: (reward, d) => call('org_reward_prize_terms', { reward, d }),
   rewardRemove: (reward) => call('org_reward_remove', { reward }),
   rewardCodesAdd: (reward, codes) => call('org_reward_codes_add', { reward, codes }),
   rewardStatus: (ch) => call('org_reward_status', { ch }),
@@ -696,6 +719,7 @@ export const rpc = {
   // M1: metro areas and official cities by name, for the area picker (names and ids only).
   areaSearch: (co, q) => call('partner_area_search', { co, q }),
   campaignEdit: (campaign, d) => call('partner_campaign_edit', { campaign, d }),
+  campaignPrizeValue: (campaign, d) => call('partner_campaign_prize_terms', { campaign, d }),
   campaignSubmit: (campaign) => call('partner_campaign_submit', { campaign }),
   campaignWithdraw: (campaign) => call('partner_campaign_withdraw', { campaign }),
   campaignPause: (campaign, pause) => call('partner_campaign_pause', { campaign, pause }),
