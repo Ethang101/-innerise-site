@@ -192,3 +192,5 @@ nav.top:not(.at-top) { left: 12px; right: 12px; top: 8px; border-radius: 22px; b
     border: 1px solid rgba(255, 255, 255, 0.2) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.25) !important; }
 }
 .pi-fpct, .pi-fstep small { margin-left: 0 !important; padding-left: 0 !important; }
+/* Rings: soft glow, same as the personal dashboard's rings (Ethan 12-17 5:32 PM). */
+.pi-ring-fill { filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 40%, transparent)) !important; }
