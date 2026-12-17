@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My InneRISE</title>
+  <meta name="description" content="Your personal InneRISE dashboard: your Challenges and connections, with the same account as the InneRISE app.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#2b5e73">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230E2440'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%234FD1C5' stroke-width='2.5'/%3E%3Cpath d='M16 10.5v11' stroke='%234FD1C5' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:ital,wght@0,300;0,600;0,700;1,700&family=Source+Serif+4:ital,wght@0,600;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="../dashboard/styles.css">
+  <link rel="stylesheet" href="../dashboard/site-background.css?v=9c543a8734">
+  <link rel="preload" href="../assets/fonts/PlusJakartaSans-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../dashboard/site-header.css?v=48f35adc99">
+  <link rel="stylesheet" href="../dashboard/site-look-app.css?v=020dc443a4">
+  <link rel="stylesheet" href="../dashboard/account-menu.css">
+  <link rel="stylesheet" href="me.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<nav class="top" aria-label="Main"><div class="wrap">
+  <a class="logo" href="../index.html"><img class="mark" src="../assets/img/innerise-icon.png" alt="" width="34" height="34"><span>Inne<b>RISE</b></span></a>
+  <div class="links"><a href="../families/index.html">Families</a><a href="../index.html#challenges">Challenges</a><a href="../organizations/index.html">Organizations</a><a href="../dashboard/" class="on">Dashboard</a><a href="../support/index.html">Support</a></div>
+  <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu"><span></span><span></span><span></span></button>
+</div>
+<div class="menu" id="site-menu"><div class="menu-in">
+  <a href="../families/index.html">Families</a><a href="../index.html#challenges">Challenges</a><a href="../organizations/index.html">Organizations</a><div class="menu-sub"><a href="../organizations/index.html#workplaces">Workplaces</a><a href="../organizations/index.html#schools">Schools</a><a href="../organizations/index.html#partners">Partners</a></div><a href="../dashboard/" class="on">Dashboard</a><a href="../support/index.html">Support</a>
+</div></div></nav>
+  <div id="app">
+    <noscript><div class="splash"><p>The InneRISE dashboard needs JavaScript. Please turn it on and reload the page.</p></div></noscript>
+  </div>
+  <div id="layer"></div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+<script>(function(){var n=document.querySelector('nav.top');if(!n)return;function f(){n.classList.toggle('at-top',window.scrollY<12)}f();window.addEventListener('scroll',f,{passive:true})})();</script>
+<script>(function(){var n=document.querySelector('nav.top'),b=n&&n.querySelector('.menu-btn');if(!b)return;function set(o){n.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false');b.setAttribute('aria-label',o?'Close menu':'Menu')}b.addEventListener('click',function(){set(!n.classList.contains('open'))});n.querySelectorAll('.menu a').forEach(function(a){a.addEventListener('click',function(){set(false)})});document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});window.addEventListener('resize',function(){if(window.innerWidth>760)set(false)})})();</script>
+</body>
+</html>

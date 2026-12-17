@@ -28,7 +28,7 @@ const query = new URLSearchParams(location.search);
 const placeholderKey = !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === 'PASTE_ANON_KEY';
 
 export const DEMO = query.has('demo') || placeholderKey;
-export const DEMO_START = ['new', 'school', 'partner', 'manager', 'district', 'sponsor', 'counter', 'teacher', 'billing', 'dealers', 'redeemer', 'gymdesk', 'staff'].includes(query.get('demo')) ? query.get('demo') : 'sample';
+export const DEMO_START = ['new', 'child', 'school', 'partner', 'manager', 'district', 'sponsor', 'counter', 'teacher', 'billing', 'dealers', 'redeemer', 'gymdesk', 'staff'].includes(query.get('demo')) ? query.get('demo') : 'sample';
 
 let client = null;
 
@@ -36,7 +36,7 @@ export async function connect() {
   if (client) return client;
   if (DEMO) {
     const { createDemoClient } = await import('./demo.js');
-    client = createDemoClient(DEMO_START);
+    client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
     const { createClient } = await import(SUPABASE_JS);
@@ -45,6 +45,18 @@ export async function connect() {
     });
   }
   return client;
+}
+
+// Demo only: the demo keeps its sample account in this tab's memory, so moving between the business dashboard and the
+// personal one (a new page) would sign it out. carrySession() marks the next page load to start signed in as the same
+// account; it is read once. The real site keeps its session in supabase-js's own storage, so this does nothing there.
+const CARRY_KEY = 'innerise.demo.carry';
+export function carrySession() {
+  if (!DEMO || !client || !client.demo || !client.demo.signedIn()) return;
+  try { sessionStorage.setItem(CARRY_KEY, JSON.stringify(client.demo.signedIn())); } catch { /* private window */ }
+}
+function takeCarried() {
+  try { const v = sessionStorage.getItem(CARRY_KEY); sessionStorage.removeItem(CARRY_KEY); return v ? JSON.parse(v) : null; } catch { return null; }
 }
 
 // In demo mode, the organization to open first (?demo=school, ?demo=partner).
@@ -111,6 +123,19 @@ const GENERAL = {
 };
 
 const BY_FUNCTION = {
+  // Join with a code: the app's own words (OrganizationViews.swift, OrgStore.words).
+  org_invite_preview: {
+    invalid_code: "That code isn't working. It may have expired or been typed wrong. Ask for a new one.",
+    rate_limited: "That's a lot of tries. Please wait a while and try again.",
+  },
+  org_join: {
+    invalid_code: "That code isn't working. It may have expired or been typed wrong. Ask for a new one.",
+    rate_limited: "That's a lot of tries. Please wait a while and try again.",
+    needs_guardian: 'A parent or your school has to add you.',
+    already_member: "You're already part of this organization.",
+    not_allowed: "This organization removed you, so you can't rejoin with a code. Ask them if you think that's a mistake.",
+    age_band: 'Please choose your age.',
+  },
   org_domain_code_check: {
     not_allowed: 'Only an administrator can confirm a work email domain.',
     no_code: 'There is no code waiting for that address. Ask for a new code.',
@@ -655,6 +680,11 @@ async function call(fn, args) {
 // The functions the portal uses (argument names match the SQL exactly) ----------------------------
 export const rpc = {
   mine: () => call('org_mine'),
+  // The personal dashboard (/me/): the same account and the same functions the app uses.
+  familyRole: () => call('my_family_role'),
+  connectOverview: () => call('connect_overview'),
+  invitePreview: (code_in) => call('org_invite_preview', { code_in }),
+  join: (code_in, band, consents) => call('org_join', { code_in, band, consents }),
   create: (k, nm, tz, my_name = null) => call('org_create', my_name ? { k, nm, tz, my_name } : { k, nm, tz }),
   profileSet: (o, d) => call('org_profile_set', { o, d }),
   details: (o) => call('org_details', { o }),
@@ -877,7 +907,9 @@ function authMessage(error) {
   if (/rate limit|too many/i.test(msg)) return 'Too many tries for now. Please wait a few minutes and try again.';
   if (/email.*(invalid|format)|invalid.*email/i.test(msg)) return "That email address doesn't look right.";
   if (/sending.*email|email.*send/i.test(msg)) return "We couldn't send the email just now. Please try again in a few minutes.";
-  if (/provider is not enabled|unsupported provider/i.test(msg)) return "Sign in with Apple isn't available here yet. Use Email me a code instead.";
+  if (/provider is not enabled|unsupported provider/i.test(msg)) return "That way of signing in isn't available here yet. Use Email me a code instead.";
+  if (/phone.*(invalid|format)|invalid.*phone/i.test(msg)) return "That phone number doesn't look right. Include the country code, like +1 555 123 4567.";
+  if (/sms|twilio|sending.*(text|message)/i.test(msg)) return "We couldn't send the text just now. Please try again in a few minutes, or use email.";
   return "Sign-in didn't work. Please try again.";
 }
 
@@ -901,6 +933,25 @@ export const auth = {
       options: { redirectTo: location.origin + location.pathname },
     });
     if (error) authFail(error);
+  },
+  // Google, like Apple, leaves the page and comes back signed in. Both need this page's address on the server's list of
+  // allowed return addresses (Supabase Auth > URL Configuration).
+  async google() {
+    const { error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: location.origin + location.pathname },
+    });
+    if (error) authFail(error);
+  },
+  // A text-message code to a phone number in international form (+15551234567), the same sign-in the app offers.
+  async sendPhoneCode(phone) {
+    const { error } = await client.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
+    if (error) authFail(error);
+  },
+  async verifyPhoneCode(phone, token) {
+    const { data, error } = await client.auth.verifyOtp({ phone, token, type: 'sms' });
+    if (error) authFail(error);
+    return data.session;
   },
   async sendCode(email) {
     const { error } = await client.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });

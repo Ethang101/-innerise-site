@@ -1,0 +1,11 @@
+/* My InneRISE (the personal dashboard): only what the business dashboard's styles don't already have. */
+.me-card { margin-bottom: 22px; }
+.me-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 10px; }
+.me-card-head .muted { font-size: 14px; color: rgba(255, 255, 255, 0.82); }
+.me-row-text { flex: 1; min-width: 0; }
+.me-row-title { font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-row-sub { font-size: 14px; color: rgba(255, 255, 255, 0.82); }
+.me-people { flex-wrap: wrap; gap: 8px; }
+.me-org { display: flex; align-items: center; gap: 14px; }
+.me-org .muted { color: rgba(255, 255, 255, 0.82); }
+.me-shell .row .btn-sm { flex: none; }

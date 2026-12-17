@@ -8,8 +8,10 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF } from './api.js';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js';
+import { accountMenu, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks } from './account-menu.js';
 import { APP_SCHEME } from './config.js';
+import { icon } from './icons.js';
 
 const app = document.getElementById('app');
 const layer = document.getElementById('layer');
@@ -21,65 +23,6 @@ const num = (n) => Number(n || 0).toLocaleString('en-US');
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 const DAY = 864e5;
 
-const ICON = {
-  book: '<path d="M12 6.6C10.2 5.2 7.6 4.6 4 4.6v13.2c3.6 0 6.2.6 8 2 1.8-1.4 4.4-2 8-2V4.6c-3.6 0-6.2.6-8 2z"/><path d="M12 6.6v13.2"/>',
-  heart: '<path d="M12 20s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>',
-  spark: '<path d="M11 3.5l1.8 4.9 4.9 1.8-4.9 1.8L11 16.9l-1.8-4.9-4.9-1.8 4.9-1.8z"/><path d="M18 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
-  refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 4.6v4.2h-4.2"/>',
-  building: '<path d="M4.5 20.5V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15.5"/><path d="M14.5 9.5h4a1 1 0 0 1 1 1v10"/><path d="M3 20.5h18"/><path d="M8 8h3M8 11.5h3M8 15h3"/><path d="M17 13h.01M17 16.5h.01"/>',
-  people: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.2" r="2.5"/><path d="M15.6 14.1a4.6 4.6 0 0 1 5.4 4.6"/>',
-  pin: '<path d="M12 21s-6.5-6.1-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>',
-  ticket: '<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4z"/><path d="M14.5 6.5v1.6M14.5 11.2v1.6M14.5 15.9v1.6"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  layers: '<path d="M12 3.5l8.5 4.5L12 12.5 3.5 8z"/><path d="M3.5 12L12 16.5 20.5 12"/><path d="M3.5 16L12 20.5 20.5 16"/>',
-  check: '<path d="M5 12.5l4.2 4.2L19 7"/>',
-  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  more: '<circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
-  copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.2a1.7 1.7 0 0 0-1.7-1.7H6.2a1.7 1.7 0 0 0-1.7 1.7v7.6a1.7 1.7 0 0 0 1.7 1.7h2.3"/>',
-  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-  signout: '<path d="M14.5 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M9.5 16.5L5 12l4.5-4.5"/><path d="M5 12h10"/>',
-  mail: '<rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3.8 7l8.2 6.2L20.2 7"/>',
-  apple: '<path fill="currentColor" stroke="none" d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2-1.1 2.8-2.3.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-.9-2.5-3.8zM14.1 5.9c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.8-1.3z"/>',
-  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
-  eyeoff: '<path d="M3.5 3.5l17 17"/><path d="M10.4 5.6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16.4 16.4 0 0 1-3 3.8M6.6 6.7A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
-  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  shield: '<path d="M12 3.5l7 2.8v5.3c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6.3z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
-  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5a13 13 0 0 1 0 17M12 3.5a13 13 0 0 0 0 17"/>',
-  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-  school: '<path d="M3.5 20.5h17"/><path d="M5.5 20.5V10.2L12 6.5l6.5 3.7v10.3"/><path d="M10 20.5v-4.5h4v4.5"/><path d="M12 6.5V2.8l3 1.3-3 1.2"/><path d="M8.5 12.5h.01M15.5 12.5h.01"/>',
-  board: '<rect x="3.5" y="4.5" width="17" height="11" rx="1.6"/><path d="M8.5 20l1.8-4.5M15.5 20l-1.8-4.5M12 4.5V3"/>',
-  cap: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.6v4.4c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-4.4"/><path d="M21.5 9.5v5"/>',
-  store: '<path d="M4.5 10v10h15V10"/><path d="M3 9.5l1.7-5h14.6L21 9.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-5h4v5"/>',
-  crown: '<path d="M4 17.5h16M5 17.5L4 8l4.5 3.5L12 5.5l3.5 6L20 8l-1 9.5"/>',
-  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M10.5 18.5h3"/>',
-  card: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.2"/><path d="M2.5 10h19M6 15h4"/>',
-  chart: '<path d="M4 20.5h16"/><path d="M7 17v-6M12 17V6.5M17 17v-4"/>',
-  enroll: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
-  inbox: '<path d="M3.5 13.5l2.6-7.2A1.5 1.5 0 0 1 7.5 5.3h9a1.5 1.5 0 0 1 1.4 1l2.6 7.2v4.7a1.5 1.5 0 0 1-1.5 1.5h-13a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M3.5 13.5h4.8l1.5 2.5h4.4l1.5-2.5h4.8"/>',
-  download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/>',
-  printer: '<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="1.8"/><path d="M7 14h10v6.5H7z"/>',
-  trophy: '<path d="M8 4.5h8v4.6a4 4 0 0 1-8 0z"/><path d="M8 6.5H5.2a2.6 2.6 0 0 0 2.9 3.6M16 6.5h2.8a2.6 2.6 0 0 1-2.9 3.6"/><path d="M12 13.1v3.2M8.5 20h7M9.6 20l.5-3.7h3.8l.5 3.7"/>',
-  gift: '<rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5V20h14v-7.5M12 8.5V20"/><path d="M12 8.5C10.6 5.2 7.2 4.6 7.2 6.6c0 1.5 2.5 1.9 4.8 1.9zM12 8.5c1.4-3.3 4.8-3.9 4.8-1.9 0 1.5-2.5 1.9-4.8 1.9z"/>',
-  focus: '<path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/>',
-  cup: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.2a2.6 2.6 0 0 1 0 5.2H16"/><path d="M8.5 3.5v2.6M12 3.5v2.6"/>',
-  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
-  star: '<path d="M12 3.8l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4l-5.1 2.8 1.1-5.6-4.2-3.9 5.7-.7z"/>',
-  key: '<circle cx="8" cy="15.5" r="3.8"/><path d="M10.7 12.8L19.5 4M16 7.5l2.5 2.5M13.8 9.7l2 2"/>',
-  edit: '<path d="M4.5 19.5h3.8L19 8.8a2.1 2.1 0 0 0-3-3L5.3 16.5z"/><path d="M14.3 7.5l3 3"/>',
-  pause: '<path d="M9 5.5v13M15 5.5v13"/>',
-  play: '<path d="M8 5.5v13l10-6.5z"/>',
-  scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M7.5 12h9"/>',
-  camera: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.3l1.5-2h5.4l1.5 2h2.3A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.3"/>',
-  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
-  flag: '<path d="M5.5 21V4.5M5.5 4.5h11l-2 4 2 4h-11"/>',
-  send: '<path d="M20.5 3.5L10.2 13.8M20.5 3.5l-6.3 17-4-6.7-6.7-4z"/>',
-  tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.7 6.7a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.4"/>',
-  trend: '<path d="M3.5 17.5l5.5-5.5 4 4 7.5-7.5"/><path d="M15 8.5h5.5V14"/>',
-  stairs: '<path d="M3.5 19.5h4.5v-4h4v-4h4v-4h4.5"/>',
-  map: '<path d="M9 4.5L3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
-};
-const icon = (name, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[name] || ''}</svg>`;
 const ring = (name, size = '') => `<span class="ring ${size}">${icon(name)}</span>`;
 const wordmark = (cls = '') => `<span class="wordmark ${cls}" aria-label="InneRISE"><span class="w-inne">Inne</span><span class="w-rise">RISE</span></span>`;
 const demoTag = () => (DEMO ? '<span class="demo-tag" title="Made-up sample data. Nothing is saved.">Demo data</span>' : '');
@@ -882,6 +825,13 @@ function view() {
   }
   if (S.orgs == null) return S.orgsError ? soloPage(errorCard(S.orgsError, true, 'retry-orgs')) : splash('Loading your organizations…');
   let route = S.registering ? 'register' : routeName();
+  // One account, two dashboards (Ethan, 12-17). The personal dashboard when: asked for (?to=me, after signing in from /me/),
+  // nothing here to run (no organization to manage and not InneRISE staff), or it was the last one opened on this device and
+  // this visit didn't ask for an organization, a section or a register link.
+  if (!S.registering && route !== 'register') {
+    const plain = !param('org') && !param('section') && !param('kind');
+    if (param('to') === 'me' || (!dashOrgs().length && !S.staff && !param('kind')) || (plain && lastDashboard() === 'me')) return goToMe();
+  }
   const staffRoute = STAFF_SECTIONS.includes(route);
   if (staffRoute && !S.staff) {
     // InneRISE administration is only for InneRISE staff: say so, and open what this account can.
@@ -1056,6 +1006,20 @@ function orgSwitcher(selected) {
   S.staff ? `<option value="${STAFF_PICK}"${selected === STAFF_PICK ? ' selected' : ''}>InneRISE administration</option>` : ''}</select>`;
 }
 
+// The account menu (account-menu.js): the personal dashboard, every organization this account helps run, Add a Business,
+// Join an Organization, Account settings and Sign out. Opening a dashboard here makes it the one remembered on this device.
+function sideFoot(here) {
+  rememberDashboard(here === 'staff' ? 'staff' : here ? `org:${here}` : null);
+  return `<div class="side-foot">${accountMenu({ email: S.user.email, orgs: dashOrgs(), staff: S.staff, here, icon })}</div>`;
+}
+
+// Off to the personal dashboard (/me/), signed in as the same account.
+let leaving = false;
+function goToMe() {
+  if (!leaving) { leaving = true; carrySession(); location.replace(accountLinks().me); }
+  return splash('Opening your personal dashboard…');
+}
+
 function shell(route, content) {
   const org = currentOrg();
   const w = words();
@@ -1076,11 +1040,7 @@ function shell(route, content) {
       <div class="side-org">${switcher}${amAdmin() ? '' : `<div class="side-role">${icon('shield')}<span>${esc(roleSummary(org, w))}</span></div>`}</div>
       ${navGroups(w, org, route).map((g) => `<nav class="nav ${g.cls}" aria-label="${esc(g.name)}">${g.title ? `<div class="nav-group-label">${esc(g.title)}</div>` : ''}${g.items
     .map((n) => `<a class="nav-link${n.id === route ? ' active' : ''}" href="${esc(sectionUrl(n.id))}" data-nav data-section="${n.id}"${n.id === route ? ' aria-current="page"' : ''}>${ring(n.icon, 'sm')}<span>${esc(n.label)}</span></a>`).join('')}</nav>`).join('')}
-      <div class="side-foot">
-        <div class="side-label">Signed in as</div>
-        <div class="account-email" title="${esc(S.user.email)}">${esc(S.user.email || 'Your InneRISE account')}</div>
-        <button class="btn btn-sm" data-act="sign-out">${icon('signout')}<span>Sign out</span></button>
-      </div>
+      ${sideFoot(S.orgId)}
     </aside>
     <div class="scrim" data-act="nav-close"></div>
     <main class="main" id="main"><div class="content">${noticeBanner()}${content}</div>${siteFoot()}</main>
@@ -1143,40 +1103,61 @@ function nextLine() {
   return `<p class="signin-next">${icon('arrow')}<span>After you sign in, <strong>${esc(name)}</strong> opens for your organization.</span></p>`;
 }
 
+// A phone number as the sign-in service wants it: + and digits only (E.164). Null if it can't be one.
+function normalPhone(raw) {
+  const t = String(raw || '').trim();
+  const digits = t.replace(/[^\d]/g, '');
+  if (!digits) return null;
+  const p = t.startsWith('+') ? `+${digits}` : digits.length === 10 ? `+1${digits}` : digits.length === 11 && digits[0] === '1' ? `+${digits}` : null;
+  return p && /^\+\d{8,15}$/.test(p) ? p : null;
+}
+
 function signInPage() {
   const s = S.signin;
   let body = '';
   if (s.step === 'code') {
+    const to = s.via === 'phone' ? s.phone : s.email;
     body = `<form data-form="verify-code" class="stack" novalidate>
-        <p class="lead-small">We sent a 6-digit code to <strong>${esc(s.email)}</strong>. Enter it here.</p>
+        <p class="lead-small">We sent a 6-digit code to <strong>${esc(to)}</strong>. Enter it here.</p>
         <label class="field"><span class="field-label">Code</span>
           <input id="code" class="input input-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" data-autofocus></label>
         <button class="btn btn-primary btn-block" type="submit">Sign in</button>
-        <div class="row-links"><button type="button" class="link-btn" data-act="email-back">Use a different email</button>
+        <div class="row-links"><button type="button" class="link-btn" data-act="${s.via === 'phone' ? 'phone-start' : 'email-back'}">${s.via === 'phone' ? 'Use a different number' : 'Use a different email'}</button>
         <button type="button" class="link-btn" data-act="resend">Send a new code</button></div>
       </form>`;
   } else {
     body = `<button class="btn btn-block" data-act="apple">${icon('apple')}<span>Continue with Apple</span></button>
-      ${s.step === 'email'
+      <button class="btn btn-block" data-act="google">${icon('google')}<span>Continue with Google</span></button>
+      ${s.step === 'phone'
+    ? `<div class="or"><span>or</span></div>
+         <form data-form="send-phone-code" class="stack" novalidate>
+           <label class="field"><span class="field-label">Your mobile number</span>
+             <input id="phone" class="input" name="phone" type="tel" autocomplete="tel" placeholder="+1 555 123 4567" value="${esc(s.phone || '')}" data-autofocus></label>
+           <p class="hint">Include your country code, like +1 for the US and Canada.</p>
+           <button class="btn btn-primary btn-block" type="submit">Text me a code</button>
+         </form>
+         <button class="link-btn" data-act="email-start">Use email instead</button>`
+    : s.step === 'email'
     ? `<div class="or"><span>or</span></div>
          <form data-form="send-code" class="stack" novalidate>
            <label class="field"><span class="field-label">Your email</span>
              <input id="email" class="input" name="email" type="email" autocomplete="email" placeholder="you@company.com" value="${esc(s.email)}" data-autofocus></label>
            <button class="btn btn-primary btn-block" type="submit">Send code</button>
          </form>`
-    : `<button class="btn btn-block" data-act="email-start">${icon('mail')}<span>Email me a code</span></button>`}`;
+    : `<button class="btn btn-block" data-act="email-start">${icon('mail')}<span>Email me a code</span></button>
+       <button class="btn btn-block" data-act="phone-start">${icon('phone')}<span>Text me a code</span></button>`}`;
   }
   return `<div class="solo-page signin-page">${siteTop(familyOf(param('kind')))}
     <main class="solo narrow">
       <section class="glass card signin-card">
         ${demoTag()}
         <div class="signin-brand">${wordmark('wordmark-xl')}</div>
-        <h1 class="signin-title">${esc(brandOf(familyOf(param('kind'))))}</h1>
+        <h1 class="signin-title">${param('to') === 'me' ? 'My InneRISE' : esc(brandOf(familyOf(param('kind'))))}</h1>
         <p class="signin-sub">Sign in with your InneRISE account, the same one you use in the app.</p>
         ${nextLine()}
         <div class="stack signin-actions">${body}</div>
         <p class="form-error" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error || '')}</p>
-        ${DEMO ? '<p class="hint">Demo: either button signs you in, and any 6-digit code works.</p>' : ''}
+        ${DEMO ? '<p class="hint">Demo: any button signs you in, and any 6-digit code works.</p>' : ''}
       </section>
       <p class="signin-foot">${icon('shield')}<span>Your people's screen time, health and messages stay private. Always.</span></p>
     </main>${siteFoot()}</div>`;
@@ -5960,11 +5941,7 @@ function staffShell(route, content) {
       <div class="side-org">${switcher}<div class="side-role">${icon('shield')}<span>InneRISE staff</span></div></div>
       ${STAFF_NAV.map((g) => `<nav class="nav ${g.cls}" aria-label="${esc(g.name)}">${g.title ? `<div class="nav-group-label">${esc(g.title)}</div>` : ''}${g.items
     .map((n) => `<a class="nav-link${n.id === here ? ' active' : ''}" href="${esc(urlFor({ section: n.id }))}" data-nav data-section="${n.id}"${n.id === here ? ' aria-current="page"' : ''}>${ring(n.icon, 'sm')}<span>${esc(n.label)}</span></a>`).join('')}</nav>`).join('')}
-      <div class="side-foot">
-        <div class="side-label">Signed in as</div>
-        <div class="account-email" title="${esc(S.user.email)}">${esc(S.user.email || 'Your InneRISE account')}</div>
-        <button class="btn btn-sm" data-act="sign-out">${icon('signout')}<span>Sign out</span></button>
-      </div>
+      ${sideFoot('staff')}
     </aside>
     <div class="scrim" data-act="nav-close"></div>
     <main class="main" id="main"><div class="content">${noticeBanner()}${content}</div>${siteFoot()}</main>
@@ -6562,7 +6539,7 @@ const actions = {
   async apple(btn) {
     S.signin.error = null;
     busy(btn, true);
-    if (param('org') || param('section') || param('kind')) tabStore.set(AFTER_KEY, location.search);
+    if (param('org') || param('section') || param('kind') || param('to')) tabStore.set(AFTER_KEY, location.search);
     try {
       await auth.apple();
       const s = await auth.session();
@@ -6572,11 +6549,29 @@ const actions = {
       render();
     } finally { if (btn.isConnected) busy(btn, false); }
   },
-  'email-start'() { S.signin = { ...S.signin, step: 'email', error: null }; render(); },
+  async google(btn) {
+    S.signin.error = null;
+    busy(btn, true);
+    if (param('org') || param('section') || param('kind') || param('to')) tabStore.set(AFTER_KEY, location.search);
+    try {
+      await auth.google();
+      const s = await auth.session();
+      if (s) await enter(s);
+    } catch (e) {
+      S.signin.error = e.message;
+      render();
+    } finally { if (btn.isConnected) busy(btn, false); }
+  },
+  'email-start'() { S.signin = { ...S.signin, step: 'email', via: 'email', error: null }; render(); },
+  'phone-start'() { S.signin = { ...S.signin, step: 'phone', via: 'phone', error: null }; render(); },
   'email-back'() { S.signin = { ...S.signin, step: 'email', error: null }; render(); },
   async resend(btn) {
     busy(btn, true);
-    try { await auth.sendCode(S.signin.email); toast(`We sent a new code to ${S.signin.email}.`); S.signin.error = null; }
+    try {
+      if (S.signin.via === 'phone') { await auth.sendPhoneCode(S.signin.phone); toast(`We texted a new code to ${S.signin.phone}.`); }
+      else { await auth.sendCode(S.signin.email); toast(`We sent a new code to ${S.signin.email}.`); }
+      S.signin.error = null;
+    }
     catch (e) { S.signin.error = e.message; render(); }
     finally { if (btn.isConnected) busy(btn, false); }
   },
@@ -7070,19 +7065,34 @@ const forms = {
     busy(btn, true);
     try {
       await auth.sendCode(email);
-      S.signin = { step: 'code', email, error: null };
+      S.signin = { step: 'code', via: 'email', email, error: null };
     } catch (e) {
       S.signin = { ...S.signin, email, error: e.message };
     }
     render();
   },
-  async 'verify-code'(form) {
-    const code = form.elements.code.value.replace(/\D/g, '');
-    if (code.length !== 6) { S.signin.error = 'Enter the 6-digit code from the email.'; render(); return; }
+  async 'send-phone-code'(form) {
+    const raw = form.elements.phone.value.trim();
+    const phone = normalPhone(raw);
+    if (!phone) { S.signin = { ...S.signin, phone: raw, error: 'Enter your mobile number with its country code, like +1 555 123 4567.' }; render(); return; }
     const btn = form.querySelector('[type=submit]');
     busy(btn, true);
     try {
-      const session = await auth.verifyCode(S.signin.email, code);
+      await auth.sendPhoneCode(phone);
+      S.signin = { step: 'code', via: 'phone', phone, email: S.signin.email, error: null };
+    } catch (e) {
+      S.signin = { ...S.signin, phone: raw, error: e.message };
+    }
+    render();
+  },
+  async 'verify-code'(form) {
+    const code = form.elements.code.value.replace(/\D/g, '');
+    const viaPhone = S.signin.via === 'phone';
+    if (code.length !== 6) { S.signin.error = viaPhone ? 'Enter the 6-digit code from the text message.' : 'Enter the 6-digit code from the email.'; render(); return; }
+    const btn = form.querySelector('[type=submit]');
+    busy(btn, true);
+    try {
+      const session = viaPhone ? await auth.verifyPhoneCode(S.signin.phone, code) : await auth.verifyCode(S.signin.email, code);
       if (session) await enter(session);
     } catch (e) {
       S.signin.error = e.message;
@@ -8316,4 +8326,5 @@ window.addEventListener('hashchange', () => {
 window.addEventListener('resize', closeMenu);
 window.addEventListener('scroll', closeMenu, { passive: true });
 
+wireAccountMenu();
 boot();
