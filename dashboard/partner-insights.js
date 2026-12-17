@@ -31,7 +31,7 @@ const SAMPLE_TAG = '<span class="pi-sample">Sample data</span>';
 export const hasInsights = (org) => !!org && DEMO && isSamplePartner(org.org_id);
 
 // State kept in this tab -------------------------------------------------------------------------------------------
-const ST = { scale: {}, range: '30', from: '', to: '', boost: null, step: 'pick', bought: {}, costs: {}, open: null };
+const ST = { busy: 'all', scale: {}, range: '30', from: '', to: '', boost: null, step: 'pick', bought: {}, costs: {}, open: null };
 const scaleOf = (id) => ST.scale[id] || 2000;
 let rerender = () => {};
 // A change fires while its field is being left; draw again once that has finished.
@@ -49,6 +49,7 @@ export function wireInsights(fn) {
     const org = t.closest('[data-pi-org]') && t.closest('[data-pi-org]').dataset.piOrg;
     if (act === 'scale') ST.scale[org] = Number(a);
     else if (act === 'range') ST.range = a;
+    else if (act === 'busy') ST.busy = a;
     else if (act === 'boost') { ST.boost = { org, campaign: a, kind: b || null, opts: {} }; ST.step = b ? 'configure' : 'pick'; }
     else if (act === 'pick') { ST.boost.kind = a; ST.step = 'configure'; }
     else if (act === 'step') ST.step = a;
@@ -178,7 +179,9 @@ function lineChart(list, series) {
   const lines = series.map((s) => {
     const pts = list.map((d, i) => `${x(i)},${y(s.get(d))}`).join(' ');
     const area = `M${x(0)},${H - B} L${pts.replace(/ /g, ' L')} L${x(list.length - 1)},${H - B} Z`;
-    const dots = list.map((d, i) => (i % Math.max(1, Math.round(list.length / 24)) === 0 || i === list.length - 1)
+    // Evenly spaced dots ending on the last day, never two crowded together
+    const step = Math.max(1, Math.round(list.length / 24));
+    const dots = list.map((d, i) => ((list.length - 1 - i) % step === 0)
       ? `<circle cx="${x(i)}" cy="${y(s.get(d))}" r="4" fill="${s.color}" class="pi-dot"><title>${esc(d.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}: ${fmt(s.get(d))} ${esc(s.name.toLowerCase())}</title></circle>` : '').join('');
     return `<path d="${area}" fill="${s.color}" opacity="0.14"/><polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" class="pi-draw"/>${dots}`;
   }).join('');
@@ -188,8 +191,10 @@ function lineChart(list, series) {
 }
 function funnel(steps) {
   const top = steps[0].v || 1;
-  return `<div class="pi-funnel">${steps.map((s, i) => `<div class="pi-fstep"><div class="pi-fbar" style="--w:${Math.max(6, (s.v / top) * 100)}%;--c:${s.c}"><span>${esc(s.name)}</span><b>${s.v < FLOOR ? 'Fewer than 5' : fmt(s.v)}</b></div>
-    ${i ? `<span class="pi-fpct">${pct(s.v / (steps[i - 1].v || 1))} of the step before</span>` : '<span class="pi-fpct">Unique people</span>'}</div>`).join('')}</div>`;
+  // Plain text and a thin bar per step (Ethan 12-17 5:14 PM: nothing that isn't a button may look like one)
+  return `<div class="pi-funnel">${steps.map((s, i) => `<div class="pi-fstep"><div class="pi-frow"><span class="pi-fname">${esc(s.name)}</span><b>${s.v < FLOOR ? 'Fewer than 5' : fmt(s.v)}</b></div>
+    <span class="pi-bartrack"><span style="--w:${Math.max(2, (s.v / top) * 100)}%;--c:${s.c}"></span></span>
+    <span class="pi-fpct">${i ? `${pct(s.v / (steps[i - 1].v || 1))} of the step before` : 'Unique people'}</span></div>`).join('')}</div>`;
 }
 function donut(parts) {
   const total = parts.reduce((a, p) => a + p.v, 0) || 1;
@@ -206,19 +211,65 @@ function donut(parts) {
   return `<div class="pi-donut"><svg viewBox="0 0 180 180" role="img" aria-label="Challenge categories">${arcs}</svg>
     <ul>${parts.map((p) => `<li><i style="background:${p.c}"></i><span>${esc(p.name)}</span><b>${pct(p.v / total)}</b></li>`).join('')}</ul></div>`;
 }
-function heatmap(orgId) {
+// Busiest times (replaces the day-by-hour grid, Ethan 12-17 5:14 PM): the three things a business acts on, then the shape of
+// the day as one smooth curve (all week, weekdays or weekend), and the week as seven bars.
+function busyData(orgId) {
   const r = rand(orgId.length * 977 + scaleOf(orgId));
   const lunch = SAMPLE_PARTNERS[orgId].name.includes('Grill');
   const hours = Array.from({ length: 15 }, (_, i) => i + 7);
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const v = days.map((d, di) => hours.map((h) => {
     const peak = lunch ? Math.exp(-((h - 12.3) ** 2) / 2) + 0.9 * Math.exp(-((h - 18.5) ** 2) / 3) : Math.exp(-((h - 9) ** 2) / 4) + 0.6 * Math.exp(-((h - 15) ** 2) / 5);
-    return peak * (di >= 5 ? 1.35 : 1) * (0.75 + r() * 0.5);
+    return peak * (di >= 5 ? 1.35 : 1) * (0.85 + r() * 0.3);
   }));
-  const max = Math.max(...v.flat());
-  return `<div class="pi-heat" role="table" aria-label="Redemptions by day and hour"><div class="pi-heat-row pi-heat-hours" role="row"><span></span>${hours.map((h) => `<span role="columnheader">${h % 12 || 12}${h < 12 ? 'a' : 'p'}</span>`).join('')}</div>
-    ${days.map((d, di) => `<div class="pi-heat-row" role="row"><span role="rowheader">${d}</span>${v[di].map((x, hi) => `<span role="cell" class="pi-cell" style="--a:${(x / max).toFixed(2)}" title="${d} ${hours[hi] % 12 || 12}${hours[hi] < 12 ? 'am' : 'pm'}: ${pct(x / max)} of the busiest hour"></span>`).join('')}</div>`).join('')}
-    <div class="pi-heat-key"><span>Quiet</span><i></i><span>Busiest</span></div></div>`;
+  return { hours, days, v };
+}
+const hr = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
+function busiest(orgId) {
+  const { hours, days, v } = busyData(orgId);
+  let top = [0, 0];
+  v.forEach((row, d) => row.forEach((x, h) => { if (x > v[top[0]][top[1]]) top = [d, h]; }));
+  const wk = hours.map((_, h) => v.slice(0, 5).reduce((a, row) => a + row[h], 0));
+  const wkTop = wk.indexOf(Math.max(...wk));
+  const dayTot = v.map((row) => row.reduce((a, x) => a + x, 0));
+  const dayTop = dayTot.indexOf(Math.max(...dayTot));
+  const all = hours.map((_, h) => v.reduce((a, row) => a + row[h], 0));
+  const quiet = all.slice(0, 4).every((x) => x < Math.max(...all) * 0.25);
+  const pick = ST.busy === 'wk' ? wk : ST.busy === 'we' ? hours.map((_, h) => v[5][h] + v[6][h]) : all;
+  const max = Math.max(...pick);
+  const W = 640, H = 190, L = 8, T = 30, B = 30;
+  const x = (i) => L + (i / (hours.length - 1)) * (W - 2 * L);
+  const y = (val) => T + (1 - val / max) * (H - T - B);
+  const pts = pick.map((val, i) => [x(i), y(val)]);
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i += 1) {
+    const [x0, y0] = pts[i - 1]; const [x1, y1] = pts[i]; const cx = (x0 + x1) / 2;
+    d += ` C${cx},${y0} ${cx},${y1} ${x1},${y1}`;
+  }
+  const pk = pick.indexOf(max);
+  const area = `${d} L${x(hours.length - 1)},${H - B} L${x(0)},${H - B} Z`;
+  const ticks = [0, 3, 6, 9, 12, 14].map((i) => `<text x="${x(i)}" y="${H - 8}" class="pi-axis" text-anchor="${i === 0 ? 'start' : i === 14 ? 'end' : 'middle'}">${hr(hours[i])}</text>`).join('');
+  const dmax = Math.max(...dayTot);
+  const tabs = [['all', 'All week'], ['wk', 'Weekdays'], ['we', 'Weekend']].map(([k, n]) => `<button type="button" class="pi-range${ST.busy === k ? ' on' : ''}" data-pi="busy:${k}">${n}</button>`).join('');
+  return `<div class="pi-busy">
+    <div class="pi-busy-tops">
+      <div class="pi-busy-top"><span class="pi-busy-k">Busiest hour</span><b>${days[top[0]]}, ${hr(hours[top[1]])}</b></div>
+      <div class="pi-busy-top"><span class="pi-busy-k">Weekday rush</span><b>${hr(hours[wkTop])} to ${hr(hours[wkTop] + 1)}</b></div>
+      <div class="pi-busy-top"><span class="pi-busy-k">Busiest day</span><b>${days[dayTop]}</b></div>
+      ${quiet ? '<div class="pi-busy-top"><span class="pi-busy-k">Quiet time</span><b>Before 11 AM</b></div>' : ''}
+    </div>
+    <div class="pi-busy-main">
+      <div class="pi-busy-curve"><div class="pi-busy-tabs">${tabs}</div>
+        <svg viewBox="0 0 ${W} ${H}" class="pi-svg" role="img" aria-label="Rewards used through the day">
+          <defs><linearGradient id="pi-busy-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5C542" stop-opacity="0.45"/><stop offset="1" stop-color="#F5C542" stop-opacity="0"/></linearGradient></defs>
+          <path d="${area}" fill="url(#pi-busy-fill)"/>
+          <path d="${d}" fill="none" stroke="#F5C542" stroke-width="3.5" stroke-linecap="round" style="filter:drop-shadow(0 0 6px rgba(245,197,66,.6))"/>
+          <circle cx="${pts[pk][0]}" cy="${pts[pk][1]}" r="6.5" fill="#FFE59A" stroke="#F5C542" stroke-width="3"/>
+          <text x="${pts[pk][0]}" y="${pts[pk][1] - 14}" class="pi-busy-peak" text-anchor="middle">Peak ${hr(hours[pk])}</text>
+          ${ticks}
+        </svg></div>
+      <div class="pi-busy-week" aria-label="Rewards used by day">${days.map((n, i) => `<div class="pi-busy-day${i === dayTop ? ' top' : ''}"><span class="pi-busy-bar"><i style="--h:${((dayTot[i] / dmax) * 100).toFixed(0)}%"></i></span><span>${n.slice(0, 3)}</span></div>`).join('')}</div>
+    </div></div>`;
 }
 function bars(rows, color) {
   const max = Math.max(1, ...rows.map((r) => r.v));
@@ -333,7 +384,7 @@ function analytics(org, ctx) {
     <article class="pi-card pi-panel"><h3 class="pi-h3">Challenge categories</h3><p class="pi-note">What people did in your Challenges.</p>${donut(cats)}</article>
     <article class="pi-card pi-panel"><h3 class="pi-h3">Campaigns compared</h3><p class="pi-note">People taking part or using each one.</p>${bars(cs.map((c) => ({ name: c.title, v: c.people })), 'var(--c-grow)')}</article>
     <article class="pi-card pi-panel"><h3 class="pi-h3">Rewards compared</h3><p class="pi-note">Redemption rate: rewards used ÷ rewards earned.</p>${bars(cs.map((c, i) => { const r = 0.52 + ((i * 37) % 30) / 100; return { name: c.title, v: r * 100, label: pct(r), c: 'var(--c-win)' }; }), 'var(--c-win)')}</article>
-    <article class="pi-card pi-panel pi-wide"><h3 class="pi-h3">When rewards are used <span class="pi-flag">needs server work</span></h3><p class="pi-note">Each redemption's time is recorded today; this summary needs a small new report.</p>${heatmap(id)}</article>
+    <article class="pi-card pi-panel pi-wide"><h3 class="pi-h3">Busiest times <span class="pi-flag">needs server work</span></h3><p class="pi-note">When rewards get used at your locations. Each redemption's time is recorded today; this summary needs a small new report.</p>${busiest(id)}</article>
     <article class="pi-card pi-panel"><h3 class="pi-h3">Where people take part <span class="pi-flag">needs server work</span></h3><p class="pi-note">By county, only above the privacy floor. Never anyone's location.</p>${bars(geo.map(([name, f]) => ({ name, v: Math.round(t.participants * f) })), 'var(--c-info)')}</article>
     <article class="pi-card pi-panel"><h3 class="pi-h3">Your locations compared <span class="pi-flag">needs server work</span></h3><p class="pi-note">Redemptions at each of your locations.</p>${bars(m.p.locations.map((l, i) => ({ name: l, v: Math.round(t.redeemed * (i ? 0.42 : 0.58)) })), 'var(--c-win)')}</article>
   </section></div>`;
@@ -431,14 +482,14 @@ function boost(org, ctx) {
       <button type="button" class="pi-btn" data-pi="boost:${esc(s.c.id)}:${esc(s.kind)}">Preview</button></article>`; }).join('')}</div></section>` : ''}
   ${flow}
   <section class="pi-section"><div class="pi-sec-head"><h2 class="pi-h2">Your Challenges</h2></div>
-    <div class="pi-camps">${cs.map((c) => `<article class="pi-camp pi-card">${art(c.art, 'pi-camp-art')}<div class="pi-camp-text"><div class="pi-camp-kind">${c.daysLeft > 0 ? `${c.daysLeft} days left` : 'Finished'}</div><div class="pi-camp-title">${esc(c.title)}</div>
+    <div class="pi-camps">${cs.map((c) => `<article class="pi-camp pi-camp-act pi-card">${art(c.art, 'pi-camp-art')}<div class="pi-camp-text"><div class="pi-camp-kind">${c.daysLeft > 0 ? `${c.daysLeft} days left` : 'Finished'}</div><div class="pi-camp-title">${esc(c.title)}</div>
       <div class="pi-camp-sub">${shown(c.people)} of ${fmt(c.cap)} places taken · ${pct(c.elapsed)} of the way through</div></div>${ring(c.fill, c.fill >= 0.8 ? 'var(--c-act)' : 'var(--c-grow)', 76)}
       <button type="button" class="pi-btn" data-pi="boost:${esc(c.id)}">Boost</button></article>`).join('')}</div></section>
   ${bought.length ? `<section class="pi-section"><div class="pi-sec-head"><h2 class="pi-h2">Your boosts</h2><span class="pi-note">Each boost's own results. ${SAMPLE_TAG}</span></div>
     <div class="pi-boosts">${bought.map((b) => boostReport(id, b)).join('')}</div></section>` : ''}
   <section class="pi-section"><div class="pi-sec-head"><h2 class="pi-h2">All boosts</h2><span class="pi-note">Sample prices for the preview. Real prices aren't set.</span></div>
     <div class="pi-catalog">${BOOSTS.map((b) => `<article class="pi-opt pi-card" style="--c:${b.c}">${art(b.art, 'pi-opt-art')}<div class="pi-opt-name">${esc(b.name)}</div><div class="pi-opt-what">${esc(b.what)}</div>
-      <div class="pi-opt-foot"><span>from <b>${money(b.price)}</b>${b.days ? ` · ${b.days} days` : ' · until the Challenge ends'}</span>${cs.length ? `<button type="button" class="btn" data-pi="boost:${esc(cs[0].id)}:${b.id}">Choose</button>` : ''}</div></article>`).join('')}</div></section>
+      <div class="pi-opt-foot"><span>from <b>${money(b.price)}</b>${b.days ? ` · ${b.days} days` : ' · until the Challenge ends'}</span>${cs.length ? `<button type="button" class="pi-btn" data-pi="boost:${esc(cs[0].id)}:${b.id}">Choose</button>` : ''}</div></article>`).join('')}</div></section>
   </div>`;
 }
 function boostFlow(id) {
@@ -447,7 +498,9 @@ function boostFlow(id) {
   const c = cs.find((x) => x.id === bst.campaign) || cs[0];
   const steps = ['Choose', 'Set it up', 'Preview', 'Checkout'];
   const at = { pick: 0, configure: 1, preview: 2, checkout: 3, done: 4 }[ST.step];
-  const bar = `<ol class="pi-steps">${steps.map((s, i) => `<li class="${i < at ? 'done' : i === at ? 'on' : ''}">${s}</li>`).join('')}</ol>`;
+  // A progress line, not buttons (Ethan 12-17 5:14 PM: only real buttons look like buttons)
+  const bar = `<div class="pi-steps" aria-label="Step ${at + 1} of ${steps.length}: ${steps[at]}"><div class="pi-steps-text">Step ${at + 1} of ${steps.length} <span>·</span> ${steps[at]}</div>
+    <div class="pi-steps-line">${steps.map((s, i) => `<i class="${i < at ? 'done' : i === at ? 'on' : ''}"></i>`).join('')}</div></div>`;
   let body = '';
   if (ST.step === 'pick') {
     body = `<p class="pi-note">Pick a boost for <b>${esc(c.title)}</b>.</p><div class="pi-catalog small">${BOOSTS.map((b) => `<button type="button" class="pi-opt pi-card pick" style="--c:${b.c}" data-pi="pick:${b.id}">${art(b.art, 'pi-opt-art')}<span class="pi-opt-name">${esc(b.name)}</span><span class="pi-opt-foot">from ${money(b.price)}</span></button>`).join('')}</div>`;
@@ -455,9 +508,9 @@ function boostFlow(id) {
     const b = boostById(bst.kind);
     const q = quote(bst);
     const opts = `${b.select ? `<label class="pi-input"><span>${esc({ area: 'Where', more: 'How many more', winners: 'How many more winners', level: 'How far' }[b.select[0]])}</span><select data-pi-select="${b.select[0]}">${b.select[1].map((o) => `<option${(bst.opts[b.select[0]] || b.select[1][0]) === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` : ''}
-      ${b.toggles ? `<div class="pi-input"><span>Reward people when they reach</span><div class="pi-toggles">${b.toggles.map((t) => `<button type="button" class="pi-range${bst.opts[t] ? ' on' : ''}" data-pi="toggle:${t}" aria-pressed="${!!bst.opts[t]}">${t} of the goal</button>`).join('')}</div></div>` : ''}`;
+      ${b.toggles ? `<div class="pi-input"><span>Reward people when they reach</span><div class="pi-toggles">${b.toggles.map((t) => `<button type="button" class="pi-toggle${bst.opts[t] ? ' on' : ''}" data-pi="toggle:${t}" aria-pressed="${!!bst.opts[t]}"><span class="pi-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>${t} of the goal</button>`).join('')}</div></div>` : ''}`;
     const summary = `<div class="pi-quote"><div><span>Boost</span><b>${esc(b.name)}</b></div><div><span>Challenge</span><b>${esc(c.title)}</b></div>
-      <div><span>How long</span><b>${q.days ? `${q.days} days, from when you confirm` : 'Until the Challenge ends'}</b></div><div><span>Price</span><b class="pi-price">${money(q.price)}</b> <em>sample price</em></div></div>`;
+      <div><span>How long</span><b>${q.days ? `${q.days} days, from when you confirm` : 'Until the Challenge ends'}</b></div><div><span>Price</span><b class="pi-price-box"><b class="pi-price">${money(q.price)}</b><em>sample price</em></b></div></div>`;
     const keeps = `<ul class="pi-keeps"><li>Everyone already taking part keeps the same terms and rules.</li><li>Rewards people already earned don't change.</li><li>The competition stays fair: the same rules for everyone, old and new.</li><li>Who can take part (age, area, eligibility) stays the same, unless this boost is Reach more places.</li><li>A boost can't promise more people or more sales. Its results are measured and shown below.</li></ul>`;
     if (ST.step === 'configure') body = `<div class="pi-flow-grid"><div>${art(b.art, 'pi-flow-art')}<h3 class="pi-h3">${esc(b.name)}</h3><p>${esc(b.what)}</p>${opts}</div><div>${summary}<div class="pi-actions"><button type="button" class="btn" data-pi="cancel">Cancel</button><button type="button" class="pi-btn" data-pi="step:preview">Preview</button></div></div></div>`;
     if (ST.step === 'preview') body = `<div class="pi-flow-grid"><div><h3 class="pi-h3">What people will see</h3><div class="pi-preview pi-card"><span class="pi-preview-badge">${b.id === 'featured' || b.id === 'national' ? 'Featured' : b.id === 'branding' ? esc(SAMPLE_PARTNERS[id].name) : 'New'}</span>${art(c.art, 'pi-flow-art')}<div class="pi-camp-title">${esc(c.title)}</div><div class="pi-camp-sub">${esc(c.summary)}</div>

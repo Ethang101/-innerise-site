@@ -422,29 +422,26 @@ function homePage() {
     : `<div class="mc-card empty">${art('challenge-steps', 'empty-art')}<p class="empty-title">No Challenges right now</p><p class="empty-text">Start one in the InneRISE app.</p></div>`}
   </section>`;
 
-  const advCard = `<section class="side-card adv-side" aria-labelledby="me-va">
-    <div class="side-head"><h2 class="sec-title" id="me-va">Virtual Adventures</h2><a class="side-link" href="${esc(sectionUrl('adventures'))}">All</a></div>
+  const advCard = `<section class="side-block" aria-labelledby="me-va"><div class="sec-head"><h2 class="sec-title" id="me-va">Virtual Adventures</h2><a class="side-link" href="${esc(sectionUrl('adventures'))}">All</a></div><div class="side-card adv-side">
     ${advs.length ? advs.slice(0, 3).map((r) => `<a class="adv-mini" href="${esc(sectionUrl('adventures'))}">${art(adventureArt(r.template), 'adv-mini-art')}
       <div class="adv-mini-text"><div class="adv-mini-name">${esc(r.template.title.replace(/:.*$/, ''))}</div>
         <div class="track"><span style="width:${advPct(r).toFixed(2)}%"></span></div>
         <div class="adv-mini-sub">${esc(measureText(r.template.measure, Math.min(Number(r.total) || 0, Number(r.template.target) || Infinity)))} · ${advPct(r).toFixed(1)}%</div></div></a>`).join('')
     : `<p class="side-empty">${S.adventures ? 'Start one in the InneRISE app.' : 'Loading…'}</p>`}
-  </section>`;
+  </div></section>`;
 
-  const statCard = `<section class="side-card stat-side" aria-labelledby="me-st">
-    <div class="side-head"><h2 class="sec-title" id="me-st">My Stats</h2><a class="side-link" href="${esc(sectionUrl('stats'))}">All</a></div>
+  const statCard = `<section class="side-block" aria-labelledby="me-st"><div class="sec-head"><h2 class="sec-title" id="me-st">My Stats</h2><a class="side-link" href="${esc(sectionUrl('stats'))}">All</a></div><div class="side-card stat-side">
     ${stats.length ? `<div class="stat-mini-grid">${stats.slice(0, 4).map((x) => `<a class="stat-mini" href="${esc(sectionUrl('stats'))}">${art(statArt(x.key), 'stat-mini-art')}
       <div class="stat-mini-value">${esc(statValue(x))}</div><div class="stat-mini-name">${esc(STAT[x.key] || x.key)}</div></a>`).join('')}</div>`
     : `<p class="side-empty">${S.stats ? 'Add stats in the InneRISE app: My Stats.' : 'Loading…'}</p>`}
-  </section>`;
+  </div></section>`;
 
-  const peopleCard = `<section class="side-card people-side" aria-labelledby="me-cn">
-    <div class="side-head"><h2 class="sec-title" id="me-cn">Connections</h2><span class="sec-note">${people.length || ''}</span></div>
+  const peopleCard = `<section class="side-block" aria-labelledby="me-cn"><div class="sec-head"><h2 class="sec-title" id="me-cn">Connections</h2><span class="sec-note">${people.length || ''}</span></div><div class="side-card people-side">
     ${waiting.length ? `<p class="side-note">${waiting.length === 1 ? '1 person wants to connect' : `${waiting.length} people want to connect`}. Answer in the InneRISE app.</p>` : ''}
     ${people.length ? `<div class="people">${people.map((c) => `<div class="person"><span class="face">${esc((c.first_name || 'S').slice(0, 1))}</span>
       <span class="person-text"><b>${esc(c.first_name || 'Someone')}</b>${c.my_label ? `<span>${esc(c.my_label)}</span>` : ''}</span></div>`).join('')}</div>`
     : '<p class="side-empty">Connect with people in the InneRISE app.</p>'}
-  </section>`;
+  </div></section>`;
 
   return `${hero}${awayStrip(running, invites, advs, me)}<div class="home-grid">${chSection}<div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
 }

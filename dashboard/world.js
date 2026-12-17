@@ -194,9 +194,7 @@ export function closeGallery() { if (box) box.hidden = true; document.documentEl
   const q = new URLSearchParams(location.search).get('glass');
   if (q && /^[123]$/.test(q)) write('innerise.glass', q);
   document.documentElement.dataset.glass = read('innerise.glass', '2');
-  const a = new URLSearchParams(location.search).get('accent');
-  if (a && /^(edge|tint)$/.test(a)) write('innerise.accent', a);
-  document.documentElement.dataset.accent = read('innerise.accent', 'edge');
+
 })();
 lastOrient = orient();
 applyBackground();
