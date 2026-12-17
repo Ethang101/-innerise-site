@@ -23,7 +23,7 @@ html, html:has(.me-shell) { background-color: #0B1118; }
 body::before, body:has(.shell, .site-top.account)::before, body:has(.me-shell)::before {
   background:
     linear-gradient(180deg, rgba(8, 12, 20, var(--veil-top)) 0%, rgba(8, 12, 20, var(--veil-mid)) 55%, rgba(8, 12, 20, var(--veil-bot)) 100%),
-    var(--world-img, var(--world-low, none)) center / cover no-repeat,
+    var(--world-img, var(--world-low, none)) var(--world-pos, 50% 50%) / cover no-repeat,
     radial-gradient(1200px 640px at 72% 8%, color-mix(in srgb, var(--world-tint) 34%, transparent), transparent 64%),
     radial-gradient(900px 600px at 10% 92%, rgba(40, 70, 90, 0.5), transparent 65%),
     linear-gradient(180deg, #1A2230 0%, #121A24 55%, #0B1118 100%) !important;

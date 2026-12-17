@@ -11,16 +11,18 @@ const KEY = 'innerise.world';
 const EARNED_KEY = 'innerise.world.earned';
 const ROOT = new URL('../assets/world/', import.meta.url).href;
 
-// ready: Ethan's picture is in assets/world/<id>/: original.png (his file, kept as sent), full.webp (the same size, for the page)
-// and thumb.webp (480 wide, for the gallery). Larger screens get a larger file once he supplies one.
+// ready: Ethan's pictures are in assets/world/<id>/: landscape.webp and portrait.webp (each composed on its own) and thumb.webp
+// for the gallery, all as he supplied them.
 export const WORLD = [
-  // Free: the six he named (12-17 4:00 PM)
-  { id: 'superior-sunrise', name: 'Superior Sunrise', place: 'Lake Superior', collection: 'free', tint: '#E9A878', ready: true },
-  { id: 'ocean-coast', name: 'Ocean coastline', place: 'Rocky coast', collection: 'free', tint: '#3E9CC2', ready: false },
-  { id: 'mountain-wilderness', name: 'Mountain wilderness', place: 'High country', collection: 'free', tint: '#7F9CBB', ready: false },
-  { id: 'forest-trail', name: 'Forest trail', place: 'Old forest', collection: 'free', tint: '#4F8F6A', ready: false },
-  { id: 'desert-landscape', name: 'Desert landscape', place: 'Red rock desert', collection: 'free', tint: '#C98A5E', ready: false },
-  { id: 'northern-lights', name: 'Northern lights', place: 'Far north', collection: 'free', tint: '#4FD1A5', ready: false },
+  // Free: Ethan's first package (12-17 5:05 PM), all seven approved. Each has its own landscape and portrait picture and a
+  // gallery thumbnail. pos = where the landscape picture is anchored when the screen is narrower than the picture.
+  { id: 'superior-sunrise', name: 'Superior Sunrise', place: 'Michigan', collection: 'free', tint: '#E9A878', ready: true, pos: '75% 50%' },
+  { id: 'alpine-awakening', name: 'Alpine Awakening', place: 'Switzerland', collection: 'free', tint: '#D9A47E', ready: true, pos: '72% 50%' },
+  { id: 'pacific-solitude', name: 'Pacific Solitude', place: 'Oregon', collection: 'free', tint: '#5E9BC0', ready: true, pos: '22% 50%' },
+  { id: 'tuscan-morning', name: 'Tuscan Morning', place: 'Italy', collection: 'free', tint: '#C99A4E', ready: true, pos: '78% 50%' },
+  { id: 'arctic-midnight', name: 'Arctic Midnight', place: 'Norway', collection: 'free', tint: '#5B8FD0', ready: true, pos: '45% 50%' },
+  { id: 'desert-glow', name: 'Desert Glow', place: 'Arizona', collection: 'free', tint: '#DC8B6C', ready: true, pos: '28% 50%' },
+  { id: 'emerald-escape', name: 'Emerald Escape', place: 'Ireland', collection: 'free', tint: '#79A25A', ready: true, pos: '24% 50%' },
   // Earned on Virtual Adventures and Around the World (his examples first)
   { id: 'himalayan-sunrise', name: 'Himalayan sunrise', place: 'Nepal', collection: 'earned', tint: '#F0B27A', ready: false,
     earn: { adventure: 'everest', words: 'Reach the summit of Mount Everest' } },
@@ -89,20 +91,36 @@ export function current() {
   return b && unlocked(b) ? b : WORLD[0];
 }
 
-// Show a background: the small preview at once, then the size that fits this screen, only when it is ready.
-const files = (b) => ({ thumb: `${ROOT}${b.id}/thumb.webp`, full: `${ROOT}${b.id}/full.webp` });
+// Show a background: the small thumbnail at once, then only the one full picture this screen needs: portrait when the
+// window is taller than it is wide (phones upright, tablets upright), landscape otherwise. Rotating or resizing the window
+// switches it; the other picture is never downloaded until it's needed.
+const orient = () => (window.innerHeight > window.innerWidth ? 'portrait' : 'landscape');
+const files = (b, o = orient()) => ({ thumb: `${ROOT}${b.id}/thumb.webp`, full: `${ROOT}${b.id}/${o}.webp` });
 export function applyBackground(b = current()) {
   const root = document.documentElement;
+  const o = orient();
   root.style.setProperty('--world-tint', b.tint);
   root.dataset.world = b.id;
-  if (!b.ready) { root.style.removeProperty('--world-img'); root.style.removeProperty('--world-low'); return; }
-  const f = files(b);
-  root.style.setProperty('--world-low', `url("${f.thumb}")`);
+  root.dataset.worldOrient = o;
+  if (!b.ready) { ['--world-img', '--world-low', '--world-pos'].forEach((v) => root.style.removeProperty(v)); return; }
+  const f = files(b, o);
+  root.style.setProperty('--world-pos', o === 'landscape' ? (b.pos || '50% 50%') : '50% 50%');
+  if (root.dataset.worldShown !== `${b.id}/${o}`) root.style.setProperty('--world-low', `url("${f.thumb}")`);
   const img = new Image();
   img.decoding = 'async';
-  img.onload = () => { if (root.dataset.world === b.id) root.style.setProperty('--world-img', `url("${f.full}")`); };
+  img.onload = () => {
+    if (root.dataset.world === b.id && root.dataset.worldOrient === o) {
+      root.style.setProperty('--world-img', `url("${f.full}")`);
+      root.dataset.worldShown = `${b.id}/${o}`;
+    }
+  };
   img.src = f.full;
 }
+// Rotation or a window resize that crosses portrait/landscape: swap to the matching picture.
+let lastOrient = null;
+const onResize = () => { const o = orient(); if (o !== lastOrient) { lastOrient = o; applyBackground(); } };
+window.addEventListener('resize', () => { clearTimeout(onResize.t); onResize.t = setTimeout(onResize, 150); });
+window.addEventListener('orientationchange', onResize);
 
 function choose(id, mode = 'chosen') { const s = state(); s.chosen = id; s.mode = mode; save(s); applyBackground(); }
 function toggleFavorite(id) { const s = state(); s.favorites = s.favorites.includes(id) ? s.favorites.filter((x) => x !== id) : [...s.favorites, id]; save(s); }
@@ -177,4 +195,5 @@ export function closeGallery() { if (box) box.hidden = true; document.documentEl
   if (q && /^[123]$/.test(q)) write('innerise.glass', q);
   document.documentElement.dataset.glass = read('innerise.glass', '2');
 })();
+lastOrient = orient();
 applyBackground();
