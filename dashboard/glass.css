@@ -1,0 +1,139 @@
+/* The website's own look (Ethan, 12-17 4:00 PM): his photographs behind everything, faded and quiet, and frosted glass in
+   front (premium, translucent, a faint colour tint, a fine lit edge and a soft shadow). Strong colour only where it means
+   something: numbers, pictures, progress and actions. No opaque, saturated gradient boxes.
+   Colour still means the same thing everywhere: orange act, green progress, purple a milestone (deep, never lavender),
+   gold winning, blue calm information, red only when something is truly urgent.
+   Loaded last on both dashboards; it only restyles. */
+:root {
+  --world-tint: #F2A35E;
+  --frost: rgba(255, 255, 255, 0.10);
+  --frost-strong: rgba(255, 255, 255, 0.15);
+  --veil-top: 0.30; --veil-mid: 0.50; --veil-bot: 0.66;
+  --frost-deep: rgba(12, 20, 30, 0.38);
+  --edge: rgba(255, 255, 255, 0.22);
+  --edge-top: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --float: 0 18px 44px rgba(3, 8, 16, 0.34), 0 2px 6px rgba(3, 8, 16, 0.18);
+  --blur: blur(26px) saturate(150%);
+  --c-act: #FF9F45; --c-grow: #3FD69A; --c-mile: #7C4DFF; --c-win: #F5C542; --c-info: #6CB6FF; --c-urgent: #FF5A5F;
+}
+
+/* The scenery: his photograph, small preview first, then the full size; dimmed so the words stay easy to read.
+   Before a picture is in, a quiet dusk wash in its own colour holds the place. */
+html, html:has(.me-shell) { background-color: #0B1118; }
+body::before, body:has(.shell, .site-top.account)::before, body:has(.me-shell)::before {
+  background:
+    linear-gradient(180deg, rgba(8, 12, 20, var(--veil-top)) 0%, rgba(8, 12, 20, var(--veil-mid)) 55%, rgba(8, 12, 20, var(--veil-bot)) 100%),
+    var(--world-img, var(--world-low, none)) center / cover no-repeat,
+    radial-gradient(1200px 640px at 72% 8%, color-mix(in srgb, var(--world-tint) 34%, transparent), transparent 64%),
+    radial-gradient(900px 600px at 10% 92%, rgba(40, 70, 90, 0.5), transparent 65%),
+    linear-gradient(180deg, #1A2230 0%, #121A24 55%, #0B1118 100%) !important;
+  filter: saturate(0.92);
+}
+
+/* The three levels being tried (preview): 1 the scenery strongest and the clearest glass; 2 balanced; 3 the calmest, most
+   frosted, for reading. */
+html[data-glass="1"] { --veil-top: 0.10; --veil-mid: 0.28; --veil-bot: 0.46; --frost: rgba(255, 255, 255, 0.07); --frost-strong: rgba(255, 255, 255, 0.11); --blur: blur(16px) saturate(160%); }
+html[data-glass="3"] { --veil-top: 0.48; --veil-mid: 0.64; --veil-bot: 0.78; --frost: rgba(255, 255, 255, 0.15); --frost-strong: rgba(255, 255, 255, 0.21); --blur: blur(36px) saturate(135%); }
+
+/* The left navigation stays exactly as it was (Ethan, 12-17 4:08 PM). */
+.site-top { background: rgba(10, 16, 24, 0.40) !important; backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); }
+
+/* Every card: frosted glass, the scenery showing faintly through */
+.glass, .company-card, .hero-card, .side-card, .stat-tile, .adv-card, .mc-card, .mc-card.invited, .away-tile, .feature, .stat,
+.list.inset, .setup-card, .pi-card, .card {
+  background: linear-gradient(180deg, var(--frost-strong), var(--frost)) !important;
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--edge) !important;
+  box-shadow: var(--edge-top), var(--float) !important;
+}
+.mc-card::before { display: none !important; }
+.hero-card, .company-card {
+  background:
+    radial-gradient(640px 260px at 100% 0%, color-mix(in srgb, var(--world-tint) 20%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07)) !important;
+}
+.list.inset { background: rgba(0, 0, 0, 0.16) !important; }
+
+/* A faint tint says what a card is about; the colour itself lives in its number, picture and progress */
+.away-tile { --hue: var(--c-info); }
+.away-tile, .stat-tile[class*="hue-"] {
+  background: radial-gradient(300px 140px at 0% 0%, color-mix(in srgb, var(--hue) 16%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--frost-strong), var(--frost)) !important;
+}
+.hue-green { --hue: var(--c-grow); } .hue-gold { --hue: var(--c-win); } .hue-purple { --hue: var(--c-mile); }
+.hue-orange { --hue: var(--c-act); } .hue-blue { --hue: var(--c-info); }
+.stat-tile.hue-coral { --hue: #FF8A6B; } .stat-tile.hue-mint { --hue: var(--c-grow); } .stat-tile.hue-gold { --hue: var(--c-win); } .stat-tile.hue-sky { --hue: var(--c-info); }
+.away-tile::before { background: var(--hue) !important; box-shadow: 0 0 14px var(--hue) !important; }
+.hue-purple .away-big { color: #fff; }
+
+/* Your own row and the leader: clear, not loud */
+.mc-row.mine { background: rgba(63, 214, 154, 0.16) !important; box-shadow: inset 0 0 0 1.5px rgba(120, 240, 190, 0.7) !important; }
+.mc-stake { background: rgba(245, 197, 66, 0.10) !important; box-shadow: inset 0 0 0 1px rgba(245, 197, 66, 0.35) !important; }
+
+/* Actions: the one strong colour (orange) */
+.btn-primary, .feature-go, .setup-row .btn, .pi-btn {
+  background: linear-gradient(180deg, #FFB766, #FF9F45 55%, #F2862A) !important; color: #2A1300 !important; border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 8px 20px rgba(242, 134, 42, 0.35) !important;
+}
+.btn:not(.btn-primary), .link-btn.small {
+  background: rgba(255, 255, 255, 0.12) !important; border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3) !important; backdrop-filter: blur(10px);
+}
+
+/* Words stay crisp on glass */
+.page-title, .sec-title, .hero-title { text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35); }
+.page-sub, .sec-note, .muted, .stat-sub, .mc-sub { color: rgba(236, 242, 250, 0.84) !important; }
+
+/* Background row in the profile menu */
+.acct-world-dot { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(160deg, color-mix(in srgb, var(--t) 80%, #fff), color-mix(in srgb, var(--t) 60%, #0B1118));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.acct-world { width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+/* The World Collection gallery */
+html.wc-open { overflow: hidden; }
+.wc-wrap { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 28px; background: rgba(4, 8, 14, 0.55);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.wc-wrap[hidden] { display: none; }
+.wc-panel { width: min(1080px, 100%); max-height: calc(100vh - 56px); overflow: auto; padding: 28px 30px 22px; border-radius: 30px; color: #fff;
+  background: linear-gradient(180deg, rgba(40, 48, 60, 0.78), rgba(20, 26, 34, 0.86)); border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 30px 80px rgba(0, 0, 0, 0.5); backdrop-filter: blur(30px) saturate(150%); }
+.wc-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
+.wc-title { margin: 0; font-family: var(--serif, Georgia, serif); font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+.wc-sub { margin: 6px 0 0; color: rgba(236, 242, 250, 0.84); font-size: 15px; }
+.wc-x { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.12); color: #fff;
+  font-size: 24px; line-height: 1; cursor: pointer; flex: none; }
+.wc-quick { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 14px; }
+.wc-pill { padding: 10px 18px; border-radius: 999px; font: 600 15px/1 inherit; font-family: inherit; color: #2A1300; cursor: pointer; border: 0;
+  background: linear-gradient(180deg, #FFB766, #FF9F45 55%, #F2862A); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 16px rgba(242, 134, 42, 0.3); }
+.wc-pill.on { outline: 2px solid #fff; outline-offset: 2px; }
+.wc-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px; border-radius: 16px; background: rgba(0, 0, 0, 0.22); margin-bottom: 18px; width: fit-content; }
+.wc-tab { padding: 8px 14px; border-radius: 12px; border: 0; background: none; color: rgba(236, 242, 250, 0.86); font: 600 14px inherit; font-family: inherit; cursor: pointer; }
+.wc-tab.on { background: rgba(255, 255, 255, 0.18); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.wc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.wc-card { position: relative; display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.wc-card.on { border-color: #FFB766; box-shadow: 0 0 0 2px rgba(255, 183, 102, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.wc-pic { position: relative; aspect-ratio: 16 / 10;
+  background: radial-gradient(120% 90% at 70% 10%, color-mix(in srgb, var(--t) 70%, #fff 0%), transparent 60%), linear-gradient(180deg, color-mix(in srgb, var(--t) 45%, #1A2230), #121A24); }
+.wc-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wc-card.locked .wc-pic { filter: saturate(0.4) brightness(0.62); }
+.wc-soon { position: absolute; left: 12px; bottom: 10px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.85); }
+.wc-lock { position: absolute; inset: 0; display: grid; place-items: center; }
+.wc-lock svg { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 1.8; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)); }
+.wc-fav { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(10, 16, 24, 0.42); display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(8px); }
+.wc-fav svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 1.8; }
+.wc-fav.on svg { fill: #FF8A6B; stroke: #FF8A6B; }
+.wc-text { padding: 12px 14px 4px; }
+.wc-name { font-weight: 700; font-size: 16px; }
+.wc-place { font-size: 13.5px; color: rgba(236, 242, 250, 0.8); margin-top: 2px; }
+.wc-how { font-size: 13.5px; color: #FFD08A; margin-top: 6px; }
+.wc-use { margin: 10px 14px 14px; align-self: flex-start; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14); color: #fff; font: 600 14px inherit; font-family: inherit; cursor: pointer; }
+.wc-use.on { background: rgba(63, 214, 154, 0.22); border-color: rgba(120, 240, 190, 0.7); }
+.wc-empty, .wc-note { color: rgba(236, 242, 250, 0.8); font-size: 14px; }
+.wc-note { margin: 18px 2px 0; }
+@media (max-width: 640px) { .wc-wrap { padding: 10px; } .wc-panel { padding: 20px 16px; border-radius: 24px; } .wc-grid { grid-template-columns: 1fr 1fr; gap: 10px; } }
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .hero-card, .side-card, .stat-tile, .adv-card, .mc-card, .away-tile, .company-card, .wc-panel { background: rgba(22, 30, 40, 0.94) !important; backdrop-filter: none; }
+}

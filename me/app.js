@@ -8,6 +8,7 @@
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
 import { DEMO, connect, auth, rpc } from '../dashboard/api.js';
 import { accountMenu, wireAccountMenu, rememberDashboard, links } from '../dashboard/account-menu.js';
+import { setProgress as setWorldProgress } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
 
@@ -135,7 +136,7 @@ function needPart() {
     if (S[key] || asking === key) continue;
     asking = key;
     (key === 'stats' ? rpc.myStats() : rpc.adventures())
-      .then((v) => { S[key] = v || {}; })
+      .then((v) => { S[key] = v || {}; if (key === 'adventures') setWorldProgress(S[key].mine || []); })
       .catch((e) => { if (s !== 'home') S.partError = e.message || "We couldn't load this. Please try again."; else S[key] = {}; })
       .finally(() => { asking = null; render(); });
     return;
