@@ -18,25 +18,25 @@
   --ring: linear-gradient(90deg, var(--sun), var(--g-mint) 35%, var(--emerald) 70%, var(--g-turq));
 }
 
-html:has(.me-shell) { background-color: #0E2F55; }
+html:has(.me-shell) { background-color: #0F1F36; }
 /* The page: the app's Ocean theme (light from the upper right, deep navy below) */
 body:has(.me-shell)::before {
   background:
-    radial-gradient(900px 520px at 85% -6%, rgba(143, 211, 255, 0.28), transparent 62%),
-    radial-gradient(700px 520px at 8% 30%, rgba(82, 202, 211, 0.12), transparent 60%),
-    linear-gradient(180deg, #1E578A 0%, #174A7A 38%, #0E2F55 100%) !important;
+    radial-gradient(900px 520px at 85% -6%, rgba(143, 180, 234, 0.2), transparent 62%),
+    radial-gradient(700px 520px at 8% 30%, rgba(82, 202, 211, 0.08), transparent 60%),
+    linear-gradient(180deg, #1B3556 0%, #142B45 40%, #0F1F36 100%) !important;
 }
 .me-shell .content { max-width: 1320px; }
 
 /* The sidebar: the app's deepest glass, the pictures as the app's menu shows them */
 .me-shell .sidebar {
-  background: linear-gradient(180deg, rgba(14, 47, 85, 0.92), rgba(10, 32, 60, 0.95));
+  background: linear-gradient(180deg, rgba(20, 40, 66, 0.94), rgba(13, 27, 48, 0.96));
   border-right: 1px solid rgba(255, 255, 255, 0.1);
 }
 .me-shell .nav-link { gap: 12px; }
 .me-shell .nav-art { width: 30px; height: 30px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3)); }
 .me-shell .nav-link.active {
-  background: linear-gradient(90deg, rgba(19, 63, 111, 0.9), rgba(63, 141, 201, 0.85));
+  background: linear-gradient(90deg, rgba(46, 63, 110, 0.92), rgba(82, 112, 154, 0.88));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 6px 16px rgba(0, 0, 0, 0.28);
 }
 
@@ -47,7 +47,7 @@ body:has(.me-shell)::before {
     linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%),
     radial-gradient(420px 260px at 100% 0%, rgba(255, 255, 255, 0.12), transparent 70%),
     linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, 0.14)),
-    linear-gradient(90deg, rgba(19, 63, 111, 0.9), rgba(63, 141, 201, 0.86));
+    linear-gradient(90deg, rgba(46, 63, 110, 0.92), rgba(82, 112, 154, 0.88));
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 14px 30px rgba(4, 16, 36, 0.38);
 }
@@ -60,7 +60,7 @@ body:has(.me-shell)::before {
     radial-gradient(520px 300px at 100% 0%, rgba(249, 211, 60, 0.2), transparent 70%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%),
     linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, 0.16)),
-    linear-gradient(90deg, rgba(19, 63, 111, 0.95), rgba(63, 141, 201, 0.9));
+    linear-gradient(90deg, rgba(46, 63, 110, 0.95), rgba(82, 112, 154, 0.92));
 }
 .hero-date { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--g-mint); }
 .hero-title { font-family: var(--display); font-weight: 800; font-size: 48px; line-height: 1.05; letter-spacing: -0.025em; margin: 6px 0 18px; }
@@ -161,7 +161,7 @@ body:has(.me-shell)::before {
 .adv-side { background:
   radial-gradient(360px 220px at 0% 0%, rgba(255, 224, 138, 0.14), transparent 70%),
   linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%),
-  linear-gradient(90deg, rgba(19, 63, 111, 0.9), rgba(63, 141, 201, 0.86)); }
+  linear-gradient(90deg, rgba(46, 63, 110, 0.92), rgba(82, 112, 154, 0.88)); }
 .adv-mini { display: flex; align-items: center; gap: 14px; padding: 10px 4px; color: #fff; text-decoration: none; }
 .adv-mini + .adv-mini { border-top: 1px solid rgba(255, 255, 255, 0.12); }
 .adv-mini-art { width: 64px; height: 64px; flex: none; }
@@ -178,7 +178,7 @@ body:has(.me-shell)::before {
 .stat-side { background:
   radial-gradient(360px 220px at 100% 0%, rgba(53, 196, 141, 0.2), transparent 70%),
   linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%),
-  linear-gradient(90deg, rgba(19, 63, 111, 0.9), rgba(63, 141, 201, 0.86)); }
+  linear-gradient(90deg, rgba(46, 63, 110, 0.92), rgba(82, 112, 154, 0.88)); }
 .stat-mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stat-mini {
   display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 16px; color: #fff; text-decoration: none;
@@ -190,7 +190,7 @@ body:has(.me-shell)::before {
 .people-side { background:
   linear-gradient(135deg, rgba(82, 202, 211, 0.16), transparent 60%),
   linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%),
-  linear-gradient(90deg, rgba(19, 63, 111, 0.9), rgba(63, 141, 201, 0.86)); }
+  linear-gradient(90deg, rgba(46, 63, 110, 0.92), rgba(82, 112, 154, 0.88)); }
 .people { display: flex; flex-direction: column; gap: 10px; }
 .person { display: flex; align-items: center; gap: 12px; }
 .person-text { display: flex; flex-direction: column; font-size: 15.5px; }
@@ -203,10 +203,10 @@ body:has(.me-shell)::before {
 .stat-group { margin-bottom: 26px; }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
 .stat-tile { padding: 18px 20px; display: flex; flex-direction: column; gap: 3px; }
-.stat-tile.hue-coral { background: radial-gradient(300px 180px at 0% 0%, rgba(255, 158, 138, 0.22), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%), linear-gradient(90deg, rgba(19, 63, 111, 0.9), rgba(63, 141, 201, 0.86)); }
-.stat-tile.hue-mint { background: radial-gradient(300px 180px at 0% 0%, rgba(53, 196, 141, 0.24), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%), linear-gradient(90deg, rgba(19, 63, 111, 0.9), rgba(63, 141, 201, 0.86)); }
-.stat-tile.hue-gold { background: radial-gradient(300px 180px at 0% 0%, rgba(249, 211, 60, 0.2), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%), linear-gradient(90deg, rgba(19, 63, 111, 0.9), rgba(63, 141, 201, 0.86)); }
-.stat-tile.hue-sky { background: radial-gradient(300px 180px at 0% 0%, rgba(143, 211, 255, 0.24), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%), linear-gradient(90deg, rgba(19, 63, 111, 0.9), rgba(63, 141, 201, 0.86)); }
+.stat-tile.hue-coral { background: radial-gradient(300px 180px at 0% 0%, rgba(255, 158, 138, 0.22), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%), linear-gradient(90deg, rgba(46, 63, 110, 0.92), rgba(82, 112, 154, 0.88)); }
+.stat-tile.hue-mint { background: radial-gradient(300px 180px at 0% 0%, rgba(53, 196, 141, 0.24), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%), linear-gradient(90deg, rgba(46, 63, 110, 0.92), rgba(82, 112, 154, 0.88)); }
+.stat-tile.hue-gold { background: radial-gradient(300px 180px at 0% 0%, rgba(249, 211, 60, 0.2), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%), linear-gradient(90deg, rgba(46, 63, 110, 0.92), rgba(82, 112, 154, 0.88)); }
+.stat-tile.hue-sky { background: radial-gradient(300px 180px at 0% 0%, rgba(143, 211, 255, 0.24), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%), linear-gradient(90deg, rgba(46, 63, 110, 0.92), rgba(82, 112, 154, 0.88)); }
 .stat-top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .stat-art { width: 52px; height: 52px; flex: none; }
 .stat-name { font-weight: 700; font-size: 16px; }
@@ -220,7 +220,7 @@ body:has(.me-shell)::before {
   radial-gradient(380px 240px at 0% 0%, rgba(255, 224, 138, 0.16), transparent 70%),
   linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.06) 4%, transparent 12%),
   linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, 0.14)),
-  linear-gradient(90deg, rgba(19, 63, 111, 0.92), rgba(63, 141, 201, 0.88)); }
+  linear-gradient(90deg, rgba(46, 63, 110, 0.92), rgba(82, 112, 154, 0.88)); }
 .adv-top { display: flex; align-items: center; gap: 18px; }
 .adv-head { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .adv-title { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.2; }
