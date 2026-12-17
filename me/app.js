@@ -303,6 +303,86 @@ const nextStop = (r) => {
   return (t.stops || []).find((x) => !reached.has(x.name) && Number(x.at) > total);
 };
 
+// While you were away (Ethan, 12-17 3:09 PM: "make people look forward to returning because of what they've accomplished while
+// they were away"). Only the account's own numbers, compared with what this browser showed last time (kept in this browser,
+// nothing saved on the server). Nothing is made up: no last look means only what's coming up, from real progress.
+// Colours carry meaning: green progress, gold winning, purple a special moment, orange something to act on, blue calm news.
+const ord = (n) => { const v = n % 100; return `${n}${v >= 11 && v <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`; };
+const lookKey = () => `innerise.me.seen.${(S.user || {}).id || 'demo'}`;
+let PREV;
+let lookSaved = false;
+function previousLook(running) {
+  if (PREV !== undefined) return PREV;
+  try { PREV = JSON.parse(localStorage.getItem(lookKey()) || 'null'); } catch { PREV = null; }
+  // The demo's made-up account gets a made-up last visit two days ago, so the sample shows what this looks like.
+  if (DEMO && !PREV) {
+    PREV = { at: Date.now() - 2 * 864e5, invites: 0, place: running[0] ? { [running[0].id]: 3 } : {},
+      adv: { a1: { total: 1092 * MI, reached: [] }, a2: { total: 2600, reached: ['Base Camp', 'Camp 1', 'Camp 2'] } } };
+  }
+  return PREV;
+}
+function sinceWords(at) {
+  const h = (Date.now() - at) / 36e5;
+  if (h < 1) return 'Since earlier today';
+  if (h < 20) return `Since ${Math.round(h)} ${Math.round(h) === 1 ? 'hour' : 'hours'} ago`;
+  if (h < 36) return 'Since yesterday';
+  if (h < 24 * 6) return `Since ${new Date(at).toLocaleDateString('en-US', { weekday: 'long' })}`;
+  return `Since ${new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+}
+function awayStrip(running, invites, advs, me) {
+  const prev = previousLook(running);
+  const placeOf = (c) => { const row = ((S.standings[c.id] || {}).rows || []).find((r) => r.user_id === me); return row ? row.place : null; };
+  const items = [];
+  if (prev) {
+    for (const r of advs) {
+      const was = (prev.adv || {})[r.id];
+      if (!was) continue;
+      const short = r.template.title.replace(/:.*$/, '');
+      const gained = (Number(r.total) || 0) - (Number(was.total) || 0);
+      for (const st of (r.reached || []).filter((x) => !(was.reached || []).includes(x.name))) {
+        items.push({ hue: 'purple', pic: adventureArt(r.template), big: `You reached ${st.name}`, sub: short });
+      }
+      if (gained > 0) items.push({ hue: 'green', pic: adventureArt(r.template), big: `+${measureText(r.template.measure, gained)}`, sub: `on ${short}` });
+    }
+    for (const c of running) {
+      const was = (prev.place || {})[c.id], now = placeOf(c);
+      if (!was || !now || was === now) continue;
+      items.push(now < was
+        ? { hue: 'gold', pic: challengeArt(c), big: now === 1 ? 'You took the lead' : `Up to ${ord(now)}`, sub: c.title }
+        : { hue: 'blue', pic: challengeArt(c), big: `Now ${ord(now)}`, sub: `${c.title} · ${leftWords(c)}` });
+    }
+    if (invites.length > (prev.invites || 0)) {
+      const n = invites.length - (prev.invites || 0);
+      items.push({ hue: 'orange', pic: 'nav-rewards', big: n === 1 ? 'New invitation' : `${n} new invitations`, sub: 'Answer in the InneRISE app' });
+    }
+  }
+  // Coming up: the next stop on each adventure, from real progress.
+  for (const r of advs) {
+    const st = nextStop(r);
+    if (!st) continue;
+    const left = Number(st.at) - (Number(r.total) || 0);
+    if (left > 0 && left <= 0.2 * (Number(r.template.target) || Infinity)) {
+      items.push({ hue: 'orange', pic: adventureArt(r.template), big: `${measureText(r.template.measure, left)} to ${st.name}`, sub: r.template.title.replace(/:.*$/, '') });
+    }
+  }
+  // Remember what Home shows now, once everything has loaded, for the next visit.
+  const settled = S.adventures && running.every((c) => S.standings[c.id] && !S.standings[c.id].loading);
+  if (settled && !lookSaved && !DEMO) {
+    lookSaved = true;
+    const adv = {};
+    for (const r of advs) adv[r.id] = { total: Number(r.total) || 0, reached: (r.reached || []).map((x) => x.name) };
+    const place = {};
+    for (const c of running) { const p = placeOf(c); if (p) place[c.id] = p; }
+    try { localStorage.setItem(lookKey(), JSON.stringify({ at: Date.now(), adv, place, invites: invites.length })); } catch { /* private mode */ }
+  }
+  if (!items.length) return '';
+  return `<section class="away" aria-labelledby="me-away">
+    <div class="sec-head"><h2 class="sec-title" id="me-away">${esc(prev ? sinceWords(prev.at) : 'Coming up')}</h2></div>
+    <div class="away-grid">${items.slice(0, 6).map((x) => `<div class="away-tile hue-${x.hue}">${art(x.pic, 'away-art')}
+      <div class="away-text"><div class="away-big">${esc(x.big)}</div><div class="away-sub">${esc(x.sub)}</div></div></div>`).join('')}</div>
+  </section>`;
+}
+
 function homePage() {
   const o = S.overview || {};
   const name = firstName();
@@ -365,7 +445,7 @@ function homePage() {
     : '<p class="side-empty">Connect with people in the InneRISE app.</p>'}
   </section>`;
 
-  return `${hero}<div class="home-grid">${chSection}<div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
+  return `${hero}${awayStrip(running, invites, advs, me)}<div class="home-grid">${chSection}<div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
 }
 
 const loadingCard = () => '<section class="glass card me-loading" role="status"><p class="muted">Loading…</p></section>';
