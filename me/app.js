@@ -20,7 +20,7 @@ const wordmark = (cls = '') => `<span class="wordmark ${cls}" aria-label="InneRI
 const demoTag = () => (DEMO ? '<span class="demo-tag" title="Made-up sample data. Nothing is saved.">Demo data</span>' : '');
 const splash = (text) => `<div class="splash">${wordmark('wordmark-lg')}<p class="muted">${esc(text)}</p></div>`;
 const param = (k) => new URLSearchParams(location.search).get(k);
-const SECTIONS = ['home', 'join', 'account'];
+const SECTIONS = ['home', 'stats', 'adventures', 'join', 'account'];
 const AFTER_KEY = 'innerise.me.after'; // the section asked for before signing in (this tab only)
 const section = () => (SECTIONS.includes(param('section')) ? param('section') : 'home');
 const withDemo = (href) => {
@@ -59,6 +59,9 @@ const S = {
   orgs: [], // org_mine()
   staff: false,
   overview: null, // connect_overview()
+  stats: null, // my_stats_overview(), once My Stats is opened
+  adventures: null, // adventure_home(), once Adventures is opened
+  partError: null,
   join: { step: 'code', code: '', preview: null, band: null, error: null, outcome: null },
   navOpen: false,
 };
@@ -120,7 +123,21 @@ async function load() {
 }
 
 // Pages ------------------------------------------------------------------------------------------------
+// My Stats and Virtual Adventures are asked for when they're opened (and again when opened again).
+let asking = null;
+function needPart() {
+  const s = section();
+  const key = s === 'stats' ? 'stats' : s === 'adventures' ? 'adventures' : null;
+  if (!key || S.role === 'child' || S[key] || asking === key || S.partError) return;
+  asking = key;
+  (key === 'stats' ? rpc.myStats() : rpc.adventures())
+    .then((v) => { S[key] = v || {}; })
+    .catch((e) => { S.partError = e.message || "We couldn't load this. Please try again."; })
+    .finally(() => { asking = null; render(); });
+}
+
 function render() {
+  if (S.ready && !S.error) needPart();
   app.innerHTML = view();
   const f = app.querySelector('[data-autofocus]');
   if (f && !matchMedia('(hover: none)').matches) f.focus();
@@ -138,13 +155,15 @@ function view() {
     return shell('home', childPage());
   }
   const s = section();
-  document.title = `${{ home: 'My InneRISE', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
-  return shell(s, s === 'join' ? joinPage() : s === 'account' ? accountPage() : homePage());
+  document.title = `${{ home: 'My InneRISE', stats: 'My Stats', adventures: 'Virtual Adventures', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
+  const page = { join: joinPage, account: accountPage, stats: statsPage, adventures: adventuresPage }[s] || homePage;
+  return shell(s, page());
 }
 
 function shell(here, content) {
   const child = S.role === 'child';
-  const nav = child ? [['home', 'user', 'Home']] : [['home', 'user', 'Home'], ['join', 'ticket', 'Join an Organization'], ['account', 'gear', 'Account settings']];
+  const nav = child ? [['home', 'user', 'Home']] : [['home', 'user', 'Home'], ['stats', 'chart', 'My Stats'], ['adventures', 'map', 'Virtual Adventures'],
+    ['join', 'ticket', 'Join an Organization'], ['account', 'gear', 'Account settings']];
   const menu = accountMenu({ email: S.user ? S.user.email : '', name: firstName(), orgs: runs(), staff: S.staff, child,
     here: here === 'home' ? 'me' : here, icon });
   return `<div class="shell me-shell${S.navOpen ? ' nav-open' : ''}">
@@ -209,6 +228,105 @@ function homePage() {
       ${people.length ? `<div class="row me-people">${people.map((c) => `<span class="chip"><span>${esc(c.first_name || 'Someone')}${c.my_label ? ` · ${esc(c.my_label)}` : ''}</span></span>`).join('')}</div>`
     : empty('people', 'No connections yet', 'Connect with people in the InneRISE app.')}
     </section>`;
+}
+
+const loadingCard = () => '<section class="glass card me-loading" role="status"><p class="muted">Loading…</p></section>';
+const partError = () => `<section class="glass card error-card" role="alert"><p>${esc(S.partError)}</p>
+  <button class="btn" data-act="retry-part">Try again</button></section>`;
+
+// My Stats: the person's own numbers, as the app keeps them (my_stats_overview). Self-reported unless the app says otherwise.
+const STAT = { weight: 'Weight', waist: 'Waist', chest: 'Chest', hips: 'Hips', arms: 'Arms', thighs: 'Thighs', body_fat: 'Body fat',
+  muscle_mass: 'Muscle mass', steps: 'Steps', distance: 'Distance', workouts: 'Workouts', active_minutes: 'Active minutes',
+  run_distance: 'Run distance', run_time: 'Run time', ride_distance: 'Ride distance', ride_time: 'Ride time',
+  record_fastest_mile: 'Fastest mile', record_fastest_5k: 'Fastest 5K', record_longest_walk: 'Longest walk', record_longest_run: 'Longest run',
+  record_longest_ride: 'Longest ride', record_most_steps: 'Most steps in a day', resting_heart_rate: 'Resting heart rate',
+  blood_pressure_systolic: 'Blood pressure', blood_pressure_diastolic: 'Blood pressure (low)', sleep: 'Sleep', screen_time: 'Screen Time',
+  phone_free: 'Phone-Free Hours', reading_pages: 'Reading (pages)', reading_minutes: 'Reading (minutes)' };
+const STAT_GROUP = [['weight', 'Weight'], ['body_measurements', 'Body measurements'], ['body_composition', 'Body composition'], ['fitness', 'Fitness'],
+  ['performance', 'Performance'], ['health', 'Health'], ['lifestyle', 'Lifestyle']];
+const UNIT = { count: '', lb: 'lb', kg: 'kg', in: 'in', cm: 'cm', '%': '%', km: 'km', mi: 'mi', m: 'm', min: 'min', h: 'hr', s: 'sec', bpm: 'bpm', mmHg: 'mmHg', pages: 'pages' };
+const amount = (v, unit) => {
+  const n = Number(v);
+  const shown = Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const u = UNIT[unit] ?? unit;
+  return u === '%' ? `${shown}%` : u ? `${shown} ${u}` : shown;
+};
+const onDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
+
+function statsPage() {
+  const head = pageHead('My Stats', 'Your numbers, the same ones you keep in the InneRISE app. Only you see them.');
+  if (S.partError) return head + partError();
+  if (!S.stats) return head + loadingCard();
+  const stats = (S.stats.stats || []).filter((x) => x.key !== 'blood_pressure_diastolic');
+  if (!stats.length) {
+    return `${head}<section class="glass list"><div class="row empty-row"><div class="empty-state">${ring('chart', 'lg')}<p class="empty-title">No stats yet</p>
+      <p class="empty-text">Add the stats you want to follow in the InneRISE app: My Stats.</p></div></div></section>`;
+  }
+  const low = (S.stats.stats || []).find((x) => x.key === 'blood_pressure_diastolic');
+  const tile = (x) => {
+    const c = x.current;
+    let value = c ? amount(c.value, c.unit) : '—';
+    if (x.key === 'blood_pressure_systolic' && c && low && low.current) value = `${Number(c.value)}/${Number(low.current.value)} mmHg`;
+    const lines = [];
+    if (x.goal && x.goal.value != null) lines.push(`Goal ${amount(x.goal.value, x.goal.unit)}`);
+    if (x.first && c && x.first.id !== c.id) lines.push(`Started at ${amount(x.first.value, x.first.unit)} on ${onDate(x.first.measured_at)}`);
+    return `<div class="me-stat glass">
+      <div class="me-stat-name">${esc(STAT[x.key] || x.key)}</div>
+      <div class="me-stat-value">${esc(value)}</div>
+      <div class="me-stat-when">${c ? `Last entry ${esc(onDate(c.measured_at))}` : 'No entries yet'}</div>
+      ${lines.map((l) => `<div class="me-stat-line">${esc(l)}</div>`).join('')}
+    </div>`;
+  };
+  return head + STAT_GROUP.map(([cat, title]) => {
+    const here = stats.filter((x) => x.category === cat);
+    return here.length ? `<section class="me-stat-group" aria-label="${esc(title)}"><h2 class="me-group-title">${esc(title)}</h2>
+      <div class="me-stat-grid">${here.map(tile).join('')}</div></section>` : '';
+  }).join('');
+}
+
+// Virtual Adventures: the person's own adventures (adventure_home's mine), progress in miles and feet.
+const MI = 1609.344;
+const FT = 0.3048;
+function measureText(measure, v) {
+  const n = Number(v) || 0;
+  if (measure === 'distance') return `${(n / MI).toLocaleString('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} mi`;
+  if (measure === 'elevation') return `${Math.round(n / FT).toLocaleString('en-US')} ft`;
+  return `${Math.round(n).toLocaleString('en-US')} ${measure === 'floors' ? 'floors' : 'steps'}`;
+}
+function adventuresPage() {
+  const head = pageHead('Virtual Adventures', 'Your adventures, with the same progress as the InneRISE app.');
+  if (S.partError) return head + partError();
+  if (!S.adventures) return head + loadingCard();
+  const mine = (S.adventures.mine || []).filter((r) => r.template);
+  const done = (r) => !!r.completed_on;
+  const going = mine.filter((r) => !done(r) && ['active', 'paused'].includes(r.status));
+  const finished = mine.filter(done);
+  const card = (r) => {
+    const t = r.template;
+    const target = Number(t.target) || 0;
+    const total = Math.min(Number(r.total) || 0, target || Infinity);
+    const pct = target ? Math.min(100, (total / target) * 100) : 0;
+    const reached = new Set((r.reached || []).map((x) => x.name));
+    const next = (t.stops || []).find((x) => !reached.has(x.name) && Number(x.at) > total);
+    const paused = r.my_state === 'paused' || r.status === 'paused';
+    return `<article class="glass card me-adv">
+      <div class="me-adv-head"><h3 class="card-title">${esc(t.title)}</h3>
+        ${done(r) ? '<span class="chip chip-ok"><span class="dot"></span><span>Completed</span></span>' : paused ? '<span class="chip chip-wait">Paused</span>' : ''}</div>
+      <div class="me-adv-numbers"><span class="me-adv-total">${esc(measureText(t.measure, total))}</span>
+        <span class="me-adv-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span></div>
+      <div class="me-adv-of">of ${esc(measureText(t.measure, target))}</div>
+      <div class="me-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><span style="width:${pct.toFixed(2)}%"></span></div>
+      <div class="me-adv-foot">${done(r) ? `Finished ${esc(onDate(r.completed_on))}`
+    : next ? `Next: ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}` : ''}</div>
+    </article>`;
+  };
+  if (!mine.length) {
+    return `${head}<section class="glass list"><div class="row empty-row"><div class="empty-state">${ring('map', 'lg')}<p class="empty-title">No adventures yet</p>
+      <p class="empty-text">Start one in the InneRISE app: Virtual Adventures.</p></div></div></section>`;
+  }
+  return `${head}
+    ${going.length ? `<h2 class="me-group-title">In progress</h2><div class="me-adv-grid">${going.map(card).join('')}</div>` : ''}
+    ${finished.length ? `<h2 class="me-group-title">Completed</h2><div class="me-adv-grid">${finished.map(card).join('')}</div>` : ''}`;
 }
 
 function joinPage() {
@@ -287,6 +405,7 @@ function accountPage() {
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
   retry() { load(); },
+  'retry-part'() { S.partError = null; render(); },
   'nav-toggle'() { S.navOpen = !S.navOpen; render(); },
   'nav-close'() { S.navOpen = false; render(); },
   async 'sign-out'() {

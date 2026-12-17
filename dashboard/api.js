@@ -685,6 +685,8 @@ export const rpc = {
   connectOverview: () => call('connect_overview'),
   invitePreview: (code_in) => call('org_invite_preview', { code_in }),
   join: (code_in, band, consents) => call('org_join', { code_in, band, consents }),
+  myStats: () => call('my_stats_overview'),
+  adventures: () => call('adventure_home'),
   create: (k, nm, tz, my_name = null) => call('org_create', my_name ? { k, nm, tz, my_name } : { k, nm, tz }),
   profileSet: (o, d) => call('org_profile_set', { o, d }),
   details: (o) => call('org_details', { o }),

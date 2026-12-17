@@ -9,3 +9,20 @@
 .me-org { display: flex; align-items: center; gap: 14px; }
 .me-org .muted { color: rgba(255, 255, 255, 0.82); }
 .me-shell .row .btn-sm { flex: none; }
+.me-group-title { font-family: var(--display); font-weight: 600; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.86); margin: 6px 0 12px; }
+.me-stat-group { margin-bottom: 24px; }
+.me-stat-grid, .me-adv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.me-adv-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.me-stat { padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; }
+.me-stat-name { font-weight: 600; font-size: 14px; color: rgba(255, 255, 255, 0.86); }
+.me-stat-value { font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.15; color: #fff; }
+.me-stat-when, .me-stat-line { font-size: 13.5px; color: rgba(255, 255, 255, 0.82); }
+.me-adv { display: flex; flex-direction: column; gap: 6px; }
+.me-adv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.me-adv-numbers { display: flex; align-items: baseline; gap: 14px; margin-top: 6px; }
+.me-adv-total { font-family: var(--display); font-weight: 700; font-size: 30px; color: #fff; }
+.me-adv-pct { font-family: var(--display); font-weight: 700; font-size: 26px; color: #6fe3c1; }
+.me-adv-of, .me-adv-foot { font-size: 14px; color: rgba(255, 255, 255, 0.82); }
+.me-bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); overflow: hidden; margin: 8px 0 4px; }
+.me-bar > span { display: block; height: 100%; border-radius: 999px; background: #fff; min-width: 10px; }
+.me-loading { text-align: center; }

@@ -14,7 +14,12 @@ export const PERSONAL_SIGNATURES = {
   connect_overview: { args: [], required: [] },
   org_invite_preview: { args: ['code_in'], required: ['code_in'] },
   org_join: { args: ['code_in', 'band', 'consents'], required: ['code_in', 'band'] },
+  my_stats_overview: { args: [], required: [] },
+  adventure_home: { args: [], required: [] },
 };
+const MI = 1609.344;
+const stamp = (d) => new Date(Date.now() + d * DAY).toISOString();
+const entry = (key, value, unit, d) => ({ id: `${key}${d}`, stat_key: key, value, unit, measured_at: stamp(d), measured_on: day(d), source: 'manual', verified: false });
 
 const day = (d) => new Date(Date.now() + d * DAY).toISOString().slice(0, 10);
 
@@ -27,6 +32,28 @@ export function seedPersonal(db, start) {
       { first_name: 'Casey', my_label: 'Friend' },
       { first_name: 'Morgan', my_label: 'Sister' },
       { first_name: 'Taylor', my_label: 'Friend' },
+    ],
+    stats: child ? [
+      { key: 'steps', category: 'fitness', adult_only: false, current: entry('steps', 11240, 'count', -1), first: entry('steps', 6400, 'count', -60), entries: 41, goal: { value: 10000, unit: 'count' } },
+    ] : [
+      { key: 'weight', category: 'weight', adult_only: true, start: { value: 198, unit: 'lb' }, goal: { value: 185, unit: 'lb', keep_within: 3 }, current: entry('weight', 191.4, 'lb', -2), first: entry('weight', 198, 'lb', -75), entries: 23 },
+      { key: 'waist', category: 'body_measurements', adult_only: true, current: entry('waist', 35.5, 'in', -9), first: entry('waist', 37, 'in', -70), entries: 6 },
+      { key: 'steps', category: 'fitness', adult_only: false, goal: { value: 10000, unit: 'count' }, current: entry('steps', 12873, 'count', -1), first: entry('steps', 7120, 'count', -80), entries: 64 },
+      { key: 'resting_heart_rate', category: 'health', adult_only: false, current: entry('resting_heart_rate', 58, 'bpm', -1), first: entry('resting_heart_rate', 64, 'bpm', -80), entries: 52 },
+      { key: 'sleep', category: 'health', adult_only: false, goal: { value: 8, unit: 'h' }, current: entry('sleep', 7.3, 'h', -1), first: entry('sleep', 6.5, 'h', -40), entries: 33 },
+      { key: 'record_fastest_mile', category: 'performance', adult_only: false, current: entry('record_fastest_mile', 7.9, 'min', -12), first: entry('record_fastest_mile', 8.6, 'min', -50), entries: 3 },
+    ],
+    adventures: child ? [] : [
+      { id: 'a1', status: 'active', my_state: 'active', started_on: day(-30), total: 1150 * MI, completed_on: null,
+        template: { id: 'atw-wonders', title: 'Around the World: Wonders of the World', measure: 'distance', target: 24864 * MI,
+          stops: [{ name: 'Chichén Itzá', at: 1700 * MI }, { name: 'Machu Picchu', at: 4300 * MI }, { name: 'Christ the Redeemer', at: 6600 * MI }] },
+        reached: [] },
+      { id: 'a2', status: 'active', my_state: 'active', started_on: day(-12), total: 3120, completed_on: null,
+        template: { id: 'everest', title: 'Mount Everest', measure: 'elevation', target: 8849,
+          stops: [{ name: 'Base Camp', at: 0 }, { name: 'Camp 1', at: 1200 }, { name: 'Camp 2', at: 1600 }, { name: 'Camp 3', at: 2600 }, { name: 'Summit', at: 8849 }] },
+        reached: [{ name: 'Base Camp', on: day(-12) }, { name: 'Camp 1', on: day(-7) }, { name: 'Camp 2', on: day(-5) }, { name: 'Camp 3', on: day(-1) }] },
+      { id: 'a3', status: 'completed', my_state: 'completed', started_on: day(-90), total: 96 * MI, completed_on: day(-40),
+        template: { id: 'whw', title: 'West Highland Way', measure: 'distance', target: 96 * MI, stops: [] }, reached: [] },
     ],
     challenges: child ? [
       { title: 'Most steps this week', status: 'active', measure: 'steps', scoring: 'most', days: 7, starts_on: day(-2), ends_on: day(4), prize: 'Pick Saturday breakfast', my_status: 'accepted' },
@@ -62,6 +89,14 @@ export function personalFunctions(h) {
         challenges: P().challenges.map((c, i) => ({ id: `ch${i}`, group_id: null, ...c })),
         inbox: [],
       };
+    },
+
+    my_stats_overview() {
+      return { honor_system: true, adult_stats_allowed: !P().child, minor: P().child, weight_by_parent: false, stats: P().stats };
+    },
+
+    adventure_home() {
+      return { enabled: true, templates: [], mine: P().adventures, invitations: [], regions: [], compete: true, side_by_side: true };
     },
 
     org_invite_preview({ code_in }) {
