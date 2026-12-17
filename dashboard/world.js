@@ -146,16 +146,16 @@ function card(b) {
 }
 function galleryHtml() {
   const s = state();
-  const list = WORLD.filter((b) => tab === 'all' || (tab === 'favorites' ? s.favorites.includes(b.id) : b.collection === tab));
-  const earned = WORLD.filter((b) => b.collection === 'earned');
+  const list = WORLD.filter((b) => b.ready).filter((b) => tab === 'all' || (tab === 'favorites' ? s.favorites.includes(b.id) : b.collection === tab));
+  const earned = WORLD.filter((b) => b.collection === 'earned' && b.ready);
   const got = earned.filter(unlocked).length;
   return `<div class="wc-head"><div><h2 class="wc-title">InneRISE World Collection</h2>
-      <p class="wc-sub">Choose the scenery behind your dashboard. Earn more on your Virtual Adventures. ${got} of ${earned.length} earned.</p></div>
+      <p class="wc-sub">Choose the scenery behind your dashboard. Earn more on your Virtual Adventures.${earned.length ? ` ${got} of ${earned.length} earned.` : ''}</p></div>
       <button type="button" class="wc-x" data-wc-close aria-label="Close">×</button></div>
     <div class="wc-quick"><button type="button" class="wc-pill${s.mode === 'daily' ? ' on' : ''}" data-wc-daily>Background of the Day</button>
       <button type="button" class="wc-pill" data-wc-surprise>Surprise Me</button></div>
     <div class="wc-tabs" role="tablist">${COLLECTIONS.map(([id, name]) => `<button type="button" role="tab" class="wc-tab${tab === id ? ' on' : ''}" aria-selected="${tab === id}" data-wc-tab="${id}">${name}</button>`).join('')}</div>
-    <div class="wc-grid">${list.length ? list.map(card).join('') : '<p class="wc-empty">Tap the heart on a background to keep it in My Favorites.</p>'}</div>
+    <div class="wc-grid">${list.length ? list.map(card).join('') : `<p class="wc-empty">${tab === 'favorites' ? 'Tap the heart on a background to keep it in My Favorites.' : 'These backgrounds are on their way.'}</p>`}</div>
     <p class="wc-note">Preview: your choice and favourites are kept in this browser until they're saved to your account.</p>`;
 }
 let box = null;
@@ -194,6 +194,9 @@ export function closeGallery() { if (box) box.hidden = true; document.documentEl
   const q = new URLSearchParams(location.search).get('glass');
   if (q && /^[123]$/.test(q)) write('innerise.glass', q);
   document.documentElement.dataset.glass = read('innerise.glass', '2');
+  const a = new URLSearchParams(location.search).get('accent');
+  if (a && /^(edge|tint)$/.test(a)) write('innerise.accent', a);
+  document.documentElement.dataset.accent = read('innerise.accent', 'edge');
 })();
 lastOrient = orient();
 applyBackground();

@@ -63,7 +63,25 @@ html[data-glass="3"] { --veil-top: 0.48; --veil-mid: 0.64; --veil-bot: 0.78; --f
 .hue-green { --hue: var(--c-grow); } .hue-gold { --hue: var(--c-win); } .hue-purple { --hue: var(--c-mile); }
 .hue-orange { --hue: var(--c-act); } .hue-blue { --hue: var(--c-info); }
 .stat-tile.hue-coral { --hue: #FF8A6B; } .stat-tile.hue-mint { --hue: var(--c-grow); } .stat-tile.hue-gold { --hue: var(--c-win); } .stat-tile.hue-sky { --hue: var(--c-info); }
-.away-tile::before { background: var(--hue) !important; box-shadow: 0 0 14px var(--hue) !important; }
+.away-tile::before, .pi-stat::before { display: none !important; }
+/* No side lines (Ethan 12-17 5:10 PM). Two ways to carry the colour, picked with ?accent= in the preview:
+   edge (default): the glass's own lit top edge glows in the card's colour, brightest in the middle, fading at the corners.
+   tint: no line at all; the glass itself takes a soft wash of the colour. */
+.away-tile, .pi-stat { --acc: var(--hue, var(--c)); }
+html:not([data-accent="tint"]) .away-tile, html:not([data-accent="tint"]) .pi-stat {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--acc) 70%, white), 0 14px 34px rgba(3, 8, 16, 0.3) !important;
+  border-top-color: color-mix(in srgb, var(--acc) 55%, rgba(255, 255, 255, 0.3)) !important;
+}
+html:not([data-accent="tint"]) .away-tile::after, html:not([data-accent="tint"]) .pi-stat::after {
+  content: ''; position: absolute; left: 14%; right: 14%; top: 0; height: 2px; pointer-events: none; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--acc) 30%, var(--acc) 70%, transparent);
+  box-shadow: 0 0 14px 1px color-mix(in srgb, var(--acc) 70%, transparent);
+}
+html[data-accent="tint"] .away-tile, html[data-accent="tint"] .pi-stat {
+  background: radial-gradient(420px 200px at 0% 0%, color-mix(in srgb, var(--acc) 30%, transparent), transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, var(--acc) 10%, var(--frost-strong)), var(--frost)) !important;
+  border-color: color-mix(in srgb, var(--acc) 35%, rgba(255, 255, 255, 0.22)) !important;
+}
 .hue-purple .away-big { color: #fff; }
 
 /* Your own row and the leader: clear, not loud */
@@ -116,7 +134,8 @@ html.wc-open { overflow: hidden; }
 .wc-pic { position: relative; aspect-ratio: 16 / 10;
   background: radial-gradient(120% 90% at 70% 10%, color-mix(in srgb, var(--t) 70%, #fff 0%), transparent 60%), linear-gradient(180deg, color-mix(in srgb, var(--t) 45%, #1A2230), #121A24); }
 .wc-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.wc-card.locked .wc-pic { filter: saturate(0.4) brightness(0.62); }
+.wc-card.locked .wc-pic img { filter: blur(5px) saturate(0.95); transform: scale(1.08); }
+.wc-card.locked .wc-pic { overflow: hidden; }
 .wc-soon { position: absolute; left: 12px; bottom: 10px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.85); }
 .wc-lock { position: absolute; inset: 0; display: grid; place-items: center; }
 .wc-lock svg { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 1.8; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)); }
@@ -137,3 +156,8 @@ html.wc-open { overflow: hidden; }
 @media (prefers-reduced-transparency: reduce) {
   .glass, .hero-card, .side-card, .stat-tile, .adv-card, .mc-card, .away-tile, .company-card, .wc-panel { background: rgba(22, 30, 40, 0.94) !important; backdrop-filter: none; }
 }
+
+/* One typeface across the dashboards (Ethan 12-17 5:11 PM): titles like "Walk to Win", "Challenges" and "Virtual Adventures"
+   were in a serif that didn't match the rest. Everything now uses the same sans as the numbers and body text. */
+:root:root { --serif: var(--display); }
+.sec-title, .mc-title, .adv-title, .hero-adv-name, .wc-title, .page-title { letter-spacing: -0.015em; }
