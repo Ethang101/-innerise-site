@@ -154,7 +154,7 @@ const art = (n, cls = 'pi-art') => `<img class="${cls}" src="${esc(ART(n))}" alt
 function ring(fr, color, size = 84, label = '') {
   const r = (size - 10) / 2; const c = 2 * Math.PI * r; const f = Math.max(0, Math.min(1, fr));
   return `<span class="pi-ring" style="--s:${size}px"><svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="pi-ring-track"/>
-    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="pi-ring-fill" style="stroke:${color};stroke-dasharray:${c * f} ${c}"/></svg><b>${label || pct(f)}</b></span>`;
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="pi-ring-fill" style="stroke:${color};color:${color};stroke-dasharray:${c * f} ${c}"/></svg><b>${label || pct(f)}</b></span>`;
 }
 function stat(label, value, sub, color, artName, measured = true) {
   return `<div class="pi-stat" style="--c:${color}">${artName ? art(artName, 'pi-stat-art') : ''}<div class="pi-stat-text"><div class="pi-stat-label">${esc(label)}${measured ? '' : ' <span class="pi-flag" title="Needs server work before it can be measured">needs server work</span>'}</div>
