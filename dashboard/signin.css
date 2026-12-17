@@ -1,0 +1,87 @@
+/* The universal sign-in (Ethan, 12-17 2:53 PM): white, welcoming, one logo, a photograph on the left half of a computer
+   screen and the sign-in on the right. The same entrance for personal accounts, businesses, schools and partners, so no
+   organization branding here. InneRISE's colours only as small accents. */
+body:has(.signin-split) nav.top { display: none; }
+body:has(.signin-split)::before { display: none; }
+html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
+.signin-split {
+  --ink: #0E2440; --ink-2: #45566E; --ink-3: #6B7A90; --line: #E3E8EF; --teal: #138C86; --teal-soft: #E6F6F5; --navy: #0E2440;
+  position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: 1fr 1fr; background: #ffffff; color: var(--ink);
+  font-family: var(--body); overflow: auto;
+}
+.signin-photo {
+  position: relative; min-height: 100%;
+  background: linear-gradient(180deg, rgba(14, 36, 64, 0) 55%, rgba(14, 36, 64, 0.55) 100%), url('../assets/img/web/bp-city.jpg') center 30% / cover no-repeat;
+}
+.signin-photo-text { position: absolute; left: 48px; right: 48px; bottom: 48px; }
+.signin-photo-line { font-family: var(--display); font-weight: 800; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35); }
+.signin-side { display: flex; align-items: center; justify-content: center; padding: 48px 32px; overflow-y: auto; }
+.signin-split .signin-card {
+  position: relative; width: 100%; max-width: 420px; padding: 0; background: none; border: 0; box-shadow: none; text-align: left;
+  -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink);
+}
+.signin-split .signin-card > .demo-tag { position: absolute; top: -28px; right: 0; color: var(--teal); border-color: rgba(19, 140, 134, 0.4); background: var(--teal-soft); }
+.signin-logo { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; margin-bottom: 34px; }
+.signin-logo img { border-radius: 11px; box-shadow: 0 4px 12px rgba(14, 36, 64, 0.18); }
+.signin-split .wordmark { color: var(--ink); font-size: 28px; }
+.signin-split .w-inne { color: var(--ink); }
+.signin-split .w-rise { color: var(--teal); }
+.signin-split .signin-title { font-family: var(--display); font-weight: 800; font-size: 38px; line-height: 1.1; letter-spacing: -0.025em; color: var(--ink); }
+.signin-split .signin-sub { color: var(--ink-2); font-size: 16.5px; margin: 10px 0 28px; max-width: none; }
+.signin-split .signin-next { justify-content: flex-start; margin: -14px 0 22px; max-width: none; color: var(--ink-2); }
+.signin-split .signin-next .i { color: var(--teal); }
+.signin-split .signin-actions { gap: 12px; }
+
+/* Buttons: Apple black, Google white with its own colours, then the two code options, clearly different */
+.signin-split .btn {
+  min-height: 52px; border-radius: 12px; font-size: 16px; font-weight: 600; gap: 10px; letter-spacing: 0;
+  background: #ffffff; color: var(--ink); border: 1px solid #C9D2DE; box-shadow: 0 1px 2px rgba(14, 36, 64, 0.06);
+  text-shadow: none;
+}
+.signin-split .btn:hover { background: #F6F8FB; border-color: #AEB9C8; }
+.signin-split .sso-apple { background: #000000; color: #ffffff; border-color: #000000; }
+.signin-split .sso-apple:hover { background: #1d1d1f; border-color: #1d1d1f; }
+.signin-split .sso-apple .i { width: 20px; height: 20px; color: #ffffff; }
+.signin-split .g-logo { width: 20px; height: 20px; }
+.signin-split .btn-primary { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+.signin-split .btn-primary:hover { background: #18365C; border-color: #18365C; }
+.signin-split .or { color: var(--ink-3); margin: 8px 0 2px; font-size: 13.5px; }
+.signin-split .or::before, .signin-split .or::after { background: var(--line); }
+.code-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.code-way {
+  display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; cursor: pointer; text-align: left; font: inherit; color: var(--ink);
+  background: #ffffff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(14, 36, 64, 0.05);
+}
+.code-way:hover { border-color: var(--teal); background: var(--teal-soft); }
+.code-way:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.code-way .i { width: 22px; height: 22px; color: var(--teal); flex: none; }
+.code-way span { display: flex; flex-direction: column; }
+.code-way strong { font-size: 15.5px; }
+.code-way small { font-size: 12.5px; color: var(--ink-3); }
+
+/* Fields on white */
+.signin-split .field-label { color: var(--ink); }
+.signin-split .input { background: #ffffff; color: var(--ink); border: 1px solid #C9D2DE; border-radius: 12px; min-height: 52px; font-size: 16px; }
+.signin-split .input::placeholder { color: #98A4B5; }
+.signin-split .input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(19, 140, 134, 0.18); outline: none; }
+.signin-split .hint, .signin-split .lead-small { color: var(--ink-2); }
+.signin-split .link-btn { color: var(--teal); }
+.signin-split .form-error { color: #B42318; }
+.signin-split .signin-foot { color: var(--ink-3); margin: 30px 0 0; max-width: none; text-align: left; font-size: 13.5px; }
+.signin-split .signin-foot .i { color: var(--teal); }
+.signin-links { display: flex; gap: 18px; margin-top: 14px; font-size: 13.5px; }
+.signin-links a { color: var(--ink-3); text-decoration: none; }
+.signin-links a:hover { color: var(--ink); text-decoration: underline; }
+
+/* Tablets upright and phones: the photograph becomes a band at the top */
+@media (max-width: 900px) {
+  .signin-split { grid-template-columns: 1fr; grid-template-rows: 240px auto; }
+  .signin-photo { min-height: 240px; background-position: center 35%; }
+  .signin-photo-text { left: 24px; right: 24px; bottom: 20px; }
+  .signin-photo-line { font-size: 28px; }
+  .signin-side { align-items: flex-start; padding: 32px 22px 40px; }
+  .signin-logo { margin-bottom: 24px; }
+  .signin-split .signin-title { font-size: 31px; }
+}
+@media (max-width: 420px) { .code-ways { grid-template-columns: 1fr; } }

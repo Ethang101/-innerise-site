@@ -1126,8 +1126,8 @@ function signInPage() {
         <button type="button" class="link-btn" data-act="resend">Send a new code</button></div>
       </form>`;
   } else {
-    body = `<button class="btn btn-block" data-act="apple">${icon('apple')}<span>Continue with Apple</span></button>
-      <button class="btn btn-block" data-act="google">${icon('google')}<span>Continue with Google</span></button>
+    body = `<button class="btn btn-block sso sso-apple" data-act="apple">${icon('apple')}<span>Continue with Apple</span></button>
+      <button class="btn btn-block sso sso-google" data-act="google">${GOOGLE_G}<span>Continue with Google</span></button>
       ${s.step === 'phone'
     ? `<div class="or"><span>or</span></div>
          <form data-form="send-phone-code" class="stack" novalidate>
@@ -1141,27 +1141,41 @@ function signInPage() {
     ? `<div class="or"><span>or</span></div>
          <form data-form="send-code" class="stack" novalidate>
            <label class="field"><span class="field-label">Your email</span>
-             <input id="email" class="input" name="email" type="email" autocomplete="email" placeholder="you@company.com" value="${esc(s.email)}" data-autofocus></label>
-           <button class="btn btn-primary btn-block" type="submit">Send code</button>
-         </form>`
-    : `<button class="btn btn-block" data-act="email-start">${icon('mail')}<span>Email me a code</span></button>
-       <button class="btn btn-block" data-act="phone-start">${icon('phone')}<span>Text me a code</span></button>`}`;
+             <input id="email" class="input" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(s.email)}" data-autofocus></label>
+           <button class="btn btn-primary btn-block" type="submit">Email me a code</button>
+         </form>
+         <button class="link-btn" data-act="phone-start">Use a phone number instead</button>`
+    : `<div class="or"><span>or use a one-time code</span></div>
+       <div class="code-ways">
+         <button class="code-way" data-act="email-start">${icon('mail')}<span><strong>Email</strong><small>We email you a 6-digit code</small></span></button>
+         <button class="code-way" data-act="phone-start">${icon('phone')}<span><strong>Phone</strong><small>We text you a 6-digit code</small></span></button>
+       </div>`}`;
   }
-  return `<div class="solo-page signin-page">${siteTop(familyOf(param('kind')))}
-    <main class="solo narrow">
-      <section class="glass card signin-card">
+  // One universal entrance (Ethan, 12-17 2:53 PM): the same page for personal accounts, businesses, schools and partners.
+  // A photograph on the left half (on phones a band at the top), the sign-in on white on the right, one logo.
+  return `<div class="signin-split">
+    <div class="signin-photo" role="img" aria-label="Friends walking together in the city">
+      <div class="signin-photo-text"><p class="signin-photo-line">Small challenges.<br>Real-world wins.</p></div>
+    </div>
+    <main class="signin-side">
+      <section class="signin-card">
         ${demoTag()}
-        <div class="signin-brand">${wordmark('wordmark-xl')}</div>
-        <h1 class="signin-title">${param('to') === 'me' ? 'My InneRISE' : esc(brandOf(familyOf(param('kind'))))}</h1>
-        <p class="signin-sub">Sign in with your InneRISE account, the same one you use in the app.</p>
+        <a class="signin-logo" href="../index.html" aria-label="InneRISE home"><img src="../assets/img/innerise-icon.png" alt="" width="44" height="44">${wordmark('wordmark-lg')}</a>
+        <h1 class="signin-title">${s.step === 'code' ? 'Check your ' + (s.via === 'phone' ? 'phone' : 'email') : 'Welcome to InneRISE'}</h1>
+        <p class="signin-sub">${s.step === 'code' ? 'One more step.' : 'Sign in with the same account you use in the InneRISE app.'}</p>
         ${nextLine()}
         <div class="stack signin-actions">${body}</div>
         <p class="form-error" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error || '')}</p>
         ${DEMO ? '<p class="hint">Demo: any button signs you in, and any 6-digit code works.</p>' : ''}
+        <p class="signin-foot">${icon('shield')}<span>Your screen time, health and messages stay private. Always.</span></p>
+        <nav class="signin-links" aria-label="More"><a href="../privacy/index.html">Privacy</a><a href="../support/index.html">Support</a><a href="../index.html">innerise.app</a></nav>
       </section>
-      <p class="signin-foot">${icon('shield')}<span>Your people's screen time, health and messages stay private. Always.</span></p>
-    </main>${siteFoot()}</div>`;
+    </main>
+  </div>`;
 }
+
+// Google's own multicolor "G" (as Google's sign-in branding asks for).
+const GOOGLE_G = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 
 // Register an organization -------------------------------------------------------------------------
 function registerPage() {
