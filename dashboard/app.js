@@ -23,7 +23,17 @@ const num = (n) => Number(n || 0).toLocaleString('en-US');
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 const DAY = 864e5;
 
-const ring = (name, size = '') => `<span class="ring ${size}">${icon(name)}</span>`;
+// The app's own pictures stand in for the line icons wherever there is one (Ethan, 12-17: the dashboards look like the app),
+// with no circle behind them. Small marks (check, x, clock, eye, shield...) stay as line icons.
+const RING_ART = { building: 'protection-organizations', store: 'partners-store', trophy: 'result-leader', tag: 'partners-offer',
+  gift: 'result-prize', book: 'book-ereader', trend: 'growth-level', chart: 'growth-calendar', ticket: 'message-email',
+  scan: 'partners-redeem', star: 'nav-goals', people: 'people-contacts', layers: 'org-department', school: 'org-college',
+  cap: 'org-college', campus: 'org-college', board: 'org-classroom', pin: 'org-location', map: 'org-location', inbox: 'lock-open',
+  gear: 'settings-gear', focus: 'protection-scroll-guard', enroll: 'org-enroll', card: 'org-billing', calendar: 'growth-calendar',
+  globe: 'discover-globe', crown: 'result-leader', bell: 'nav-reminders', spark: 'inspire-me' };
+const ring = (name, size = '') => (RING_ART[name]
+  ? `<span class="ring art ${size}"><img src="../assets/app-art/${RING_ART[name]}.webp" alt="" decoding="async"></span>`
+  : `<span class="ring ${size}">${icon(name)}</span>`);
 const wordmark = (cls = '') => `<span class="wordmark ${cls}" aria-label="InneRISE"><span class="w-inne">Inne</span><span class="w-rise">RISE</span></span>`;
 const demoTag = () => (DEMO ? '<span class="demo-tag" title="Made-up sample data. Nothing is saved.">Demo data</span>' : '');
 
