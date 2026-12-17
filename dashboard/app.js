@@ -1406,6 +1406,42 @@ function readDetails(form, before = {}) {
 }
 
 // Overview ---------------------------------------------------------------------------------------
+// Since your last visit, for whoever runs the organization (Ethan, 12-17 3:09 PM: partners see their accomplishments, participation
+// growth and results). Counts only, from what this page already loads, compared with what this browser showed last time (kept in
+// this browser, nothing on the server). Nothing is made up; with no last look there's nothing to compare, so nothing shows.
+// Colours carry meaning: green growth, purple a milestone, gold results, blue calm news.
+function orgAway(v, tops) {
+  const key = `innerise.dash.seen.${S.orgId}.${(S.user || {}).id || 'demo'}`;
+  const camps = (S.data.summary && S.data.summary.campaigns) || null;
+  const live = camps ? camps.filter((c) => ['live', 'scheduled', 'approved'].includes(c.state)).map((c) => c.id) : null;
+  const nowLook = { at: Date.now(), members: v.members ?? null, places: tops, live };
+  let prev = null;
+  try { prev = JSON.parse(localStorage.getItem(key) || 'null'); } catch { prev = null; }
+  // The demo's made-up business gets a made-up last visit, so the sample shows what this looks like.
+  if (DEMO && !prev) prev = { at: Date.now() - 3 * 864e5, members: Math.max(0, (v.members ?? 0) - 1), places: Math.max(0, tops - 1), live: [] };
+  if (!DEMO && S.awaySaved !== S.orgId) {
+    S.awaySaved = S.orgId;
+    try { localStorage.setItem(key, JSON.stringify(nowLook)); } catch { /* private mode */ }
+  }
+  if (!prev) return '';
+  const w = words();
+  const items = [];
+  const grew = (nowLook.members ?? 0) - (prev.members ?? 0);
+  if (prev.members != null && grew > 0) items.push({ hue: 'green', art: 'people-contacts', big: `+${num(grew)} ${grew === 1 ? 'person' : 'people'} joined`, sub: `${num(nowLook.members)} active ${nowLook.members === 1 ? 'member' : 'members'} now` });
+  const morePlaces = tops - (prev.places ?? tops);
+  if (morePlaces > 0) items.push({ hue: 'blue', art: 'org-location', big: `+${num(morePlaces)} ${morePlaces === 1 ? w.topOne : w.topLabel}`, sub: `${num(tops)} in all` });
+  if (live && prev.live) {
+    for (const c of camps.filter((x) => live.includes(x.id) && !prev.live.includes(x.id))) {
+      items.push({ hue: 'purple', art: c.kind === 'sponsored_challenge' ? 'result-leader' : 'partners-offer', big: `${c.title} is approved`, sub: c.state === 'live' ? 'Live on InneRISE now' : 'Starts as scheduled' });
+    }
+  }
+  if (!items.length) return '';
+  const h = (Date.now() - prev.at) / 36e5;
+  const since = h < 20 ? 'Since earlier today' : h < 36 ? 'Since yesterday' : h < 144 ? `Since ${new Date(prev.at).toLocaleDateString('en-US', { weekday: 'long' })}` : `Since ${new Date(prev.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+  return `${label(since)}<div class="away-grid">${items.map((x) => `<div class="away-tile hue-${x.hue}"><img class="away-art" src="../assets/app-art/${x.art}.webp" alt="">
+    <div class="away-text"><div class="away-big">${esc(x.big)}</div><div class="away-sub">${esc(x.sub)}</div></div></div>`).join('')}</div>`;
+}
+
 function overviewPage() {
   const org = currentOrg();
   const admin = amAdmin();
@@ -1460,6 +1496,7 @@ function overviewPage() {
       </div>
       ${action ? `<div class="company-actions">${action}</div>` : ''}
     </section>
+    ${admin ? orgAway(v, tops) : ''}
     ${setup}
     ${pending ? pendingCard(cardState() === 'none' ? `<p class="field-help">${icon('card')}<span>Verification finishes once a payment method, or invoice billing InneRISE approves, is on file.</span></p>` : '') : ''}
     ${programCards()}
