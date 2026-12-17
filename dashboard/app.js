@@ -820,7 +820,7 @@ function view() {
   if (!S.ready) return splash('Loading…');
   if (S.fatal) return soloPage(errorCard(S.fatal, false));
   if (!S.user) {
-    setTitle('Sign in', familyOf(param('kind')));
+    document.title = 'Sign in · InneRISE'; // the universal entrance: no organization branding (Ethan, 12-17)
     return signInPage();
   }
   if (S.orgs == null) return S.orgsError ? soloPage(errorCard(S.orgsError, true, 'retry-orgs')) : splash('Loading your organizations…');
