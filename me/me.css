@@ -290,6 +290,6 @@ body:has(.me-shell)::before {
 .me-shell .away-sub { font-size: 14px; color: rgba(255, 255, 255, 0.82); margin-top: 3px; }
 .me-shell .hue-green { --hue: #35C48D; } .me-shell .hue-green .away-big { color: #9FF0C8; }
 .me-shell .hue-gold { --hue: #F9D33C; } .me-shell .hue-gold .away-big { color: #FDE669; }
-.me-shell .hue-purple { --hue: #8A5CF6; } .me-shell .hue-purple .away-big { color: #E3D6FF; }
+.me-shell .hue-purple { --hue: #8A5CF6; } .me-shell .hue-purple .away-big { color: #FFFFFF; }
 .me-shell .hue-orange { --hue: #FF9F45; } .me-shell .hue-orange .away-big { color: #FFC48A; }
 .me-shell .hue-blue { --hue: #5BA8F0; }

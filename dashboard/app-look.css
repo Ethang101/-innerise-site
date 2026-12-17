@@ -71,7 +71,7 @@ body::before, body:has(.shell, .site-top.account)::before {
 .away-sub { font-size: 14px; color: rgba(255, 255, 255, 0.82); margin-top: 3px; }
 .hue-green { --hue: #35C48D; } .hue-green .away-big { color: #9FF0C8; }
 .hue-gold { --hue: #F9D33C; } .hue-gold .away-big { color: #FDE669; }
-.hue-purple { --hue: #8A5CF6; } .hue-purple .away-big { color: #E3D6FF; }
+.hue-purple { --hue: #8A5CF6; } .hue-purple .away-big { color: #FFFFFF; }
 .hue-orange { --hue: #FF9F45; } .hue-orange .away-big { color: #FFC48A; }
 .hue-blue { --hue: #5BA8F0; }
 .shell .away-grid { margin-bottom: 22px; }
