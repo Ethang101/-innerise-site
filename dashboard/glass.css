@@ -170,9 +170,25 @@ html.wc-open { overflow: hidden; }
 }
 /* Boost cards: price lines line up across a row (never offset). */
 .pi-opt-what { flex: 1; }
-.pi-camp.pi-camp-act { padding-right: 22px; }
+.pi-camp.pi-camp-act { padding: 18px; grid-template-columns: 58px minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
+.pi-camp.pi-camp-act .pi-camp-text { min-width: 0; }
+.pi-camp-art, .pi-sug .pi-sug-art { align-self: start; }
+/* Challenge categories: donut and list centred in the card, no empty block underneath. */
+.pi-card:has(> .pi-donut) { display: flex; flex-direction: column; }
+.pi-donut { flex: 1; justify-content: center; align-content: center; }
+.pi-donut svg { width: 220px; height: 220px; }
 .nav-link.active, .me-shell .nav-link.active { background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05)) !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 16px rgba(0, 0, 0, 0.28) !important; }
 .acct-button { background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)) !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 16px rgba(0, 0, 0, 0.28) !important; }
 .side-block > .side-card { margin: 0; }
+/* Website header once scrolled: floating transparent black, rounded (never a square navy bar). */
+nav.top:not(.at-top) { left: 12px; right: 12px; top: 8px; border-radius: 22px; background: rgba(6, 10, 16, 0.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28) !important; }
+/* Phone: the Personal bar lines up with the cards; its menu button is the same clear glass as the header's. */
+@media (max-width: 900px) {
+  .topbar { margin: 10px 16px 0 !important; }
+  .topbar .icon-btn { background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.25) !important; }
+}
+.pi-fpct, .pi-fstep small { margin-left: 0 !important; padding-left: 0 !important; }
