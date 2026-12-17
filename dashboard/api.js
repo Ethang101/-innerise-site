@@ -28,7 +28,7 @@ const query = new URLSearchParams(location.search);
 const placeholderKey = !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === 'PASTE_ANON_KEY';
 
 export const DEMO = query.has('demo') || placeholderKey;
-export const DEMO_START = ['new', 'child', 'school', 'partner', 'manager', 'district', 'sponsor', 'counter', 'teacher', 'billing', 'dealers', 'redeemer', 'gymdesk', 'staff'].includes(query.get('demo')) ? query.get('demo') : 'sample';
+export const DEMO_START = ['new', 'child', 'school', 'partner', 'manager', 'district', 'sponsor', 'counter', 'teacher', 'billing', 'dealers', 'redeemer', 'gymdesk', 'staff', 'woodland', 'newberry'].includes(query.get('demo')) ? query.get('demo') : 'sample';
 
 let client = null;
 

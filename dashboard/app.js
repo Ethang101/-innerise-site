@@ -12,6 +12,7 @@ import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, red
 import { accountMenu, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks } from './account-menu.js';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js';
 
 const app = document.getElementById('app');
 const layer = document.getElementById('layer');
@@ -346,12 +347,12 @@ const tabStore = {
 // Rewards Library for all of them; Focus for administrators, managers and teachers. A partner's programs follow 074's roles (partner_can).
 const ADMIN_SECTIONS = ['overview', 'people', 'places', 'invites', 'approvals', 'settings', 'billing', 'reports', 'enroll'];
 const PROGRAM_SECTIONS = ['challenges', 'rewards', 'library', 'focus'];
-const PARTNER_SECTIONS = ['sponsored', 'offers', 'performance', 'profile'];
+const PARTNER_SECTIONS = ['sponsored', 'offers', 'performance', 'profile', ...INSIGHT_SECTIONS];
 // The Prize Wallet (078), wherever prizes are given (a partner, or an organization with challenges): Redeem prizes (the counter)
 // for administrators, rewards managers and people with Can Redeem Prizes; Prizes for administrators and rewards managers.
 const PRIZE_SECTIONS = ['redeem', 'prizes'];
 const SECTIONS = [...ADMIN_SECTIONS, ...PROGRAM_SECTIONS, ...PARTNER_SECTIONS, ...PRIZE_SECTIONS];
-const WEB_ONLY = ['billing', 'reports', 'enroll', 'library']; // the app has no screen for these: its button opens the overview
+const WEB_ONLY = ['billing', 'reports', 'enroll', 'library', ...INSIGHT_SECTIONS]; // the app has no screen for these: its button opens the overview
 const UNIT_SECTIONS = ['overview', 'people', 'places', 'invites', 'approvals', 'reports', 'enroll'];
 const rolesOf = (o) => (o && o.roles) || [];
 const isAdminOf = (o) => rolesOf(o).some((r) => r.role === 'admin');
@@ -378,6 +379,10 @@ function programSectionsFor(o) {
     if (admin || coord || rewards) out.push('performance');
     if (admin || coord || rewards || isBillingOf(o)) out.push('profile');
     if (admin || coord) out.push('library'); // ready-made Sponsored Challenges (075 through 074)
+    // Results, investment, community impact and boosts (Ethan, 12-17 3:54 PM).
+    if (admin || coord || rewards) out.push('analytics', 'impact');
+    if (admin || isBillingOf(o)) out.push('investment');
+    if (admin || coord) out.push('boost');
   } else if (o.offers_challenges) {
     if (admin || coord || unit) out.push('challenges');
     if (admin || coord || rewards || unit) out.push('rewards');
@@ -719,6 +724,19 @@ const navGroups = (w, org, route) => {
   // The library sits with what it makes: after Sponsored Challenges for a partner, after Rewards for everyone else.
   programs.splice(org.kind === 'partner' ? 1 : 2, 0, { id: 'library', label: 'Challenge & Rewards Library', icon: 'book' });
   programs.push({ id: 'focus', label: w.focusNav, icon: 'focus' });
+  // A partner's menu in four groups (Ethan, 12-17 3:54 PM): Overview, Campaigns, Analytics and Administration.
+  if (org.kind === 'partner') {
+    const camp = (id) => programs.find((x) => x.id === id);
+    return [
+      { cls: 'nav-home', name: 'Overview', items: pick([{ id: 'overview', label: 'Overview', icon: 'building' }]) },
+      { cls: 'nav-product', name: 'Campaigns', title: 'Campaigns', items: pick([camp('sponsored'), camp('library'), camp('offers'),
+        { id: 'boost', label: 'Boost My Challenge', icon: 'spark' }, ...prizes, camp('focus')]) },
+      { cls: 'nav-product', name: 'Analytics', title: 'Analytics', items: pick([{ id: 'analytics', label: 'Analytics', icon: 'chart' },
+        { id: 'performance', label: 'Performance', icon: 'trend' }, { id: 'investment', label: 'Investment & return', icon: 'card' },
+        { id: 'impact', label: 'Community impact', icon: 'globe' }]) },
+      { cls: 'nav-admin', name: 'Administration', title: 'Administration', items: pick([camp('profile'), ...adminNav(w, edu, route)]) },
+    ].filter((g) => g.items.length);
+  }
   return [
     { cls: 'nav-home', name: 'Home', items: pick([{ id: 'overview', label: 'Overview', icon: 'building' }]) },
     { cls: 'nav-product', name: 'Programs', title: 'Programs', items: pick(programs) },
@@ -735,13 +753,23 @@ const adminNav = (w, edu, route) => [
   { id: 'billing', label: 'Billing', icon: 'card' },
   { id: 'settings', label: 'Settings', icon: 'gear' },
 ];
-const PAGES = { overview: overviewPage, people: peoplePage, places: placesPage, invites: invitesPage, approvals: approvalsPage,
+// A made-up sample partner in the demo opens on its results; its setup, done, folds away underneath. Performance shows the
+// same sample results, so no page in the demo is empty (Ethan, 12-17 3:54 PM).
+const insightCtx = () => ({ pageHead, sectionUrl });
+function partnerOverview() {
+  const org = currentOrg();
+  if (!hasInsights(org)) return overviewPage();
+  return `${pageHead('Overview', `${org.name}: what your sponsorship is doing.`)}${insightsOverview(org, insightCtx())}
+    <details class="pi-setup"><summary>Setup and account details <span class="chip chip-ok"><span class="dot"></span>All done</span></summary>${overviewPage()}</details>`;
+}
+const insight = (section) => () => insightsPage(section, currentOrg(), insightCtx());
+const PAGES = { overview: partnerOverview, analytics: insight('analytics'), investment: insight('investment'), impact: insight('impact'), boost: insight('boost'), people: peoplePage, places: placesPage, invites: invitesPage, approvals: approvalsPage,
   settings: settingsPage, billing: billingPage, reports: reportsPage, enroll: enrollPage, challenges: challengesPage, rewards: rewardsPage,
-  focus: focusPage, library: libraryPage, sponsored: sponsoredPage, offers: offersPage, redeem: counterPage, prizes: prizesPage, performance: performancePage, profile: profilePage };
+  focus: focusPage, library: libraryPage, sponsored: sponsoredPage, offers: offersPage, redeem: counterPage, prizes: prizesPage, performance: () => (hasInsights(currentOrg()) ? analyticsFor(currentOrg(), insightCtx()) : performancePage()), profile: profilePage };
 const sectionTitle = (section, w = words()) => ({ overview: 'Overview', people: 'People', places: w.units, invites: 'Invite codes',
   approvals: 'Approvals', settings: 'Settings', billing: 'Billing', reports: 'Reports', enroll: 'Bulk enrollment',
   challenges: 'Challenges & Competitions', rewards: 'Rewards', library: 'Challenge & Rewards Library', focus: w.focusTitle, sponsored: 'Sponsored Challenges', offers: 'Rewards & offers',
-  redeem: 'Redeem prizes', prizes: 'Prizes', performance: 'Performance', profile: 'Business profile & plan' }[section] || section);
+  redeem: 'Redeem prizes', prizes: 'Prizes', performance: 'Performance', profile: 'Business profile & plan', ...INSIGHT_TITLES }[section] || section);
 
 // Addresses ----------------------------------------------------------------------------------------
 // GitHub Pages has no server routes, so everything lives in the query: ?org=<id>&section=<section>.
@@ -8388,4 +8416,5 @@ window.addEventListener('resize', closeMenu);
 window.addEventListener('scroll', closeMenu, { passive: true });
 
 wireAccountMenu();
+wireInsights(() => render());
 boot();

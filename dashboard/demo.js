@@ -4,6 +4,8 @@
 //   ?demo          Alex, administrator of three organizations; starts in Northside Health (a business)
 //   ?demo=school   the same, starting in Riverside Schools (a district, still being verified)
 //   ?demo=partner  the same, starting in Peak Fitness (a partner, still being verified)
+//   ?demo=woodland / ?demo=newberry  Alex, starting in the made-up partner Woodland Grill or Newberry Country Club: a full
+//                  sample history of results, investment, community impact and boosts (partner-insights.js)
 //   ?demo=new      Sam, a brand-new account with no organization yet
 //   ?demo=manager  Jordan, manager of the Sales department at Northside Health (not an administrator anywhere)
 //   ?demo=district Alex again, starting in Riverside Schools, already verified, with teachers, classrooms and students
@@ -41,6 +43,7 @@ import { PRIZE_SIGNATURES, PRIZE_SERVICE_ROLE, prizeFunctions, seedPrizes, rotat
 import { STAFF_SIGNATURES, staffFunctions, seedStaff, INNERISE_TEAM } from './demo-staff.js';
 import { FOUNDING_SIGNATURES, foundingFunctions, seedFounding } from './demo-founding.js';
 import { PERSONAL_SIGNATURES, personalFunctions, seedPersonal } from './demo-personal.js';
+import { seedSamplePartners, WOODLAND, NEWBERRY } from './sample-partners.js';
 
 const DAY = 864e5;
 const LATENCY = 90;
@@ -406,7 +409,9 @@ function seed(start) {
       status: 'open', created_by: ALEX, created_at: iso(now - 10 * DAY), expires_at: iso(now + 20 * DAY) });
     refs.dealers = { org: L, ids: lids, people: lpeople, stores, greatLakes, ohioValley, detroit, westMi, nwOhio, central };
   }
-  return seedFounding(seedStaff(seedPrizes(seedBilling(seedLibrary(seedFocus(seedPrograms(db, start, refs), start, refs), start, refs), start, refs), start, refs), start, refs), start, refs);
+  const done = seedFounding(seedStaff(seedPrizes(seedBilling(seedLibrary(seedFocus(seedPrograms(db, start, refs), start, refs), start, refs), start, refs), start, refs), start, refs), start, refs);
+  // The made-up partners Woodland Grill and Newberry Country Club (Ethan, 12-17), for the partner results and Boost demo.
+  return ['partner', 'sponsor', 'woodland', 'newberry'].includes(start) ? seedSamplePartners(done, { alex: ALEX, now, newId, unit: sunit }) : done;
 }
 
 // The demo client: the same shape as supabase-js (auth + rpc) -------------------------------------
@@ -414,6 +419,7 @@ export function createDemoClient(asked = 'sample', carried = null) {
   // ?demo=child: Sam's account, as a child in a Family (the personal dashboard's parent-managed page).
   const start = asked === 'child' ? 'new' : asked;
   const startOrg = start === 'new' ? null : ['school', 'district', 'teacher'].includes(start) ? RIVERSIDE
+    : start === 'woodland' ? WOODLAND : start === 'newberry' ? NEWBERRY
     : ['partner', 'sponsor', 'counter', 'gymdesk'].includes(start) ? PEAK : start === 'dealers' ? LAKESHORE : start === 'staff' ? INNERISE_TEAM
       : NORTHSIDE; // redeemer: Northside
   let db = seedPersonal(seed(start), asked);
