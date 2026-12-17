@@ -16,6 +16,7 @@ export const PERSONAL_SIGNATURES = {
   org_join: { args: ['code_in', 'band', 'consents'], required: ['code_in', 'band'] },
   my_stats_overview: { args: [], required: [] },
   adventure_home: { args: [], required: [] },
+  challenge_health_standings: { args: ['ch'], required: ['ch'] },
 };
 const MI = 1609.344;
 const stamp = (d) => new Date(Date.now() + d * DAY).toISOString();
@@ -56,9 +57,11 @@ export function seedPersonal(db, start) {
         template: { id: 'whw', title: 'West Highland Way', measure: 'distance', target: 96 * MI, stops: [] }, reached: [] },
     ],
     challenges: child ? [
-      { title: 'Most steps this week', status: 'active', measure: 'steps', scoring: 'most', days: 7, starts_on: day(-2), ends_on: day(4), prize: 'Pick Saturday breakfast', my_status: 'accepted' },
+      { title: 'Most steps this week', status: 'active', measure: 'steps', scoring: 'most', days: 7, starts_on: day(-2), ends_on: day(4), prize: 'Pick Saturday breakfast', my_status: 'accepted',
+        board: [['me', 21480], ['u1', 18950]] },
     ] : [
-      { title: 'Walk to Win', status: 'active', measure: 'steps', scoring: 'most', days: 14, starts_on: day(-5), ends_on: day(8), prize: 'Loser buys coffee', my_status: 'accepted' },
+      { title: 'Walk to Win', status: 'active', measure: 'steps', scoring: 'most', days: 14, starts_on: day(-5), ends_on: day(8), prize: 'Loser buys coffee', my_status: 'accepted',
+        board: [['u0', 61204], ['me', 58877], ['u1', 52310], ['u2', 40118]] },
       { title: 'Phone-Free Evenings', status: 'active', measure: 'phone_free', scoring: 'goal', days: 7, starts_on: day(-1), ends_on: day(5), prize: null, my_status: 'accepted' },
       { title: 'Weekend Hike Hours', status: 'invited', measure: 'active_minutes', scoring: 'most', days: 2, starts_on: day(2), ends_on: day(3), prize: 'Winner picks the trail', my_status: 'invited' },
     ],
@@ -86,13 +89,25 @@ export function personalFunctions(h) {
         connections: P().connections.map((c, i) => ({ id: `c${i}`, status: 'accepted', incoming: false, user_id: `u${i}`, first_name: c.first_name,
           avatar_path: null, my_label: c.my_label, their_label: null })),
         groups: [],
-        challenges: P().challenges.map((c, i) => ({ id: `ch${i}`, group_id: null, ...c })),
+        challenges: P().challenges.map(({ board, ...c }, i) => ({ id: `ch${i}`, group_id: null, ...c })),
         inbox: [],
       };
     },
 
     my_stats_overview() {
       return { honor_system: true, adult_stats_allowed: !P().child, minor: P().child, weight_by_parent: false, stats: P().stats };
+    },
+
+    // challenge_health_standings: place (ties share it) and total per person; an error for a Challenge that isn't a Health one.
+    challenge_health_standings({ ch }) {
+      const c = P().challenges[Number(String(ch).slice(2))];
+      if (!c || !c.board) return err('not_health');
+      const rows = c.board.map(([u, total]) => ({ user_id: u === 'me' ? h.me() : u, total })).sort((a, b) => b.total - a.total);
+      let place = 0;
+      return { standings: rows.map((r, i) => {
+        if (!i || rows[i - 1].total !== r.total) place = i + 1;
+        return { ...r, place, synced_at: new Date().toISOString() };
+      }) };
     },
 
     adventure_home() {

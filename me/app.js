@@ -9,6 +9,7 @@
 import { DEMO, connect, auth, rpc } from '../dashboard/api.js';
 import { accountMenu, wireAccountMenu, rememberDashboard, links } from '../dashboard/account-menu.js';
 import { icon } from '../dashboard/icons.js';
+import { art, challengeArt, adventureArt, statArt } from './art.js';
 
 const app = document.getElementById('app');
 const toasts = document.getElementById('toasts');
@@ -61,6 +62,7 @@ const S = {
   overview: null, // connect_overview()
   stats: null, // my_stats_overview(), once My Stats is opened
   adventures: null, // adventure_home(), once Adventures is opened
+  standings: {}, // challenge_health_standings per Challenge id: { rows } or { none: true }
   partError: null,
   join: { step: 'code', code: '', preview: null, band: null, error: null, outcome: null },
   navOpen: false,
@@ -127,14 +129,31 @@ async function load() {
 let asking = null;
 function needPart() {
   const s = section();
-  const key = s === 'stats' ? 'stats' : s === 'adventures' ? 'adventures' : null;
-  if (!key || S.role === 'child' || S[key] || asking === key || S.partError) return;
-  asking = key;
-  (key === 'stats' ? rpc.myStats() : rpc.adventures())
-    .then((v) => { S[key] = v || {}; })
-    .catch((e) => { S.partError = e.message || "We couldn't load this. Please try again."; })
-    .finally(() => { asking = null; render(); });
+  if (S.role === 'child' || S.partError) return;
+  const want = s === 'stats' ? ['stats'] : s === 'adventures' ? ['adventures'] : s === 'home' ? ['stats', 'adventures'] : [];
+  for (const key of want) {
+    if (S[key] || asking === key) continue;
+    asking = key;
+    (key === 'stats' ? rpc.myStats() : rpc.adventures())
+      .then((v) => { S[key] = v || {}; })
+      .catch((e) => { if (s !== 'home') S.partError = e.message || "We couldn't load this. Please try again."; else S[key] = {}; })
+      .finally(() => { asking = null; render(); });
+    return;
+  }
+  if (s === 'home') needStandings();
 }
+// Each running Challenge's standings (the same call as the app). One that has none (not a Health Challenge) shows without them.
+function needStandings() {
+  const list = ((S.overview || {}).challenges || []).filter((c) => !invitedTo(c) && c.status === 'active' && !S.standings[c.id]);
+  for (const c of list) {
+    S.standings[c.id] = { loading: true };
+    rpc.standings(c.id)
+      .then((r) => { S.standings[c.id] = { rows: (r && r.standings) || [] }; })
+      .catch(() => { S.standings[c.id] = { none: true }; })
+      .finally(() => render());
+  }
+}
+const invitedTo = (c) => c.my_status === 'invited' || c.status === 'invited';
 
 function render() {
   if (S.ready && !S.error) needPart();
@@ -162,8 +181,9 @@ function view() {
 
 function shell(here, content) {
   const child = S.role === 'child';
-  const nav = child ? [['home', 'user', 'Home']] : [['home', 'user', 'Home'], ['stats', 'chart', 'My Stats'], ['adventures', 'map', 'Virtual Adventures'],
-    ['join', 'ticket', 'Join an Organization'], ['account', 'gear', 'Account settings']];
+  const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'],
+    ['adventures', 'map', 'Virtual Adventures', 'adventure-around_the_world'], ['join', 'ticket', 'Join an Organization', 'org-location'],
+    ['account', 'gear', 'Account settings', 'people-contacts']];
   const menu = accountMenu({ email: S.user ? S.user.email : '', name: firstName(), orgs: runs(), staff: S.staff, child,
     here: here === 'home' ? 'me' : here, icon });
   return `<div class="shell me-shell${S.navOpen ? ' nav-open' : ''}">
@@ -178,7 +198,7 @@ function shell(here, content) {
         <div class="for-biz">Personal dashboard</div>
         ${demoTag()}
       </div>
-      <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label]) => `<a class="nav-link${id === here ? ' active' : ''}" href="${esc(sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${ring(ic, 'sm')}<span>${esc(label)}</span></a>`).join('')}</nav>
+      <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label, pic]) => `<a class="nav-link${id === here ? ' active' : ''}" href="${esc(sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${art(pic, 'nav-art') || ring(ic, 'sm')}<span>${esc(label)}</span></a>`).join('')}</nav>
       <div class="side-foot">${menu}</div>
     </aside>
     <div class="scrim" data-act="nav-close"></div>
@@ -198,36 +218,154 @@ function childPage() {
     </div></section>`;
 }
 
+// Home, in the app's look: the greeting with today's picture and your lead adventure's ring, then your Challenges as the app's
+// Challenge cards (picture, name in serif, time left in mint, the standings with gold, silver and bronze places and your own row
+// in mint), and beside them your adventures and a few of your stats. Every number comes from the same calls as the app.
+const nameOf = (id) => {
+  const o = S.overview || {};
+  if (o.me && id === o.me.user_id) return 'You';
+  const c = (o.connections || []).find((x) => x.user_id === id);
+  return (c && c.first_name) || 'Friend';
+};
+const initial = (n) => esc((n === 'You' ? firstName() || 'Y' : n).slice(0, 1).toUpperCase());
+const num = (v) => Math.round(Number(v) || 0).toLocaleString('en-US');
+const LAUREL_SIDE = '<ellipse cx="23.1" cy="38.8" rx="2.8" ry="5.6" transform="rotate(148 23.1 38.8)"/><ellipse cx="16.4" cy="32.9" rx="2.8" ry="5.6" transform="rotate(175 16.4 32.9)"/><ellipse cx="13.2" cy="24.6" rx="2.8" ry="5.6" transform="rotate(202 13.2 24.6)"/><ellipse cx="14.0" cy="15.8" rx="2.8" ry="5.6" transform="rotate(229 14.0 15.8)"/><ellipse cx="18.8" cy="8.3" rx="2.8" ry="5.6" transform="rotate(256 18.8 8.3)"/><path d="M25 39.5A17.5 17.5 0 0 1 20.5 9" fill="none" stroke="currentColor" stroke-width="1.4"/>';
+// The place wreath (the app's laurel.leading and laurel.trailing, drawn for the web).
+const LAUREL = `<svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor">${LAUREL_SIDE}</g><g fill="currentColor" transform="translate(64 0) scale(-1 1)">${LAUREL_SIDE}</g></svg>`;
+const place = (n) => (n >= 1 && n <= 3
+  ? `<span class="wreath medal-${n}" aria-label="${['1st', '2nd', '3rd'][n - 1]} place">${LAUREL}<b>${n}</b></span>`
+  : `<span class="wreath" aria-label="Place ${n || 'none yet'}"><b>${n || '–'}</b></span>`);
+const CROWN = '<svg class="crown" viewBox="0 0 40 30" aria-label="In the lead"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDE669"/><stop offset=".55" stop-color="#F2BF2E"/><stop offset="1" stop-color="#D98E0C"/></linearGradient></defs><path d="M7 29 3 9l9 8 8-12 8 12 9-8-4 20q-13 3-26 0z" fill="url(#cg)"/><circle cx="3" cy="7" r="2.6" fill="url(#cg)"/><circle cx="20" cy="4" r="2.6" fill="url(#cg)"/><circle cx="37" cy="7" r="2.6" fill="url(#cg)"/></svg>';
+
+function leftWords(c) {
+  const invited = invitedTo(c);
+  if (invited && c.starts_on && daysFrom(c.starts_on) > 0) return `Starts ${dateWord(c.starts_on)}`;
+  if (!c.ends_on) return '';
+  const left = daysFrom(c.ends_on);
+  return left > 1 ? `${left} days left` : left === 1 ? 'Last day tomorrow' : left === 0 ? 'Last day today' : `Ended ${dateWord(c.ends_on)}`;
+}
+const SCORING = { most: 'Most wins', goal: 'Reach the goal each day', least: 'Least wins', streak: 'Longest streak wins' };
+const MEASURE = { steps: 'steps', distance: 'distance', active_minutes: 'active minutes', phone_free: 'phone-free hours', floors: 'floors' };
+
+function challengeCard(c) {
+  const invited = invitedTo(c);
+  const st = S.standings[c.id] || {};
+  const me = (S.overview.me || {}).user_id;
+  const dayN = c.starts_on ? Math.max(1, 1 - daysFrom(c.starts_on)) : null;
+  const how = [!invited && dayN && c.days ? `Day ${Math.min(dayN, c.days)} of ${c.days}` : null,
+    [SCORING[c.scoring], MEASURE[c.measure]].filter(Boolean).join(' · ') || null].filter(Boolean).join(' · ');
+  let board = '';
+  if (st.rows && st.rows.length) {
+    const rows = st.rows;
+    const lead = rows[0];
+    const shown = rows.filter((r, i) => i < 3 || r.user_id === me);
+    board = `<div class="mc-board">${shown.map((r) => {
+      const n = nameOf(r.user_id);
+      const mine = r.user_id === me;
+      const behind = !mine || r.place === 1 ? '' : `<span class="mc-gap">${num(lead.total - r.total)} behind ${esc(nameOf(lead.user_id))}</span>`;
+      return `<div class="mc-row${mine ? ' mine' : ''}">${place(r.place)}
+        <span class="face">${initial(n)}${r.place === 1 ? CROWN : ''}</span>
+        <span class="mc-name">${esc(n)}${behind}</span><span class="mc-total">${num(r.total)}</span></div>`;
+    }).join('')}${rows.length > shown.length ? `<div class="mc-more">${rows.length - shown.length} more in the app</div>` : ''}</div>`;
+  } else if (st.loading) {
+    board = '<div class="mc-board mc-wait">Loading standings…</div>';
+  }
+  return `<article class="mc-card${invited ? ' invited' : ''}">
+    <div class="mc-head">${art(challengeArt(c), 'mc-art')}
+      <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
+        <div class="mc-sub">${esc(how)}</div></div>
+      ${invited ? '<span class="tag tag-gold">Invitation</span>' : `<span class="mc-left">${icon('clock')}<span>${esc(leftWords(c))}</span></span>`}</div>
+    ${invited ? `<div class="mc-invite">Starts ${esc(dateWord(c.starts_on))}. Answer in the InneRISE app.</div>` : ''}
+    ${board}
+    ${c.prize ? `<div class="mc-stake">${art('rewards-my-rewards', 'stake-art')}<span><b>What's at Stake</b> ${esc(c.prize)}</span></div>` : ''}
+  </article>`;
+}
+
+// The app's progress ring: several colours, never one, with the adventure's own picture inside.
+function progressRing(pct, pic, size = 132) {
+  const r = 44, C = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct));
+  return `<div class="pring" style="--s:${size}px" role="img" aria-label="${p.toFixed(1)}% done">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pr${size}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/><stop offset=".35" stop-color="#9FF0C8"/><stop offset=".7" stop-color="#35C48D"/><stop offset="1" stop-color="#52D6CF"/></linearGradient></defs>
+      <circle cx="50" cy="50" r="${r}" class="pring-track"/>
+      <circle cx="50" cy="50" r="${r}" class="pring-fill" stroke="url(#pr${size})" stroke-dasharray="${(C * p / 100).toFixed(2)} ${C.toFixed(2)}"/></svg>
+    ${art(pic, 'pring-art')}</div>`;
+}
+
+const advPct = (r) => {
+  const target = Number(r.template.target) || 0;
+  return target ? Math.min(100, (Math.min(Number(r.total) || 0, target) / target) * 100) : 0;
+};
+const nextStop = (r) => {
+  const t = r.template;
+  const total = Number(r.total) || 0;
+  const reached = new Set((r.reached || []).map((x) => x.name));
+  return (t.stops || []).find((x) => !reached.has(x.name) && Number(x.at) > total);
+};
+
 function homePage() {
   const o = S.overview || {};
   const name = firstName();
   const challenges = o.challenges || [];
+  const running = challenges.filter((c) => !invitedTo(c));
+  const invites = challenges.filter(invitedTo);
   const people = (o.connections || []).filter((c) => c.status === 'accepted');
   const waiting = (o.connections || []).filter((c) => c.status === 'pending' && c.incoming);
-  const row = (c) => {
-    const invited = c.my_status === 'invited' || c.status === 'invited';
-    const left = c.ends_on ? daysFrom(c.ends_on) : null;
-    const when = invited && c.starts_on && daysFrom(c.starts_on) > 0 ? `Starts ${dateWord(c.starts_on)}`
-      : left != null ? (left > 1 ? `${left} days left · ends ${dateWord(c.ends_on)}` : left === 1 ? 'Last day tomorrow' : left === 0 ? 'Last day today' : `Ended ${dateWord(c.ends_on)}`) : '';
-    return `<div class="row me-challenge">${ring('trophy', 'sm')}
-      <div class="me-row-text"><div class="me-row-title">${esc(c.title)}</div>
-        <div class="me-row-sub">${esc(when)}${c.prize ? ` · What's at Stake: ${esc(c.prize)}` : ''}</div></div>
-      ${invited ? '<span class="chip chip-wait">Invited</span>' : '<span class="chip chip-ok"><span class="dot"></span><span>Active</span></span>'}
-    </div>`;
-  };
-  const empty = (ic, title, text) => `<div class="row empty-row"><div class="empty-state">${ring(ic, 'lg')}<p class="empty-title">${esc(title)}</p><p class="empty-text">${esc(text)}</p></div></div>`;
-  return `${pageHead(name ? `Hi, ${name}` : 'My InneRISE', 'Your personal dashboard, with the same account as the InneRISE app.')}
-    <section class="glass list me-card" aria-labelledby="me-ch">
-      <div class="me-card-head"><h2 class="card-title" id="me-ch">Your Challenges</h2><span class="muted">${challenges.length ? `${challenges.length} going` : ''}</span></div>
-      ${challenges.length ? challenges.map(row).join('') : empty('trophy', 'No Challenges right now', 'Start one in the InneRISE app.')}
-    </section>
-    <section class="glass list me-card" aria-labelledby="me-cn">
-      <div class="me-card-head"><h2 class="card-title" id="me-cn">Your connections</h2><span class="muted">${people.length ? `${people.length}` : ''}</span></div>
-      ${waiting.length ? `<div class="row">${ring('people', 'sm')}<div class="me-row-text"><div class="me-row-title">${waiting.length === 1 ? '1 person wants to connect' : `${waiting.length} people want to connect`}</div>
-        <div class="me-row-sub">Answer in the InneRISE app.</div></div></div>` : ''}
-      ${people.length ? `<div class="row me-people">${people.map((c) => `<span class="chip"><span>${esc(c.first_name || 'Someone')}${c.my_label ? ` · ${esc(c.my_label)}` : ''}</span></span>`).join('')}</div>`
-    : empty('people', 'No connections yet', 'Connect with people in the InneRISE app.')}
-    </section>`;
+  const advs = ((S.adventures || {}).mine || []).filter((r) => r.template && !r.completed_on && ['active', 'paused'].includes(r.status));
+  const lead = advs.slice().sort((a, b) => advPct(b) - advPct(a))[0];
+  const stats = ((S.stats || {}).stats || []).filter((x) => x.current && x.key !== 'blood_pressure_diastolic');
+  const me = (o.me || {}).user_id;
+  const firsts = running.filter((c) => ((S.standings[c.id] || {}).rows || []).some((r) => r.user_id === me && r.place === 1)).length;
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  const hero = `<section class="hero-card">
+    <div class="hero-text">
+      <div class="hero-date">${esc(today)}</div>
+      <h1 class="hero-title">${esc(name ? `Hi, ${name}` : 'My InneRISE')}</h1>
+      <div class="hero-chips">
+        <span class="hero-chip">${art('challenge-steps', 'chip-art')}<b>${running.length}</b> ${running.length === 1 ? 'Challenge' : 'Challenges'} going</span>
+        ${firsts ? `<span class="hero-chip gold">${CROWN}<b>${firsts}</b> in the lead</span>` : ''}
+        ${invites.length ? `<span class="hero-chip">${art('nav-rewards', 'chip-art')}<b>${invites.length}</b> ${invites.length === 1 ? 'invitation' : 'invitations'}</span>` : ''}
+        <span class="hero-chip">${art('adventure-around_the_world', 'chip-art')}<b>${advs.length}</b> ${advs.length === 1 ? 'adventure' : 'adventures'}</span>
+      </div>
+    </div>
+    ${lead ? `<a class="hero-adv" href="${esc(sectionUrl('adventures'))}">${progressRing(advPct(lead), adventureArt(lead.template), 150)}
+      <div class="hero-adv-text"><div class="hero-adv-name">${esc(lead.template.title.replace(/:.*$/, ''))}</div>
+        <div class="hero-adv-pct">${advPct(lead).toFixed(1)}%</div>
+        <div class="hero-adv-next">${nextStop(lead) ? `Next: ${esc(nextStop(lead).name)}` : esc(measureText(lead.template.measure, lead.total))}</div></div></a>` : ''}
+  </section>`;
+
+  const chSection = `<section class="home-col-main" aria-labelledby="me-ch">
+    <div class="sec-head"><h2 class="sec-title" id="me-ch">Challenges</h2><span class="sec-note">${challenges.length ? `${challenges.length} in all` : ''}</span></div>
+    ${challenges.length ? `<div class="mc-grid">${[...running, ...invites].map(challengeCard).join('')}</div>`
+    : `<div class="mc-card empty">${art('challenge-steps', 'empty-art')}<p class="empty-title">No Challenges right now</p><p class="empty-text">Start one in the InneRISE app.</p></div>`}
+  </section>`;
+
+  const advCard = `<section class="side-card adv-side" aria-labelledby="me-va">
+    <div class="side-head"><h2 class="sec-title" id="me-va">Virtual Adventures</h2><a class="side-link" href="${esc(sectionUrl('adventures'))}">All</a></div>
+    ${advs.length ? advs.slice(0, 3).map((r) => `<a class="adv-mini" href="${esc(sectionUrl('adventures'))}">${art(adventureArt(r.template), 'adv-mini-art')}
+      <div class="adv-mini-text"><div class="adv-mini-name">${esc(r.template.title.replace(/:.*$/, ''))}</div>
+        <div class="track"><span style="width:${advPct(r).toFixed(2)}%"></span></div>
+        <div class="adv-mini-sub">${esc(measureText(r.template.measure, Math.min(Number(r.total) || 0, Number(r.template.target) || Infinity)))} · ${advPct(r).toFixed(1)}%</div></div></a>`).join('')
+    : `<p class="side-empty">${S.adventures ? 'Start one in the InneRISE app.' : 'Loading…'}</p>`}
+  </section>`;
+
+  const statCard = `<section class="side-card stat-side" aria-labelledby="me-st">
+    <div class="side-head"><h2 class="sec-title" id="me-st">My Stats</h2><a class="side-link" href="${esc(sectionUrl('stats'))}">All</a></div>
+    ${stats.length ? `<div class="stat-mini-grid">${stats.slice(0, 4).map((x) => `<a class="stat-mini" href="${esc(sectionUrl('stats'))}">${art(statArt(x.key), 'stat-mini-art')}
+      <div class="stat-mini-value">${esc(statValue(x))}</div><div class="stat-mini-name">${esc(STAT[x.key] || x.key)}</div></a>`).join('')}</div>`
+    : `<p class="side-empty">${S.stats ? 'Add stats in the InneRISE app: My Stats.' : 'Loading…'}</p>`}
+  </section>`;
+
+  const peopleCard = `<section class="side-card people-side" aria-labelledby="me-cn">
+    <div class="side-head"><h2 class="sec-title" id="me-cn">Connections</h2><span class="sec-note">${people.length || ''}</span></div>
+    ${waiting.length ? `<p class="side-note">${waiting.length === 1 ? '1 person wants to connect' : `${waiting.length} people want to connect`}. Answer in the InneRISE app.</p>` : ''}
+    ${people.length ? `<div class="people">${people.map((c) => `<div class="person"><span class="face">${esc((c.first_name || 'S').slice(0, 1))}</span>
+      <span class="person-text"><b>${esc(c.first_name || 'Someone')}</b>${c.my_label ? `<span>${esc(c.my_label)}</span>` : ''}</span></div>`).join('')}</div>`
+    : '<p class="side-empty">Connect with people in the InneRISE app.</p>'}
+  </section>`;
+
+  return `${hero}<div class="home-grid">${chSection}<div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
 }
 
 const loadingCard = () => '<section class="glass card me-loading" role="status"><p class="muted">Loading…</p></section>';
@@ -253,35 +391,55 @@ const amount = (v, unit) => {
 };
 const onDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
 
+// The shown value of a stat (blood pressure as top/bottom).
+function statValue(x) {
+  const c = x.current;
+  if (!c) return '—';
+  if (x.key === 'blood_pressure_systolic') {
+    const low = ((S.stats || {}).stats || []).find((y) => y.key === 'blood_pressure_diastolic');
+    if (low && low.current) return `${Number(c.value)}/${Number(low.current.value)}`;
+  }
+  return amount(c.value, c.unit);
+}
+// How far toward the goal, 0 to 100, from where it started (down for weight, up for steps); null without a goal.
+function goalPart(x) {
+  const c = x.current;
+  if (!c || !x.goal || x.goal.value == null) return null;
+  const goal = Number(x.goal.value), now = Number(c.value);
+  const from = x.start && x.start.value != null ? Number(x.start.value) : x.first ? Number(x.first.value) : null;
+  if (from != null && from > goal) return Math.max(0, Math.min(100, ((from - now) / (from - goal)) * 100));
+  return goal ? Math.max(0, Math.min(100, (now / goal) * 100)) : null;
+}
+const CAT_HUE = { weight: 'coral', body_measurements: 'coral', body_composition: 'coral', fitness: 'mint', performance: 'gold', health: 'sky', lifestyle: 'violet' };
+
 function statsPage() {
   const head = pageHead('My Stats', 'Your numbers, the same ones you keep in the InneRISE app. Only you see them.');
   if (S.partError) return head + partError();
   if (!S.stats) return head + loadingCard();
   const stats = (S.stats.stats || []).filter((x) => x.key !== 'blood_pressure_diastolic');
   if (!stats.length) {
-    return `${head}<section class="glass list"><div class="row empty-row"><div class="empty-state">${ring('chart', 'lg')}<p class="empty-title">No stats yet</p>
-      <p class="empty-text">Add the stats you want to follow in the InneRISE app: My Stats.</p></div></div></section>`;
+    return `${head}<section class="side-card empty-big">${art('stat-body-measurements', 'empty-art')}<p class="empty-title">No stats yet</p>
+      <p class="empty-text">Add the stats you want to follow in the InneRISE app: My Stats.</p></section>`;
   }
-  const low = (S.stats.stats || []).find((x) => x.key === 'blood_pressure_diastolic');
   const tile = (x) => {
     const c = x.current;
-    let value = c ? amount(c.value, c.unit) : '—';
-    if (x.key === 'blood_pressure_systolic' && c && low && low.current) value = `${Number(c.value)}/${Number(low.current.value)} mmHg`;
+    const part = goalPart(x);
     const lines = [];
-    if (x.goal && x.goal.value != null) lines.push(`Goal ${amount(x.goal.value, x.goal.unit)}`);
-    if (x.first && c && x.first.id !== c.id) lines.push(`Started at ${amount(x.first.value, x.first.unit)} on ${onDate(x.first.measured_at)}`);
-    return `<div class="me-stat glass">
-      <div class="me-stat-name">${esc(STAT[x.key] || x.key)}</div>
-      <div class="me-stat-value">${esc(value)}</div>
-      <div class="me-stat-when">${c ? `Last entry ${esc(onDate(c.measured_at))}` : 'No entries yet'}</div>
-      ${lines.map((l) => `<div class="me-stat-line">${esc(l)}</div>`).join('')}
-    </div>`;
+    if (x.first && c && x.first.id !== c.id) lines.push(`Started at ${amount(x.first.value, x.first.unit)} · ${onDate(x.first.measured_at)}`);
+    return `<article class="stat-tile hue-${CAT_HUE[x.category] || 'sky'}">
+      <div class="stat-top">${art(statArt(x.key), 'stat-art')}<div class="stat-name">${esc(STAT[x.key] || x.key)}</div></div>
+      <div class="stat-value">${esc(statValue(x))}</div>
+      <div class="stat-when">${c ? `Last entry ${esc(onDate(c.measured_at))}` : 'No entries yet'}</div>
+      ${part != null ? `<div class="track track-${CAT_HUE[x.category] || 'sky'}"><span style="width:${part.toFixed(1)}%"></span></div>
+        <div class="stat-goal"><span>Goal ${esc(amount(x.goal.value, x.goal.unit))}</span><b>${Math.round(part)}%</b></div>` : ''}
+      ${lines.map((l) => `<div class="stat-line">${esc(l)}</div>`).join('')}
+    </article>`;
   };
-  return head + STAT_GROUP.map(([cat, title]) => {
+  return head + '<div class="stat-groups">' + STAT_GROUP.map(([cat, title]) => {
     const here = stats.filter((x) => x.category === cat);
-    return here.length ? `<section class="me-stat-group" aria-label="${esc(title)}"><h2 class="me-group-title">${esc(title)}</h2>
-      <div class="me-stat-grid">${here.map(tile).join('')}</div></section>` : '';
-  }).join('');
+    return here.length ? `<section class="stat-group" aria-label="${esc(title)}"><h2 class="group-title hue-${CAT_HUE[cat] || 'sky'}">${esc(title)}</h2>
+      <div class="stat-grid">${here.map(tile).join('')}</div></section>` : '';
+  }).join('') + '</div>';
 }
 
 // Virtual Adventures: the person's own adventures (adventure_home's mine), progress in miles and feet.
@@ -305,28 +463,28 @@ function adventuresPage() {
     const t = r.template;
     const target = Number(t.target) || 0;
     const total = Math.min(Number(r.total) || 0, target || Infinity);
-    const pct = target ? Math.min(100, (total / target) * 100) : 0;
-    const reached = new Set((r.reached || []).map((x) => x.name));
-    const next = (t.stops || []).find((x) => !reached.has(x.name) && Number(x.at) > total);
+    const pct = advPct(r);
+    const next = nextStop(r);
     const paused = r.my_state === 'paused' || r.status === 'paused';
-    return `<article class="glass card me-adv">
-      <div class="me-adv-head"><h3 class="card-title">${esc(t.title)}</h3>
-        ${done(r) ? '<span class="chip chip-ok"><span class="dot"></span><span>Completed</span></span>' : paused ? '<span class="chip chip-wait">Paused</span>' : ''}</div>
-      <div class="me-adv-numbers"><span class="me-adv-total">${esc(measureText(t.measure, total))}</span>
-        <span class="me-adv-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span></div>
-      <div class="me-adv-of">of ${esc(measureText(t.measure, target))}</div>
-      <div class="me-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><span style="width:${pct.toFixed(2)}%"></span></div>
-      <div class="me-adv-foot">${done(r) ? `Finished ${esc(onDate(r.completed_on))}`
-    : next ? `Next: ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}` : ''}</div>
+    const stops = (t.stops || []).filter((x) => Number(x.at) > 0);
+    return `<article class="adv-card${done(r) ? ' done' : ''}">
+      <div class="adv-top">${progressRing(pct, adventureArt(t), 118)}
+        <div class="adv-head"><h3 class="adv-title">${esc(t.title)}</h3>
+          ${done(r) ? '<span class="tag tag-mint">Completed</span>' : paused ? '<span class="tag">Paused</span>' : ''}
+          <div class="adv-numbers"><span class="adv-total">${esc(measureText(t.measure, total))}</span><span class="adv-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span></div>
+          <div class="adv-of">of ${esc(measureText(t.measure, target))}</div></div></div>
+      <div class="track track-route"><span style="width:${pct.toFixed(2)}%"></span>${stops.map((x) => `<i style="left:${Math.min(100, (Number(x.at) / target) * 100).toFixed(2)}%" class="${Number(x.at) <= total ? 'hit' : ''}" title="${esc(x.name)}"></i>`).join('')}</div>
+      <div class="adv-foot">${done(r) ? `Finished ${esc(onDate(r.completed_on))}`
+    : next ? `<b>Next:</b> ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}` : ''}</div>
     </article>`;
   };
   if (!mine.length) {
-    return `${head}<section class="glass list"><div class="row empty-row"><div class="empty-state">${ring('map', 'lg')}<p class="empty-title">No adventures yet</p>
-      <p class="empty-text">Start one in the InneRISE app: Virtual Adventures.</p></div></div></section>`;
+    return `${head}<section class="side-card empty-big">${art('adventure-around_the_world', 'empty-art')}<p class="empty-title">No adventures yet</p>
+      <p class="empty-text">Start one in the InneRISE app: Virtual Adventures.</p></section>`;
   }
   return `${head}
-    ${going.length ? `<h2 class="me-group-title">In progress</h2><div class="me-adv-grid">${going.map(card).join('')}</div>` : ''}
-    ${finished.length ? `<h2 class="me-group-title">Completed</h2><div class="me-adv-grid">${finished.map(card).join('')}</div>` : ''}`;
+    ${going.length ? `<h2 class="group-title hue-sky">In progress</h2><div class="adv-grid">${going.map(card).join('')}</div>` : ''}
+    ${finished.length ? `<h2 class="group-title hue-mint">Completed</h2><div class="adv-grid">${finished.map(card).join('')}</div>` : ''}`;
 }
 
 function joinPage() {
