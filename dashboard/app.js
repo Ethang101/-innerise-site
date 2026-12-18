@@ -16,7 +16,7 @@ import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasIn
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
-const SIGNIN_GOOGLE_ON = false;
+const SIGNIN_GOOGLE_ON = true;   // Ethan 12-18 9:24 AM: enable Continue with Google; Google is on for the server
 const SIGNIN_PHONE_ON = false;
 const app = document.getElementById('app');
 const layer = document.getElementById('layer');
