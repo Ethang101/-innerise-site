@@ -4,6 +4,8 @@
 //   ?demo          Alex, administrator of three organizations; starts in Northside Health (a business)
 //   ?demo=school   the same, starting in Riverside Schools (a district, still being verified)
 //   ?demo=partner  the same, starting in Peak Fitness (a partner, still being verified)
+//   ?demo=woodland / ?demo=newberry  Alex, starting in the made-up partner Woodland Grill or Newberry Country Club: a full
+//                  sample history of results, investment, community impact and boosts (partner-insights.js)
 //   ?demo=new      Sam, a brand-new account with no organization yet
 //   ?demo=manager  Jordan, manager of the Sales department at Northside Health (not an administrator anywhere)
 //   ?demo=district Alex again, starting in Riverside Schools, already verified, with teachers, classrooms and students
@@ -40,6 +42,8 @@ import { BILLING_SIGNATURES, BILLING_SERVICE_ROLE, billingFunctions, seedBilling
 import { PRIZE_SIGNATURES, PRIZE_SERVICE_ROLE, prizeFunctions, seedPrizes, rotating } from './demo-prizes.js';
 import { STAFF_SIGNATURES, staffFunctions, seedStaff, INNERISE_TEAM } from './demo-staff.js';
 import { FOUNDING_SIGNATURES, foundingFunctions, seedFounding } from './demo-founding.js';
+import { PERSONAL_SIGNATURES, personalFunctions, seedPersonal } from './demo-personal.js';
+import { seedSamplePartners, WOODLAND, NEWBERRY } from './sample-partners.js';
 
 const DAY = 864e5;
 const LATENCY = 90;
@@ -85,7 +89,7 @@ const SIGNATURES = {
   org_domain_code_check: { args: ['o', 'addr', 'code'], required: ['o', 'addr', 'code'], uuids: ['o'] },
   org_details: { args: ['o'], required: ['o'], uuids: ['o'] },
 };
-Object.assign(SIGNATURES, PROGRAM_SIGNATURES, FOCUS_SIGNATURES, LIBRARY_SIGNATURES, BILLING_SIGNATURES, PRIZE_SIGNATURES, STAFF_SIGNATURES, FOUNDING_SIGNATURES);
+Object.assign(SIGNATURES, PROGRAM_SIGNATURES, FOCUS_SIGNATURES, LIBRARY_SIGNATURES, BILLING_SIGNATURES, PRIZE_SIGNATURES, STAFF_SIGNATURES, FOUNDING_SIGNATURES, PERSONAL_SIGNATURES);
 const SERVICE_ROLE_ONLY = ['org_staff_set_status', 'org_staff_set_offerings', 'org_staff_set_admin', 'org_last_admin_of',
   'org_challenge_award', 'partner_staff_queue', 'partner_staff_approve', 'partner_staff_reject', ...FOCUS_SERVICE_ROLE,
   ...LIBRARY_SERVICE_ROLE, ...BILLING_SERVICE_ROLE, ...PRIZE_SERVICE_ROLE];
@@ -405,15 +409,21 @@ function seed(start) {
       status: 'open', created_by: ALEX, created_at: iso(now - 10 * DAY), expires_at: iso(now + 20 * DAY) });
     refs.dealers = { org: L, ids: lids, people: lpeople, stores, greatLakes, ohioValley, detroit, westMi, nwOhio, central };
   }
-  return seedFounding(seedStaff(seedPrizes(seedBilling(seedLibrary(seedFocus(seedPrograms(db, start, refs), start, refs), start, refs), start, refs), start, refs), start, refs), start, refs);
+  const done = seedFounding(seedStaff(seedPrizes(seedBilling(seedLibrary(seedFocus(seedPrograms(db, start, refs), start, refs), start, refs), start, refs), start, refs), start, refs), start, refs);
+  // The made-up partners Woodland Grill and Newberry Country Club (Ethan, 12-17), for the partner results and Boost demo.
+  return ['partner', 'sponsor', 'woodland', 'newberry'].includes(start) ? seedSamplePartners(done, { alex: ALEX, now, newId, unit: sunit }) : done;
 }
 
 // The demo client: the same shape as supabase-js (auth + rpc) -------------------------------------
-export function createDemoClient(start = 'sample') {
+export function createDemoClient(asked = 'sample', carried = null) {
+  // ?demo=child: Sam's account, as a child in a Family (the personal dashboard's parent-managed page).
+  const start = asked === 'child' ? 'new' : asked;
   const startOrg = start === 'new' ? null : ['school', 'district', 'teacher'].includes(start) ? RIVERSIDE
+    : start === 'woodland' ? WOODLAND : start === 'newberry' ? NEWBERRY
     : ['partner', 'sponsor', 'counter', 'gymdesk'].includes(start) ? PEAK : start === 'dealers' ? LAKESHORE : start === 'staff' ? INNERISE_TEAM
       : NORTHSIDE; // redeemer: Northside
-  let db = seed(start);
+  let db = seedPersonal(seed(start), asked);
+  if (asked === 'child') Object.assign(db.users[ME], { first_name: 'Riley', email: 'riley.harbor@hotmail.com' });
   let session = null;
   const listeners = new Set();
 
@@ -429,6 +439,8 @@ export function createDemoClient(start = 'sample') {
     emit('SIGNED_IN');
     return session;
   };
+  // Arriving from another page of the website, already signed in there (api.js carrySession()).
+  if (carried && carried.email) startSession(carried.email, carried.provider || 'email');
 
   const authApi = {
     async getSession() {
@@ -443,8 +455,14 @@ export function createDemoClient(start = 'sample') {
       startSession(null, provider);
       return { data: { provider, url: null }, error: null };
     },
-    async signInWithOtp({ email }) {
+    async signInWithOtp({ email, phone }) {
       await wait(LATENCY);
+      if (phone !== undefined) {
+        if (!/^\+\d{8,15}$/.test(String(phone || '').replace(/[\s()-]/g, ''))) {
+          return { data: {}, error: { message: 'Invalid phone number format', status: 400 } };
+        }
+        return { data: {}, error: null };
+      }
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || '').trim())) {
         return { data: {}, error: { message: 'Unable to validate email address: invalid format', status: 400 } };
       }
@@ -463,7 +481,7 @@ export function createDemoClient(start = 'sample') {
       if (!/^\d{6}$/.test(String(token || ''))) {
         return { data: {}, error: { message: 'Token has expired or is invalid', status: 403 } };
       }
-      const s = startSession(email, 'email');
+      const s = startSession(email || null, type === 'sms' ? 'phone' : 'email');
       return { data: { session: s, user: s.user }, error: null };
     },
     async signOut() {
@@ -952,6 +970,7 @@ export function createDemoClient(start = 'sample') {
   Object.assign(fns, staffFunctions({ db: () => db, me, org, unitOf, hasRole }).fns);
   // Founding Partners: an administrator's request, InneRISE staff's decision, the badge (a label only).
   Object.assign(fns, foundingFunctions({ db: () => db, me, hasRole }).fns);
+  Object.assign(fns, personalFunctions({ db: () => db, me, org, newId }).fns);
   // The flow test: lose the answer to the next calls of these functions, as a dropped connection would (after the server ran
   // the call, or before it got there).
   let lose = null;
@@ -1017,7 +1036,9 @@ export function createDemoClient(start = 'sample') {
       return { upload: slow(b.upload), list: slow(b.list), createSignedUrl: slow(b.createSignedUrl), remove: slow(b.remove) }; } },
     // stripe(o, fields): what one of Stripe's signed messages would record (for the flow test). rotating(ref): the six digits
     // a winner's QR code shows now. loseNext(fns, commit, times): the next calls' answers are lost (a dropped connection).
-    demo: { snapshot: () => clone(db), me: ME, startOrg, stripe: (o, fields) => clone(billing.stripe(o, fields)),
+    demo: { snapshot: () => clone(db), me: ME, startOrg,
+      // The signed-in account, for carrySession() in api.js (null when signed out).
+      signedIn: () => (session ? { email: session.user.email, provider: session.user.app_metadata.provider } : null), stripe: (o, fields) => clone(billing.stripe(o, fields)),
       rotating: (ref, steps = 0) => rotating(ref, Date.now() + steps * 30000),
       loseNext: (names, commit = true, times = 1) => { lose = { fns: [].concat(names), commit, times }; },
       // InneRISE sets a new version of the Sponsor Reward Terms (org_challenge_limits.sponsor_terms_version).

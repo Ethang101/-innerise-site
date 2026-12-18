@@ -1,0 +1,149 @@
+/* Morning on the trail (Ethan, 12-17 3:09 PM + 3:19 PM): the website's colour and environment, on both dashboards.
+   - Environment: the page is a lake at sunrise fading into forest, warm sunlight from the upper right. No more navy and slate.
+   - Colour by meaning: orange energy and action (Challenges, main buttons), green progress and growth (Adventures, gains),
+     blue calm and support (My Stats, notes), deep purple a special achievement (Connections, milestones, never a pale lavender),
+     gold recognition and rewards, white for clarity, red only for urgency.
+   - Depth: every card is its own lit slab: light along the top edge, a soft shadow below, rounded corners.
+   Loaded last on /me/ and /dashboard/; it only restyles. */
+:root {
+  --shine: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0, rgba(255, 255, 255, 0.07) 4%, transparent 13%), linear-gradient(180deg, transparent 58%, rgba(0, 0, 0, 0.16));
+  --sunrise: radial-gradient(560px 320px at 100% 0%, rgba(255, 178, 94, 0.42), transparent 68%);
+  --c-lake: linear-gradient(115deg, #13586A 0%, #17706E 55%, #23805F 100%);
+  --c-forest: linear-gradient(135deg, rgba(20, 92, 70, 0.95), rgba(42, 128, 94, 0.92));
+  --c-calm: linear-gradient(135deg, rgba(18, 82, 118, 0.95), rgba(36, 118, 160, 0.92));
+  --c-purple: linear-gradient(135deg, rgba(62, 38, 122, 0.95), rgba(98, 62, 168, 0.92));
+  --c-energy: linear-gradient(135deg, rgba(150, 66, 28, 0.95), rgba(204, 112, 40, 0.92));
+  --c-gold: linear-gradient(135deg, rgba(122, 86, 14, 0.95), rgba(176, 130, 26, 0.92));
+  --edge: 1px solid rgba(255, 255, 255, 0.22);
+  /* The theme: only the page, the greeting card and plain glass change. Section colours keep their meaning in every theme. */
+  --page-end: #0E3532;
+  --page:
+    radial-gradient(900px 560px at 90% -10%, rgba(255, 178, 94, 0.3), transparent 62%),
+    radial-gradient(700px 420px at 100% 0%, rgba(255, 224, 150, 0.14), transparent 60%),
+    radial-gradient(1000px 640px at 0% 105%, rgba(52, 140, 96, 0.34), transparent 64%),
+    radial-gradient(800px 500px at 30% 40%, rgba(64, 170, 180, 0.12), transparent 64%),
+    linear-gradient(180deg, #175466 0%, #134A55 38%, #11413F 70%, #0F3A33 100%);
+  --glass-base: linear-gradient(120deg, rgba(18, 76, 88, 0.92), rgba(26, 98, 98, 0.9) 55%, rgba(36, 108, 92, 0.88));
+  --lift: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 16px 32px rgba(3, 18, 20, 0.42);
+}
+html, html:has(.me-shell) { background-color: var(--page-end); }
+body::before, body:has(.shell, .site-top.account)::before, body:has(.me-shell)::before { background: var(--page) !important; }
+
+/* Sidebar: deep lake water, the current page lit in forest green */
+.shell .sidebar, .me-shell .sidebar { background: linear-gradient(180deg, rgba(10, 48, 56, 0.96), rgba(9, 36, 34, 0.97)) !important; border-right: 1px solid rgba(255, 255, 255, 0.1); }
+.nav-link.active, .me-shell .nav-link.active {
+  background: linear-gradient(90deg, rgba(26, 116, 100, 0.96), rgba(46, 140, 108, 0.92)) !important;
+  border-color: rgba(190, 255, 225, 0.3) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 6px 16px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* ---------- My InneRISE ---------- */
+.hero-card, .company-card { background: var(--sunrise), var(--shine), var(--c-lake) !important; border: 1px solid rgba(255, 220, 170, 0.32) !important; box-shadow: var(--lift) !important; }
+.hero-date { color: #FFD08A; }
+.hero-chip { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.26); }
+.side-card, .stat-tile, .adv-card { box-shadow: var(--lift); border: var(--edge); }
+.side-card.adv-side { background: var(--shine), var(--c-forest); }
+.side-card.stat-side { background: var(--shine), var(--c-calm); }
+.side-card.people-side { background: var(--shine), var(--c-purple); }
+.side-card .side-link { color: #FFD08A; }
+.adv-card { background: radial-gradient(380px 240px at 100% 0%, rgba(255, 178, 94, 0.26), transparent 70%), var(--shine), var(--c-forest); }
+.stat-tile.hue-coral { background: radial-gradient(300px 180px at 0% 0%, rgba(255, 190, 150, 0.22), transparent 70%), var(--shine), var(--c-energy); }
+.stat-tile.hue-mint { background: var(--shine), var(--c-forest); }
+.stat-tile.hue-gold { background: var(--shine), var(--c-gold); }
+.stat-tile.hue-sky { background: var(--shine), var(--c-calm); }
+/* Challenges: energy. A sunrise-warm card with a gold edge; time left in warm orange. */
+.mc-card { background: linear-gradient(180deg, rgba(255, 170, 90, 0.3), transparent 55%), linear-gradient(110deg, #2C2F72 0%, #3E3A88 50%, #8C4636 100%); box-shadow: var(--lift); }
+.mc-card::before { background: linear-gradient(180deg, #FFE7B0, #FF9F45 55%, #F9D33C); }
+.mc-card.invited { background: linear-gradient(180deg, rgba(249, 211, 60, 0.3), transparent 55%), linear-gradient(110deg, #5A3E12 0%, #8A5E1A 55%, #B07A22 100%); }
+.mc-left, .mc-time { color: #FFC07A !important; }
+/* Since your last visit tiles: each in its own colour */
+.away-tile { box-shadow: var(--lift); }
+.away-tile.hue-green { background: var(--shine), var(--c-forest); }
+.away-tile.hue-gold { background: var(--shine), var(--c-gold); }
+.away-tile.hue-purple { background: var(--shine), var(--c-purple); }
+.away-tile.hue-orange { background: var(--shine), var(--c-energy); }
+.away-tile.hue-blue { background: var(--shine), var(--c-calm); }
+.away-tile .away-big { color: #fff !important; }
+.away-tile::before { background: rgba(255, 255, 255, 0.85) !important; box-shadow: 0 0 10px rgba(255, 255, 255, 0.6) !important; }
+
+/* ---------- Business, school and partner dashboard ---------- */
+.shell .glass { background: var(--shine), var(--glass-base); border: var(--edge); box-shadow: var(--lift); }
+.shell .company-card { background: var(--sunrise), var(--shine), var(--c-lake) !important; }
+.shell .feature[data-feature="sponsored"], .shell .feature[data-feature="challenges"] { background: radial-gradient(320px 200px at 100% 0%, rgba(255, 214, 150, 0.3), transparent 70%), var(--shine), var(--c-energy); }
+.shell .feature[data-feature="offers"], .shell .feature[data-feature="rewards"] { background: radial-gradient(320px 200px at 100% 0%, rgba(255, 236, 160, 0.26), transparent 70%), var(--shine), var(--c-gold); }
+.shell .feature[data-feature="focus"] { background: var(--shine), var(--c-calm); }
+.shell .feature .feature-status, .shell .chip-accent { color: #fff; background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.34); }
+.shell .stats > .stat:nth-child(4n+1) { background: var(--shine), var(--c-forest); }
+.shell .stats > .stat:nth-child(4n+2) { background: var(--shine), var(--c-calm); }
+.shell .stats > .stat:nth-child(4n+3) { background: var(--shine), var(--c-purple); }
+.shell .stats > .stat:nth-child(4n+4) { background: var(--shine), var(--c-energy); }
+.shell .stat-num { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #fff; }
+.shell .list.inset { background: rgba(4, 30, 32, 0.34); }
+.shell .privacy { background: var(--shine), var(--c-calm); }
+.shell .away-grid { margin-bottom: 22px; }
+
+/* Action: the main button of each screen in sunrise orange, raised like the app's buttons */
+.btn-primary, .feature-go, .shell .company-actions .btn {
+  background: linear-gradient(180deg, #FFC27A 0%, #F7943A 48%, #DE7419 100%) !important; color: #2A1200 !important;
+  border: 1px solid rgba(255, 236, 200, 0.7) !important; font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -2px 6px rgba(120, 50, 0, 0.25), 0 8px 18px rgba(80, 30, 0, 0.35) !important;
+}
+.btn-primary .i, .feature-go .i { color: #2A1200 !important; }
+/* Secondary buttons: lake-teal glass instead of navy; the next step in a checklist is an action, so it's orange */
+:root { --bubble: linear-gradient(180deg, #46A69C 0%, #2C827A 48%, #1C625C 100%); --bubble-hover: linear-gradient(180deg, #52B3A8 0%, #348E85 48%, #216B64 100%); }
+.shell .setup-row .btn { background: linear-gradient(180deg, #FFC27A 0%, #F7943A 48%, #DE7419 100%); color: #2A1200; border: 1px solid rgba(255, 236, 200, 0.7); font-weight: 700; }
+.shell .setup-row .btn .i { color: #2A1200; }
+
+/* ---------- Themes (Ethan, 12-17 3:44 PM): the app's own five, plus Sunrise as the default ----------
+   Colours from the app's ThemedBackground.swift. Kept deep and quiet so white words stay easy to read. The left menu is the same
+   in every theme. */
+html[data-theme="hills"] {
+  --page-end: #1F3249;
+  --page: radial-gradient(900px 560px at 90% -10%, rgba(180, 200, 221, 0.26), transparent 62%), radial-gradient(1000px 640px at 0% 105%, rgba(127, 156, 187, 0.24), transparent 64%),
+    linear-gradient(180deg, #3B5677 0%, #2F4866 45%, #263D58 75%, #1F3249 100%);
+  --c-lake: linear-gradient(115deg, #4E6E93 0%, #6886A8 60%, #7F9CBB 100%);
+  --sunrise: radial-gradient(560px 320px at 100% 0%, rgba(220, 232, 245, 0.34), transparent 68%);
+  --glass-base: linear-gradient(120deg, rgba(62, 88, 122, 0.92), rgba(84, 112, 146, 0.88));
+}
+html[data-theme="ocean"] {
+  --page-end: #123A52;
+  --page: radial-gradient(900px 560px at 90% -10%, rgba(164, 210, 234, 0.26), transparent 62%), radial-gradient(1000px 640px at 0% 105%, rgba(62, 156, 154, 0.28), transparent 64%),
+    linear-gradient(180deg, #1F5A80 0%, #1A4E70 45%, #164460 75%, #123A52 100%);
+  --c-lake: linear-gradient(115deg, #2F6F98 0%, #368693 60%, #3E9C9A 100%);
+  --sunrise: radial-gradient(560px 320px at 100% 0%, rgba(190, 232, 250, 0.32), transparent 68%);
+  --glass-base: linear-gradient(120deg, rgba(34, 92, 128, 0.92), rgba(46, 120, 132, 0.88));
+}
+html[data-theme="desert"] {
+  --page-end: #3F2A38;
+  --page: radial-gradient(900px 560px at 90% -10%, rgba(235, 211, 176, 0.3), transparent 62%), radial-gradient(1000px 640px at 0% 105%, rgba(185, 141, 132, 0.26), transparent 64%),
+    linear-gradient(180deg, #6E4A5E 0%, #5E3F51 45%, #4E3444 75%, #3F2A38 100%);
+  --c-lake: linear-gradient(115deg, #8E5F7A 0%, #A3767F 60%, #B98D84 100%);
+  --sunrise: radial-gradient(560px 320px at 100% 0%, rgba(255, 222, 170, 0.42), transparent 68%);
+  --glass-base: linear-gradient(120deg, rgba(118, 78, 102, 0.92), rgba(146, 106, 110, 0.88));
+}
+html[data-theme="forest"] {
+  --page-end: #10302A;
+  --page: radial-gradient(900px 560px at 90% -10%, rgba(163, 211, 188, 0.24), transparent 62%), radial-gradient(1000px 640px at 0% 105%, rgba(94, 150, 128, 0.28), transparent 64%),
+    linear-gradient(180deg, #24523F 0%, #1E4636 45%, #183B2F 75%, #10302A 100%);
+  --c-lake: linear-gradient(115deg, #2F6652 0%, #467E69 60%, #5E9680 100%);
+  --sunrise: radial-gradient(560px 320px at 100% 0%, rgba(214, 240, 200, 0.3), transparent 68%);
+  --glass-base: linear-gradient(120deg, rgba(38, 88, 70, 0.92), rgba(62, 116, 96, 0.88));
+}
+html[data-theme="aurora"] {
+  --page-end: #18233A;
+  --page: radial-gradient(800px 460px at 85% -8%, rgba(110, 231, 200, 0.26), transparent 62%), radial-gradient(800px 520px at 10% 10%, rgba(106, 95, 184, 0.3), transparent 64%),
+    radial-gradient(1000px 640px at 50% 110%, rgba(46, 140, 134, 0.24), transparent 64%),
+    linear-gradient(180deg, #173E4A 0%, #1A3446 45%, #1B2C42 75%, #18233A 100%);
+  --c-lake: linear-gradient(115deg, #2E8C86 0%, #4C77A0 60%, #6A5FB8 100%);
+  --sunrise: radial-gradient(560px 320px at 100% 0%, rgba(110, 231, 200, 0.34), transparent 68%);
+  --glass-base: linear-gradient(120deg, rgba(36, 104, 112, 0.92), rgba(78, 84, 150, 0.88));
+}
+
+/* The theme picker in the account menu: a small preview of each theme */
+.acct-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 4px 10px 8px; }
+.acct-theme { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.acct-theme:hover { background: rgba(255, 255, 255, 0.12); }
+.acct-theme.on { border-color: #FFC27A; box-shadow: 0 0 0 2px rgba(255, 194, 122, 0.55); }
+.acct-swatch { position: relative; width: 100%; height: 46px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 8px rgba(0, 0, 0, 0.3); }
+.acct-swatch i { position: absolute; left: 10%; right: 10%; bottom: 7px; height: 14px; border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }

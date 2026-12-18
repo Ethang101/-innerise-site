@@ -1,0 +1,149 @@
+// InneRISE Dashboard demo: the personal dashboard (/me/), in memory, with made-up sample people. Plugs into demo.js the way
+// demo-founding.js does, on the same database. The same argument names, answers and error codes as the SQL:
+//   my_family_role (016_family.sql): 'owner', 'parent' or 'child' ('child' only in ?demo=child).
+//   connect_overview (008_groups_challenges.sql): me, connections, groups, challenges and inbox.
+//   org_invite_preview and org_join (068_organizations.sql): join an organization with its 8-character invite code; under 13
+//   can't join by themselves; a teen or a child account waits (pending) in a school or district.
+// Nothing here is a real person: every name is made up.
+
+const DAY = 864e5;
+const err = (code) => ({ error: code });
+
+export const PERSONAL_SIGNATURES = {
+  my_family_role: { args: [], required: [] },
+  connect_overview: { args: [], required: [] },
+  org_invite_preview: { args: ['code_in'], required: ['code_in'] },
+  org_join: { args: ['code_in', 'band', 'consents'], required: ['code_in', 'band'] },
+  my_stats_overview: { args: [], required: [] },
+  adventure_home: { args: [], required: [] },
+  challenge_health_standings: { args: ['ch'], required: ['ch'] },
+};
+const MI = 1609.344;
+const stamp = (d) => new Date(Date.now() + d * DAY).toISOString();
+const entry = (key, value, unit, d) => ({ id: `${key}${d}`, stat_key: key, value, unit, measured_at: stamp(d), measured_on: day(d), source: 'manual', verified: false });
+
+const day = (d) => new Date(Date.now() + d * DAY).toISOString().slice(0, 10);
+
+export function seedPersonal(db, start) {
+  const child = start === 'child';
+  db.personal = {
+    child,
+    joins: 0,
+    connections: [
+      { first_name: 'Casey', my_label: 'Friend' },
+      { first_name: 'Morgan', my_label: 'Sister' },
+      { first_name: 'Taylor', my_label: 'Friend' },
+    ],
+    stats: child ? [
+      { key: 'steps', category: 'fitness', adult_only: false, current: entry('steps', 11240, 'count', -1), first: entry('steps', 6400, 'count', -60), entries: 41, goal: { value: 10000, unit: 'count' } },
+    ] : [
+      { key: 'weight', category: 'weight', adult_only: true, start: { value: 198, unit: 'lb' }, goal: { value: 185, unit: 'lb', keep_within: 3 }, current: entry('weight', 191.4, 'lb', -2), first: entry('weight', 198, 'lb', -75), entries: 23 },
+      { key: 'waist', category: 'body_measurements', adult_only: true, current: entry('waist', 35.5, 'in', -9), first: entry('waist', 37, 'in', -70), entries: 6 },
+      { key: 'steps', category: 'fitness', adult_only: false, goal: { value: 10000, unit: 'count' }, current: entry('steps', 12873, 'count', -1), first: entry('steps', 7120, 'count', -80), entries: 64 },
+      { key: 'resting_heart_rate', category: 'health', adult_only: false, current: entry('resting_heart_rate', 58, 'bpm', -1), first: entry('resting_heart_rate', 64, 'bpm', -80), entries: 52 },
+      { key: 'sleep', category: 'health', adult_only: false, goal: { value: 8, unit: 'h' }, current: entry('sleep', 7.3, 'h', -1), first: entry('sleep', 6.5, 'h', -40), entries: 33 },
+      { key: 'record_fastest_mile', category: 'performance', adult_only: false, current: entry('record_fastest_mile', 7.9, 'min', -12), first: entry('record_fastest_mile', 8.6, 'min', -50), entries: 3 },
+    ],
+    adventures: child ? [] : [
+      { id: 'a1', status: 'active', my_state: 'active', started_on: day(-30), total: 1150 * MI, completed_on: null,
+        template: { id: 'atw-wonders', title: 'Around the World: Wonders of the World', measure: 'distance', target: 24864 * MI,
+          stops: [{ name: 'Chichén Itzá', at: 1700 * MI }, { name: 'Machu Picchu', at: 4300 * MI }, { name: 'Christ the Redeemer', at: 6600 * MI }] },
+        reached: [] },
+      { id: 'a2', status: 'active', my_state: 'active', started_on: day(-12), total: 3120, completed_on: null,
+        template: { id: 'everest', title: 'Mount Everest', measure: 'elevation', target: 8849,
+          stops: [{ name: 'Base Camp', at: 0 }, { name: 'Camp 1', at: 1200 }, { name: 'Camp 2', at: 1600 }, { name: 'Camp 3', at: 2600 }, { name: 'Summit', at: 8849 }] },
+        reached: [{ name: 'Base Camp', on: day(-12) }, { name: 'Camp 1', on: day(-7) }, { name: 'Camp 2', on: day(-5) }, { name: 'Camp 3', on: day(-1) }] },
+      { id: 'a3', status: 'completed', my_state: 'completed', started_on: day(-90), total: 96 * MI, completed_on: day(-40),
+        template: { id: 'whw', title: 'West Highland Way', measure: 'distance', target: 96 * MI, stops: [] }, reached: [] },
+    ],
+    challenges: child ? [
+      { title: 'Most steps this week', status: 'active', measure: 'steps', scoring: 'most', days: 7, starts_on: day(-2), ends_on: day(4), prize: 'Pick Saturday breakfast', my_status: 'accepted',
+        board: [['me', 21480], ['u1', 18950]] },
+    ] : [
+      { title: 'Walk to Win', status: 'active', measure: 'steps', scoring: 'most', days: 14, starts_on: day(-5), ends_on: day(8), prize: 'Loser buys coffee', my_status: 'accepted',
+        board: [['u0', 61204], ['me', 58877], ['u1', 52310], ['u2', 40118]] },
+      { title: 'Phone-Free Evenings', status: 'active', measure: 'phone_free', scoring: 'goal', days: 7, starts_on: day(-1), ends_on: day(5), prize: null, my_status: 'accepted' },
+      { title: 'Weekend Hike Hours', status: 'invited', measure: 'active_minutes', scoring: 'most', days: 2, starts_on: day(2), ends_on: day(3), prize: 'Winner picks the trail', my_status: 'invited' },
+    ],
+  };
+  return db;
+}
+
+// h: { db(), me(), org(id), newId() }
+export function personalFunctions(h) {
+  const P = () => h.db().personal;
+  const codeOf = (c) => String(c || '').trim().toUpperCase();
+  const openInvite = (c) => {
+    const inv = h.db().invitations.find((x) => x.code === codeOf(c));
+    if (!inv || inv.status !== 'open' || Date.parse(inv.expires_at) < Date.now() || inv.uses >= inv.max_uses) return null;
+    const g = h.org(inv.org_id);
+    return g && g.status === 'active' ? { inv, g } : null;
+  };
+  const fns = {
+    my_family_role() { return P().child ? 'child' : 'owner'; },
+
+    connect_overview() {
+      const u = h.db().users[h.me()];
+      return {
+        me: { user_id: h.me(), first_name: u.first_name, avatar_path: null, invite_code: 'K7M2QX', discoverable: true },
+        connections: P().connections.map((c, i) => ({ id: `c${i}`, status: 'accepted', incoming: false, user_id: `u${i}`, first_name: c.first_name,
+          avatar_path: null, my_label: c.my_label, their_label: null })),
+        groups: [],
+        challenges: P().challenges.map(({ board, ...c }, i) => ({ id: `ch${i}`, group_id: null, ...c })),
+        inbox: [],
+      };
+    },
+
+    my_stats_overview() {
+      return { honor_system: true, adult_stats_allowed: !P().child, minor: P().child, weight_by_parent: false, stats: P().stats };
+    },
+
+    // challenge_health_standings: place (ties share it) and total per person; an error for a Challenge that isn't a Health one.
+    challenge_health_standings({ ch }) {
+      const c = P().challenges[Number(String(ch).slice(2))];
+      if (!c || !c.board) return err('not_health');
+      const rows = c.board.map(([u, total]) => ({ user_id: u === 'me' ? h.me() : u, total })).sort((a, b) => b.total - a.total);
+      let place = 0;
+      return { standings: rows.map((r, i) => {
+        if (!i || rows[i - 1].total !== r.total) place = i + 1;
+        return { ...r, place, synced_at: new Date().toISOString() };
+      }) };
+    },
+
+    adventure_home() {
+      return { enabled: true, templates: [], mine: P().adventures, invitations: [], regions: [], compete: true, side_by_side: true };
+    },
+
+    org_invite_preview({ code_in }) {
+      const f = openInvite(code_in);
+      if (!f) return err('invalid_code');
+      const unit = f.inv.unit_id ? h.db().units.find((u) => u.id === f.inv.unit_id) : null;
+      return { ok: true, org_name: f.g.name, org_kind: f.g.kind, unit_name: unit ? unit.name : null, member_type: f.inv.member_type,
+        offers_workplace: !!f.g.offers_workplace, offers_challenges: !!f.g.offers_challenges };
+    },
+
+    org_join({ code_in, band, consents = {} }) {
+      if (!['adult', 'teen', 'under13'].includes(band)) return err('age_band');
+      const f = openInvite(code_in);
+      if (!f) return err('invalid_code');
+      if (band === 'under13') return err('needs_guardian');
+      const school = ['school', 'district'].includes(f.g.kind);
+      let status = 'active';
+      if (school && (band === 'teen' || P().child)) status = 'pending';
+      else if (P().child) return err('needs_guardian');
+      const db = h.db();
+      const prev = db.members.find((m) => m.org_id === f.g.id && m.user_id === h.me());
+      if (prev && ['active', 'pending'].includes(prev.status)) return err('already_member');
+      if (prev && prev.status === 'removed') return err('not_allowed');
+      if (prev) Object.assign(prev, { member_type: f.inv.member_type, age_band: band, status, joined_at: new Date().toISOString(), ended_at: null });
+      else db.members.push({ org_id: f.g.id, user_id: h.me(), member_type: f.inv.member_type, age_band: band, status, joined_at: new Date().toISOString(), ended_at: null });
+      if (f.inv.unit_id && !db.unitMembers.some((x) => x.unit_id === f.inv.unit_id && x.user_id === h.me())) {
+        db.unitMembers.push({ unit_id: f.inv.unit_id, user_id: h.me(), org_id: f.g.id });
+      }
+      f.inv.uses += 1;
+      P().lastConsents = consents; // what the flow test checks: only the answers given
+      return { ok: true, org_id: f.g.id, status };
+    },
+  };
+  return { fns };
+}
