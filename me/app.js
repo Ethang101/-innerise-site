@@ -7,7 +7,7 @@
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
 import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js';
-import { accountMenu, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=bizlive1218';
+import { accountMenu, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=org1218';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
@@ -34,7 +34,7 @@ const withDemo = (href) => {
 const sectionUrl = (s) => withDemo(s === 'home' ? './' : `./?section=${s}`);
 const KIND = { business: 'Workplace', school: 'School', district: 'School district', college: 'College or university', partner: 'Business partner' };
 const memberType = (t) => String(t || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-const ROLE = { admin: 'Administrator', unit_manager: 'Manager', teacher: 'Teacher', challenge_coordinator: 'Challenge coordinator',
+const ROLE = { owner: 'Owner', billing_admin: 'Billing administrator', admin: 'Administrator', unit_manager: 'Manager', teacher: 'Teacher', challenge_coordinator: 'Challenge coordinator',
   rewards_manager: 'Rewards manager', billing_contact: 'Billing contact', prize_redeemer: 'Can redeem prizes' };
 const dateWord = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
 const daysFrom = (d) => Math.round((Date.parse(`${d}T12:00:00`) - Date.now()) / 864e5);
@@ -193,7 +193,7 @@ function view() {
     return shell('home', childPage());
   }
   const s = section();
-  document.title = `${{ home: 'My InneRISE', stats: 'My Stats', adventures: 'Virtual Adventures', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
+  document.title = `${{ home: 'My InneRISE', stats: 'My Stats', adventures: 'Virtual Adventures', join: 'My Organizations', account: 'Account settings' }[s]} · InneRISE`;
   const page = { join: joinPage, account: accountPage, stats: statsPage, adventures: adventuresPage }[s] || homePage;
   return shell(s, page());
 }
@@ -201,7 +201,7 @@ function view() {
 function shell(here, content) {
   const child = S.role === 'child';
   const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'],
-    ['adventures', 'map', 'Virtual Adventures', 'adventure-around_the_world'], ['join', 'ticket', 'Join an Organization', 'org-location'],
+    ['adventures', 'map', 'Virtual Adventures', 'adventure-around_the_world'], ['join', 'ticket', 'My Organizations', 'org-location'],
     ['account', 'gear', 'Account settings', 'people-contacts']];
   const menu = accountMenu({ email: S.user ? S.user.email : '', name: firstName(), orgs: runs(), staff: S.staff, child,
     here: here === 'home' ? 'me' : here, icon });
@@ -686,7 +686,7 @@ function joinPage() {
       <button class="btn btn-primary btn-block" type="submit">Continue</button>
     </form>`;
   }
-  return `${pageHead('Join an Organization', 'Your workplace, school or a partner gives you a code to join.')}${card}`;
+  return `${j.step === 'code' && !j.outcome ? myOrgsTop() : pageHead('Join an Organization', 'Your workplace, school or a partner gives you a code to join.')}${card}`;
 }
 
 function accountPage() {
@@ -695,7 +695,7 @@ function accountPage() {
   const orgRow = (o) => {
     const roles = (o.roles || []).map((r) => ROLE[r.role]).filter(Boolean);
     const runsIt = runs().some((x) => x.org_id === o.org_id);
-    return `<div class="row">${ring(o.kind === 'school' || o.kind === 'district' ? 'school' : o.kind === 'college' ? 'cap' : 'building', 'sm')}
+    return `<div class="row org-row">${ring(o.kind === 'school' || o.kind === 'district' ? 'school' : o.kind === 'college' ? 'cap' : 'building', 'sm')}
       <div class="me-row-text"><div class="me-row-title">${esc(o.name)}</div>
         <div class="me-row-sub">${esc([KIND[o.kind] || o.kind, roles.length ? [...new Set(roles)].join(', ') : memberType(o.member_type)].filter(Boolean).join(' · '))}</div></div>
       ${runsIt ? `<a class="btn btn-sm" href="${esc(links().org(o.org_id))}" data-carry>Open dashboard</a>` : ''}</div>`;
@@ -714,11 +714,38 @@ function accountPage() {
     </section>
     <section class="glass list me-card">
       <div class="me-card-head"><h2 class="card-title">Your organizations</h2>
-        <a class="btn btn-sm" href="${esc(links().addBusiness)}" data-carry>${icon('plus')}<span>Add a Business</span></a></div>
+        <a class="btn btn-sm" href="${esc(links().addBusiness)}" data-carry>${icon('plus')}<span>Add an Organization</span></a></div>
       ${S.orgs.length ? S.orgs.map(orgRow).join('')
     : `<div class="row empty-row"><div class="empty-state">${ring('building', 'lg')}<p class="empty-title">No organizations yet</p>
         <p class="empty-text">Join one with an invitation code, or add your business.</p></div></div>`}
     </section>`;
+}
+
+// My Organizations (Ethan 12-18 4:59 PM, #29): every organization this account belongs to, to switch to; Add an Organization
+// (find it first, request management access, or register it); Join an Existing Organization with an invitation code.
+function myOrgsTop() {
+  const orgRow = (o) => {
+    const roles = [...new Set((o.roles || []).map((r) => ROLE[r.role]).filter(Boolean))];
+    const runsIt = runs().some((x) => x.org_id === o.org_id);
+    const pending = o.status === 'pending';
+    return `<div class="row org-row">${ring(o.kind === 'school' || o.kind === 'district' ? 'school' : o.kind === 'college' ? 'cap' : 'building', 'sm')}
+      <div class="me-row-text"><div class="me-row-title">${esc(o.name)}</div>
+        <div class="me-row-sub">${esc([roles.length ? roles.join(', ') : memberType(o.member_type), KIND[o.kind] || o.kind, pending ? 'Being verified' : ''].filter(Boolean).join(' · '))}</div></div>
+      ${runsIt ? `<a class="btn btn-sm" href="${esc(links().org(o.org_id))}" data-carry>Open dashboard</a>` : ''}</div>`;
+  };
+  const choice = (href, art, title, sub, act = '') => `<a class="org-choice" href="${esc(href)}"${act}>
+    <img src="../assets/app-art/${art}.webp" alt="" width="64" height="64"><span class="org-choice-text"><strong>${esc(title)}</strong><small>${esc(sub)}</small></span>${icon('chevron')}</a>`;
+  return `${pageHead('My Organizations', 'One login for you and every organization you help run, each with its own dashboard, permissions and billing.')}
+    <div class="org-choices">
+      ${choice(links().addBusiness, 'protection-organizations', 'Add an Organization', 'A business, school, district, college, nonprofit or government office. If it\'s already on InneRISE, ask for management access instead.', ' data-carry')}
+      ${choice('#join-code', 'people-contacts', 'Join an Existing Organization', 'Use the invitation code from your workplace, school or a partner.')}
+    </div>
+    <section class="glass list me-card">
+      <div class="me-card-head"><h2 class="card-title">Your organizations</h2><span class="sec-note">${S.orgs.length || ''}</span></div>
+      ${S.orgs.length ? S.orgs.map(orgRow).join('')
+    : '<div class="row empty-row"><div class="empty-state"><p class="empty-title">None yet</p><p class="empty-text">Add one, or join with an invitation code.</p></div></div>'}
+    </section>
+    <h2 class="group-title" id="join-code">Join an Existing Organization</h2>`;
 }
 
 // Actions ------------------------------------------------------------------------------------------------

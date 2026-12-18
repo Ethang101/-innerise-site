@@ -346,3 +346,25 @@ body:has(.me-shell)::before {
 .people-scroll { max-height: 300px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
 .person[hidden] { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* My Organizations (Ethan 12-18 4:59 PM) */
+.org-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
+.org-choice { display: grid; grid-template-columns: 64px 1fr 22px; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 20px; text-decoration: none; color: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 26px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.org-choice:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.08)); }
+.org-choice img { width: 64px; height: 64px; object-fit: contain; }
+.org-choice-text { display: flex; flex-direction: column; gap: 4px; }
+.org-choice-text strong { font-size: 17px; }
+.org-choice-text small { font-size: 13.5px; color: rgba(255, 255, 255, 0.75); line-height: 1.35; }
+.org-choice .i { width: 18px; height: 18px; opacity: 0.7; }
+.me-shell .group-title#join-code { margin-top: 26px; }
+@media (max-width: 760px) { .org-choices { grid-template-columns: 1fr; } }
+.org-choice .i { transform: rotate(-90deg); }
+.org-row .me-row-title { white-space: normal; overflow: visible; text-overflow: clip; }
+@media (max-width: 600px) {
+  .org-row { flex-wrap: wrap; }
+  .org-row .me-row-text { flex: 1 1 calc(100% - 64px); }
+  .org-row .btn { flex: 1 1 100%; margin-top: 10px; }
+}
+@media (max-width: 600px) { .org-row .btn.btn-sm { width: 100%; flex: 1 1 100%; justify-content: center; } }

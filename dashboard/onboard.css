@@ -73,3 +73,16 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(40, 70, 180, 0.32);
 }
 .reg-solo .kind-opt input:focus-visible + .kind-card { outline: 2px solid rgba(255, 255, 255, 0.8); }
+
+/* Organization first, services second (Ethan 12-18 4:59 PM) */
+.preview-tag { display: inline-block; margin-top: 6px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #FFD9A8; }
+.svc-tag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: #BFE0FF; }
+.preview-note { font-size: 13.5px; color: rgba(255, 255, 255, 0.75); margin: 0; }
+.preview-note .preview-tag { margin: 0 6px 0 0; }
+.reg-hits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.reg-hit { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); }
+.reg-hit-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.reg-hit-text small { color: rgba(255, 255, 255, 0.7); }
+.reg-hit-note { font-size: 13.5px; color: rgba(255, 255, 255, 0.8); display: inline-flex; align-items: center; gap: 6px; }
+.reg-hit-note .i { width: 14px; height: 14px; }
+@media (max-width: 600px) { .reg-hit { flex-direction: column; align-items: flex-start; } }

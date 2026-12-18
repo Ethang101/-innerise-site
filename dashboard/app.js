@@ -9,7 +9,7 @@
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
 import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js';
-import { accountMenu, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=bizlive1218';
+import { accountMenu, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=org1218';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js';
@@ -1236,7 +1236,55 @@ const CATS = {
   college: { title: 'Colleges & Universities', blurb: 'Engage students, faculty and campus communities.', art: 'org-college' },
 };
 const CAT_ORDER = ['sponsor', 'workplace', 'school', 'college'];
-const REG_STEPS = ['What brings you', 'Your details', 'Confirm', 'Your setup', 'Get started'];
+// Organization first, services second (Ethan 12-18 4:59 PM + 5:02 PM, #29): one personal account adds any number of
+// organizations. Step 1 picks what kind of organization it is; what it does (sponsorships, workplace, competitions) is
+// chosen in step 5 and can be added to later without registering again. Businesses and corporations use the same
+// organization underneath, so a business can grow into an enterprise without a new account.
+// kind = the organization kind the server has today (068/070). Nonprofit, Government and Corporation are created as
+// partner organizations until the organization-type update (drafted separately, waiting for review) is on the server.
+const ORG_TYPES = {
+  business: { title: 'Business', blurb: 'Restaurants, golf courses, gyms, independent retailers.', art: 'partners-store', kind: 'partner' },
+  corporation: { title: 'Corporation & Enterprise', blurb: 'National brands, franchises, large employers, multinational companies.', art: 'org-department', kind: 'partner', preview: true },
+  school: { title: 'School', blurb: 'Elementary, middle and high schools.', art: 'org-classroom', kind: 'school' },
+  district: { title: 'School District', blurb: 'Multiple schools under one administration.', art: 'org-school-district', kind: 'district' },
+  college: { title: 'College & University', blurb: 'Universities, colleges and campus systems.', art: 'org-college', kind: 'college' },
+  nonprofit: { title: 'Nonprofit & Community', blurb: 'Charities, foundations, associations.', art: 'org-enroll', kind: 'partner', preview: true },
+  government: { title: 'Government & Tourism', blurb: 'Municipalities, tourism bureaus, chambers of commerce.', art: 'protection-organizations', kind: 'partner', preview: true },
+};
+const TYPE_ORDER = ['business', 'corporation', 'school', 'district', 'college', 'nonprofit', 'government'];
+// Services by type. live: works on the website today. switch: InneRISE turns it on for the same organization when it
+// checks it (068's offers_workplace / offers_challenges). preview: shown so the plan is complete; it needs the server update.
+const SVC = {
+  sponsor: { title: 'Sponsor public challenges', blurb: 'Challenges anyone nearby can join, with your name on them.', art: 'partners-offer', how: 'live' },
+  rewards: { title: 'Offer rewards and discounts', blurb: 'Prizes and offers people redeem at your locations.', art: 'result-prize', how: 'live' },
+  locations: { title: 'Manage multiple locations', blurb: 'Each location with its own redemptions and managers.', art: 'org-location', how: 'live' },
+  employees: { title: 'Create employee challenges', blurb: 'Private challenges for your own team.', art: 'people-contacts', how: 'switch' },
+  focus: { title: 'Manage Workplace Focus', blurb: 'Focus hours, lunch and breaks for enrolled phones.', art: 'org-department', how: 'switch' },
+  backgrounds: { title: 'Sponsor dashboard backgrounds', blurb: 'Your scenery in the InneRISE World Collection.', art: 'discover-globe', how: 'preview' },
+  destination: { title: 'Create destination challenges', blurb: 'Bring visitors to your town, trail or attraction.', art: 'org-location', how: 'preview' },
+  regions: { title: 'Regional and district management', blurb: 'Managers for groups of locations.', art: 'org-department', how: 'preview' },
+  franchises: { title: 'Franchises', blurb: 'Independently owned locations under your brand.', art: 'partners-store', how: 'preview' },
+  billing: { title: 'Central or per-location billing', blurb: 'One invoice for everything, or each location pays.', art: 'org-billing', how: 'preview' },
+  analytics: { title: 'Consolidated reporting', blurb: 'Results across every location in one place.', art: 'result-leader', how: 'preview' },
+  competitions: { title: 'Organize school competitions', blurb: 'Classes and grades challenge each other.', art: 'challenge-steps', how: 'live' },
+  schoolFocus: { title: 'School Focus', blurb: 'Class time, lunch and breaks for enrolled phones.', art: 'org-classroom', how: 'live' },
+  rosters: { title: 'Import student rosters', blurb: 'After verification and the student data agreement.', art: 'org-enroll', how: 'preview' },
+  district: { title: 'Connect to your district', blurb: 'Link this school to its district later, nothing is lost.', art: 'org-school-district', how: 'preview' },
+  schools: { title: 'Manage your schools', blurb: 'Each school with its own staff and competitions.', art: 'org-school-district', how: 'live' },
+  campus: { title: 'Campus challenges', blurb: 'Students, faculty and staff across campuses.', art: 'org-college', how: 'live' },
+  community: { title: 'Community challenges', blurb: 'Challenges for your members and supporters.', art: 'people-contacts', how: 'preview' },
+};
+const TYPE_SVCS = {
+  business: ['sponsor', 'rewards', 'employees', 'focus', 'backgrounds', 'destination', 'locations'],
+  corporation: ['sponsor', 'rewards', 'employees', 'focus', 'locations', 'regions', 'franchises', 'billing', 'analytics', 'backgrounds'],
+  school: ['competitions', 'schoolFocus', 'rosters', 'district'],
+  district: ['schools', 'competitions', 'schoolFocus', 'rosters'],
+  college: ['campus', 'schoolFocus', 'rosters'],
+  nonprofit: ['community', 'sponsor', 'rewards', 'employees'],
+  government: ['destination', 'sponsor', 'rewards', 'community', 'employees'],
+};
+const typeFor = (k) => ({ partner: 'business', business: 'business', school: 'school', district: 'district', college: 'college' }[k] || '');
+const REG_STEPS = ['Type', 'Find it', 'Details', 'Verify', 'Services', 'Setup'];
 const catsFor = (p) => (p === 'partner' ? ['sponsor'] : p === 'business' ? ['workplace'] : ['school', 'district', 'education'].includes(p) ? ['school']
   : p === 'college' ? ['college'] : []);
 // The organization's own kind comes from its main category; the others are switched on by InneRISE as extra programs
@@ -1264,24 +1312,26 @@ function savedReg() {
 function resumableReg() {
   const d = savedReg();
   if (!d || !d.step) return null;
-  if (!d.orgId) return d.step === 1 ? d : null;
-  return dashOrgs().some((o) => o.org_id === d.orgId) && d.step < 5 ? d : null;
+  if (!d.orgId) return d.step <= 3 ? d : null;
+  return dashOrgs().some((o) => o.org_id === d.orgId) && d.step < 7 ? d : null;
 }
 function setReg(r) { S.registering = r; saveReg(); render(); }
 
 function regProgress(step) {
-  return `<div class="pi-steps reg-progress" aria-label="Step ${step} of 5"><p class="pi-steps-text">Step ${step} of 5 · ${esc(REG_STEPS[step - 1])}</p>
+  const n = REG_STEPS.length;
+  const text = step > n ? 'All steps done' : `Step ${step} of ${n} · ${esc(REG_STEPS[step - 1])}`;
+  return `<div class="pi-steps reg-progress" aria-label="${text}"><p class="pi-steps-text">${text}</p>
     <div class="pi-steps-line" aria-hidden="true">${REG_STEPS.map((_, i) => `<i class="${i + 1 < step ? 'done' : i + 1 === step ? 'on' : ''}"></i>`).join('')}</div></div>`;
 }
 
 function registerPage() {
   if (!S.registering) {
     const d = resumableReg();
-    S.registering = d || { step: 1, cats: catsFor(param('kind')) };
+    S.registering = d || { step: 1, type: typeFor(param('kind')) };
   }
   const r = S.registering;
   const step = r.step || 1;
-  const kind = r.kind || (r.cats && r.cats.length ? primaryKind(r.cats, r.size) : 'business');
+  const kind = r.kind || (r.type ? ORG_TYPES[r.type].kind : 'partner');
   const w = words(kind);
   const memberOf = (S.orgs || []).filter((o) => ORG_KINDS.includes(o.kind) && ['active', 'pending'].includes(o.status) && !sectionsFor(o).length);
   // Someone who is only a member (no role to manage anything): their organization lives in the app, never an empty page here.
@@ -1297,10 +1347,12 @@ function registerPage() {
   const joinCard = step === 1 && !dashOrgs().length && !memberOf.length && !param('kind')
     ? `<p class="note reg-join-note">Joining an organization that already uses InneRISE? Use its invite code in the InneRISE app: Protection → Organizations → Join with a code.</p>` : '';
   let card;
-  if (step === 1) card = regCats(r);
-  else if (step === 2) card = regDetails(r, kind, w);
-  else if (step === 3) card = confirmCard(r, w, kind);
-  else if (step === 4) card = regSetup(r, kind, w);
+  if (step === 1) card = regType(r);
+  else if (step === 2) card = regFind(r);
+  else if (step === 3) card = regDetails(r, kind, w);
+  else if (step === 4) card = confirmCard(r, w, kind);
+  else if (step === 5) card = regServices(r);
+  else if (step === 6) card = regSetup(r, kind, w);
   else card = regStart(r, kind, w);
   const back = (dashOrgs().length || S.staff) ? `<button class="link-btn small back-link" type="button" data-act="reg-later">${icon('arrow')}<span>${r.orgId ? 'Save and finish later' : 'Back to dashboard'}</span></button>` : '';
   const account = `${demoTag()}<span class="site-email" title="${esc(S.user.email)}">${esc(S.user.email)}</span><button class="link-btn" data-act="sign-out">Sign out</button>`;
@@ -1308,8 +1360,8 @@ function registerPage() {
     <main class="solo reg-solo">
       ${back}
       ${noticeBanner()}
-      <h1 class="page-title">${step === 1 ? 'Set up InneRISE for your organization' : r.name ? esc(r.name) : esc(w.registerTitle)}</h1>
-      <p class="page-sub">Five short steps. Your progress is saved, so you can finish later.</p>
+      <h1 class="page-title">${step <= 2 || !r.name ? 'Add an organization' : esc(r.name)}</h1>
+      <p class="page-sub">Six short steps. Your progress is saved, so you can finish later.</p>
       ${memberNote}
       ${regProgress(step)}
       <section class="glass card">${card}</section>
@@ -1317,7 +1369,80 @@ function registerPage() {
     </main>${siteFoot()}</div>`;
 }
 
-// Step 1: large picture cards; pick one or more.
+// Step 1: what kind of organization (one choice, large picture cards).
+function regType(r) {
+  return `<form data-form="reg-type" class="stack" novalidate>
+    <h2 class="card-title">What type of organization are you adding?</h2>
+    <p class="muted">Pick one. What it does, like sponsoring challenges or running employee competitions, comes after it's set up.</p>
+    <div class="reg-cats">${TYPE_ORDER.map((t) => `<label class="reg-cat">
+      <input type="radio" name="type" value="${t}"${r.type === t ? ' checked' : ''} data-change="reg-type-pick">
+      <span class="reg-cat-card"><img src="../assets/app-art/${ORG_TYPES[t].art}.webp" alt="" width="72" height="72">
+        <span class="reg-cat-text"><strong>${esc(ORG_TYPES[t].title)}</strong><small>${esc(ORG_TYPES[t].blurb)}</small>${ORG_TYPES[t].preview ? '<span class="preview-tag">Preview: set up as a business for now</span>' : ''}</span>
+        <span class="reg-cat-tick" aria-hidden="true">${icon('check')}</span></span></label>`).join('')}</div>
+    <p class="form-error" role="alert" hidden></p>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Continue</button></div>
+  </form>`;
+}
+
+// Step 2: find it first, so nobody makes a second copy of an organization already on InneRISE.
+const regMatches = (r) => {
+  const q = String(r.find || '').trim().toLowerCase();
+  if (q.length < 2) return [];
+  const mine = dashOrgs().filter((o) => o.name && o.name.toLowerCase().includes(q)).map((o) => ({ name: o.name, mine: true, org_id: o.org_id }));
+  // Demo: the made-up sample partners stand in for organizations already on InneRISE.
+  const others = DEMO ? [['Woodland Grill', 'Traverse City, MI'], ['Newberry Country Club', 'Newberry, MI'], ['Lincoln Elementary School', 'Traverse City, MI']]
+    .filter(([n]) => n.toLowerCase().includes(q) && !mine.some((m) => m.name === n)).map(([name, where]) => ({ name, where, sample: true })) : [];
+  return [...mine, ...others];
+};
+function regFind(r) {
+  const t = ORG_TYPES[r.type] || ORG_TYPES.business;
+  const hits = r.searched ? regMatches(r) : [];
+  const asked = r.asked || [];
+  const row = (h) => `<li class="reg-hit"><span class="reg-hit-text"><strong>${esc(h.name)}</strong>${h.where ? `<small>${esc(h.where)}</small>` : ''}</span>
+    ${h.mine ? `<span class="reg-hit-note">You already manage this</span>`
+      : asked.includes(h.name) ? `<span class="reg-hit-note">${icon('check')} Request sent</span>`
+        : `<button class="btn btn-sm" type="button" data-act="reg-request" data-name="${esc(h.name)}">Request management access</button>`}</li>`;
+  return `<form data-form="reg-find" class="stack" novalidate>
+    <h2 class="card-title">Find your ${esc(t.title.toLowerCase().replace(/ &.*/, ''))}</h2>
+    <p class="muted">Type its name and city. If it's already on InneRISE, ask for access instead of adding it again.</p>
+    <div class="form-grid">
+      <label class="field span-2"><span class="field-label">Name</span>
+        <input id="reg-find" class="input" name="find" maxlength="80" autocomplete="organization" value="${esc(r.find || '')}" data-autofocus></label>
+      <label class="field span-2"><span class="field-label">City</span>
+        <input id="reg-find-city" class="input" name="city" maxlength="80" autocomplete="address-level2" value="${esc(r.findCity || '')}"></label>
+    </div>
+    <div><button class="btn" type="button" data-act="reg-search">Search</button></div>
+    ${r.searched ? (hits.length ? `<div class="reg-sub"><h3 class="reg-sub-title">Already on InneRISE</h3><ul class="reg-hits">${hits.map(row).join('')}</ul>
+      <p class="muted small">A request goes privately to its owner. You won't see who that is, and if nobody answers, InneRISE reviews it.</p></div>`
+      : `<p class="static-value">${icon('check')}<span>Nothing by that name yet. Continue to add it.</span></p>`) : ''}
+    ${DEMO ? '' : `<p class="preview-note"><span class="preview-tag">Preview</span> Searching every organization on InneRISE comes with the server update. For now this checks the organizations you already manage.</p>`}
+    <p class="form-error" role="alert" hidden></p>
+    <div class="form-actions reg-actions"><button class="btn" type="button" data-act="reg-back">Back</button>
+      <button class="btn btn-primary" type="submit">${r.searched && !hits.length ? 'Continue' : 'Not listed, add it'}</button></div>
+  </form>`;
+}
+
+// Step 5: what this organization does. More can be added any time from its dashboard.
+function regServices(r) {
+  const list = TYPE_SVCS[r.type] || TYPE_SVCS.business;
+  const on = r.services || [];
+  const tag = (how) => (how === 'live' ? '' : how === 'switch' ? '<span class="svc-tag">Turned on when verified</span>' : '<span class="preview-tag">Preview</span>');
+  return `<form data-form="reg-services" class="stack" novalidate>
+    <h2 class="card-title">What would you like to do?</h2>
+    <p class="muted">Pick everything that fits. You can add more whenever you want, without registering again.</p>
+    <div class="reg-cats">${list.map((k) => `<label class="reg-cat">
+      <input type="checkbox" name="svc" value="${k}"${on.includes(k) ? ' checked' : ''}>
+      <span class="reg-cat-card"><img src="../assets/app-art/${SVC[k].art}.webp" alt="" width="72" height="72">
+        <span class="reg-cat-text"><strong>${esc(SVC[k].title)}</strong><small>${esc(SVC[k].blurb)}</small>${tag(SVC[k].how)}</span>
+        <span class="reg-cat-tick" aria-hidden="true">${icon('check')}</span></span></label>`).join('')}</div>
+    <p class="preview-note"><span class="preview-tag">Preview</span> Items marked Preview are part of the plan and need the server update. Your choices are saved for now.</p>
+    <p class="form-error" role="alert" hidden></p>
+    <div class="form-actions reg-actions"><button class="btn" type="button" data-act="reg-back">Back</button>
+      <button class="btn btn-primary" type="submit">Continue</button></div>
+  </form>`;
+}
+
+// (Old step 1, kept for reference until the services update: categories, one or more.)
 function regCats(r) {
   const cats = r.cats || [];
   return `<form data-form="reg-cats" class="stack" novalidate>
@@ -1336,8 +1461,8 @@ function regCats(r) {
 // Step 2: only what this category needs. Name, then (schools) one school or a district, your name (businesses), how to
 // reach you and where you are. Address and time zone work in any country.
 function regDetails(r, kind, w) {
-  const d = r.details || {};
-  const edu = (r.cats || []).includes('school') && !(r.cats || []).some((c) => c === 'sponsor' || c === 'workplace');
+  const d = { city: r.findCity || '', ...(r.details || {}) };
+  const edu = false; // School or district is picked as the type in step 1.
   const made = !!r.orgId;
   const size = r.size || 'school';
   const f = (name, label, attrs = '', help = '', span = '') => `<label class="field${span}"><span class="field-label">${label}</span>
@@ -1350,7 +1475,7 @@ function regDetails(r, kind, w) {
         <input type="radio" name="size" value="${v}"${size === v ? ' checked' : ''} data-change="reg-size"><span class="kind-card"><span class="kind-text"><strong>${t}</strong></span></span></label>`).join('')}</div></fieldset>` : ''}
     <div class="form-grid">
       <label class="field span-2"><span class="field-label">${esc(w.Org)} name</span>
-        <input id="reg-name" class="input" name="name" maxlength="80" autocomplete="organization" placeholder="${esc(w.placeholders.name)}" value="${esc(r.name || '')}"${made ? ' readonly aria-readonly="true"' : ' data-autofocus'}>
+        <input id="reg-name" class="input" name="name" maxlength="80" autocomplete="organization" placeholder="${esc(w.placeholders.name)}" value="${esc(r.name || r.find || '')}"${made ? ' readonly aria-readonly="true"' : ' data-autofocus'}>
         ${made ? `<span class="field-help">Saved. You can change it later in Settings.</span>` : ''}</label>
       ${!made && (kind === 'partner' || kind === 'business') ? `<label class="field span-2"><span class="field-label">Your name</span>
         <input id="reg-my_name" class="input" name="my_name" maxlength="60" autocomplete="name" placeholder="Dana Lee" value="${esc(r.myName || '')}">
@@ -1408,7 +1533,10 @@ function regSetup(r, kind, w) {
         <p class="form-error" role="alert" hidden></p></form></div>
     ${logo}
     ${pay}
-    ${extra.length ? `<div class="reg-sub"><h3 class="reg-sub-title">Also for ${esc(r.name || `your ${w.org}`)}</h3>
+    ${(r.services || []).length ? `<div class="reg-sub"><h3 class="reg-sub-title">What ${esc(r.name || `your ${w.org}`)} will do</h3>
+      <ul class="reg-units">${r.services.map((k) => `<li>${icon('check')}<span>${esc(SVC[k].title)}${SVC[k].how === 'live' ? '' : SVC[k].how === 'switch' ? ' · turned on when verified' : ' · preview'}</span></li>`).join('')}</ul>
+      <p class="muted">Change these any time from your dashboard.</p></div>` : ''}
+    ${false && extra.length ? `<div class="reg-sub"><h3 class="reg-sub-title">Also for ${esc(r.name || `your ${w.org}`)}</h3>
       <p class="muted">You picked ${esc(catNames(extra))} too. InneRISE switches ${extra.length > 1 ? 'those' : 'it'} on for the same account when it checks your ${esc(w.org)}, so there's nothing else to register.</p></div>` : ''}
     <div class="form-actions reg-actions"><button class="btn" type="button" data-act="reg-back">Back</button>
       <button class="btn btn-primary" type="button" data-act="reg-next">Continue</button></div>
@@ -6801,7 +6929,10 @@ const actions = {
   // Registration
   'reg-skip'() { S.registering = { ...S.registering, step: 3 }; render(); },
   'reg-back'() { const r = S.registering; setReg({ ...r, step: Math.max(1, (r.step || 1) - 1), code: null }); },
-  'reg-next'() { setReg({ ...S.registering, step: 5 }); },
+  'reg-next'() { setReg({ ...S.registering, step: 7 }); },
+  async 'reg-search'(btn) { const f = btn.form; setReg({ ...S.registering, find: f.elements.find.value.trim(), findCity: f.elements.city.value.trim(), searched: true }); },
+  // Request management access (Preview): nothing is sent until the server update; the owner would get it privately.
+  'reg-request'(btn) { const r = S.registering; toast('Preview: requests reach the owner once the server update is on.'); setReg({ ...r, asked: [...(r.asked || []), btn.dataset.name] }); },
   // Leave for now: the draft stays in this browser; the Overview offers to finish it.
   'reg-later'() { saveReg(); const r = S.registering; S.registering = null; if (r && r.orgId) setOrg(r.orgId); S.data = {}; go({ org: S.orgId }, true); render(); },
   'reg-resume'() { const d = resumableReg(); if (d) setReg(d); },
@@ -7237,7 +7368,7 @@ function paymentStep(r, w) {
 function finishRegistration() {
   const r = S.registering;
   // Confirm (step 3), done or skipped, leads on to Your setup and Get started (five steps, Ethan 12-18 1:49 PM).
-  if (r && (r.step || 1) < 4) { setReg({ ...r, step: 4, code: null }); return; }
+  if (r && (r.step || 1) < 5) { setReg({ ...r, step: 5, code: null }); return; }
   try { localStorage.removeItem(regKey()); } catch { /* nothing saved */ }
   const o = dashOrgs().find((x) => x.org_id === (r && r.orgId));
   S.registering = null;
@@ -7351,6 +7482,21 @@ const forms = {
       render();
     }
   },
+  'reg-type'(form) {
+    const t = [...form.querySelectorAll('input[name="type"]')].find((x) => x.checked);
+    if (!t) return setError(form, 'Pick the type that fits best.');
+    const r = S.registering;
+    setReg({ ...r, type: t.value, kind: r.orgId ? r.kind : undefined, step: r.orgId ? 3 : 2 });
+  },
+  'reg-find'(form) {
+    const find = form.elements.find.value.trim();
+    if (find.length < 2) return setError(form, 'Enter the name (at least 2 characters).');
+    setReg({ ...S.registering, find, findCity: form.elements.city.value.trim(), name: S.registering.orgId ? S.registering.name : undefined, step: 3 });
+  },
+  'reg-services'(form) {
+    const services = [...form.querySelectorAll('input[name="svc"]:checked')].map((x) => x.value);
+    setReg({ ...S.registering, services, step: 6 });
+  },
   'reg-cats'(form) {
     const r = S.registering;
     const cats = CAT_ORDER.filter((c) => form.querySelector(`input[name="cat"][value="${c}"]`).checked);
@@ -7365,7 +7511,7 @@ const forms = {
     let next = { ...r };
     if (!r.orgId) {
       const name = form.elements.name.value.trim();
-      const kind = primaryKind(r.cats || [], r.size);
+      const kind = ORG_TYPES[r.type || 'business'].kind;
       if (name.length < 2) return setError(form, `Enter your ${words(kind).org} name (at least 2 characters).`);
       const myName = form.elements.my_name ? form.elements.my_name.value.trim() : '';
       if (form.elements.my_name && !myName) return setError(form, 'Enter your name, so your team knows who you are.');
@@ -7397,7 +7543,7 @@ const forms = {
       await loadOrgs(next.orgId);
       // Never ask twice: with the website and phone in hand, Confirm has nothing new to ask unless the sign-in email is at
       // the organization's own domain, which confirms in one tap.
-      const step = details.website && details.contact_phone && !signInDomain() ? 4 : 3;
+      const step = details.website && details.contact_phone && !signInDomain() ? 5 : 4;
       setReg({ ...next, details, located, units, step });
     } catch (e) {
       if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
@@ -8046,6 +8192,7 @@ const changes = {
     saveReg();
     setError(form, null);
   },
+  'reg-type-pick'(el) { S.registering = { ...S.registering, type: el.value }; saveReg(); setError(el.form, null); },
   'reg-size'(el) { S.registering = { ...S.registering, size: el.value }; saveReg(); render(); },
   'reg-how'(el) { S.registering = { ...S.registering, how: el.value }; render(); },
 };

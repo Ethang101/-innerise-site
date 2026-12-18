@@ -56,3 +56,10 @@
 .acct-tile.k-college { background: linear-gradient(180deg, #D0566A 0%, #8A2238 100%); }
 /* Every row's picture or icon sits in the same 32 px column, so all names start at the same edge. */
 .acct-item > .acct-ic { flex: none; width: 32px; display: grid; place-items: center; }
+/* Wide enough that names and labels never cut off (Ethan 12-18 org pictures). */
+/* Menu opens wider than the side bar so names never cut off or squeeze (Ethan 12-18 org pictures). */
+@media (min-width: 901px) {
+  .sidebar:has(.acct-menu[open]) { overflow: visible; }
+  .side-foot .acct-pop { width: 340px; }
+}
+.acct-label, .acct-sub { white-space: normal; overflow: visible; text-overflow: clip; }

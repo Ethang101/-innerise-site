@@ -29,11 +29,20 @@ function withDemo(href) {
   return href + (href.includes('?') ? '&' : '?') + tag;
 }
 // root: the website's top, from this page ('../' from /dashboard/ and /me/).
+// The person's place in an organization, as the switcher shows it (Ethan 12-18 4:59 PM): Owner, then Administrator.
+// Owner comes from the owner role once it is on the server (drafted, not live); until then administrators show as such.
+export function roleOf(o) {
+  const rs = (o.roles || []).map((r) => (typeof r === 'string' ? r : r.role));
+  if (rs.includes('owner') || o.is_owner) return 'Owner';
+  if (rs.includes('admin') || o.role === 'admin') return 'Administrator';
+  if (rs.includes('billing_admin')) return 'Billing administrator';
+  return '';
+}
 export const links = (root = '../') => ({
   me: withDemo(`${root}me/`),
   org: (id) => withDemo(`${root}dashboard/?org=${encodeURIComponent(id)}`),
   staff: withDemo(`${root}dashboard/?section=staff`),
-  addBusiness: withDemo(`${root}dashboard/?section=register&kind=partner`),
+  addBusiness: withDemo(`${root}dashboard/?section=register`),
   join: withDemo(`${root}me/?section=join`),
   account: withDemo(`${root}me/?section=account`),
   signIn: withDemo(`${root}dashboard/?to=me`),
@@ -95,13 +104,13 @@ export function accountMenu(opts) {
       <div class="acct-group-label">Dashboards</div>
       ${item(L.me, 'Personal dashboard', 'user', opts.here === 'me', 'Your Challenges and connections',
         opts.photo ? pic(opts.photo, 'Your photo') : tile(initial(opts.name || opts.email), 'me'))}
-      ${opts.child ? '' : orgs.map((o) => item(L.org(o.org_id), o.name, 'building', opts.here === o.org_id, KIND[o.kind] || '',
+      ${opts.child ? '' : orgs.map((o) => item(L.org(o.org_id), o.name, 'building', opts.here === o.org_id, roleOf(o) || KIND[o.kind] || '',
         menuLogo(o.org_id) ? pic(menuLogo(o.org_id), `${o.name} logo`) : tile(initial(o.name), o.kind || 'org'))).join('')}
       ${opts.staff && !opts.child ? item(L.staff, 'InneRISE administration', 'shield', opts.here === 'staff', '',
         pic(`${opts.root || '../'}assets/img/innerise-icon.png`, 'InneRISE')) : ''}
       <div class="acct-rule"></div>
-      ${opts.child ? '' : item(L.addBusiness, 'Add a Business', 'plus', false, 'Become a sponsor or business partner')}
-      ${opts.child ? '' : item(L.join, 'Join an Organization', 'ticket', opts.here === 'join', 'With an invitation code')}
+      ${opts.child ? '' : item(L.addBusiness, 'Add an Organization', 'plus', false, 'Business, school, nonprofit and more')}
+      ${opts.child ? '' : item(L.join, 'My Organizations', 'ticket', opts.here === 'join', 'Join, request access, switch')}
       ${item(L.account, 'Account settings', 'gear', opts.here === 'account')}
       <div class="acct-rule"></div>
       <button type="button" class="acct-item acct-signout" data-act="sign-out"><span class="acct-ic">${icon('signout')}</span><span class="acct-text"><span class="acct-label">Sign out</span></span></button>
