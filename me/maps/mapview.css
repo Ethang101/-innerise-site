@@ -1,5 +1,5 @@
-/* The map viewer (loaded only when a map is opened). Dark glass like the dashboard; buttons are deep indigo-to-blue glass,
-   no borders, never mint; everything rounded and aligned. */
+/* The map viewer (loaded only when a map is opened). Dark glass like the dashboard; buttons are the dashboard's clear glass with white words
+   (selected = the dashboard's orange tint, Ethan 12-18 10:25 AM), no borders, never mint; everything rounded and aligned. */
 html.mapview-open { overflow: hidden; }
 .mapview { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 10px;
   background: rgba(8, 12, 20, 0.86); backdrop-filter: blur(18px) saturate(1.15); color: #fff; font: inherit; }
@@ -16,16 +16,17 @@ html.mapview-open { overflow: hidden; }
 .mapview-routes, .mv-seg { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .mapview-routes::-webkit-scrollbar { display: none; }
 .mapview-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.mv-chip, .mv-btn { border: 0; color: #fff; cursor: pointer; font: inherit; font-weight: 700;
-  background: linear-gradient(180deg, rgba(78, 95, 216, 0.55), rgba(47, 63, 158, 0.55));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.25); }
-.mv-chip { height: 34px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; white-space: nowrap; }
-.mv-chip[aria-pressed="true"] { background: linear-gradient(180deg, #4E5FD8, #3A4FB8 55%, #2F3F9E);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 16px rgba(58, 79, 184, 0.45); }
-.mv-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; padding: 0; }
+.mv-chip, .mv-btn { border: 0; color: #fff; cursor: pointer; font: inherit; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25); transition: background 0.2s; }
+.mv-chip { height: 34px; padding: 0 15px; border-radius: 999px; font-size: 13.5px; white-space: nowrap; }
+.mv-chip[aria-pressed="true"] { background: rgba(255, 159, 69, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.45), 0 6px 16px rgba(242, 134, 42, 0.3); }
+.mv-btn { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; padding: 0; }
 .mv-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.mv-chip:hover, .mv-btn:hover { filter: brightness(1.12); }
-.mv-chip:focus-visible, .mv-btn:focus-visible { outline: 2px solid #9FB4FF; outline-offset: 2px; }
+.mv-chip:hover, .mv-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.mv-chip[aria-pressed="true"]:hover { background: rgba(255, 159, 69, 0.38); }
+.mv-chip:focus-visible, .mv-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
 .mapview-stage { position: relative; flex: 1; min-height: 0; border-radius: 16px; overflow: hidden; background: #05080E; }
 .mapview-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
 .mapview-wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; z-index: 1;
