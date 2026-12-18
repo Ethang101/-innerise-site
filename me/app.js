@@ -7,7 +7,7 @@
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
 import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js';
-import { accountMenu, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=logos1218';
+import { accountMenu, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=bizlive1218';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
@@ -467,7 +467,7 @@ function homePage() {
   const atw = advs.filter((r) => advTid(r) === 'around_the_world').sort((a, b) => advPct(b) - advPct(a))[0];
   const globeCard = `<section class="globe-block" aria-labelledby="me-gl"><div class="sec-head"><h2 class="sec-title" id="me-gl">Around the World</h2>${atw ? `<a class="side-link" href="${esc(advUrl('around_the_world'))}">Details</a>` : ''}</div>
     <div class="globe-card">
-      <picture class="globe-pic"><source srcset="../assets/img/globe/globe-thumb-600.webp 440w, ../assets/img/globe/globe-thumb-1200.webp 880w" sizes="220px" type="image/webp"><img src="../assets/app-art/adventure-around_the_world.webp" alt="" width="240" height="240" loading="lazy" onerror="this.parentNode.querySelector('source')&&this.parentNode.querySelector('source').remove()"></picture>
+      <picture class="globe-pic"><source srcset="../assets/img/globe/globe-thumb-600.webp?v=clear 440w, ../assets/img/globe/globe-thumb-1200.webp?v=clear 880w" sizes="220px" type="image/webp"><img src="../assets/app-art/adventure-around_the_world.webp" alt="" width="240" height="240" loading="lazy" onerror="this.parentNode.querySelector('source')&&this.parentNode.querySelector('source').remove()"></picture>
       <div class="globe-text">${atw ? `<div class="globe-pct">${advPct(atw).toFixed(1)}%</div>
         <div class="track"><span style="width:${advPct(atw).toFixed(2)}%"></span></div>
         <div class="globe-sub">${esc(measureText(atw.template.measure, Math.min(Number(atw.total) || 0, Number(atw.template.target) || Infinity)))}${isPaused(atw) ? ' · PAUSED' : ''}</div>
@@ -496,7 +496,8 @@ function homePage() {
 
   const peopleCard = `<section class="side-block" aria-labelledby="me-cn"><div class="sec-head"><h2 class="sec-title" id="me-cn">Connections</h2><span class="sec-note">${people.length || ''}</span></div><div class="side-card people-side">
     ${waiting.length ? `<p class="side-note">${waiting.length === 1 ? '1 person wants to connect' : `${waiting.length} people want to connect`}. Answer in the InneRISE app.</p>` : ''}
-    ${people.length ? `<div class="people">${people.map((c) => `<div class="person"><span class="face">${esc((c.first_name || 'S').slice(0, 1))}</span>
+    ${people.length > 6 ? `<label class="people-search"><span class="sr-only">Search connections</span><input type="search" data-people-search placeholder="Search ${people.length} connections" autocomplete="off"></label>` : ''}
+    ${people.length ? `<div class="people${people.length > 6 ? ' people-scroll' : ''}">${people.map((c) => `<div class="person" data-name="${esc(((c.first_name || '') + ' ' + (c.my_label || '')).toLowerCase())}"><span class="face">${esc((c.first_name || 'S').slice(0, 1))}</span>
       <span class="person-text"><b>${esc(c.first_name || 'Someone')}</b>${c.my_label ? `<span>${esc(c.my_label)}</span>` : ''}</span></div>`).join('')}</div>`
     : '<p class="side-empty">Connect with people in the InneRISE app.</p>'}
   </div></section>`;
@@ -785,6 +786,15 @@ const FORMS = {
 };
 
 // Links inside the dashboard (./?section=...) switch page without reloading.
+// Connections search on home (Ethan 12-18 3:12 PM): filter the scrolling list as you type.
+app.addEventListener('input', (e) => {
+  const box = e.target.closest('[data-people-search]'); if (!box) return;
+  const q = box.value.trim().toLowerCase();
+  const list = box.closest('.people-side').querySelector('.people'); let shown = 0;
+  list.querySelectorAll('.person').forEach((el) => { const hit = !q || el.dataset.name.includes(q); el.hidden = !hit; if (hit) shown += 1; });
+  let none = list.querySelector('.people-none'); if (!shown && !none) { none = document.createElement('p'); none.className = 'side-empty people-none'; none.textContent = 'No one by that name.'; list.append(none); }
+  if (none) none.hidden = !!shown;
+});
 app.addEventListener('click', (e) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
   const a = e.target.closest('a[href^="./?"]');
