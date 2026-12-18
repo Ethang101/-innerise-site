@@ -1,0 +1,194 @@
+{
+ "appToNps": [
+  [
+   0,
+   0
+  ],
+  [
+   6.7487,
+   6.7487
+  ]
+ ],
+ "checkpoints": [
+  {
+   "index": 0,
+   "name": "Everest Base Camp",
+   "appMile": 0.0,
+   "npsMile": 0.0,
+   "trailPoint": [
+    86.859491,
+    28.007175
+   ],
+   "place": [
+    86.859491,
+    28.007175
+   ],
+   "elevationM": 5364,
+   "source": "https://en.wikipedia.org/wiki/Everest_base_camps",
+   "verified": true,
+   "viewBearing": 140
+  },
+  {
+   "index": 1,
+   "name": "Khumbu Icefall",
+   "appMile": 0.7272,
+   "npsMile": 0.7272,
+   "trailPoint": [
+    86.867733,
+    28.000254
+   ],
+   "place": [
+    86.867733,
+    28.000254
+   ],
+   "elevationM": 5486,
+   "source": "https://static.hlt.bme.hu/semantics/external/pages/Hillary_Step/en.wikipedia.org/wiki/Khumbu_Icefall.html (5,486 m = base of the icefall; placed where the route reaches that height)",
+   "verified": true,
+   "viewBearing": 140
+  },
+  {
+   "index": 2,
+   "name": "Camp 1",
+   "appMile": 1.7504,
+   "npsMile": 1.7504,
+   "trailPoint": [
+    86.877737,
+    27.988414
+   ],
+   "place": [
+    86.877737,
+    27.988414
+   ],
+   "elevationM": 6000,
+   "source": "https://www.ausl.bologna.it/seztemi/plasticfree/archivio/dal-profondo-degli-abissi-fino-alla-montagna-piu-alta-della-terra-le-microplastiche-raggiungono-il-monte-everest/files/monte-everest.pdf",
+   "verified": true,
+   "viewBearing": 130
+  },
+  {
+   "index": 3,
+   "name": "Camp 2",
+   "appMile": 3.3625,
+   "npsMile": 3.3625,
+   "trailPoint": [
+    86.900445,
+    27.976649
+   ],
+   "place": [
+    86.900445,
+    27.976649
+   ],
+   "elevationM": 6464,
+   "source": "https://essd.copernicus.org/articles/18/7253/2026/essd-18-7253-2026.pdf",
+   "verified": true,
+   "viewBearing": 120
+  },
+  {
+   "index": 4,
+   "name": "Camp 3",
+   "appMile": 4.7033,
+   "npsMile": 4.7033,
+   "trailPoint": [
+    86.92058,
+    27.969046
+   ],
+   "place": [
+    86.92058,
+    27.969046
+   ],
+   "elevationM": 7162,
+   "source": "https://www.alanarnette.com/everest/everestsouthroutes.php (elevation only; placed on the route at that height)",
+   "verified": false,
+   "viewBearing": 80
+  },
+  {
+   "index": 5,
+   "name": "Camp 4",
+   "appMile": 5.6472,
+   "npsMile": 5.6472,
+   "trailPoint": [
+    86.931785,
+    27.974822
+   ],
+   "place": [
+    86.931785,
+    27.974822
+   ],
+   "elevationM": 7906,
+   "source": "https://en.wikipedia.org/wiki/South_Col",
+   "verified": true,
+   "viewBearing": 350
+  },
+  {
+   "index": 6,
+   "name": "The Balcony",
+   "appMile": 6.2321,
+   "npsMile": 6.2321,
+   "trailPoint": [
+    86.928832,
+    27.982403
+   ],
+   "place": [
+    86.928832,
+    27.982403
+   ],
+   "elevationM": 8430,
+   "source": "https://essd.copernicus.org/articles/18/7253/2026/essd-18-7253-2026.pdf",
+   "verified": true,
+   "viewBearing": 320
+  },
+  {
+   "index": 7,
+   "name": "South Summit",
+   "appMile": 6.5153,
+   "npsMile": 6.5153,
+   "trailPoint": [
+    86.925416,
+    27.984839
+   ],
+   "place": [
+    86.925416,
+    27.984839
+   ],
+   "elevationM": 8749,
+   "source": "https://en.wikipedia.org/wiki/South_Summit",
+   "verified": true,
+   "viewBearing": 330
+  },
+  {
+   "index": 8,
+   "name": "Hillary Step",
+   "appMile": 6.6826,
+   "npsMile": 6.6826,
+   "trailPoint": [
+    86.925008,
+    27.987186
+   ],
+   "place": [
+    86.925008,
+    27.987186
+   ],
+   "elevationM": 8790,
+   "source": "https://static.hlt.bme.hu/semantics/external/pages/Hillary_Step/en.wikipedia.org/wiki/Hillary_Step.html",
+   "verified": true,
+   "viewBearing": 340
+  },
+  {
+   "index": 9,
+   "name": "Summit",
+   "appMile": 6.7487,
+   "npsMile": 6.7487,
+   "trailPoint": [
+    86.92521,
+    27.988061
+   ],
+   "place": [
+    86.92521,
+    27.988061
+   ],
+   "elevationM": 8848.86,
+   "source": "https://en.wikipedia.org/wiki/Mount_Everest",
+   "verified": true,
+   "viewBearing": 340
+  }
+ ]
+}

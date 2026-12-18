@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"st":"Italy"},"geometry":{"type":"Point","coordinates":[6.8515,45.7908]}},{"type":"Feature","properties":{"st":"Switzerland"},"geometry":{"type":"Point","coordinates":[6.9981,46.0286]}},{"type":"Feature","properties":{"st":"France"},"geometry":{"type":"Point","coordinates":[6.639,45.8662]}}]}
