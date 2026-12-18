@@ -683,7 +683,7 @@ const ACTS = {
     if (!run) return;
     el.disabled = true;
     try {
-      const maps = await import('./maps/host.js?v=hint1218');
+      const maps = await import('./maps/host.js?v=hinttop1218');
       const home = S.adventures || {};
       const code = typeof home.home_region === 'string' ? home.home_region : null;
       const region = code ? (home.regions || []).find((g) => g && g.code === code) || { code } : null;

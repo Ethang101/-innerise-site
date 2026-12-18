@@ -68,7 +68,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=hint1218', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=hinttop1218', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -143,10 +143,10 @@ export async function open(run, ctx = {}) {
         <button type="button" class="mv-btn" data-map="full" aria-label="Full screen" title="Full screen">${icon.full}</button>
         <button type="button" class="mv-btn" data-map="close" aria-label="Close map" title="Close (Esc)">${icon.close}</button>
       </div></div>
-    <div class="mapview-stage${atw ? '' : ' is-trail'}"><div class="mapview-wait" role="status">Opening the map…</div></div>
     <p class="mapview-hint">${matchMedia('(pointer: coarse)').matches
       ? 'Drag to move. Pinch to zoom. <b>Turn all the way around:</b> twist two fingers. <b>Tilt:</b> slide two fingers up or down.'
-      : 'Drag to move. Scroll to zoom. <b>Turn all the way around or tilt:</b> on a Mac, hold Control and drag; on Windows, right-click and drag. Esc closes.'}</p>`;
+      : 'Drag to move. Scroll to zoom. <b>Turn all the way around or tilt:</b> right-click and drag with a mouse (Mac or Windows), or on a Mac trackpad hold Control and drag. Esc closes.'}</p>
+    <div class="mapview-stage${atw ? '' : ' is-trail'}"><div class="mapview-wait" role="status">Opening the map…</div></div>`;
   b.querySelector('[data-map="close"]').focus();
 
   port?.close(); frame?.remove();
