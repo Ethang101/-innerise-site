@@ -153,7 +153,8 @@ h2{font-size:54px;font-weight:800;letter-spacing:-1.8px;line-height:1.06;margin:
 
 /* promise */
 .prom{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:50px;text-align:left}
-.pr .i{width:56px;height:56px;border-radius:18px;background:#e2f8f5;display:grid;place-items:center;margin-bottom:18px}
+.pr .i{width:56px;height:56px;display:grid;place-items:center;margin-bottom:18px}
+.pr .i img{width:56px;height:56px;object-fit:contain}
 .pr h4{font-size:20px;font-weight:800;margin-bottom:8px}
 .pr p{font-size:16px;line-height:1.6;color:var(--muted)}
 
