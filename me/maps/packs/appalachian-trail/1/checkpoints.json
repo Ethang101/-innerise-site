@@ -1,0 +1,166 @@
+{
+ "appToNps": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   164.7,
+   165.0
+  ],
+  [
+   471.5,
+   475.5
+  ],
+  [
+   1024.4,
+   1035.4
+  ],
+  [
+   1295.3,
+   1303.5
+  ],
+  [
+   1750.8,
+   1754.4
+  ],
+  [
+   2078.5,
+   2076.5
+  ],
+  [
+   2197.9,
+   2193.0
+  ]
+ ],
+ "checkpoints": [
+  {
+   "index": 0,
+   "name": "Springer Mountain, GA",
+   "appMile": 0.0,
+   "npsMile": 0.0,
+   "trailPoint": [
+    -84.193819,
+    34.626618
+   ],
+   "place": [
+    -84.193527,
+    34.626647
+   ],
+   "source": "node/358771759",
+   "verified": true
+  },
+  {
+   "index": 1,
+   "name": "Fontana Dam / Fontana Village, NC",
+   "appMile": 164.7,
+   "npsMile": 165.0,
+   "trailPoint": [
+    -83.799394,
+    35.435981
+   ],
+   "place": [
+    -83.819065,
+    35.435643
+   ],
+   "source": "node/154120037",
+   "verified": true
+  },
+  {
+   "index": 2,
+   "name": "Damascus, VA",
+   "appMile": 471.5,
+   "npsMile": 475.5,
+   "trailPoint": [
+    -81.79056,
+    36.635373
+   ],
+   "place": [
+    -81.788784,
+    36.63501
+   ],
+   "source": "node/154132739",
+   "verified": true
+  },
+  {
+   "index": 3,
+   "name": "Harpers Ferry, WV",
+   "appMile": 1024.4,
+   "npsMile": 1035.4,
+   "trailPoint": [
+    -77.732662,
+    39.322788
+   ],
+   "place": [
+    -77.731977,
+    39.323418
+   ],
+   "source": "node/27074307",
+   "verified": true
+  },
+  {
+   "index": 4,
+   "name": "Delaware Water Gap, PA",
+   "appMile": 1295.3,
+   "npsMile": 1303.5,
+   "trailPoint": [
+    -75.140786,
+    40.979738
+   ],
+   "place": [
+    -75.143957,
+    40.984525
+   ],
+   "source": "node/157600467",
+   "verified": true
+  },
+  {
+   "index": 5,
+   "name": "Hanover, NH",
+   "appMile": 1750.8,
+   "npsMile": 1754.4,
+   "trailPoint": [
+    -72.289284,
+    43.701272
+   ],
+   "place": [
+    -72.289216,
+    43.702354
+   ],
+   "source": "node/251897333",
+   "verified": true
+  },
+  {
+   "index": 6,
+   "name": "Monson, ME",
+   "appMile": 2078.5,
+   "npsMile": 2076.5,
+   "trailPoint": [
+    -69.537495,
+    45.290898
+   ],
+   "place": [
+    -69.501572,
+    45.287448
+   ],
+   "source": "node/158813660",
+   "verified": true
+  },
+  {
+   "index": 7,
+   "name": "Katahdin, ME",
+   "appMile": 2197.9,
+   "npsMile": 2193.0,
+   "trailPoint": [
+    -68.922213,
+    45.904423
+   ],
+   "place": [
+    -68.921279,
+    45.90436
+   ],
+   "source": "node/358211478",
+   "verified": true
+  }
+ ]
+}

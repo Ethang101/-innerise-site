@@ -1,0 +1,72 @@
+{
+ "id": "tour-du-mont-blanc",
+ "version": 2,
+ "adventure": "tour_du_mont_blanc",
+ "format": "innerise-adventure-map/1",
+ "terrain": "terrain.pmtiles",
+ "route": "route.geojson",
+ "checkpoints": "checkpoints.json",
+ "stateLines": "state_lines.geojson",
+ "stateLabels": "state_labels.geojson",
+ "attribution": "Trail, borders and places: © OpenStreetMap contributors (ODbL). Elevation: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0)",
+ "files": [
+  {
+   "path": "terrain.pmtiles",
+   "bytes": 5012773,
+   "sha256": "4a390a881d878962922a2329c6ffac04f9a9a1b5940ab66791c0e6f6eab6d849"
+  },
+  {
+   "path": "route.geojson",
+   "bytes": 75603,
+   "sha256": "a96394ce51ae75ee0aed43fde4d41f715ea31b339c33e45fc06517eeabb68c41"
+  },
+  {
+   "path": "checkpoints.json",
+   "bytes": 3028,
+   "sha256": "8ec9d5dd456927029878b542255c09f1bc426d519047dcb815f60f778945c8ad"
+  },
+  {
+   "path": "state_lines.geojson",
+   "bytes": 10239,
+   "sha256": "a13bc3ba9ce35fcde7829f1c89d6518db7a08af6c5a334a4485fa24f533ca76d"
+  },
+  {
+   "path": "state_labels.geojson",
+   "bytes": 365,
+   "sha256": "8c6dc31685f7d4f6a09792ae7b1bdecbc4d0aaf46e5505f22fd649bcb7a75b25"
+  },
+  {
+   "path": "places.geojson",
+   "bytes": 57699,
+   "sha256": "50eb910e2bc8f09619058168d78c97134a5bdfdd932888a315dd41bf66c1be58"
+  }
+ ],
+ "detailChunks": [
+  {
+   "path": "detail/terrain_detail_1.pmtiles",
+   "bytes": 16525624,
+   "sha256": "4cbf3e8acd03e6ec9361b73c86b5f4300f301eb50ca3548b2dd9d47324e5572d",
+   "south": 45.275,
+   "north": 46.498,
+   "minzoom": 12,
+   "maxzoom": 14
+  }
+ ],
+ "note": "Download: fetch manifest, then files (overview first), then detailChunks nearest the person first; verify sha256; cache until version changes.",
+ "places": "places.geojson",
+ "continuous": true,
+ "rings": [
+  [
+   12,
+   45
+  ],
+  [
+   13,
+   24
+  ],
+  [
+   14,
+   12
+  ]
+ ]
+}

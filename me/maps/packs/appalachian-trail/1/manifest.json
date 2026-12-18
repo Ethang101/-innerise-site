@@ -1,0 +1,76 @@
+{
+ "id": "appalachian-trail",
+ "version": 1,
+ "adventure": "appalachian_trail",
+ "format": "innerise-adventure-map/1",
+ "terrain": "terrain.pmtiles",
+ "route": "route.geojson",
+ "checkpoints": "checkpoints.json",
+ "stateLines": "state_lines.geojson",
+ "stateLabels": "state_labels.geojson",
+ "attribution": "Trail and mile markers: U.S. National Park Service (Appalachian National Scenic Trail). Elevation: U.S. Geological Survey 3DEP. Land cover: \u00a9 ESA WorldCover 2021 (CC BY 4.0), contains modified Copernicus Sentinel data. State lines: U.S. Census Bureau. Towns: U.S. Census Bureau. Peaks, lakes and landmarks: GeoNames (CC BY 4.0) from USGS GNIS; lake sizes from ESA WorldCover. Rivers: \u00a9 OpenStreetMap contributors (ODbL).",
+ "detail": "terrain_detail.pmtiles",
+ "files": [
+  {
+   "path": "terrain.pmtiles",
+   "bytes": 5734364,
+   "sha256": "39ee45d188b1ebce2169d77a73888963313afdef9b14801d394a3051bdb21557"
+  },
+  {
+   "path": "route.geojson",
+   "bytes": 1688108,
+   "sha256": "df65aacd1514c92e772d387a836bbb7c37ae0ef1e5bc2082d5c327834d274c5b"
+  },
+  {
+   "path": "checkpoints.json",
+   "bytes": 2307,
+   "sha256": "87c9eeaf1784276c78315113224112b72e53a858926f2863bca43676d0f4cf14"
+  },
+  {
+   "path": "state_lines.geojson",
+   "bytes": 43790,
+   "sha256": "532d59a5b96e83ea25255d08c1b5ea6ebaca77594db719fdc9ba8a28e2aa5c67"
+  },
+  {
+   "path": "state_labels.geojson",
+   "bytes": 1509,
+   "sha256": "8662ee61c23ea6e027607abae0c2c48c1a4d4acb201d9dd4d23f5af01c112172"
+  },
+  {
+   "path": "places.geojson",
+   "bytes": 321733,
+   "sha256": "f7438667cb44360ee7cee99fef4516ec99ebda885cf0dd05c2570372a09c3171"
+  }
+ ],
+ "detailChunks": [
+  {
+   "path": "detail/terrain_detail_south.pmtiles",
+   "bytes": 20964540,
+   "sha256": "24b5229343fb93f397ee6eeea2368b7325fdad3b527244d79faec5bed84035a6",
+   "south": 34.307,
+   "north": 37.579,
+   "minzoom": 11,
+   "maxzoom": 12
+  },
+  {
+   "path": "detail/terrain_detail_middle.pmtiles",
+   "bytes": 25430326,
+   "sha256": "0fbfb827addeeb02254a457f8e625b27613d93b36edeed9e1ce90905c9c01f8c",
+   "south": 37.579,
+   "north": 41.64,
+   "minzoom": 11,
+   "maxzoom": 12
+  },
+  {
+   "path": "detail/terrain_detail_north.pmtiles",
+   "bytes": 19008838,
+   "sha256": "5fcff00de733fee5fabf6f6316ae286d41b30e1c326c5db57965a57534f51577",
+   "south": 41.574,
+   "north": 46.317,
+   "minzoom": 11,
+   "maxzoom": 12
+  }
+ ],
+ "note": "Download: fetch manifest, then files (overview first), then detailChunks nearest the person first; verify sha256; cache until version changes. \"detail\" (single file) is for the private bundled build only.",
+ "places": "places.geojson"
+}

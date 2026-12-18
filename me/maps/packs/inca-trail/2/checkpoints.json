@@ -1,0 +1,153 @@
+{
+ "appToNps": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   3.9,
+   3.9
+  ],
+  [
+   11.8,
+   11.7
+  ],
+  [
+   13.0,
+   12.9
+  ],
+  [
+   15.4,
+   15.3
+  ],
+  [
+   17.9,
+   17.9
+  ],
+  [
+   20.9,
+   20.9
+  ]
+ ],
+ "checkpoints": [
+  {
+   "index": 0,
+   "name": "Piscacucho, Km 82",
+   "appMile": 0.0,
+   "npsMile": 0.0,
+   "trailPoint": [
+    -72.382542,
+    -13.214679
+   ],
+   "place": [
+    -72.38251,
+    -13.214933
+   ],
+   "source": "node/6243422856",
+   "coordinateSource": "OpenStreetMap place \"Piscacucho\" (SERNANP: Ruta 1 starts at Piskakuchu, km 82)",
+   "verified": true
+  },
+  {
+   "index": 1,
+   "name": "Patallacta",
+   "appMile": 3.9,
+   "npsMile": 3.9,
+   "trailPoint": [
+    -72.42558,
+    -13.235689
+   ],
+   "place": [
+    -72.423747,
+    -13.22796
+   ],
+   "source": "node/7655463373",
+   "coordinateSource": "Wikipedia \"Patallacta\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 2,
+   "name": "Runkuraqay",
+   "appMile": 11.8,
+   "npsMile": 11.7,
+   "trailPoint": [
+    -72.501455,
+    -13.228541
+   ],
+   "place": [
+    -72.501423,
+    -13.228464
+   ],
+   "source": "way/474039357",
+   "coordinateSource": "Wikipedia \"Runkuraqay\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 3,
+   "name": "Sayacmarca",
+   "appMile": 13.0,
+   "npsMile": 12.9,
+   "trailPoint": [
+    -72.516066,
+    -13.228063
+   ],
+   "place": [
+    -72.516989,
+    -13.227991
+   ],
+   "source": "node/1112551949",
+   "coordinateSource": "Wikipedia \"Sayacmarca\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 4,
+   "name": "Puyupatamarca",
+   "appMile": 15.4,
+   "npsMile": 15.3,
+   "trailPoint": [
+    -72.531765,
+    -13.206336
+   ],
+   "place": [
+    -72.531523,
+    -13.206295
+   ],
+   "source": "way/770646875",
+   "coordinateSource": "Wikipedia \"Puyupatamarca\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 5,
+   "name": "Wiñay Wayna",
+   "appMile": 17.9,
+   "npsMile": 17.9,
+   "trailPoint": [
+    -72.537253,
+    -13.190066
+   ],
+   "place": [
+    -72.536549,
+    -13.192892
+   ],
+   "source": "way/153870610",
+   "coordinateSource": "Wikipedia \"Wiñay Wayna\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 6,
+   "name": "Machu Picchu",
+   "appMile": 20.9,
+   "npsMile": 20.9,
+   "trailPoint": [
+    -72.543189,
+    -13.165824
+   ],
+   "place": [
+    -72.545356,
+    -13.162784
+   ],
+   "source": "node/7107582760",
+   "coordinateSource": "OpenStreetMap \"Machu Picchu Control\", the site entrance",
+   "verified": true
+  }
+ ]
+}

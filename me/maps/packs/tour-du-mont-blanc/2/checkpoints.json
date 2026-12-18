@@ -1,0 +1,195 @@
+{
+ "appToNps": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   10.8,
+   10.5
+  ],
+  [
+   29.6,
+   28.9
+  ],
+  [
+   41.0,
+   40.1
+  ],
+  [
+   55.8,
+   54.5
+  ],
+  [
+   71.5,
+   69.8
+  ],
+  [
+   80.3,
+   78.4
+  ],
+  [
+   85.4,
+   83.4
+  ],
+  [
+   105.6,
+   103.2
+  ]
+ ],
+ "checkpoints": [
+  {
+   "index": 0,
+   "name": "Les Houches",
+   "appMile": 0.0,
+   "npsMile": 0.0,
+   "trailPoint": [
+    6.798773,
+    45.890899
+   ],
+   "place": [
+    6.799138,
+    45.891508
+   ],
+   "source": "node/1744277791",
+   "coordinateSource": "Wikipedia \"Les Houches\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 1,
+   "name": "Les Contamines-Montjoie",
+   "appMile": 10.8,
+   "npsMile": 10.5,
+   "trailPoint": [
+    6.725773,
+    45.821519
+   ],
+   "place": [
+    6.72751,
+    45.82109
+   ],
+   "source": "node/1557991760",
+   "coordinateSource": "Wikipedia \"Les Contamines-Montjoie\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 2,
+   "name": "Col de la Seigne",
+   "appMile": 29.6,
+   "npsMile": 28.9,
+   "trailPoint": [
+    6.80716,
+    45.751285
+   ],
+   "place": [
+    6.807213,
+    45.751264
+   ],
+   "source": "node/289437168",
+   "coordinateSource": "Wikidata Q867694",
+   "verified": true
+  },
+  {
+   "index": 3,
+   "name": "Courmayeur",
+   "appMile": 41.0,
+   "npsMile": 40.1,
+   "trailPoint": [
+    6.962205,
+    45.789007
+   ],
+   "place": [
+    6.973062,
+    45.787425
+   ],
+   "source": "node/1766212721",
+   "coordinateSource": "Wikipedia \"Courmayeur\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 4,
+   "name": "Grand Col Ferret",
+   "appMile": 55.8,
+   "npsMile": 54.5,
+   "trailPoint": [
+    7.077809,
+    45.888997
+   ],
+   "place": [
+    7.077862,
+    45.889029
+   ],
+   "source": "node/1456229019",
+   "coordinateSource": "Wikidata Q24759",
+   "verified": true
+  },
+  {
+   "index": 5,
+   "name": "Champex",
+   "appMile": 71.5,
+   "npsMile": 69.8,
+   "trailPoint": [
+    7.115316,
+    46.030569
+   ],
+   "place": [
+    7.116816,
+    46.030578
+   ],
+   "source": "node/240105235",
+   "coordinateSource": "Wikipedia \"Champex\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 6,
+   "name": "Col de la Forclaz",
+   "appMile": 80.3,
+   "npsMile": 78.4,
+   "trailPoint": [
+    7.002134,
+    46.057608
+   ],
+   "place": [
+    7.001142,
+    46.057984
+   ],
+   "source": "node/1500549093",
+   "coordinateSource": "Wikipedia \"Col de la Forclaz\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 7,
+   "name": "Col de Balme",
+   "appMile": 85.4,
+   "npsMile": 83.4,
+   "trailPoint": [
+    6.969685,
+    46.027438
+   ],
+   "place": [
+    6.970289,
+    46.026367
+   ],
+   "source": "node/1500628061",
+   "coordinateSource": "Wikipedia \"Col de Balme\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 8,
+   "name": "Les Houches",
+   "appMile": 105.6,
+   "npsMile": 103.2,
+   "trailPoint": [
+    6.798773,
+    45.890899
+   ],
+   "place": [
+    6.799138,
+    45.891508
+   ],
+   "source": "node/1744277791",
+   "coordinateSource": "Wikipedia \"Les Houches\" coordinates",
+   "verified": true
+  }
+ ]
+}

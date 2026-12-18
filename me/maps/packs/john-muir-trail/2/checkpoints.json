@@ -1,0 +1,153 @@
+{
+ "appToNps": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   23.0,
+   22.9
+  ],
+  [
+   56.9,
+   56.6
+  ],
+  [
+   128.6,
+   127.8
+  ],
+  [
+   150.7,
+   149.8
+  ],
+  [
+   189.3,
+   188.2
+  ],
+  [
+   210.4,
+   209.2
+  ]
+ ],
+ "checkpoints": [
+  {
+   "index": 0,
+   "name": "Happy Isles",
+   "appMile": 0.0,
+   "npsMile": 0.0,
+   "trailPoint": [
+    -119.557779,
+    37.732821
+   ],
+   "place": [
+    -119.559051,
+    37.729926
+   ],
+   "source": "node/358795523",
+   "coordinateSource": "Wikipedia \"Happy Isles\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 1,
+   "name": "Tuolumne Meadows",
+   "appMile": 23.0,
+   "npsMile": 22.9,
+   "trailPoint": [
+    -119.348463,
+    37.870726
+   ],
+   "place": [
+    -119.35678,
+    37.87414
+   ],
+   "source": "node/3756750231",
+   "coordinateSource": "Wikipedia \"Tuolumne Meadows\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 2,
+   "name": "Devils Postpile National Monument",
+   "appMile": 56.9,
+   "npsMile": 56.6,
+   "trailPoint": [
+    -119.087455,
+    37.624465
+   ],
+   "place": [
+    -119.087681,
+    37.612253
+   ],
+   "source": "relation/6171345",
+   "coordinateSource": "Wikipedia \"Devils Postpile National Monument\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 3,
+   "name": "Muir Pass",
+   "appMile": 128.6,
+   "npsMile": 127.8,
+   "trailPoint": [
+    -118.670503,
+    37.112002
+   ],
+   "place": [
+    -118.670505,
+    37.111998
+   ],
+   "source": "node/965872770",
+   "coordinateSource": "Wikipedia \"Muir Pass\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 4,
+   "name": "Mather Pass",
+   "appMile": 150.7,
+   "npsMile": 149.8,
+   "trailPoint": [
+    -118.459992,
+    37.031947
+   ],
+   "place": [
+    -118.460107,
+    37.031332
+   ],
+   "source": "node/6227696612",
+   "coordinateSource": "Wikipedia \"Mather Pass\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 5,
+   "name": "Forester Pass",
+   "appMile": 189.3,
+   "npsMile": 188.2,
+   "trailPoint": [
+    -118.372929,
+    36.693668
+   ],
+   "place": [
+    -118.373593,
+    36.694467
+   ],
+   "source": "node/6227696619",
+   "coordinateSource": "Wikipedia \"Forester Pass\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 6,
+   "name": "Mount Whitney",
+   "appMile": 210.4,
+   "npsMile": 209.2,
+   "trailPoint": [
+    -118.292138,
+    36.57859
+   ],
+   "place": [
+    -118.292138,
+    36.57859
+   ],
+   "source": "node/944865772",
+   "coordinateSource": "Wikipedia \"Mount Whitney\" coordinates",
+   "verified": true
+  }
+ ]
+}

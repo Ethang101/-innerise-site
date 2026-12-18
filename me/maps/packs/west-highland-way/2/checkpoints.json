@@ -1,0 +1,195 @@
+{
+ "appToNps": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   18.6,
+   19.0
+  ],
+  [
+   27.3,
+   26.9
+  ],
+  [
+   39.8,
+   40.3
+  ],
+  [
+   52.8,
+   52.3
+  ],
+  [
+   59.0,
+   59.0
+  ],
+  [
+   71.5,
+   70.9
+  ],
+  [
+   80.8,
+   79.9
+  ],
+  [
+   96.0,
+   95.2
+  ]
+ ],
+ "checkpoints": [
+  {
+   "index": 0,
+   "name": "Milngavie, Scotland",
+   "appMile": 0.0,
+   "npsMile": 0.0,
+   "trailPoint": [
+    -4.317838,
+    55.941413
+   ],
+   "place": [
+    -4.317803,
+    55.941079
+   ],
+   "source": "node/18167379",
+   "coordinateSource": "Wikipedia \"Milngavie\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 1,
+   "name": "Balmaha",
+   "appMile": 18.6,
+   "npsMile": 19.0,
+   "trailPoint": [
+    -4.54001,
+    56.084304
+   ],
+   "place": [
+    -4.539541,
+    56.084206
+   ],
+   "source": "node/27081079",
+   "coordinateSource": "Wikipedia \"Balmaha\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 2,
+   "name": "Rowardennan",
+   "appMile": 27.3,
+   "npsMile": 26.9,
+   "trailPoint": [
+    -4.642545,
+    56.15522
+   ],
+   "place": [
+    -4.641401,
+    56.151368
+   ],
+   "source": "node/456015424",
+   "coordinateSource": "Wikipedia \"Rowardennan\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 3,
+   "name": "Inverarnan",
+   "appMile": 39.8,
+   "npsMile": 40.3,
+   "trailPoint": [
+    -4.71689,
+    56.329074
+   ],
+   "place": [
+    -4.722875,
+    56.328175
+   ],
+   "source": "node/275049047",
+   "coordinateSource": "Wikipedia \"Inverarnan\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 4,
+   "name": "Tyndrum",
+   "appMile": 52.8,
+   "npsMile": 52.3,
+   "trailPoint": [
+    -4.714388,
+    56.435819
+   ],
+   "place": [
+    -4.711283,
+    56.436479
+   ],
+   "source": "node/740551469",
+   "coordinateSource": "Wikipedia \"Tyndrum\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 5,
+   "name": "Bridge of Orchy",
+   "appMile": 59.0,
+   "npsMile": 59.0,
+   "trailPoint": [
+    -4.770183,
+    56.517869
+   ],
+   "place": [
+    -4.766891,
+    56.517686
+   ],
+   "source": "node/26576132",
+   "coordinateSource": "Wikipedia \"Bridge of Orchy\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 6,
+   "name": "Kings House Hotel",
+   "appMile": 71.5,
+   "npsMile": 70.9,
+   "trailPoint": [
+    -4.838389,
+    56.650143
+   ],
+   "place": [
+    -4.841035,
+    56.65134
+   ],
+   "source": "way/57726832",
+   "coordinateSource": "Wikipedia \"Kings House Hotel\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 7,
+   "name": "Kinlochleven",
+   "appMile": 80.8,
+   "npsMile": 79.9,
+   "trailPoint": [
+    -4.962978,
+    56.714617
+   ],
+   "place": [
+    -4.964776,
+    56.714298
+   ],
+   "source": "node/31769092",
+   "coordinateSource": "Wikipedia \"Kinlochleven\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 8,
+   "name": "Fort William, Scotland",
+   "appMile": 96.0,
+   "npsMile": 95.2,
+   "trailPoint": [
+    -5.114156,
+    56.816393
+   ],
+   "place": [
+    -5.110952,
+    56.817826
+   ],
+   "source": "node/17917137",
+   "coordinateSource": "Wikipedia \"Fort William, Scotland\" coordinates",
+   "verified": true
+  }
+ ]
+}

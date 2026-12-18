@@ -1,0 +1,111 @@
+{
+ "appToNps": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   19.6,
+   19.2
+  ],
+  [
+   35.8,
+   35.0
+  ],
+  [
+   60.1,
+   58.7
+  ],
+  [
+   62.1,
+   60.7
+  ]
+ ],
+ "checkpoints": [
+  {
+   "index": 0,
+   "name": "Apollo Bay",
+   "appMile": 0.0,
+   "npsMile": 0.0,
+   "trailPoint": [
+    143.669397,
+    -38.754723
+   ],
+   "place": [
+    143.669146,
+    -38.754744
+   ],
+   "source": "node/5704950543",
+   "coordinateSource": "Wikipedia \"Apollo Bay\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 1,
+   "name": "Cape Otway Lighthouse",
+   "appMile": 19.6,
+   "npsMile": 19.2,
+   "trailPoint": [
+    143.51522,
+    -38.85391
+   ],
+   "place": [
+    143.511819,
+    -38.856781
+   ],
+   "source": "way/533892694",
+   "coordinateSource": "Wikipedia \"Cape Otway Lighthouse\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 2,
+   "name": "Johanna, Victoria",
+   "appMile": 35.8,
+   "npsMile": 35.0,
+   "trailPoint": [
+    143.375596,
+    -38.759158
+   ],
+   "place": [
+    143.377713,
+    -38.756872
+   ],
+   "source": "node/2521571522",
+   "coordinateSource": "Wikipedia \"Johanna, Victoria\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 3,
+   "name": "Princetown, Victoria",
+   "appMile": 60.1,
+   "npsMile": 58.7,
+   "trailPoint": [
+    143.130285,
+    -38.679402
+   ],
+   "place": [
+    143.168808,
+    -38.653424
+   ],
+   "source": "relation/2743369",
+   "coordinateSource": "Wikipedia \"Princetown, Victoria\" coordinates",
+   "verified": true
+  },
+  {
+   "index": 4,
+   "name": "The Twelve Apostles",
+   "appMile": 62.1,
+   "npsMile": 60.7,
+   "trailPoint": [
+    143.105057,
+    -38.662144
+   ],
+   "place": [
+    143.10458,
+    -38.665914
+   ],
+   "source": "node/448143051",
+   "coordinateSource": "Wikidata Q7857580",
+   "verified": true
+  }
+ ]
+}
