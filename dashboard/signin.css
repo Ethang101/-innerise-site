@@ -1,13 +1,24 @@
-/* The universal sign-in: white, one logo, no photography (Ethan 12-18 8:55 AM). The same entrance for personal accounts, businesses, schools and partners, so no
+/* The universal sign-in: Ethan's own photograph and words on the left (12-18 9:02 AM), the sign-in on white, one logo. The same entrance for personal accounts, businesses, schools and partners, so no
    organization branding here. InneRISE's colours only as small accents. */
 body:has(.signin-split) nav.top { display: none; }
 body:has(.signin-split)::before { display: none; }
 html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
 .signin-split {
   --ink: #0E2440; --ink-2: #45566E; --ink-3: #6B7A90; --line: #E3E8EF; --teal: #138C86; --teal-soft: #E6F6F5; --navy: #0E2440;
-  position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: 1fr; background: #ffffff; color: var(--ink);
+  position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: 1fr 1fr; background: #ffffff; color: var(--ink);
   font-family: var(--body); overflow: auto;
 }
+/* The photograph breathes: words sit in the sky at the top over a soft dark fade; the phone and the view stay clear. */
+.signin-photo {
+  position: relative; min-height: 100%; overflow: hidden;
+  background: linear-gradient(180deg, rgba(8, 18, 32, 0.62) 0%, rgba(8, 18, 32, 0.28) 30%, rgba(8, 18, 32, 0) 48%),
+    url('../assets/img/signin/rise-before-you-scroll.webp') center 62% / cover no-repeat;
+}
+.signin-photo-text { position: absolute; top: 64px; left: 56px; right: 56px; max-width: 560px; }
+.signin-photo-line { margin: 0; font-family: var(--body); font-weight: 800; font-size: 48px; line-height: 1.05; letter-spacing: -0.03em; color: #ffffff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.28); }
+.signin-photo-sub { margin: 18px 0 0; max-width: 460px; font-family: var(--body); font-weight: 400; font-size: 17px; line-height: 1.6; color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.3); }
 .signin-side { display: flex; align-items: center; justify-content: center; padding: 48px 32px; overflow-y: auto; }
 .signin-split .signin-card {
   position: relative; width: 100%; max-width: 420px; padding: 0; background: none; border: 0; box-shadow: none; text-align: left;
@@ -66,8 +77,14 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
 .signin-links a { color: var(--ink-3); text-decoration: none; }
 .signin-links a:hover { color: var(--ink); text-decoration: underline; }
 
-/* Tablets upright and phones */
+/* Tablets upright and phones: the photograph on top, tall enough to keep the phone and the lake in view */
 @media (max-width: 900px) {
+  .signin-split { grid-template-columns: 1fr; grid-template-rows: auto auto; }
+  .signin-photo { min-height: 74vh; background-image: linear-gradient(180deg, rgba(8, 18, 32, 0.72) 0%, rgba(8, 18, 32, 0.4) 30%, rgba(8, 18, 32, 0) 50%),
+    url('../assets/img/signin/rise-before-you-scroll-small.webp'); background-position: center 60%; }
+  .signin-photo-text { top: 40px; left: 24px; right: 24px; }
+  .signin-photo-line { font-size: 34px; }
+  .signin-photo-sub { font-size: 15px; margin-top: 12px; }
   .signin-side { align-items: flex-start; padding: 32px 22px 40px; }
   .signin-logo { margin-bottom: 24px; }
   .signin-split .signin-title { font-size: 31px; }
