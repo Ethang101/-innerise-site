@@ -557,6 +557,15 @@ function adventuresPage() {
   const done = (r) => !!r.completed_on;
   const going = mine.filter((r) => !done(r) && ['active', 'paused'].includes(r.status));
   const finished = mine.filter(done);
+  // Who it's with, the app's own words (Adventures.swift whoLine): "Just you", "Side by Side · 2", "Shared Goal · 4", "Compete · 3".
+  const whoLine = (r) => {
+    const n = (r.members || []).length, mode = r.mode, who = r.who || (mode === 'solo' ? 'solo' : mode ? 'group' : 'solo');
+    if (mode === 'compete') return `Compete · ${n}`;
+    if (mode === 'side_by_side') return `Side by Side · ${n}`;
+    if (who === 'solo') return 'Just you';
+    if (who === 'group') return ({ shared_goal: 'Shared Goal', side_by_side: 'Side by Side', compete: 'Compete' }[mode] || 'Group') + (n > 1 ? ` · ${n}` : '');
+    return who.charAt(0).toUpperCase() + who.slice(1) + (n > 1 ? ` · ${n}` : '');
+  };
   const card = (r) => {
     const t = r.template;
     const target = Number(t.target) || 0;
@@ -568,6 +577,7 @@ function adventuresPage() {
     return `<article class="adv-card${done(r) ? ' done' : ''}">
       <div class="adv-top">${progressRing(pct, adventureArt(t), 118)}
         <div class="adv-head"><h3 class="adv-title">${esc(t.title)}</h3>
+          <div class="adv-who">${esc(whoLine(r))}</div>
           ${done(r) ? '<span class="tag tag-mint">Completed</span>' : paused ? '<span class="tag">Paused</span>' : ''}
           <div class="adv-numbers"><span class="adv-total">${esc(measureText(t.measure, total))}</span><span class="adv-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span></div>
           <div class="adv-of">of ${esc(measureText(t.measure, target))}</div></div></div>

@@ -302,3 +302,5 @@ body:has(.me-shell)::before {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 16px rgba(20, 30, 80, 0.35) !important; }
 .adv-card .adv-map:hover { filter: brightness(1.08); }
 .adv-card .adv-map:disabled { opacity: 0.7; cursor: progress; }
+/* Who an adventure is with, as the app says it (Ethan 12-18 10:26 AM). Plain text, not a tag. */
+.adv-who { margin: 2px 0 4px; font-size: 13.5px; font-weight: 600; color: rgba(236, 242, 250, 0.78); }
