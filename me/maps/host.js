@@ -68,7 +68,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=glass1218', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=bg1218', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -143,7 +143,7 @@ export async function open(run, ctx = {}) {
         <button type="button" class="mv-btn" data-map="full" aria-label="Full screen" title="Full screen">${icon.full}</button>
         <button type="button" class="mv-btn" data-map="close" aria-label="Close map" title="Close (Esc)">${icon.close}</button>
       </div></div>
-    <div class="mapview-stage"><div class="mapview-wait" role="status">Opening the map…</div></div>
+    <div class="mapview-stage${atw ? '' : ' is-trail'}"><div class="mapview-wait" role="status">Opening the map…</div></div>
     <p class="mapview-hint">Drag to move. Scroll or pinch to zoom. Right-drag or Ctrl-drag to tilt and turn. Esc closes.</p>`;
   b.querySelector('[data-map="close"]').focus();
 

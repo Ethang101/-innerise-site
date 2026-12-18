@@ -42,3 +42,6 @@ html.mapview-open { overflow: hidden; }
   .mapview-hint { display: none; }
 }
 .mapview-frame { color-scheme: light; }   /* same scheme as the map page, so the frame stays see-through (no white behind the globe) */
+/* Trail and mountain maps: the app's own blue shows around the terrain, as on the phones, never a black void
+   (Ethan 12-18: large black area on the Appalachian Trail's first view). The globe keeps its dark sky. */
+.mapview-stage.is-trail { background: linear-gradient(180deg, #2b5d78 0%, #1f4766 45%, #17324f 100%); }
