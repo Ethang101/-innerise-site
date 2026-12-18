@@ -304,3 +304,11 @@ body:has(.me-shell)::before {
 .adv-card .adv-map:disabled { opacity: 0.7; cursor: progress; }
 /* Who an adventure is with, as the app says it (Ethan 12-18 10:26 AM). Plain text, not a tag. */
 .adv-who { margin: 2px 0 4px; font-size: 13.5px; font-weight: 600; color: rgba(236, 242, 250, 0.78); }
+/* Join an Organization: calm and compact, not full width (Ethan 12-18 10:27 AM). */
+.join-small { max-width: 440px; padding: 22px 24px; gap: 12px; }
+.join-small p { margin: 0; font-size: 14.5px; }
+.join-small .input-code { height: 46px; font: 600 18px/1 var(--mono); letter-spacing: 0.22em; padding-left: calc(14px + 0.22em); }
+.join-small .input-code::placeholder { font-family: var(--body, inherit); letter-spacing: 0; font-weight: 500; font-size: 15px; }
+.join-small .btn-primary { min-height: 42px; font-size: 15px; }
+.join-small .input-code { border: 0 !important; outline: none; background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.join-small .input-code:focus { background: rgba(255, 255, 255, 0.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }

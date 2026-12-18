@@ -632,7 +632,7 @@ function joinPage() {
         <button class="btn btn-primary" type="submit">Join</button></div>
     </form>`;
   } else {
-    card = `<form data-form="join-code" class="glass card stack" novalidate>
+    card = `<form data-form="join-code" class="glass card stack join-small" novalidate>
       <p>Enter the 8-character code from your workplace, school or partner.</p>
       <label class="field"><span class="field-label">Invitation code</span>
         <input id="join-code" class="input input-code" name="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8-character code" value="${esc(j.code)}" data-autofocus></label>
