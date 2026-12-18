@@ -15,7 +15,7 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
   background: linear-gradient(180deg, rgba(8, 18, 32, 0) 6%, rgba(8, 18, 32, 0.34) 18%, rgba(8, 18, 32, 0.34) 34%, rgba(8, 18, 32, 0) 46%),
     url('../assets/img/signin/rise-before-you-scroll.webp') center 62% / cover no-repeat;
 }
-.signin-photo-text { position: absolute; bottom: 63%; left: 56px; right: 40px; max-width: 600px; }   /* ends on the lake, above the chair */
+.signin-photo-text { position: absolute; bottom: 64.5%; left: 56px; right: 40px; max-width: 600px; }   /* ends on the lake, above the chair */
 .signin-photo-line { margin: 0; font-family: var(--display); font-weight: 600; font-size: clamp(48px, 3.7vw, 54px); line-height: 1.08;
   letter-spacing: -0.02em; text-wrap: balance; color: #ffffff; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.32); }
 .signin-photo-sub { margin: 16px 0 0; max-width: 520px; font-family: var(--body); font-weight: 400; font-size: clamp(20px, 1.5vw, 22px);
