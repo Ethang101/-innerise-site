@@ -276,7 +276,9 @@ body:has(.me-shell)::before {
 /* While you were away: one lit tile per real change, its colour saying what kind of news it is
    (green progress, gold winning, purple a special moment, orange something to act on, blue calm news). */
 .me-shell .away { margin: 26px 0 6px; }
-.me-shell .away-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.me-shell .away-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 980px) { .me-shell .away-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .me-shell .away-grid { grid-template-columns: 1fr; } }
 .me-shell .away-tile {
   --hue: #5BA8F0; position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 22px; overflow: hidden;
   background: radial-gradient(260px 120px at 0% 0%, color-mix(in srgb, var(--hue) 30%, transparent), transparent 70%),
@@ -321,3 +323,16 @@ body:has(.me-shell)::before {
 .me-shell .adv-mini-tag { margin-left: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.72); }
 .me-shell .adv-filter { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; font-weight: 600; color: #fff; }
 .me-shell .mc-card { scroll-margin-top: 90px; }
+
+/* Around the World globe card on home (Ethan 12-18 2:36 PM): fixed-size globe, never stretched */
+.home-col-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.globe-card { display: flex; align-items: center; gap: 26px; padding: 22px 26px; border-radius: 22px;
+  background: rgba(10, 22, 44, 0.42); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.globe-pic { flex: 0 0 auto; width: 220px; height: 220px; }
+.globe-pic img { width: 220px; height: 220px; object-fit: contain; display: block; }
+.globe-text { flex: 1 1 auto; min-width: 0; max-width: 360px; display: flex; flex-direction: column; gap: 8px; }
+.globe-pct { font-size: 40px; font-weight: 800; color: #fff; letter-spacing: -0.02em; line-height: 1; }
+.globe-sub { font-size: 15px; color: rgba(255, 255, 255, 0.82); margin: 0; }
+.globe-open { align-self: flex-start; margin-top: 8px; }
+@media (max-width: 600px) { .globe-card { flex-direction: column; align-items: center; text-align: center; } .globe-pic, .globe-pic img { width: 180px; height: 180px; } .globe-text { align-items: center; } .globe-open { align-self: center; } }

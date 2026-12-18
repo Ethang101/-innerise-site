@@ -457,11 +457,24 @@ function homePage() {
         <div class="hero-adv-next">${nextStop(lead) ? `Next: ${esc(nextStop(lead).name)}` : esc(measureText(lead.template.measure, lead.total))}</div></div></a>` : ''}
   </section>`;
 
-  const chSection = `<section class="home-col-main" aria-labelledby="me-ch">
+  const chSection = `<section class="home-ch" aria-labelledby="me-ch">
     <div class="sec-head"><h2 class="sec-title" id="me-ch">Challenges</h2><span class="sec-note">${challenges.length ? `${challenges.length} in all` : ''}</span></div>
     ${challenges.length ? `<div class="mc-grid">${[...running, ...invites].map(challengeCard).join('')}</div>`
     : `<div class="mc-card empty">${art('challenge-steps', 'empty-art')}<p class="empty-title">No Challenges right now</p><p class="empty-text">Start one in the InneRISE app.</p></div>`}
   </section>`;
+
+  // Around the World globe card, next to Virtual Adventures (Ethan 12-18 2:36 PM): a big globe picture, not stretched.
+  const atw = advs.filter((r) => advTid(r) === 'around_the_world').sort((a, b) => advPct(b) - advPct(a))[0];
+  const globeCard = `<section class="globe-block" aria-labelledby="me-gl"><div class="sec-head"><h2 class="sec-title" id="me-gl">Around the World</h2>${atw ? `<a class="side-link" href="${esc(advUrl('around_the_world'))}">Details</a>` : ''}</div>
+    <div class="globe-card">
+      <picture class="globe-pic"><source srcset="../assets/img/globe/globe-thumb-600.webp 600w, ../assets/img/globe/globe-thumb-1200.webp 1200w" sizes="260px" type="image/webp"><img src="../assets/app-art/adventure-around_the_world.webp" alt="" width="240" height="240" loading="lazy" onerror="this.parentNode.querySelector('source')&&this.parentNode.querySelector('source').remove()"></picture>
+      <div class="globe-text">${atw ? `<div class="globe-pct">${advPct(atw).toFixed(1)}%</div>
+        <div class="track"><span style="width:${advPct(atw).toFixed(2)}%"></span></div>
+        <div class="globe-sub">${esc(measureText(atw.template.measure, Math.min(Number(atw.total) || 0, Number(atw.template.target) || Infinity)))}${isPaused(atw) ? ' · PAUSED' : ''}</div>
+        ${nextStop(atw) ? `<div class="globe-sub">Next: ${esc(nextStop(atw).name)}</div>` : ''}
+        <button type="button" class="btn globe-open" data-act="open-map" data-run="${esc(atw.id)}">Open globe</button>`
+    : `<p class="globe-sub">${S.adventures ? 'Start Around the World in the InneRISE app to see your trip on the globe.' : 'Loading…'}</p>`}</div>
+    </div></section>`;
 
   const advCard = `<section class="side-block" aria-labelledby="me-va"><div class="sec-head"><h2 class="sec-title" id="me-va">Virtual Adventures</h2><a class="side-link" href="${esc(sectionUrl('adventures'))}">All</a></div><div class="side-card adv-side">
     ${advs.length ? byAdventure(advs).sort((a, b) => Number(a.every(isPaused)) - Number(b.every(isPaused))).slice(0, 4).map((g) => {
@@ -488,7 +501,7 @@ function homePage() {
     : '<p class="side-empty">Connect with people in the InneRISE app.</p>'}
   </div></section>`;
 
-  return `${hero}${awayStrip(running, invites, moving, me)}<div class="home-grid">${chSection}<div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
+  return `${hero}${awayStrip(running, invites, moving, me)}<div class="home-grid"><div class="home-col-main">${globeCard}${chSection}</div><div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
 }
 
 const loadingCard = () => '<section class="glass card me-loading" role="status"><p class="muted">Loading…</p></section>';
