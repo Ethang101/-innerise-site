@@ -367,6 +367,10 @@ html[data-plat="android"] .shots.watches .pf.ios{display:none}
   .droid .scr{border-radius:28px;padding:16px}
   .droid b{font-size:19px}
   .shots .iph.a{left:0}
+  .shots .droid.pic.a{left:0}
+  .shots .droid.pic.b{transform:scale(.92)}
+  .device.droid.pic img{border-radius:28px}
+  .device.gwatch{width:120px;padding:8px}
   .shots .iph.b{transform:scale(.92)}
   .device.wch{width:112px;border-radius:30px;padding:6px}
   .device.wch img{border-radius:25px}
@@ -628,3 +632,14 @@ html[data-org="schools"] [data-org-show="schools"],html[data-org="partners"] [da
   .brandline{margin-top:72px}
   .bl-def{margin-top:18px;gap:14px}
 }
+/* Real Android and Galaxy Watch screens (12-18, Ethan 10:18 AM): same placement as the iPhone and Apple Watch ones */
+.device.droid.pic{left:auto;transform:none}
+.device.droid.pic img{border-radius:28px}
+.shots .droid.pic.a{left:4%;top:0;z-index:2}
+.shots .droid.pic.b{right:0;top:70px;z-index:1;transform:scale(.9);transform-origin:top right}
+.shots.one .droid.pic.a,.pf.android.single .droid.pic.a{left:50%;transform:translateX(-50%)}
+.device.droid.cut.pic img{border-radius:40px 40px 0 0}
+.device.gwatch img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+html[data-plat="android"] .shots.watches .pf.android{display:flex;align-items:center;justify-content:center;gap:20px}
+.shots.watches .pf.android .gwatch{position:relative;left:auto;top:auto;bottom:auto;transform:none;width:31%;max-width:190px}
+.shots.watches .pf.android .gwatch:nth-child(2){transform:translateY(-34px)}
