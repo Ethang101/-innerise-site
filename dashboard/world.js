@@ -108,7 +108,10 @@ export function current() {
 // switches it; the other picture is never downloaded until it's needed.
 const orient = () => (window.innerHeight > window.innerWidth ? 'portrait' : 'landscape');
 const files = (b, o = orient()) => ({ thumb: `${ROOT}${b.id}/thumb.webp`, full: `${ROOT}${b.id}/${o}.webp` });
+// The sign-in page shows no photograph and downloads none (Ethan 12-18 8:55 AM): backgrounds start once signed in.
+const onSignIn = () => !!document.querySelector('.signin-split');
 export function applyBackground(b = current()) {
+  if (onSignIn()) return;
   const root = document.documentElement;
   const o = orient();
   root.style.setProperty('--world-tint', b.tint);
@@ -209,4 +212,7 @@ export function closeGallery() { if (box) box.hidden = true; document.documentEl
 
 })();
 lastOrient = orient();
-applyBackground();
+// Wait until a signed-in page is on screen, then show the background once; later changes go through applyBackground.
+const firstShow = () => { if (document.body && document.body.children.length && !onSignIn() && document.querySelector('main, .me-shell, .app-shell')) { watch.disconnect(); applyBackground(); return true; } return false; };
+const watch = new MutationObserver(firstShow);
+if (!firstShow()) watch.observe(document.documentElement, { childList: true, subtree: true });

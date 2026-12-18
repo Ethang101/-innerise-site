@@ -1194,11 +1194,8 @@ function signInPage() {
        </div>`}`;
   }
   // One universal entrance (Ethan, 12-17 2:53 PM): the same page for personal accounts, businesses, schools and partners.
-  // A photograph on the left half (on phones a band at the top), the sign-in on white on the right, one logo.
+  // Clean branded page, no photography (Ethan 12-18 8:55 AM): the sign-in centred on white, one logo.
   return `<div class="signin-split">
-    <div class="signin-photo" role="img" aria-label="Friends walking together in the city">
-      <div class="signin-photo-text"><p class="signin-photo-line">Small challenges.<br>Real-world wins.</p></div>
-    </div>
     <main class="signin-side">
       <section class="signin-card">
         ${demoTag()}

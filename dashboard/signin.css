@@ -1,21 +1,13 @@
-/* The universal sign-in (Ethan, 12-17 2:53 PM): white, welcoming, one logo, a photograph on the left half of a computer
-   screen and the sign-in on the right. The same entrance for personal accounts, businesses, schools and partners, so no
+/* The universal sign-in: white, one logo, no photography (Ethan 12-18 8:55 AM). The same entrance for personal accounts, businesses, schools and partners, so no
    organization branding here. InneRISE's colours only as small accents. */
 body:has(.signin-split) nav.top { display: none; }
 body:has(.signin-split)::before { display: none; }
 html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
 .signin-split {
   --ink: #0E2440; --ink-2: #45566E; --ink-3: #6B7A90; --line: #E3E8EF; --teal: #138C86; --teal-soft: #E6F6F5; --navy: #0E2440;
-  position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: 1fr 1fr; background: #ffffff; color: var(--ink);
+  position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: 1fr; background: #ffffff; color: var(--ink);
   font-family: var(--body); overflow: auto;
 }
-.signin-photo {
-  position: relative; min-height: 100%;
-  background: linear-gradient(180deg, rgba(14, 36, 64, 0) 55%, rgba(14, 36, 64, 0.55) 100%), url('../assets/img/web/bp-city.jpg') center 30% / cover no-repeat;
-}
-.signin-photo-text { position: absolute; left: 48px; right: 48px; bottom: 48px; }
-.signin-photo-line { font-family: var(--display); font-weight: 800; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; color: #ffffff;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.35); }
 .signin-side { display: flex; align-items: center; justify-content: center; padding: 48px 32px; overflow-y: auto; }
 .signin-split .signin-card {
   position: relative; width: 100%; max-width: 420px; padding: 0; background: none; border: 0; box-shadow: none; text-align: left;
@@ -48,7 +40,7 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
 .signin-split .btn-primary:hover { background: #18365C; border-color: #18365C; }
 .signin-split .or { color: var(--ink-3); margin: 8px 0 2px; font-size: 13.5px; }
 .signin-split .or::before, .signin-split .or::after { background: var(--line); }
-.code-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.code-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .code-way {
   display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; cursor: pointer; text-align: left; font: inherit; color: var(--ink);
   background: #ffffff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(14, 36, 64, 0.05);
@@ -74,12 +66,8 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
 .signin-links a { color: var(--ink-3); text-decoration: none; }
 .signin-links a:hover { color: var(--ink); text-decoration: underline; }
 
-/* Tablets upright and phones: the photograph becomes a band at the top */
+/* Tablets upright and phones */
 @media (max-width: 900px) {
-  .signin-split { grid-template-columns: 1fr; grid-template-rows: 240px auto; }
-  .signin-photo { min-height: 240px; background-position: center 35%; }
-  .signin-photo-text { left: 24px; right: 24px; bottom: 20px; }
-  .signin-photo-line { font-size: 28px; }
   .signin-side { align-items: flex-start; padding: 32px 22px 40px; }
   .signin-logo { margin-bottom: 24px; }
   .signin-split .signin-title { font-size: 31px; }
