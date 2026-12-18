@@ -215,3 +215,10 @@ nav.top .wrap { max-width: none !important; margin: 0 !important; }
   border: 1px solid rgba(255, 255, 255, 0.1) !important; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45) !important; }
 .acct-item.on { background: rgba(255, 255, 255, 0.1) !important; border-color: transparent !important; }
 .acct-item:hover, .acct-item:focus-visible { background: rgba(255, 255, 255, 0.08) !important; border-color: transparent !important; }
+
+/* Button words always white on the glass buttons, never dark; no borders (Ethan 12-18 9:52 AM). */
+html body .btn:not(.signin-split *):not(.x), html body .feature-go:not(.signin-split *), html body .pi-btn, html body .link-btn.small:not(.signin-split *):not(.x) {
+  color: #FFFFFF !important; border: 0 !important; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.btn:not(.signin-split *) span, .btn-primary:not(.signin-split *) span { color: #FFFFFF !important; }
+.btn-primary:not(.signin-split *) .i, .feature-go .i, .setup-row .btn .i { color: #FFFFFF !important; }
