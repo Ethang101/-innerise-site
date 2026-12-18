@@ -8,17 +8,19 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
   position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: 1fr 1fr; background: #ffffff; color: var(--ink);
   font-family: var(--body); overflow: auto;
 }
-/* The photograph breathes: words sit in the sky at the top over a soft dark fade; the phone and the view stay clear. */
+/* The photograph breathes; the words sit halfway down, over the lake, large and easy to see (Ethan 12-18 9:20 AM), in the
+   InneRISE website's own typeface, over a soft dark band so they read on any part of the view. */
+@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap; src: url(../assets/fonts/PlusJakartaSans-normal.woff2) format('woff2'); }
 .signin-photo {
   position: relative; min-height: 100%; overflow: hidden;
-  background: linear-gradient(180deg, rgba(8, 18, 32, 0.62) 0%, rgba(8, 18, 32, 0.28) 30%, rgba(8, 18, 32, 0) 48%),
+  background: linear-gradient(180deg, rgba(8, 18, 32, 0) 18%, rgba(8, 18, 32, 0.42) 36%, rgba(8, 18, 32, 0.48) 62%, rgba(8, 18, 32, 0) 84%),
     url('../assets/img/signin/rise-before-you-scroll.webp') center 62% / cover no-repeat;
 }
-.signin-photo-text { position: absolute; top: 64px; left: 56px; right: 56px; max-width: 560px; }
-.signin-photo-line { margin: 0; font-family: var(--body); font-weight: 800; font-size: 48px; line-height: 1.05; letter-spacing: -0.03em; color: #ffffff;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.28); }
-.signin-photo-sub { margin: 18px 0 0; max-width: 460px; font-family: var(--body); font-weight: 400; font-size: 17px; line-height: 1.6; color: rgba(255, 255, 255, 0.88);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.3); }
+.signin-photo-text { position: absolute; top: 50%; left: 56px; right: 56px; transform: translateY(-50%); }
+.signin-photo-line { margin: 0; font-family: 'Plus Jakarta Sans', var(--body); font-weight: 800; font-size: clamp(60px, 6.6vw, 112px); line-height: 1.04;
+  letter-spacing: -0.018em; color: #ffffff; text-shadow: 0 3px 24px rgba(0, 0, 0, 0.35); }
+.signin-photo-sub { margin: 26px 0 0; font-family: 'Plus Jakarta Sans', var(--body); font-weight: 500; font-size: clamp(26px, 2.6vw, 42px); line-height: 1.36;
+  letter-spacing: 0; color: rgba(255, 255, 255, 0.95); text-shadow: 0 2px 16px rgba(0, 0, 0, 0.4); }
 .signin-side { display: flex; align-items: center; justify-content: center; padding: 48px 32px; overflow-y: auto; }
 .signin-split .signin-card {
   position: relative; width: 100%; max-width: 420px; padding: 0; background: none; border: 0; box-shadow: none; text-align: left;
@@ -80,13 +82,14 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
 /* Tablets upright and phones: the photograph on top, tall enough to keep the phone and the lake in view */
 @media (max-width: 900px) {
   .signin-split { grid-template-columns: 1fr; grid-template-rows: auto auto; }
-  .signin-photo { min-height: 74vh; background-image: linear-gradient(180deg, rgba(8, 18, 32, 0.72) 0%, rgba(8, 18, 32, 0.4) 30%, rgba(8, 18, 32, 0) 50%),
+  .signin-photo { min-height: 74vh; background-image: linear-gradient(180deg, rgba(8, 18, 32, 0) 15%, rgba(8, 18, 32, 0.45) 35%, rgba(8, 18, 32, 0.5) 65%, rgba(8, 18, 32, 0) 85%),
     url('../assets/img/signin/rise-before-you-scroll-small.webp'); background-position: center 60%; }
-  .signin-photo-text { top: 40px; left: 24px; right: 24px; }
-  .signin-photo-line { font-size: 34px; }
-  .signin-photo-sub { font-size: 15px; margin-top: 12px; }
+  .signin-photo-text { left: 24px; right: 24px; }
+  .signin-photo-line { font-size: 46px; }
+  .signin-photo-sub { font-size: 21px; margin-top: 14px; }
   .signin-side { align-items: flex-start; padding: 32px 22px 40px; }
   .signin-logo { margin-bottom: 24px; }
   .signin-split .signin-title { font-size: 31px; }
 }
 @media (max-width: 420px) { .code-ways { grid-template-columns: 1fr; } }
+.signin-split .lead-small strong { color: var(--ink) !important; }

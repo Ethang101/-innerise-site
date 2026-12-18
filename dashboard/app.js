@@ -1161,6 +1161,7 @@ function signInPage() {
     const to = s.via === 'phone' ? s.phone : s.email;
     body = `<form data-form="verify-code" class="stack" novalidate>
         <p class="lead-small">We sent a 6-digit code to <strong>${esc(to)}</strong>. Enter it here.</p>
+        ${s.via === 'phone' ? '' : '<p class="hint junk-note">Don\'t see it in a minute? Check your junk or spam folder. It comes from InneRISE.</p>'}
         <label class="field"><span class="field-label">Code</span>
           <input id="code" class="input input-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" data-autofocus></label>
         <button class="btn btn-primary btn-block" type="submit">Sign in</button>
