@@ -32,14 +32,15 @@ html.mapview-open { overflow: hidden; }
 .mapview-wait { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; z-index: 1;
   font-size: 16px; color: rgba(236, 242, 250, 0.88); pointer-events: none; }
 .mapview-wait[hidden] { display: none; }
-.mapview-hint { margin: 0; text-align: center; font-size: 13px; color: rgba(236, 242, 250, 0.7); }
+.mapview-hint { margin: 0; text-align: center; font-size: 13.5px; color: rgba(236, 242, 250, 0.82); }
+.mapview-hint b { color: #fff; font-weight: 600; }
 @media (max-width: 700px) {
   .mapview { padding: 8px 8px 6px; gap: 8px; }
   .mapview-bar { padding: 6px 6px 6px 12px; }
   .mapview-title { flex: 1 1 100%; }
   .mapview-title h2 { font-size: 17px; }
   .mapview-routes { flex: 1 1 100%; }
-  .mapview-hint { display: none; }
+  .mapview-hint { font-size: 12.5px; }
 }
 .mapview-frame { color-scheme: light; }   /* same scheme as the map page, so the frame stays see-through (no white behind the globe) */
 /* Trail and mountain maps: the app's own blue shows around the terrain, as on the phones, never a black void
