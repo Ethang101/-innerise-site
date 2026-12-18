@@ -1,0 +1,909 @@
+// InneRISE adventure map: one page for trail adventures, the same file on iPhone and Android (v1, Appalachian Trail first).
+// Draws the approved terrain (an offline PMTiles pack), the route split at the member's progress (electric green done,
+// thin neutral remaining), the start, positions, progressively discovered checkpoint labels and subtle state lines.
+// The app owns every number, card and button; this page only draws the map. Bridge: JSON {v:1, type, id, payload},
+// validated on arrival, same transport as the globe engine (iPhone webkit handler "innerise" / Android MessagePort).
+// It reads only from its own origin (the app's local scheme), so it works offline. No third-party services.
+// WEBSITE COPY (innerise.app/me/maps, 12-18): same file as iPhone 70.0, except packs are read from InneRISE's map storage.
+import * as maplibregl from './vendor/maplibre-gl.mjs';
+import { PMTilesLite } from './pmtiles-lite.js';
+
+const T0 = performance.now();
+// Website copy: where adventure map packs are read from (InneRISE's public adventure-maps storage).
+// Website copy (Ethan 12-18 9:17 AM): the packs are on the website's own Cloudflare hosting, the same files and versions the apps use.
+const PACK_ROOT = new URL('packs/', location.href).href;
+// ---------------------------------------------------------------- bridge
+let port = null, seq = 0, ready = false; const inbox = [], outbox = [];
+addEventListener('message', (e) => {
+  if (port || e.source !== window.parent || e.data !== 'innerise-bridge-v1' || !e.ports?.[0]) return;
+  port = e.ports[0]; port.onmessage = (ev) => receive(ev.data); port.start?.(); for (const s of outbox.splice(0)) port.postMessage(s);
+});
+window.inneriseBridge = Object.freeze({ receive: (s) => receive(s) });
+function send(type, payload = {}) {
+  const s = JSON.stringify({ v: 1, type, id: `t${++seq}`, payload });
+  if (window.webkit?.messageHandlers?.innerise) window.webkit.messageHandlers.innerise.postMessage(s);
+  else if (port) port.postMessage(s); else outbox.push(s);
+}
+class Bad extends Error {}
+const bad = (w) => { throw new Bad(w); };
+const num = (lo, hi) => (x, p) => (typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi ? x : bad(p));
+const str = (max, re) => (x, p) => (typeof x === 'string' && x.length >= 1 && x.length <= max && (!re || re.test(x)) ? x : bad(p));
+const bool = (x, p) => (typeof x === 'boolean' ? x : bad(p));
+const arr = (f, lo, hi) => (x, p) => (Array.isArray(x) && x.length >= lo && x.length <= hi ? x.map((v, i) => f(v, `${p}[${i}]`)) : bad(p));
+const obj = (shape, req = []) => (x, p) => {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) bad(p); const o = {};
+  for (const k of Object.keys(shape)) { if (x[k] === undefined) { if (req.includes(k)) bad(`${p}.${k}`); continue; } o[k] = shape[k](x[k], `${p}.${k}`); }
+  return o;
+};
+const PX = num(0, 4000);
+const SCHEMA = {
+  // miles: the participant's accumulated adventure miles exactly as the app shows them (never changed here).
+  // reached: optional, checkpoints the app already knows were reached (kept as a floor, so labels never disappear).
+  show: obj({
+    pack: obj({ id: str(48, /^[a-z0-9][a-z0-9-]*$/), version: num(1, 1e6) }, ['id', 'version']),
+    participants: arr(obj({ id: str(64), name: str(40), miles: num(0, 1e5), me: bool, slot: num(0, 1e4) }, ['id', 'miles']), 1, 60),
+    reached: num(0, 1000),
+    insets: obj({ top: PX, right: PX, bottom: PX, left: PX }),
+    view: (x, p) => (x === 'me' || x === 'whole' || x === 'camera' ? x : bad(p)),
+    camera: obj({ lng: num(-180, 180), lat: num(-90, 90), zoom: num(0, 24), pitch: num(0, 90), bearing: num(-360, 360) }, ['lng', 'lat', 'zoom']),
+    units: (x, p) => (x === 'mi' || x === 'km' ? x : bad(p)),   // distance unit for the next stop's "to go" line (default mi)
+    meZoom: num(5, 16),   // optional: the zoom the map opens at on the participant and returns to on recenter (default ME_ZOOM)
+  }, ['pack', 'participants']),
+  recenter: obj({}), whole: obj({}),
+  // a downloaded regional detail file, by its manifest.detailChunks path (only files the pack lists are accepted)
+  // an optional finer height file (manifest.hiresElevation) that has just been downloaded (on, the default) or deleted (on: false)
+  hiresElevation: obj({ pack: obj({ id: str(48, /^[a-z0-9][a-z0-9-]*$/) }, ['id']), path: str(120, /^hires\/[a-z0-9_-]+\.pmtiles$/), on: bool }, ['pack', 'path']),
+  detailChunk: obj({ pack: obj({ id: str(48, /^[a-z0-9][a-z0-9-]*$/) }, ['id']), path: str(120, /^detail\/[a-z0-9_-]+\.pmtiles$/) }, ['pack', 'path']),
+};
+function receive(s) {
+  let ref = null;
+  try {
+    if (typeof s !== 'string' || s.length > 65536) bad('message');
+    let m; try { m = JSON.parse(s); } catch { bad('not_json'); }
+    if (!m || m.v !== 1 || typeof m.id !== 'string') bad('envelope'); ref = m.id;
+    if (!Object.hasOwn(SCHEMA, m.type)) bad('type_not_allowed');
+    const pl = SCHEMA[m.type](m.payload ?? {}, 'payload');
+    if (!ready) { inbox.push([m.type, pl]); return; }
+    handle(m.type, pl);
+  } catch (e) {
+    if (e instanceof Bad) send('error', { code: 'bad_message', ref, field: String(e.message).slice(0, 60) });
+    else { console.warn(e); send('error', { code: 'handler_failed', ref }); }
+  }
+}
+
+// ---------------------------------------------------------------- pack
+const CLEAR_PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0)).buffer;
+let P = null;   // { id, version, manifest, terrain: PMTilesLite, route: {coords, miles}, cps, appToNps, states, labels }
+async function loadPack(id, version) {
+  if (P && P.id === id && P.version === version) return P;
+  const base = `${PACK_ROOT}${id}/${version}/`;
+  const get = async (f, how) => { const r = await fetch(base + f); if (!r.ok) throw new Error(`pack_file_missing:${f}`); return how === 'buf' ? r.arrayBuffer() : r.json(); };
+  const man = await get('manifest.json');
+  const [tb, route, cps, states, labels] = await Promise.all([get(man.terrain, 'buf'), get(man.route), get(man.checkpoints), get(man.stateLines), get(man.stateLabels)]);
+  const terrain = await new PMTilesLite(tb).init();
+  stage(0.4);
+  // optional higher-detail terrain (same approved look, closer zooms); the map works without it.
+  // Either one bundled file (private build: man.detail) or downloaded regional chunks (man.detailChunks) that arrive
+  // after the overview is on screen: whichever are on the device now load here, the rest through 'detailChunk'.
+  const detail = [];
+  if (man.detail) { try { detail.push(await new PMTilesLite(await get(man.detail, 'buf')).init()); } catch { send('error', { code: 'detail_unavailable' }); } }
+  const detailPaths = new Set();
+  // Website copy: no part is "on the device", so none loads here; the page that opens the map sends each part through
+  // 'detailChunk', the one around the person first, only after the overview is on screen (the app's own order).
+  // optional real-place layer (towns, peaks, lakes, rivers, landmarks with the zoom each name appears from); the map works without it
+  let places = null; if (man.places) { try { places = await get(man.places); } catch { /* older pack */ } }
+  // (Ethan 12-14 11:57 AM) real 3D mountain geometry: only a pack whose manifest names "elevation" (Terrain-RGB tiles)
+  // gets 3D terrain and a tilted camera. Packs without it (the Appalachian Trail) are drawn exactly as before.
+  let dem = null; if (man.elevation) { try { dem = await new PMTilesLite(await get(man.elevation, 'buf')).init(); } catch { send('error', { code: 'elevation_unavailable' }); } }
+  // (Ethan 12-14 4:38 PM) the live light's own edge tiles: heights fade out with the colour, so the light never shades the
+  // hidden drop under the model's edge. Tiles it lacks come from the elevation file.
+  let demLight = null; if (dem && man.elevationLight) { try { demLight = await new PMTilesLite(await get(man.elevationLight, 'buf')).init(); } catch { /* light uses the elevation file */ } }
+  // Optional finer heights for any 3D mountain (Ethan 12-15): manifest.hiresElevation lists files the person may download. Those
+  // already on the device load here, the rest through 'hiresElevation'. The map is complete without them.
+  const hires = []; if (dem) for (const c of man.hiresElevation || []) { try { hires.push(Object.assign(await new PMTilesLite(await get(c.path, 'buf')).init(), { path: c.path })); } catch { /* not downloaded */ } }
+  P = { id, version, man, terrain, detail, detailPaths, places, dem, demLight, hires, getBuf: (f) => get(f, 'buf'), route: { coords: route.geometry.coordinates, miles: route.properties.miles, breaks: route.properties.breaks ?? [], elev: route.properties.elevM ?? null, viewBearings: route.properties.viewBearings ?? null }, cps: cps.checkpoints, appToNps: cps.appToNps, states, labels };
+  return P;
+}
+// The closest height zoom on this device: the finest optional file here, else the pack's own.
+const demMax = () => Math.max(P.dem.h.maxZoom, ...P.hires.map((f) => f.h.maxZoom));
+// A height tile closer than the pack's own: from an optional file, else the pack's closest tile enlarged smoothly, so every tile
+// exists and the ground never jumps where a finer file ends.
+async function fineHeights(z, x, y, light) {
+  for (const f of P.hires) { const t = z >= f.h.minZoom && z <= f.h.maxZoom ? await f.tile(z, x, y) : null; if (t) return t; }
+  return (light && P.demLight && await enlarged(P.demLight, z, x, y)) || enlarged(P.dem, z, x, y);
+}
+const parsedHeights = new WeakMap();   // file -> its last few closest tiles as numbers
+async function enlarged(file, z, x, y) {
+  const top = file.h.maxZoom, k = z - top, n = 2 ** k, px = x >> k, py = y >> k, key = `${px}/${py}`;
+  if (!parsedHeights.has(file)) parsedHeights.set(file, new Map()); const kept = parsedHeights.get(file);
+  let h = kept.get(key);
+  if (h === undefined) {
+    const t = await file.tile(top, px, py); h = null;
+    if (t) {
+      const im = await createImageBitmap(new Blob([t], { type: 'image/png' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+      const g = new OffscreenCanvas(256, 256).getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); im.close?.(); const d = g.getImageData(0, 0, 256, 256).data;
+      h = new Float32Array(65536); for (let i = 0; i < 65536; i++) h[i] = d[i * 4] * 65536 + d[i * 4 + 1] * 256 + d[i * 4 + 2];
+    }
+    kept.set(key, h); if (kept.size > 8) kept.delete(kept.keys().next().value);
+  }
+  if (!h) return null;
+  const c = new OffscreenCanvas(256, 256), g = c.getContext('2d'), o = g.createImageData(256, 256), ox = (x - px * n) / n * 256, oy = (y - py * n) / n * 256;
+  const at = (off, i) => { const f = Math.min(255, Math.max(0, off + (i + 0.5) / n - 0.5)), a = Math.floor(f); return [a, Math.min(255, a + 1), f - a]; };
+  for (let j = 0; j < 256; j++) {
+    const [y0, y1, wy] = at(oy, j);
+    for (let i = 0; i < 256; i++) {
+      const [x0, x1, wx] = at(ox, i), q = (j * 256 + i) * 4;
+      const v = Math.round((h[y0 * 256 + x0] * (1 - wx) + h[y0 * 256 + x1] * wx) * (1 - wy) + (h[y1 * 256 + x0] * (1 - wx) + h[y1 * 256 + x1] * wx) * wy);
+      o.data[q] = v >> 16; o.data[q + 1] = (v >> 8) & 255; o.data[q + 2] = v & 255; o.data[q + 3] = 255;
+    }
+  }
+  g.putImageData(o, 0, 0); return new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
+}
+// app miles -> NPS mile, piecewise linear through the verified checkpoint pairs (never changes the app's miles)
+function toNps(m) {
+  const t = P.appToNps; if (m <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) if (m <= t[i][0]) return t[i - 1][1] + (m - t[i - 1][0]) / (t[i][0] - t[i - 1][0]) * (t[i][1] - t[i - 1][1]);
+  return t[t.length - 1][1];
+}
+function idxAt(mile) { const a = P.route.miles; let lo = 0, hi = a.length - 1; while (lo < hi - 1) { const m = (lo + hi) >> 1; if (a[m] <= mile) lo = m; else hi = m; } return lo; }
+function pointAt(mile) {
+  const a = P.route.miles, c = P.route.coords; const i = idxAt(mile), j = Math.min(i + 1, a.length - 1);
+  const f = a[j] === a[i] ? 0 : Math.min(1, Math.max(0, (mile - a[i]) / (a[j] - a[i])));
+  return [c[i][0] + f * (c[j][0] - c[i][0]), c[i][1] + f * (c[j][1] - c[i][1])];
+}
+// Open breaks (Te Araroa, Ethan 12-15 4:45 PM): route.properties.breaks = [{ at, name, kind }], where 'at' is the last point
+// before a crossing the walkers make by boat or around (harbour, strait, river, lake). Both banks share one mile, so a
+// crossing adds no distance and the position moves straight to the far bank; no line is ever drawn across it.
+function pieces(coords) {
+  const cuts = P.route.breaks.map((b) => b.at).filter((a) => a < coords.length - 1).sort((a, b) => a - b);
+  if (!cuts.length) return { type: 'LineString', coordinates: coords };
+  const out = []; let from = 0;
+  for (const a of cuts) { if (a + 1 - from >= 2) out.push(coords.slice(from, a + 1)); from = a + 1; }
+  if (coords.length - from >= 2) out.push(coords.slice(from));
+  return out.length === 1 ? { type: 'LineString', coordinates: out[0] } : { type: 'MultiLineString', coordinates: out };
+}
+function doneLine(mile) {
+  if (mile <= 0) return null;
+  const i = idxAt(mile); return { type: 'Feature', properties: {}, geometry: pieces([...P.route.coords.slice(0, i + 1), pointAt(mile)]) };
+}
+
+// ---------------------------------------------------------------- map
+// the worker comes from the app bundle, run as a blob (CSP worker-src blob:), exactly like the globe engine
+send('progress', { f: 0.1 });   // the map's code is in (the app's ring)
+{ const wsrc = await (await fetch('vendor/maplibre-gl-worker.mjs')).text(); maplibregl.setWorkerUrl(URL.createObjectURL(new Blob([wsrc], { type: 'text/javascript' }))); }
+// How far opening has come, for the app's ring (Ethan 12-16 2:38 PM): real steps only, never back, never full before the map
+// shows. The map's code 0.1 and 0.15, page ready 0.2, the map's files read 0.4, heights 0.45, layers set 0.5, then the ground's pieces as they are ready, up to 0.95.
+let opening = false, opened = 0, asked = 0, got = 0;
+function stage(f) { f = Math.min(0.95, f); if (!opening || f < opened + 0.03) return; opened = f; send('progress', { f: +f.toFixed(3) }); }
+maplibregl.addProtocol('advt', async (params) => {
+  asked++;
+  try { return await groundPiece(params); } finally { got++; if (opened >= 0.5) stage(0.5 + 0.45 * got / Math.max(asked, 12)); }
+});
+async function groundPiece(params) {
+  const [, , pid, kind, z, x, y] = params.url.split('/');   // advt://<pack id>/<base|detail>/z/x/y
+  if (!P || pid !== P.id) throw Object.assign(new Error('not this pack'), { status: 404 });
+  let t = null;
+  if (kind === 'detail') { for (const c of P.detail) { t = await c.tile(+z, +x, +y); if (t) break; } }
+  else if ((kind === 'dem' || kind === 'demlight') && P.dem && +z > P.dem.h.maxZoom) t = await fineHeights(+z, +x, +y, kind === 'demlight');
+  else if (kind === 'dem') { if (P.dem) t = await P.dem.tile(+z, +x, +y); }
+  else if (kind === 'demlight') { if (P.demLight) t = await P.demLight.tile(+z, +x, +y); if (!t && P.dem) t = await P.dem.tile(+z, +x, +y); }
+  else t = await P.terrain.tile(+z, +x, +y);
+  // 3D maps (Ethan 12-14 4:38 PM, "when you pull it down it stretches"): a missing colour tile is sent as a clear one. With a
+  // 404 the 3D view drapes the ground there with a neighbouring tile's edge pixels, drawn as long stretched streaks.
+  if (!t && P.dem && (kind === 'base' || kind === 'detail')) return { data: CLEAR_PNG.slice(0) };
+  if (!t) throw Object.assign(new Error('no tile'), { status: 404 });   // outside the corridor: transparent, nothing drawn
+  return { data: t.buffer.slice(t.byteOffset, t.byteOffset + t.byteLength) };
+}
+send('progress', { f: 0.15 });
+const map = new maplibregl.Map({
+  container: 'map', attributionControl: false, pixelRatio: Math.min(devicePixelRatio || 1, 3), fadeDuration: 100,
+  // memory (Ethan 12-14 10:05 PM: Everest's map shut down for ~30 s on his phone): keep fewer old tiles around
+  maxTileCacheZoomLevels: 3,
+  dragRotate: false, touchPitch: false, pitchWithRotate: false, keyboard: false, maxPitch: 0, renderWorldCopies: false,
+  // (Ethan 12-14 4:38 PM, "when you pull it down it stretches") no tile skirts: the 3D model ends in clear space, and a
+  // skirt under a tile edge showed through it as long stretched streaks hanging below the model. Flat maps have no terrain.
+  // Its length is set in addLayers (tileSkirt): still zero wherever the model's edge is in view.
+  style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': 'rgba(0,0,0,0)' } }] },
+  center: [-76.5, 40.3], zoom: 5,
+  transformCameraUpdate: (c) => (P?.man.continuous && S ? { center: withinArea(withinDetail(c.center, c.zoom, c.padding), c.zoom, c.padding) } : {}),
+});
+// Continuous maps (manifest.continuous, Ethan 12-16: "a continuous geographical landscape extending beyond the phone screen"):
+// the landscape has no edge. The map stops at the end of the drawn area, and the closer the zoom, the nearer the middle of the
+// screen stays to the route, so everything in view is always drawn from the detail made for that zoom (manifest.rings:
+// [[tile zoom, km either side of the route], ...]), on any screen size. The limit changes smoothly with the zoom.
+const mxy = (lng, lat) => [lng / 360 + 0.5, 0.5 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
+let routeXY = null;
+// how far the screen reaches from the map's middle point, which the app's margins (buttons, cards) push off the screen's middle
+const reachPx = (p = {}) => { const x = innerWidth / 2 + ((p.left || 0) - (p.right || 0)) / 2, y = innerHeight / 2 + ((p.top || 0) - (p.bottom || 0)) / 2; return { l: x, r: innerWidth - x, t: y, b: innerHeight - y }; };
+function detailReach(zoom, lat, pd) {   // how far from the route the middle of the screen may be, in metres
+  const q = reachPx(pd), diag = Math.hypot(Math.max(q.l, q.r), Math.max(q.t, q.b)), at = P.man.rings.map(([z, km]) => { const from = z - 1.5; return [from, Math.max(1500, km * 1000 - diag * 78271.517 * Math.cos(lat * Math.PI / 180) / 2 ** from)]; });
+  if (zoom <= at[0][0]) return at[0][1] * 2 ** ((at[0][0] - zoom) * 3);
+  for (let i = 1; i < at.length; i++) if (zoom <= at[i][0]) { const f = zoom - at[i - 1][0]; return at[i - 1][1] * (at[i][1] / at[i - 1][1]) ** (f / (at[i][0] - at[i - 1][0])); }
+  return at[at.length - 1][1];
+}
+const fromXY = (x, y) => new maplibregl.LngLat((x - 0.5) * 360, (Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) * 2 - Math.PI / 2) * 180 / Math.PI);
+function withinArea(center, zoom, pd) {   // the whole screen inside the drawn area
+  const b = P.terrain.h.bounds, [x0, y1] = mxy(b[0], b[1]), [x1, y0] = mxy(b[2], b[3]), k = 1 / (512 * 2 ** zoom), q = reachPx(pd), [x, y] = mxy(center.lng, center.lat);
+  const fit = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v))), X = fit(x, x0 + q.l * k, x1 - q.r * k), Y = fit(y, y0 + q.t * k, y1 - q.b * k);
+  return X === x && Y === y ? center : fromXY(X, Y);
+}
+function withinDetail(center, zoom, pd) {
+  if (routeXY?.id !== P.id) { const a = P.route.coords.map((c) => mxy(c[0], c[1])); routeXY = { id: P.id, a }; }
+  const lim = detailReach(zoom, center.lat, pd) / (40075016.686 * Math.cos(center.lat * Math.PI / 180)), [x, y] = mxy(center.lng, center.lat), a = routeXY.a;
+  let best = Infinity, bx = x, by = y;
+  for (let i = 1; i < a.length; i++) {
+    const ax = a[i - 1][0], ay = a[i - 1][1], dx = a[i][0] - ax, dy = a[i][1] - ay, n = dx * dx + dy * dy, t = n ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / n)) : 0;
+    const qx = ax + t * dx, qy = ay + t * dy, d = (x - qx) ** 2 + (y - qy) ** 2; if (d < best) { best = d; bx = qx; by = qy; }
+  }
+  best = Math.sqrt(best); if (best <= lim) return center;
+  const f = lim / best, X = bx + (x - bx) * f, Y = by + (y - by) * f;
+  return fromXY(X, Y);
+}
+map.touchZoomRotate.disableRotation();
+let S = null, markers = [], cpEls = [], stEls = [], meMarker = null, startMarker = null, insets = { top: 0, right: 0, bottom: 0, left: 0 }, firstIdle = true, discovered = -1;
+const el = (cls, html) => { const d = document.createElement('div'); d.className = cls; if (html != null) d.innerHTML = html; return d; };
+const STATE_NAMES = { GA: 'Georgia', NC: 'North Carolina', TN: 'Tennessee', VA: 'Virginia', WV: 'West Virginia', MD: 'Maryland', PA: 'Pennsylvania', NJ: 'New Jersey',
+  NY: 'New York', CT: 'Connecticut', MA: 'Massachusetts', VT: 'Vermont', NH: 'New Hampshire', ME: 'Maine' };
+const fmt = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// the detail layer covers every detail chunk loaded so far (union of their bounds), drawn just above the overview
+function addDetailLayer() {
+  if (map.getLayer('terrain-detail')) map.removeLayer('terrain-detail');
+  if (map.getSource('terrain-detail')) map.removeSource('terrain-detail');
+  if (!P.detail.length) return;
+  const hs = P.detail.map((c) => c.h);
+  const bounds = [Math.min(...hs.map((h) => h.bounds[0])), Math.min(...hs.map((h) => h.bounds[1])), Math.max(...hs.map((h) => h.bounds[2])), Math.max(...hs.map((h) => h.bounds[3]))];
+  const minzoom = Math.min(...hs.map((h) => h.minZoom)), maxzoom = Math.max(...hs.map((h) => h.maxZoom));
+  map.addSource('terrain-detail', { type: 'raster', tiles: [`advt://${P.id}/detail/{z}/{x}/{y}`], tileSize: 256, minzoom, maxzoom, bounds });
+  map.addLayer({ id: 'terrain-detail', type: 'raster', source: 'terrain-detail', minzoom: minzoom - (P.man.continuous ? 1.5 : 1), paint: { 'raster-resampling': 'linear', 'raster-fade-duration': 0 } },
+    map.getLayer('live-light') ? 'live-light' : map.getLayer('state-lines') ? 'state-lines' : undefined);
+}
+// Close up, hairline cracks showed between height tiles on steep faces (Ethan 12-15 1:40 PM, closer zoom). A short skirt in
+// metres closes them, growing from nothing at zoom 12.8; farther out it is zero, exactly as before.
+const tileSkirt = (z) => 150 * Math.min(1, Math.max(0, (z - 12.8) / 0.7));
+const SKY = {
+  'sky-color': '#3a78bf', 'horizon-color': '#cddfee', 'fog-color': '#cddfee',
+  'sky-horizon-blend': 0.8, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.55, 'atmosphere-blend': 0,
+};
+// Above the mountains the tilted view usually looks past the model's far edge rather than at the real horizon, so the page
+// behind the map gets the same sky: the sky colour at the top of the screen, lightening to the horizon colour lower down;
+// how far down the light part reaches follows the tilt (flatter view, more open sky). Only while a 3D map is shown.
+function paintSky() {
+  const sk = P?.dem ? { ...SKY, ...(P.man.camera?.sky ?? {}) } : null;
+  if (!sk) { document.body.style.background = ''; return; }
+  const p = map.getPitch(), low = Math.round(Math.max(30, Math.min(70, 30 + (75 - p) * 1.2)));
+  document.body.style.background = `linear-gradient(to bottom, ${sk['sky-color']} 0%, ${sk['horizon-color']} ${low}%, ${sk['horizon-color']} 100%)`;
+}
+// The ground's heights and the live light on them. `before`: the layer the light goes under (none while the map is first built).
+function addHeights(before) {
+  const d = P.dem.h, src = (k) => ({ type: 'raster-dem', tiles: [`advt://${P.id}/${k}/{z}/{x}/{y}`], tileSize: 256, encoding: 'mapbox', minzoom: d.minZoom, maxzoom: demMax(), bounds: d.bounds });
+  map.addSource('dem', src('dem'));
+  map.setTerrain({ source: 'dem', exaggeration: P.man.camera?.exaggeration ?? 1 });
+  if (map.terrain) map.terrain.getSkirtLength = tileSkirt;
+  // Live light (Ethan 12-14 12:20 PM, camera.light = 'live'): the colour tiles carry no painted sun; the 3D view shades the
+  // real shape itself, lit from the upper left of the screen whichever way the map is turned, so faces stay crisp.
+  if (P.man.camera?.light === 'live') {
+    map.addSource('dem-light', src(P.demLight ? 'demlight' : 'dem'));
+    map.addLayer({ id: 'live-light', type: 'hillshade', source: 'dem-light', paint: { 'hillshade-exaggeration': P.man.camera?.lightStrength ?? 0.45,
+      'hillshade-illumination-anchor': 'viewport', 'hillshade-illumination-direction': 315, 'hillshade-shadow-color': '#1d2430',
+      'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#2b3340' } }, before);
+  }
+}
+// An optional height file arrived or was deleted: only the heights and their light are swapped. Camera, route, names and dots stay.
+function swapHeights() {
+  const cam = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+  map.setTerrain(null); if (map.getLayer('live-light')) map.removeLayer('live-light');
+  for (const id of ['dem-light', 'dem']) if (map.getSource(id)) map.removeSource(id);
+  addHeights('state-lines'); map.setMaxZoom(closestZoom()); map.jumpTo({ ...cam, zoom: Math.min(cam.zoom, map.getMaxZoom()) });
+}
+// The map draws each piece of ground once and keeps that picture. With finer heights a piece could be drawn before the height
+// tile beside it arrived, which left a hair-thin light line along the tile's edge; so once everything is in, it is drawn again.
+let lateHeights = false;
+map.on('data', (e) => { if (e.sourceId === 'dem-light' && e.tile && P?.hires?.length) lateHeights = true; });
+map.on('idle', () => { if (!lateHeights) return; lateHeights = false; const t = map.terrain?.tileManager; if (t?.releaseAllRTT) { t.releaseAllRTT(); map.triggerRepaint(); } });
+function addLayers() {
+  for (const id of ['summit-flags', 'town-dots', 'state-lines', 'todo-case', 'todo', 'done-glow', 'done', 'live-light', 'terrain-detail', 'terrain']) if (map.getLayer(id)) map.removeLayer(id);
+  if (map.getTerrain && map.getTerrain()) map.setTerrain(null);
+  if (map.setSky) map.setSky(undefined);
+  document.body.style.background = '';
+  for (const id of ['terrain', 'terrain-detail', 'route', 'done', 'states', 'places', 'dem', 'dem-light']) if (map.getSource(id)) map.removeSource(id);
+  const h = P.terrain.h;
+  // tileSize 128: each zoom uses the next zoom's tiles from the same file, so the whole-trail overview is drawn at twice the
+  // resolution on high-density screens (no new terrain). No cross-fade, so a half-faded parent never shows as a band.
+  map.addSource('terrain', { type: 'raster', tiles: [`advt://${P.id}/base/{z}/{x}/{y}`], tileSize: 128, minzoom: h.minZoom, maxzoom: h.maxZoom, bounds: h.bounds });
+  map.addLayer({ id: 'terrain', type: 'raster', source: 'terrain', paint: { 'raster-resampling': 'linear', 'raster-fade-duration': 0 } });
+  addDetailLayer();
+  if (P.dem) {
+    // The ground itself is raised to the real heights; the colour tiles, route, progress and markers lie on that surface.
+    addHeights();
+    // Sky (Ethan 12-15 2:04 PM): 3D mountain maps only. A natural alpine blue overhead, lighter toward the horizon, and a light
+    // haze that softens the farthest ranges. It is drawn by the map itself, so it follows rotation, tilt and zoom; no clouds,
+    // no animation. Flat maps (the Appalachian Trail) keep their transparent page. A pack may tune it with camera.sky.
+    paintSky();
+  }
+  map.addSource('states', { type: 'geojson', data: P.states, tolerance: 0.6 });
+  map.addLayer({ id: 'state-lines', type: 'line', source: 'states', paint: { 'line-color': 'rgba(240,244,248,0.42)', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 9, 0.8, 13, 1.2],
+    // continuous maps: borders are drawn for the wide view only; close up their coarse lines would not match the ground
+    ...(P.man.continuous ? { 'line-opacity': ['interpolate', ['linear'], ['zoom'], 10, 1, 11, 0] } : {}) } });
+  // (Ethan 12-13 14:41Z) every trail town along the whole route, ahead and behind: a small dot, subtle on the whole-trail view
+  if (P.places) {
+    map.addSource('places', { type: 'geojson', data: P.places });
+    map.addLayer({ id: 'town-dots', type: 'circle', source: 'places', filter: ['==', ['get', 'kind'], 'town'], paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.1, 8, 2, 11, 3, 13, 3.6], 'circle-color': 'rgba(246,248,250,0.92)',
+      'circle-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 7, 0.9], 'circle-stroke-color': 'rgba(10,14,18,0.7)',
+      'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 0.4, 10, 0.8] } });
+  }
+  map.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: pieces(P.route.coords) }, tolerance: 0.4 });
+  const w = (a, b, c) => ['interpolate', ['linear'], ['zoom'], 5, a, 9, b, 13, c];
+  // 3D packs (Ethan 12-14 9:55 PM, Everest): a tilted camera magnifies the line near you, so close up the route thins out to
+  // stay in scale with the mountain instead of a highway. Flat maps (the Appalachian Trail) keep their widths exactly.
+  // 3D maps (Ethan 12-14 11:14 PM, helicopter): skinny far out, widening steadily as you fly in, like a real path on the ground,
+  // but never wider than the peaks around it (about 2x from z9 to max zoom).
+  const w3 = (a, b, c) => P.dem ? ['interpolate', ['exponential', 1.2], ['zoom'], 9, b * 0.6, 13.3, c * 0.8] : w(a, b, c);   // Ethan 12-16 8:30 AM: twice as wide, it's hard to see   // Ethan 12-15 12:04 AM: 1.4x at max was a highway; ~2x growth, thin at max (pitch already widens the near part)
+  // A pack can give the route still to go its own colour (manifest.style.todo, e.g. Everest's blue: a light line is lost
+  // on snow, Ethan 12-14 4:30 PM). Every other pack keeps the light line.
+  const st = P.man.style || {};
+  // Every flat trail draws the Appalachian Trail's line: same white, same widths. That trail runs over dark forest; on pale
+  // ground the line was lost, so the others' thin edge is darker (Ethan 12-16 3:43 PM). The Appalachian Trail keeps its own.
+  const edge = P.dem || P.id === 'appalachian-trail' ? 'rgba(14,18,22,0.18)' : 'rgba(12,34,24,0.62)';
+  map.addLayer({ id: 'todo-case', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': st.todoCase ?? edge, 'line-width': st.todo ? w3(1.6, 2.6, 4.2) : w(1.1, 1.8, 2.6) } });
+  map.addLayer({ id: 'todo', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': st.todo ?? 'rgba(236,238,240,0.55)', 'line-width': st.todo ? w3(0.9, 1.6, 2.6) : w(0.5, 0.9, 1.4) } });
+  map.addSource('done', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0.4, lineMetrics: false });
+  map.addLayer({ id: 'done-glow', type: 'line', source: 'done', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#39FF14', 'line-opacity': 0.5, 'line-width': w3(3.5, 6, 10), 'line-blur': w3(2.5, 4, 6) } });
+  map.addLayer({ id: 'done', type: 'line', source: 'done', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#19F52D', 'line-width': w3(1.5, 2.4, 3.6) } });
+}
+// ---------------------------------------------------------------- Everest's summit prayer flags (Ethan approved the v2 pictures, Dec 16)
+// One small 3D model drawn in the map's own scene: two weathered wooden stakes planted in the snow, a sagging rope, eight cloth
+// flags. It stands on the real ground, turns and tilts with the mountain, and keeps a readable size on approach by growing up to
+// `maxSpan` meters. Nothing here touches the route, the camps or the distances. Everest only.
+const FLAGS = { at: [86.92521, 27.988061], bearings: [282, 30], minSpan: 16, maxSpan: 210, points: 185, farPoints: 42 };
+const FLAG_COLORS = [[0.12, 0.34, 0.80], [1.12, 1.11, 1.06], [0.80, 0.14, 0.11], [0.08, 0.45, 0.24], [0.91, 0.69, 0.10]];   // blue, white, red, green, yellow
+function flagCloth() {   // the woven, printed, sun-worn cloth (grey, multiplied by each flag's color)
+  const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 70; i++) { const x = rnd() * n, y = rnd() * n, s = 20 + rnd() * 60, k = g.createRadialGradient(x, y, 0, x, y, s), a = rnd() * 0.09; k.addColorStop(0, `rgba(70,60,50,${a})`); k.addColorStop(1, 'rgba(70,60,50,0)'); g.fillStyle = k; g.fillRect(0, 0, n, n); }
+  g.strokeStyle = 'rgba(25,20,20,0.50)'; g.lineWidth = 2.5; g.strokeRect(26, 36, n - 52, n - 66);
+  g.fillStyle = 'rgba(25,20,20,0.48)';                       // block print: short marks in rows, a plain medallion in the middle
+  for (let y = 48; y < n - 42; y += 13) for (let x = 36; x < n - 42;) { const w = 3 + rnd() * 9; if (Math.hypot(x - n / 2, y + 4 - n / 2) > 48) g.fillRect(x, y + rnd() * 1.5, w, 5.5); x += w + 3.5; }
+  g.lineWidth = 4; for (const q of [40, 28]) { g.beginPath(); g.arc(n / 2, n / 2, q, 0, 7); g.stroke(); }
+  for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(n / 2, n / 2); g.lineTo(n / 2 + 28 * Math.cos(i * Math.PI / 4), n / 2 + 28 * Math.sin(i * Math.PI / 4)); g.stroke(); }
+  for (let i = 0; i < n; i += 2) { g.fillStyle = `rgba(40,35,30,${0.03 + rnd() * 0.035})`; g.fillRect(i, 0, 1, n); g.fillRect(0, i, n, 1); }
+  g.fillStyle = 'rgba(40,35,30,0.28)'; g.fillRect(0, 0, n, 14);   // the sewn sleeve over the rope
+  return c;
+}
+function flagWood() {
+  const n = 128, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#8d8377'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 260; i++) { const d = rnd(); g.fillStyle = d < 0.55 ? `rgba(48,38,30,${0.15 + rnd() * 0.4})` : `rgba(205,198,186,${0.1 + rnd() * 0.25})`; g.fillRect(rnd() * n, rnd() * n - 20, 0.6 + rnd() * 1.6, 15 + rnd() * 90); }
+  return c;
+}
+const flagLayer = {
+  id: 'summit-flags', type: 'custom', renderingMode: '3d',
+  onAdd(m, gl) {
+    this.m = m; const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
+    this.p = gl.createProgram();
+    gl.attachShader(this.p, sh(gl.VERTEX_SHADER, `#version 300 es
+in vec3 a_p; in vec3 a_n; in vec2 a_t; in vec4 a_c; uniform mat4 u_m; out vec3 v_n; out vec2 v_t; out vec4 v_c; out float v_h;
+void main(){ v_n=a_n; v_t=a_t; v_c=a_c; gl_Position=u_m*vec4(a_p,1.0); }`));
+    gl.attachShader(this.p, sh(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; in vec3 v_n; in vec2 v_t; in vec4 v_c; uniform sampler2D u_cloth, u_wood; uniform vec3 u_sun; uniform float u_print; out vec4 o;
+void main(){ vec3 n=normalize(v_n); if(!gl_FrontFacing) n=-n; vec3 c=v_c.rgb;
+  float d=dot(n,u_sun);
+  if(v_c.a>0.5){ vec3 t=texture(u_cloth,v_t).rgb; c*=mix(vec3(0.93),t,u_print); float l=0.60+0.50*max(d,0.0)+0.16*max(-d,0.0);   // thin cloth: light comes through
+    if(v_t.y>0.965+0.03*sin(v_t.x*61.0)*sin(v_t.x*23.0)) discard; o=vec4(c*l,1.0); }
+  else { if(v_c.a>0.2) c*=texture(u_wood,v_t).rgb*1.7; o=vec4(c*(0.50+0.62*max(d,0.0)),1.0); } }`));
+    gl.linkProgram(this.p); if (!gl.getProgramParameter(this.p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(this.p));
+    const tex = (c) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t; };
+    this.cloth = tex(flagCloth()); this.wood = tex(flagWood()); this.vao = gl.createVertexArray(); this.b = gl.createBuffer(); this.i = gl.createBuffer(); this.key = '';
+  },
+  // everything in meters around the summit: x east, y north, z up from the summit's ground
+  build(span, t) {
+    const V = [], I = [], rad = Math.PI / 180, [b0, b1] = FLAGS.bearings, r = span / (2 * Math.sin(Math.abs(((b1 - b0 + 540) % 360) - 180) * rad / 2));
+    const mx = 111320 * Math.cos(FLAGS.at[1] * rad), my = 110570, H = (x, y) => { const e = this.m.queryTerrainElevation([FLAGS.at[0] + x / mx, FLAGS.at[1] + y / my]); return (e ?? this.z0) - this.z0; };
+    const foot = FLAGS.bearings.map((b) => { const x = r * Math.sin(b * rad), y = r * Math.cos(b * rad); return [x, y, H(x, y)]; });
+    const put = (p, n, u, v, c) => { V.push(...p, ...n, u, v, ...c); return V.length / 12 - 1; };
+    const tube = (pts, rad0, rad1, c, vs) => { const k = 9; let base = V.length / 12; pts.forEach((p, i) => { const q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)], d = [q[0] - o[0], q[1] - o[1], q[2] - o[2]], l = Math.hypot(...d), w = d.map((x) => x / l), a0 = Math.abs(w[2]) > 0.8 ? [1, 0, 0] : [0, 0, 1], A = cross(w, a0), al = Math.hypot(...A), a = A.map((x) => x / al), b = cross(w, a), R = rad0 + (rad1 - rad0) * i / (pts.length - 1);
+      for (let j = 0; j <= k; j++) { const f = j / k * 2 * Math.PI, n = [0, 1, 2].map((m) => a[m] * Math.cos(f) + b[m] * Math.sin(f)); put([0, 1, 2].map((m) => p[m] + n[m] * R), n, j / k, i / (pts.length - 1) * vs, c); } });
+      for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < k; j++) { const s = base + i * (k + 1) + j; I.push(s, s + 1, s + k + 1, s + 1, s + k + 2, s + k + 1); }
+      const e = pts.length - 1, top = put(pts[e], [0, 0, 1], 0.5, 0.5, c); for (let j = 0; j < k; j++) I.push(base + e * (k + 1) + j, base + e * (k + 1) + j + 1, top); };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const W = [0.5, 0.47, 0.42, 0.35], T = span * 0.011, top = span * 0.40;
+    const tops = foot.map((f, i) => [f[0] + span * (i ? 0.012 : -0.010), f[1] + span * 0.008, Math.max(top * (i ? 0.97 : 1.02), f[2] + span * 0.28)]);
+    foot.forEach((f, i) => {   // a stake is never quite straight; it goes well into the snow, with a small mound around it
+      const q = tops[i], n = 7; tube([...Array(n)].map((_, k) => { const s = -0.12 + 1.16 * k / (n - 1); return [f[0] + (q[0] - f[0]) * s + T * 0.35 * Math.sin(k * 2.1 + i), f[1] + (q[1] - f[1]) * s + T * 0.3 * Math.cos(k * 1.7 + i * 2), f[2] + (q[2] - f[2]) * s]; }), T, T * 0.72, W, 3);
+      const c = [0.86, 0.89, 0.94, 0], R = T * 6, o = put([f[0], f[1], f[2] + T * 2.6], [0, 0, 1], 0, 0, c), ring = [0.45, 0.8, 1.15].map((s, a) => [...Array(13)].map((_, j) => { const g = j / 12 * 2 * Math.PI, x = f[0] + R * s * Math.cos(g), y = f[1] + R * s * Math.sin(g) * 0.9; return put([x, y, a === 2 ? H(x, y) - T * 1.2 : H(x, y) + T * (a ? 1.0 : 2.1)], [Math.cos(g) * 0.45 * (a + 1) / 2, Math.sin(g) * 0.45 * (a + 1) / 2, 0.85], 0, 0, c); }));
+      for (let j = 0; j < 12; j++) { I.push(o, ring[0][j], ring[0][j + 1]); for (let a = 0; a < 2; a++) I.push(ring[a][j], ring[a + 1][j], ring[a + 1][j + 1], ring[a][j], ring[a + 1][j + 1], ring[a][j + 1]); }
+      tube([-1.1, -0.35, 0.4, 1.1].map((k) => [q[0] + T * 0.05, q[1], q[2] + T * k * 0.8]), T * 1.12, T * 1.12, [0.50, 0.44, 0.34, 0], 1);   // the rope's turns around the stake
+    });
+    const [A, B] = tops, D = [B[0] - A[0], B[1] - A[1]], L = Math.hypot(...D), U = [D[0] / L, D[1] / L], N = [-U[1], U[0]], sag = span * 0.065;
+    const rope = (s) => { const g = 4 * s * (1 - s); return [A[0] + D[0] * s + N[0] * g * span * 0.012, A[1] + D[1] * s + N[1] * g * span * 0.012, A[2] + (B[2] - A[2]) * s - sag * g * (1 + 0.10 * Math.sin(s * 9))]; };
+    tube([...Array(33)].map((_, i) => rope(i / 32)), T * 0.22, T * 0.22, [0.47, 0.40, 0.30, 0], 1);
+    const fw = 0.094, fh = span * 0.118, n = 14, gap = (1 - 0.07 - 8 * fw) / 7;
+    for (let f = 0; f < 8; f++) {
+      const c = FLAG_COLORS[f % 5], base = V.length / 12, ph = f * 1.9, size = 1 + 0.05 * Math.sin(f * 4.1), G = [];
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {   // hangs from the rope; the wind fills it more toward the free lower edge
+        const u = i / n, v = j / n, s = 0.035 + f * (fw + gap) + u * fw, p = rope(s), w = v ** 1.25, k = span * 0.030;
+        const blow = w * (0.55 + 0.25 * Math.sin(ph) + 0.62 * Math.sin(u * 4.6 + v * 2.6 + ph + t * 2.1) + 0.28 * Math.sin(u * 9.5 - v * 3.1 + ph * 1.7 + t * 3.3)), side = w * span * 0.010 * Math.sin(ph * 1.3 + t) + v * span * 0.004 * Math.sin(v * 7 + ph);
+        G.push([p[0] + N[0] * blow * k + U[0] * side, p[1] + N[1] * blow * k + U[1] * side, p[2] - v * fh * size * (1 - 0.05 * blow * w) + span * 0.003]);
+      }
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const g = (a, b) => G[Math.max(0, Math.min(n, b)) * (n + 1) + Math.max(0, Math.min(n, a))], a = g(i + 1, j), b = g(i - 1, j), d = g(i, j + 1), e = g(i, j - 1), q = cross([a[0] - b[0], a[1] - b[1], a[2] - b[2]], [d[0] - e[0], d[1] - e[1], d[2] - e[2]]), l = Math.hypot(...q) || 1; put(g(i, j), q.map((x) => x / l), i / n, j / n, [...c, 1]); }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = base + j * (n + 1) + i; I.push(s, s + 1, s + n + 1, s + 1, s + n + 2, s + n + 1); }
+    }
+    return [new Float32Array(V), new Uint32Array(I)];
+  },
+  onRemove(m, gl) { gl.deleteProgram(this.p); gl.deleteTexture(this.cloth); gl.deleteTexture(this.wood); gl.deleteBuffer(this.b); gl.deleteBuffer(this.i); gl.deleteVertexArray(this.vao); this.n = 0; this.key = ''; },
+  render(gl, a) {
+    const m = this.m, z0 = m.queryTerrainElevation(FLAGS.at); if (z0 == null) return; this.z0 = z0;
+    const rad = Math.PI / 180, lat = FLAGS.at[1] * rad, k = 1 / (40075016.686 * Math.cos(lat)), O = [(FLAGS.at[0] + 180) / 360, 0.5 - Math.log(Math.tan(Math.PI / 4 + lat / 2)) / (2 * Math.PI), z0 * k], M = a.defaultProjectionData.mainMatrix;
+    const R = new Float64Array(16); for (let r = 0; r < 4; r++) { R[r] = M[r] * k; R[4 + r] = -M[4 + r] * k; R[8 + r] = M[8 + r] * k; R[12 + r] = M[r] * O[0] + M[4 + r] * O[1] + M[8 + r] * O[2] + M[12 + r]; }
+    if (R[15] <= 0) return;
+    const el = m.getCanvas(), px = (c) => Math.hypot((R[c] * R[15] - R[12] * R[c + 3]) * el.clientWidth, (R[c + 1] * R[15] - R[13] * R[c + 3]) * el.clientHeight) / 2 / R[15] ** 2, ppm = Math.max(px(0), px(4), px(8));   // points on screen for one meter at the summit
+    const span = Math.max(FLAGS.minSpan, Math.min(FLAGS.points / ppm, Math.max(FLAGS.maxSpan, FLAGS.farPoints / ppm))), t = this.wind ? performance.now() / 1000 : 0, key = [span.toPrecision(3), z0.toFixed(1), m.areTilesLoaded(), t].join();
+    if (key !== this.key) { this.key = key; const [v, i] = this.build(span, t); this.n = i.length; gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i, gl.DYNAMIC_DRAW);
+      for (const [q, s, o] of [['a_p', 3, 0], ['a_n', 3, 12], ['a_t', 2, 24], ['a_c', 4, 32]]) { const l = gl.getAttribLocation(this.p, q); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 48, o); } }
+    this.info = { span, ppm, points: span * ppm, triangles: this.n / 3 };
+    gl.useProgram(this.p); gl.bindVertexArray(this.vao); const U = (n) => gl.getUniformLocation(this.p, n);
+    gl.uniformMatrix4fv(U('u_m'), false, new Float32Array(R)); gl.uniform3f(U('u_sun'), -0.42, -0.50, 0.757); gl.uniform1f(U('u_print'), Math.max(0, Math.min(1, (span * ppm - 60) / 60)));
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.cloth); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.wood); gl.uniform1i(U('u_cloth'), 0); gl.uniform1i(U('u_wood'), 1);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.colorMask(true, true, true, true);
+    gl.drawElements(gl.TRIANGLES, this.n, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null); if (this.wind) m.triggerRepaint();
+  },
+};
+function addFlags() { if (P.id === 'everest' && P.dem && !map.getLayer('summit-flags')) { window.__flags = flagLayer; map.addLayer(flagLayer); } }
+function clearMarkers() { for (const m of markers) m.remove(); for (const m of plEls.values()) m.remove(); plEls = new Map(); markers = []; cpEls = []; meMarker = startMarker = null; }
+function placeStatic() {
+  clearMarkers();
+  startMarker = new maplibregl.Marker({ element: el('start'), anchor: 'center' }).setLngLat(P.route.coords[0]).addTo(map); markers.push(startMarker);
+  stEls = [];
+  for (const f of P.labels.features) {
+    const st = f.properties.st, d = el('st', `<span class="ab">${esc(st)}</span><span class="full">${esc(STATE_NAMES[st] ?? st)}</span>`);
+    markers.push(new maplibregl.Marker({ element: d, anchor: 'center' }).setLngLat(f.geometry.coordinates).addTo(map)); stEls.push(d);
+  }
+  P.cps.forEach((c, i) => {
+    const d = el(`cp hide ${P.dem ? 'beside' : i % 2 ? 'down' : 'up'}`); d.append(el('lead'), el('pt'), el('bub', `<span class="nm">${esc(c.name)}</span><span class="togo"></span>`));
+    // 3D (Everest, Ethan 12-14 12:15 PM): a checkpoint behind a ridge stays visible (dimmed) and tappable; tapping any
+    // checkpoint turns the camera smoothly to the direction worked out for it (pack tool view_bearings.py) so it is in view.
+    const m = new maplibregl.Marker({ element: d, anchor: 'top-left', ...(P.dem ? { opacityWhenCovered: '0.55' } : {}) }).setLngLat(c.trailPoint).addTo(map); markers.push(m); cpEls.push(d);
+    if (P.dem) d.addEventListener('click', (e) => { e.stopPropagation(); if (realTap()) reveal(c); });
+  });
+  // Each open break is named where it is crossed ("Cook Strait · ferry"), halfway between the banks; no line is drawn.
+  for (const b of P.route.breaks) {
+    const a = P.route.coords[b.at], z = P.route.coords[b.at + 1]; if (!a || !z) continue;
+    const d = el('cross', `<span>${esc(b.name)}${b.kind ? ` · ${esc(b.kind)}` : ''}</span>`);
+    markers.push(new maplibregl.Marker({ element: d, anchor: 'center' }).setLngLat([(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]).addTo(map));
+  }
+}
+// ---------------------------------------------------------------- real places (names appear progressively as you zoom in)
+// Each place carries the zoom its name appears from (minz, spaced so names never crowd) and a priority (rank). Only names in
+// view are made; anything that would touch a checkpoint, a state name, a participant or another name is left out for now.
+let plEls = new Map();
+const ft = (m) => Math.round(m * 3.28084).toLocaleString('en-US');
+function placeLabel(f) { const d = placeEl(f); d.dataset.minz = f.properties.minz; return d; }
+function placeEl(f) {
+  const p = f.properties, k = p.kind;
+  if (k === 'peak') return el(`pl peak`, `<span class="tri"></span><span class="nm">${esc(p.name)}</span>${p.eleM ? `<span class="ele">${S?.units === 'km' ? `${p.eleM.toLocaleString('en-US')} m` : `${ft(p.eleM)} ft`}</span>` : ''}`);
+  if (k === 'town') return el('pl town', `<span class="nm">${esc(p.name.replace(/, [A-Z]{2}$/, ''))}</span>`);
+  return el(`pl ${k === 'landmark' ? 'mark' : 'water'}`, `<span class="nm">${esc(p.name)}</span>`);
+}
+function places(taken, hit) {
+  if (!P?.places) return;
+  const z = map.getZoom(), b = map.getBounds(), want = [];
+  for (const f of P.places.features) {
+    if (f.properties.minz > z + 0.05) continue;
+    const [x, y] = f.geometry.coordinates; if (x < b.getWest() || x > b.getEast() || y < b.getSouth() || y > b.getNorth()) continue;
+    want.push(f); if (want.length >= 90) break;
+  }
+  want.sort((a, c) => a.properties.minz - c.properties.minz || a.properties.rank - c.properties.rank);
+  const keep = new Set(want.map((f) => f.properties.rank));
+  for (const [r, m] of plEls) if (!keep.has(r)) { m.remove(); plEls.delete(r); }
+  let shown = 0; const towns = [];
+  for (const f of want) {
+    let m = plEls.get(f.properties.rank);
+    if (!m) { m = new maplibregl.Marker({ element: placeLabel(f), anchor: f.properties.kind === 'town' ? 'left' : f.properties.kind === 'peak' ? 'top' : 'center', offset: f.properties.kind === 'peak' ? [0, -6] : [0, 0] }).setLngLat(f.geometry.coordinates).addTo(map); plEls.set(f.properties.rank, m); }
+    const d = m.getElement(); d.classList.remove('gone');
+    const r = d.getBoundingClientRect();
+    if (shown >= 40 || !r.width || r.left < 2 || r.right > innerWidth - 2 || r.top < insets.top || r.bottom > innerHeight - insets.bottom || hit(r)) { d.classList.add('gone'); continue; }
+    taken.push(r); shown++; if (f.properties.kind === 'town') towns.push(f.properties.rank);
+  }
+  // continuous maps: a town's dot shows only while its name does, so there are no unexplained dots
+  if (P.man.continuous && map.getLayer('town-dots')) { const k = towns.sort((a, c) => a - c).join(); if (k !== townKey) { townKey = k; map.setFilter('town-dots', ['all', ['==', ['get', 'kind'], 'town'], ['in', ['get', 'rank'], ['literal', towns]]]); } }
+}
+let townKey = null;
+// elevation on the route at an NPS mile, from the route's own profile (null when the route has none)
+function elevationAt(m) {
+  const e = P.route.elev, mm = P.route.miles; if (!e || e.length !== mm.length) return null;
+  if (m <= mm[0]) return e[0]; if (m >= mm[mm.length - 1]) return e[e.length - 1];
+  let i = 1; while (mm[i] < m) i++;
+  const f = (m - mm[i - 1]) / ((mm[i] - mm[i - 1]) || 1); return e[i - 1] + f * (e[i] - e[i - 1]);
+}
+// Vibrant, clearly different from each other and from my green (#19F52D / #39FF14).
+const OTHER_COLORS = ['#FF3D7F', '#2EC5FF', '#FFB020', '#FF2E2E', '#FF6A2B', '#FFE14D', '#FF8A80', '#00E5C8'];   // never lavender/purple (Ethan 12-04)
+function otherColor(p) {
+  if (Number.isInteger(p.slot)) return OTHER_COLORS[((p.slot % OTHER_COLORS.length) + OTHER_COLORS.length) % OTHER_COLORS.length];
+  const k = String(p.id ?? p.name ?? ''); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+  return OTHER_COLORS[h % OTHER_COLORS.length];
+}
+function update() {
+  const me = S.participants.find((p) => p.me) ?? S.participants[0];
+  const myMiles = me.miles, myNps = toNps(myMiles);
+  // checkpoints: everything reached keeps its label; exactly one unreached (the next) is shown
+  let r = 0; P.cps.forEach((c, i) => { if (c.appMile <= myMiles + 1e-9) r = i; });
+  r = Math.max(r, Math.min(P.cps.length - 1, (S.reached ?? 0) - 1), 0);
+  // Climbs (manifest.showAllCheckpoints, Everest): every camp is named along the route from the start; trails reveal
+  // the next checkpoint as you go.
+  const all = !!P.man.showAllCheckpoints;
+  cpEls.forEach((d, i) => { d.classList.toggle('hide', !all && i > r + 1); d.classList.toggle('ahead', all && i > r + 1); d.classList.toggle('reached', i <= r); d.classList.toggle('next', i === r + 1); });
+  const nx = P.cps[r + 1], tg = cpEls[r + 1]?.querySelector('.togo');
+  for (const d of cpEls) d.querySelector('.togo').textContent = '';
+  if (nx && tg) {
+    const mi = Math.max(0, nx.appMile - myMiles);
+    // climbs only (a route with an elevation profile and checkpoints with heights): the height still to climb to the next
+    // checkpoint, beside the distance. Trails such as the Appalachian Trail carry neither, so their bubble is unchanged.
+    const up = nx.elevationM != null ? elevationAt(myNps) : null;
+    const climb = up == null ? '' : S.units === 'km' ? ` · ${Math.max(0, Math.round(nx.elevationM - up)).toLocaleString('en-US')} m up`
+      : ` · ${Math.max(0, Math.round((nx.elevationM - up) * 3.28084)).toLocaleString('en-US')} ft up`;
+    // climbs: under 0.1 mi/km the distance gets a second decimal, so a checkpoint just ahead never reads 0.0 (Ethan 12-14 4:30 PM)
+    const f = (v) => (climb && v < 0.095 ? v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : fmt(v));
+    tg.textContent = S.units === 'km' ? `${f(mi * 1.609344)} km${climb} to go` : `${f(mi)} mi${climb} to go`;
+  }
+  if (r !== discovered) { discovered = r; send('discovered', { reached: r + 1, next: P.cps[r + 1]?.name ?? null }); }
+  S.doneXY = null; S.done = doneLine(myNps); map.getSource('done').setData(S.done ?? { type: 'FeatureCollection', features: [] });
+  // positions: me luminous at the leading edge; others small
+  for (const m of markers.filter((m) => m._inneriseOther)) m.remove();
+  markers = markers.filter((m) => !m._inneriseOther);
+  let shared = 0;
+  for (const p of S.participants) {
+    if (p === me) continue;
+    // Ethan 12-14 9:50 PM: everyone else glows like me, each in their own vibrant colour (never my green), kept for the
+    // whole adventure: the server's slot when the phone sends it, else a stable pick from their id/name.
+    const d = el('other', p.name ? `<b>${esc(p.name)}</b>` : null);
+    const c = otherColor(p);
+    d.style.setProperty('--c', c); d.style.setProperty('--cg', c + 'cc'); d.style.setProperty('--cs', c + '4d'); d.style.setProperty('--cp', c + '8c');
+    // Ethan 12-16 9:02 AM: someone on the same spot as me (Base Camp, early in a climb) shows as a ring of their colour round my
+    // dot, so both are seen and neither moves off the route; two or more there get rings one size apart.
+    const at = pointAt(toNps(p.miles)), mine = pointAt(myNps);
+    if (metres(at, mine) < 20) { d.classList.add('shared'); d.style.setProperty('--ring', String(shared++)); }
+    const m = new maplibregl.Marker({ element: d, anchor: 'center', opacityWhenCovered: '1' }).setLngLat(at).addTo(map); m._inneriseOther = true; markers.push(m);
+  }
+  if (!meMarker) { meMarker = new maplibregl.Marker({ element: el('me'), anchor: 'center', opacityWhenCovered: '1' }); markers.push(meMarker); }   // Ethan 12-16 8:30 AM: dots never fade behind a ridge (his own was at 20%)
+  meMarker.setLngLat(pointAt(myNps)).addTo(map);
+  S.mePoint = pointAt(myNps); S.myNps = myNps;
+}
+// Flat maps: the walked (green) line on the screen, for keeping checkpoint names off it. Flat maps are always north up and
+// never tilted, so a point's place on the screen is one scale and one shift away from its fixed map position; steps under
+// 2 px and everything outside the view are skipped, so a whole trail costs next to nothing on every frame.
+function walkedOnScreen() {
+  const g = S.done?.geometry; if (!g) return [];
+  const lines = g.type === 'MultiLineString' ? g.coordinates : [g.coordinates];   // never a piece across an open break
+  const my = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+  if (!S.doneXY) S.doneXY = lines.filter((l) => l.length >= 2).map((line) => { const a = new Float64Array(line.length * 2); line.forEach((c, i) => { a[2 * i] = c[0] * Math.PI / 180; a[2 * i + 1] = my(c[1]); }); return a; });
+  const c = map.getCenter(), o = map.project(c), k = 512 * 2 ** map.getZoom() / (2 * Math.PI), x0 = c.lng * Math.PI / 180, y0 = my(c.lat), out = [];
+  for (const q of S.doneXY) {
+    let ax = o.x + (q[0] - x0) * k, ay = o.y - (q[1] - y0) * k;
+    for (let i = 2; i < q.length; i += 2) {
+      const bx = o.x + (q[i] - x0) * k, by = o.y - (q[i + 1] - y0) * k;
+      if (Math.abs(bx - ax) + Math.abs(by - ay) < 2 && i < q.length - 2) continue;
+      if (Math.max(ax, bx) > 0 && Math.min(ax, bx) < innerWidth && Math.max(ay, by) > 0 && Math.min(ay, by) < innerHeight) out.push([ax, ay, bx, by]);
+      ax = bx; ay = by;
+    }
+  }
+  return out;
+}
+// does the piece a-b come within m px of the box r?
+function crosses([ax, ay, bx, by], r, m) {
+  let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
+  for (const [p, q] of [[-dx, ax - r.left + m], [dx, r.right + m - ax], [-dy, ay - r.top + m], [dy, r.bottom + m - ay]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p; if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return true;
+}
+function declutter() {
+  if (!P || !cpEls.length) return;
+  document.documentElement.style.setProperty('--k', Math.min(1, Math.max(0, (map.getZoom() - 5) / 8)).toFixed(3));   // marker size follows zoom
+  const order = cpEls.map((d, i) => i).filter((i) => !cpEls[i].classList.contains('hide')).sort((a, b) => (cpEls[b].classList.contains('next') - cpEls[a].classList.contains('next')) || b - a);
+  const taken = [];
+  const hit = (r) => taken.some((t) => r.left < t.right + 4 && r.right > t.left - 4 && r.top < t.bottom + 3 && r.bottom > t.top - 3);
+  // people close together (Ethan 12-16 12:34 AM, supersedes the 12-14 fan-out): every dot stays exactly on its own
+  // progress point on the route, at every zoom, angle and full screen, even on the same spot; only the names move
+  { const others = markers.filter((m) => m._inneriseOther);
+    for (const m of others) m.setOffset([0, 0]);
+    // a name keeps clear of every dot (mine included), every other name and the map scale
+    // (each name's first spot above and below is measured once for everybody; the other spots are worked out from those,
+    // so a big group doesn't slow the map down)
+    const named = others.map((m) => ({ o: m.getElement(), b: m.getElement().querySelector('b') })).filter((x) => x.b);
+    const dots = [...document.querySelectorAll('.me, .other')].map((el) => ({ el, r: el.getBoundingClientRect() })), placedR = scaleEl.hidden ? [] : [scaleEl.getBoundingClientRect()];
+    for (const { o, b } of named) { o.style.setProperty('--lbl', '0'); o.classList.remove('lbl-down'); b.style.marginLeft = '0px'; }
+    for (const x of named) x.up = x.b.getBoundingClientRect();
+    for (const { o } of named) o.classList.add('lbl-down');
+    for (const x of named) x.down = x.b.getBoundingClientRect();
+    const step = 18;   // trailmap.css: one --lbl row
+    for (const { o, b, up, down } of named) {
+      // 3D: also slid to either side; a name with no free spot at all is hidden until there is room, never drawn over another
+      // every map (Ethan 12-15 4:51 PM): a name stays fully inside the map with padding (slid in from an edge, its dot
+      // unchanged), never touches another name or dot, and a name with no free spot is hidden until there is room
+      const side = up.width / 2 + 8, PAD = 6; let free = false, slot = 0, dx = 0, r = null;
+      for (slot = 0; slot < 30 && !free; slot++) {
+        const base = slot % 2 ? down : up, dy = (slot % 2 ? 1 : -1) * step * Math.floor(slot / 2);
+        for (const sx of [0, side, -side, 2 * side, -2 * side]) {
+          dx = sx;
+          const lo = insets.left + PAD - base.left, hi = innerWidth - insets.right - PAD - base.right;   // keep inside left/right
+          if (dx < lo) dx = lo; if (dx > hi) dx = hi;
+          r = { left: base.left + dx, right: base.right + dx, top: base.top + dy, bottom: base.bottom + dy };
+          const on = (t) => r.left < t.right + 3 && r.right > t.left - 3 && r.top < t.bottom + 2 && r.bottom > t.top - 2;
+          if (r.left < insets.left + PAD - 0.5 || r.right > innerWidth - insets.right - PAD + 0.5) continue;
+          if (r.bottom > innerHeight - insets.bottom - PAD || r.top < insets.top + PAD) continue;   // never cut off by the map's edge
+          if (!placedR.some(on) && !dots.some((x) => x.el !== o && on(x.r))) { free = true; break; }
+        }
+      }
+      { const d = dots.find((x) => x.el === o).r, cx = (d.left + d.right) / 2, cy = (d.top + d.bottom) / 2; if (cx < 0 || cx > innerWidth || cy < 0 || cy > innerHeight) free = false; }   // no name without its dot in view
+      slot--;
+      o.style.setProperty('--lbl', String(Math.floor(slot / 2))); o.classList.toggle('lbl-down', slot % 2 === 1); b.style.marginLeft = `${dx}px`;
+      b.style.visibility = free ? '' : 'hidden'; if (!free) continue;
+      placedR.push(r); } }
+  // the dots, the people's names (Ethan 12-15 1:40 PM: checkpoint labels were drawn over them) and the map scale are kept clear
+  for (const m of document.querySelectorAll('.me, .other, .other b')) if (m.style.visibility !== 'hidden') taken.push(m.getBoundingClientRect());
+  if (!scaleEl.hidden) taken.push(scaleEl.getBoundingClientRect());
+  // 3D: full screen (edge to edge) has the app's round close button in the upper-left corner, so names keep out of it
+  if (P.dem && innerWidth >= screen.width - 2) taken.push({ left: 0, top: 0, right: 66, bottom: 58 });
+  // 3D: a name also keeps off the other checkpoints' dots when there is a spot for it (else it stays where it always was)
+  const spots = P.dem ? cpEls.filter((d) => !d.classList.contains('hide')).map((d) => d.querySelector('.pt').getBoundingClientRect()) : [];
+  const onSpot = (r) => spots.some((t) => r.left < t.right + 2 && r.right > t.left - 2 && r.top < t.bottom + 2 && r.bottom > t.top - 2);
+  // flat maps: a name keeps off the walked (green) line when there is a spot for it (else it stays where it always was)
+  const walked = P.dem ? [] : walkedOnScreen(), onLine = (r) => walked.some((s) => crosses(s, r, 3));
+  // 3D maps (Ethan 12-16, approved picture "names on trail"): each checkpoint's name sits right beside its own dot, level
+  // with it, on the side that leaves the route clear; no leader line. It moves only to keep clear of a button, another name
+  // or another dot. The app's round buttons: one in the upper-right corner, up to three in the lower-right corner.
+  const route3d = P.dem ? routeOnScreen() : [];
+  if (P.dem) taken.push({ left: innerWidth - 54, right: innerWidth, top: 0, bottom: 54 }, { left: innerWidth - 54, right: innerWidth, top: innerHeight - 162, bottom: innerHeight });
+  for (const i of order) {
+    const d = cpEls[i], pref = i % 2 ? 'down' : 'up', alt = pref === 'up' ? 'down' : 'up';
+    d.classList.remove('nolabel', 'short');
+    // a checkpoint whose spot is off the screen (behind the camera or past an edge) shows no name; the camera buttons bring it back
+    { const q = d.querySelector('.pt').getBoundingClientRect(); if (q.right < 0 || q.left > innerWidth || q.bottom < 0 || q.top > innerHeight) { d.classList.add('nolabel'); continue; } }
+    if (P.dem) { const r = beside(d, route3d, hit, onSpot); if (r) taken.push(r); else d.classList.add('nolabel'); continue; }
+    let placed = false;
+    // above or below the spot; centred, else slid sideways (the leader still points at the exact spot), always fully on screen
+    const ways = [[pref, false], [alt, false], [pref, true], [alt, true]];
+    for (const [side, short, clear] of [...ways.map((w) => [...w, true]), ...ways]) {
+      d.classList.toggle('up', side === 'up'); d.classList.toggle('down', side === 'down'); d.classList.toggle('short', short);
+      const bub = d.querySelector('.bub'); bub.style.marginLeft = '0px';
+      const r0 = bub.getBoundingClientRect(), hw = r0.width / 2 - 10;
+      for (const shift of [0, hw, -hw]) {
+        let dx = shift, l = r0.left + dx, rr = r0.right + dx;
+        if (l < insets.left + 6) dx += insets.left + 6 - l; else if (rr > innerWidth - insets.right - 6) dx -= rr - (innerWidth - insets.right - 6);
+        bub.style.marginLeft = `${dx}px`; const r = bub.getBoundingClientRect();
+        if (r.top >= insets.top + 4 && r.bottom <= innerHeight - insets.bottom - 4 && !hit(r) && !(clear && (onSpot(r) || onLine(r)))) { taken.push(r); placed = true; break; }
+      }
+      if (placed) break;
+    }
+    if (!placed) { d.classList.add('nolabel'); d.classList.toggle('up', pref === 'up'); d.classList.toggle('down', pref === 'down'); }
+  }
+  // state names: full name when zoomed in and it fits, else the abbreviation, else hidden (never over a stop or the dot)
+  const full = map.getZoom() >= 7.5;
+  for (const d of stEls) {
+    d.classList.remove('gone'); let ok = false;
+    for (const f of full ? [true, false] : [false]) {
+      d.classList.toggle('isfull', f); const r = d.getBoundingClientRect();
+      if (r.width && r.left >= 2 && r.right <= innerWidth - 2 && r.top >= insets.top && r.bottom <= innerHeight - insets.bottom && !hit(r)) { taken.push(r); ok = true; break; }
+    }
+    if (!ok) d.classList.add('gone');
+  }
+  places(taken, hit);   // real places last: they give way to every checkpoint, state name and participant
+}
+// the whole route's pieces on the screen (3D), for keeping names off it
+function routeOnScreen() {
+  const at = P.route.coords.map((c) => map.project(c)), breaks = new Set(P.route.breaks.map((b) => b.at)), out = [];
+  for (let k = 1; k < at.length; k++) { const a = at[k - 1], b = at[k]; if (breaks.has(k - 1) || ![a.x, a.y, b.x, b.y].every(Number.isFinite)) continue;
+    if (Math.max(a.x, b.x) < 0 || Math.min(a.x, b.x) > innerWidth || Math.max(a.y, b.y) < 0 || Math.min(a.y, b.y) > innerHeight) continue;
+    out.push([[a.x, a.y], [b.x, b.y]]); }
+  return out;
+}
+// puts a 3D checkpoint's name beside its dot; returns the name's place on the screen, or null when there is no free spot
+function beside(d, route, hit, onSpot) {
+  const bub = d.querySelector('.bub'), q = d.querySelector('.pt').getBoundingClientRect(), b = bub.getBoundingClientRect();
+  const w = b.width, h = b.height, cx = (q.left + q.right) / 2, cy = (q.top + q.bottom) / 2; let best = null;
+  // close to the dot first; a little farther out when someone's dot and glow are on it
+  for (const gap of [4, 16]) { for (const side of ['right', 'left']) for (const dy of [0, -9, 9]) {
+    const left = side === 'right' ? q.right + gap : q.left - gap - w, r = { left, right: left + w, top: cy - h / 2 + dy, bottom: cy + h / 2 + dy };
+    if (r.left < 6 || r.right > innerWidth - 6 || r.top < insets.top + 4 || r.bottom > innerHeight - insets.bottom - 4 || hit(r) || onSpot(r)) continue;
+    // fewest pieces of the route under the name; level with the dot; the side it already had, so it doesn't jump as the map moves
+    const cost = route.filter((s) => crosses(s, r, 1)).length + Math.abs(dy) / 100 + (d.dataset.side && d.dataset.side !== side ? 1.5 : 0);
+    if (!best || cost < best.cost) best = { r, cost, side };
+  } if (best) break; }
+  if (!best) return null;
+  d.dataset.side = best.side; bub.style.left = `${best.r.left - cx}px`; bub.style.top = `${best.r.top - cy}px`;
+  return best.r;
+}
+// Labels re-place on every frame on flat maps. On 3D packs that layout work (many reads of label positions) made pinch and
+// pan stutter and jump (Ethan 12-14 6:24 PM, Everest on his phone), so while a 3D map moves it runs at most every 120 ms,
+// plus once when the move ends.
+const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 110540);
+// 3D maps (Ethan 12-16 9:02 AM: "the trail marker needs to be on the trail"): where a ridge or slope in front hides a stretch
+// of the route, the route still shows faintly through it, so every checkpoint and every dot always sits on a visible line.
+// The faint line is drawn over the map (under the markers), at the route's own colour and width, from the route's points as
+// they stand on the ground; the drawn route itself is unchanged.
+const hid = document.createElement('canvas'); hid.className = 'hidden-route';
+function drawHidden() {
+  if (!P?.dem || !P.route) { hid.hidden = true; return; }
+  const box = map.getCanvas(); if (hid.parentNode !== box.parentNode) box.after(hid);
+  hid.hidden = false; const r = devicePixelRatio || 1, wpx = box.clientWidth, hpx = box.clientHeight;
+  if (hid.width !== Math.round(wpx * r) || hid.height !== Math.round(hpx * r)) { hid.width = Math.round(wpx * r); hid.height = Math.round(hpx * r); hid.style.width = `${wpx}px`; hid.style.height = `${hpx}px`; }
+  const g = hid.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, wpx, hpx);
+  const z = map.getZoom(), t = Math.min(1, Math.max(0, (1.2 ** (Math.min(13.3, Math.max(9, z)) - 9) - 1) / (1.2 ** 4.3 - 1)));
+  g.lineWidth = 1.6 * 0.6 + t * (2.6 * 0.8 - 1.6 * 0.6); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = P.man.style?.todo ?? 'rgba(236,238,240,0.9)'; g.globalAlpha = 0.45;
+  const breaks = new Set(P.route.breaks.map((b) => b.at)); g.beginPath(); let pen = false;
+  P.route.coords.forEach((c, i) => {
+    const q = map.project(c); const ok = Number.isFinite(q.x) && Number.isFinite(q.y) && q.y > -hpx && q.y < hpx * 2;
+    if (ok && pen) g.lineTo(q.x, q.y); else if (ok) g.moveTo(q.x, q.y);
+    pen = ok && !breaks.has(i);
+  });
+  g.stroke();
+}
+map.on('render', drawHidden);
+let dq = 0, lastDq = 0;
+map.on('render', () => {
+  if (dq) return;
+  if (P?.dem && map.isMoving() && performance.now() - lastDq < 120) return;
+  dq = requestAnimationFrame(() => { dq = 0; lastDq = performance.now(); declutter(); });
+});
+map.on('moveend', () => { if (P?.dem) { lastDq = 0; declutter(); } });
+// Map scale (Ethan 12-15 1:44 PM): lower left, a thin white bar that follows zoom, tilt and the person's units. In a
+// tilted 3D view the ground nearer the bottom looks bigger than the ground farther up, so the bar measures the ground at the
+// middle of the view (where the camera looks and the map recentres on you), at that ground's own height.
+const scaleEl = document.createElement('div'); scaleEl.className = 'scale'; scaleEl.hidden = true;
+scaleEl.innerHTML = '<span class="lbl"></span><span class="bar"></span>'; document.body.appendChild(scaleEl);
+const scaleBar = scaleEl.querySelector('.bar'), scaleLbl = scaleEl.querySelector('.lbl');
+const niceBelow = (x) => { const p = 10 ** Math.floor(Math.log10(x)); for (const n of [5, 2, 1]) if (n * p <= x) return n * p; return p; };
+let scaleKey = '';
+function updateScale() {
+  if (!P || !S) { scaleEl.hidden = true; return; }
+  const cv = map.getCanvas(), w = cv.clientWidth, h = cv.clientHeight;
+  const cy = (insets.top + h - insets.bottom) / 2, cx = (insets.left + w - insets.right) / 2;
+  // 3D: worked out from the camera (the ground length of a point at the middle of the view). Picking two spots on the screen
+  // read miles too long beside a ridge, where one of them landed on the valley far behind it. Flat maps pick two spots.
+  let mpp;
+  if (P.dem) mpp = 40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
+  else { const a = map.unproject([cx - 12, cy]), b = map.unproject([cx + 12, cy]); mpp = a.distanceTo(b) / 24; }
+  if (!(mpp > 0) || !Number.isFinite(mpp)) { scaleEl.hidden = true; return; }
+  const maxM = mpp * 88;   // the bar is at most 88 points wide
+  let m, label;
+  if (S.units === 'km') {
+    if (maxM >= 1000) { const v = niceBelow(maxM / 1000); m = v * 1000; label = `${v} km`; } else { const v = niceBelow(maxM); m = v; label = `${v} m`; }
+  } else {
+    const ftMax = maxM / 0.3048;
+    if (ftMax >= 5280) { const v = niceBelow(ftMax / 5280); m = v * 1609.344; label = `${v} mi`; } else { const v = niceBelow(ftMax); m = v * 0.3048; label = `${v.toLocaleString('en-US')} ft`; }
+  }
+  const px = Math.max(12, Math.round(m / mpp)), key = `${px}|${label}|${insets.left}|${insets.bottom}`;
+  if (key === scaleKey && !scaleEl.hidden) return;
+  scaleKey = key; scaleBar.style.width = px + 'px'; scaleLbl.textContent = label;
+  scaleEl.style.left = (insets.left + 14) + 'px'; scaleEl.style.bottom = (insets.bottom + 12) + 'px'; scaleEl.hidden = false;
+}
+map.on('render', updateScale); map.on('pitch', () => { if (P?.dem) paintSky(); }); map.on('resize', updateScale);   // every frame: terrain height settles after tiles load, not only when the camera moves
+window.__scale = () => ({ hidden: scaleEl.hidden, label: scaleLbl.textContent, px: parseFloat(scaleBar.style.width), left: scaleEl.style.left, bottom: scaleEl.style.bottom });
+// the app keeps the last camera so a reload after iOS ends the web process opens in the same place
+map.on('moveend', () => { if (!P) return; const c = map.getCenter(); send('camera', { lng: +c.lng.toFixed(6), lat: +c.lat.toFixed(6), zoom: +map.getZoom().toFixed(3), pitch: +map.getPitch().toFixed(1), bearing: +map.getBearing().toFixed(1) }); });
+const pad = () => ({ top: insets.top + 36, bottom: insets.bottom + 36, left: insets.left + 24, right: insets.right + 24 });
+function whole(anim) {
+  const c = P.route.coords; let b = [180, 90, -180, -90]; for (const p of c) { b = [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])]; }
+  const pd = pad(); const brg = P.dem ? (P.man.camera?.bearing ?? 0) : 0;
+  // measured without the margins 'my position' leaves on the map: with them the whole trail landed 36 points too far left and
+  // its start was cut off (both calls happen before anything is drawn, so nothing jumps)
+  const had = map.getPadding(); map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+  const cam = map.cameraForBounds([[b[0], b[1]], [b[2], b[3]]], { bearing: brg, padding: { top: pd.top + 34, bottom: pd.bottom + 40, left: pd.left + 10, right: pd.right + 10 } });
+  map.setPadding(had);
+  if (cam) map.easeTo({ ...cam, ...(P.dem ? { pitch: pitchFor(cam.zoom), bearing: brg } : {}), padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: anim ? (P.dem ? 1000 : 600) : 0 }); }
+// (Ethan 12-13 14:38Z) The map opens centred on the participant at one close-up zoom, and recenter always returns to that
+// same position and zoom. The whole trail stays one tap away ('whole').
+const ME_ZOOM = 9;   // his 9:36 AM screenshot (about 50 km across the map)
+// 3D packs: recenter looks from the direction worked out for that point of the route (route.properties.viewBearings),
+// so the participant, the route ahead and the next checkpoint are in sight. The camera only moves on open, recenter,
+// the whole-route button or a checkpoint tap: never on its own while someone is moving the map.
+// Tilt follows zoom on camera moves the app makes (camera.pitchByZoom: [[zoom, degrees], ...]); manual tilt is left alone.
+function pitchFor(z) {
+  const t = P.man.camera?.pitchByZoom; if (!t?.length) return P.man.camera?.pitch ?? 20;
+  if (z <= t[0][0]) return t[0][1]; if (z >= t.at(-1)[0]) return t.at(-1)[1];
+  let i = 1; while (t[i][0] < z) i++; const f = (z - t[i - 1][0]) / (t[i][0] - t[i - 1][0]); return t[i - 1][1] + f * (t[i][1] - t[i - 1][1]);
+}
+function bearingAt(nps) {
+  const vb = P.route.viewBearings, mm = P.route.miles; if (!vb || vb.length !== mm.length) return map.getBearing();
+  let i = 0; while (i < mm.length - 1 && Math.abs(mm[i + 1] - nps) <= Math.abs(mm[i] - nps)) i++; return vb[i];
+}
+// Closest zoom of a 3D pack (Ethan 12-15 1:40 PM): 1.5 past its finest height tiles, where the ground still looks good (about
+// 1.5 m a point on Everest; past that it turns soft and tile seams show), never less than the pack asks for. Recenter goes
+// to one zoom short of it, so there is always room to pinch closer. The same rule serves every mountain, from its own data.
+function closestZoom() { const c = P.man.camera || {}; return Math.max(c.maxZoom ?? 13, demMax() + 1.5); }
+function meZoomFor() { if (S.meZoom != null) return S.meZoom; const z = P.man.camera?.meZoom ?? ME_ZOOM; return P.dem ? Math.max(z, closestZoom() - 1) : P.man.continuous && P.wholeZoom ? Math.max(z, Math.min(12, P.wholeZoom + 1)) : z; }   // short trails: my position is always closer than the whole route
+function recenter(anim) { const z = meZoomFor(); map.easeTo({ center: S.mePoint, zoom: z, ...(P.dem ? { pitch: pitchFor(z), bearing: bearingAt(S.myNps) } : {}), padding: pad(), duration: anim ? (P.dem ? 1000 : 600) : 0 }); }
+// 3D packs with camera.open: the map opens low, from the participant looking forward and up at camera.open.lookAt (Everest:
+// the summit), so the height and steepness show at once (Ethan 12-14 4:30 PM). Recenter keeps the route-ahead view.
+function openView() {
+  const o = P.man.camera.open, me = S.mePoint, t = o.lookAt;
+  const k = Math.cos(me[1] * Math.PI / 180), dx = (t[0] - me[0]) * k, dy = t[1] - me[1];
+  const near = Math.hypot(dx, dy) * 111.32 < (o.nearKm ?? 1.2);
+  const brg = near ? bearingAt(S.myNps) : (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+  const f = o.toward ?? 0.4, c = near ? me : [me[0] + (t[0] - me[0]) * f, me[1] + (t[1] - me[1]) * f];
+  // a shorter map (Android's is 460 high, the iPhone's 520) steps back in proportion, so it frames the same view and my dot stays in it
+  map.jumpTo({ center: c, zoom: (o.zoom ?? 12.3) + Math.min(0, Math.log2(innerHeight / 515)), pitch: o.pitch ?? 74, bearing: brg, padding: pad() });
+}
+// Ethan 12-14 7:48 PM (Everest zoom still glitchy on his iPhone): a pinch or drag that starts or ends on a checkpoint
+// bubble must never count as a tap on it. On iPhone the end of a gesture over a bubble could arrive as a tap and fly the
+// camera to that camp, so the map leapt away mid-zoom. Only a single, still, short touch while the map is at rest counts.
+let tch = { n: 0, moved: false, t0: 0 }, lastMoveEnd = 0;
+{
+  const box = map.getCanvasContainer();
+  box.addEventListener('touchstart', (e) => { if (!tch.n) tch = { n: 0, moved: false, t0: performance.now(), x: e.touches[0].clientX, y: e.touches[0].clientY }; tch.n = Math.max(tch.n, e.touches.length); }, { passive: true, capture: true });
+  box.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (e.touches.length > 1 || Math.hypot(t.clientX - tch.x, t.clientY - tch.y) > 8) tch.moved = true; tch.n = Math.max(tch.n, e.touches.length); }, { passive: true, capture: true });
+  box.addEventListener('touchend', (e) => { if (!e.touches.length) setTimeout(() => { tch.n = 0; }, 450); }, { passive: true, capture: true });
+  map.on('moveend', () => { lastMoveEnd = performance.now(); });
+}
+function realTap() {
+  if (map.isMoving()) return false;
+  if (tch.t0 && (tch.n > 1 || tch.moved || performance.now() - tch.t0 > 600)) return false;
+  return performance.now() - lastMoveEnd > 350;
+}
+function reveal(c) {
+  const z = Math.min(map.getMaxZoom(), Math.max(map.getZoom(), P.man.camera?.cpZoom ?? 13));
+  map.easeTo({ center: c.trailPoint, bearing: c.viewBearing ?? map.getBearing(), pitch: pitchFor(z), zoom: z, padding: pad(), duration: 1100, essential: true });
+}
+async function handle(type, pl) {
+  if (type === 'show') {
+    const t = performance.now();
+    if (!S || S.pack.id !== pl.pack.id) { opening = true; opened = 0.2; asked = got = 0; }
+    try { await loadPack(pl.pack.id, pl.pack.version); } catch (e) { send('error', { code: 'pack_unavailable', detail: String(e.message).slice(0, 80) }); return; }
+    const fresh = !S || S.pack.id !== pl.pack.id;
+    S = { ...pl }; if (pl.insets) insets = pl.insets; scaleKey = '';
+    stage(0.45);
+    if (fresh) {
+      addLayers(); addFlags(); placeStatic(); discovered = -1; stage(0.5);
+      const b = P.terrain.h.bounds; townKey = null; map.setMaxBounds(P.man.continuous ? [[b[0], b[1]], [b[2], b[3]]] : [[b[0] - 8, b[1] - 10], [b[2] + 8, b[3] + 10]]);
+      // 3D packs set their own camera (tilt, closest zoom); every other pack keeps zoom 13 and a flat, overhead view.
+      const cam3d = P.dem ? (P.man.camera || {}) : null;
+      map.setMaxPitch(cam3d ? Math.max(cam3d.pitch ?? 20, cam3d.maxPitch ?? 60) : 0);
+      map.setMaxZoom(cam3d ? closestZoom() : 13);
+      // 3D draws the whole scene through extra full-screen buffers; at 3x that is several hundred MB on a Pro Max and iOS shut
+      // the map down (Ethan 12-14 10:05 PM). 3D packs draw at 2x; flat maps keep the phone's full sharpness.
+      map.setPixelRatio(Math.min(devicePixelRatio || 1, 3)); // full phone sharpness on every map (Ethan 12-14 10:29 PM: never lower the resolution)
+      if (cam3d) map.setPitch(pitchFor(cam3d.meZoom ?? 13));
+      // 3D packs: pinch zoom plus two-finger rotate and tilt (Ethan 12-14 12:01 PM). Flat packs keep rotation and tilt off.
+      // Pinch zooms around the point between the fingers.
+      if (cam3d) { map.dragRotate.enable(); map.touchZoomRotate.enable(); map.touchZoomRotate.enableRotation(); map.touchPitch.enable(); map.scrollZoom.enable(); }
+      else { map.dragRotate.disable(); map.touchZoomRotate.enable(); map.touchZoomRotate.disableRotation(); map.touchPitch.disable(); map.scrollZoom.enable(); }
+    }
+    update();
+    if (fresh) {
+      map.setMinZoom(0); whole(false); P.wholeZoom = map.getZoom(); map.setMinZoom(Math.max(3, map.getZoom() - 0.3));
+      // 3D packs can zoom further out, to the whole terrain model with open space around it (camera.minZoom)
+      if (P.dem && P.man.camera?.minZoom != null) map.setMinZoom(P.man.camera.minZoom);
+      // after iOS ended the map's web process, the app reopens it where the person was (Ethan 12-14 10:05 PM)
+      const cv = pl.camera;
+      if (pl.view === 'camera' && cv && [cv.lng, cv.lat, cv.zoom].every(Number.isFinite)) {
+        map.jumpTo({ center: [cv.lng, cv.lat], zoom: cv.zoom, pitch: Number.isFinite(cv.pitch) ? cv.pitch : map.getPitch(), bearing: Number.isFinite(cv.bearing) ? cv.bearing : map.getBearing() });
+      } else if (pl.view === 'me' || pl.view === 'camera') { if (P.dem && P.man.camera?.open) openView(); else recenter(false); }
+    }
+    map.once('idle', () => { opening = false; send('shown', { ms: Math.round(performance.now() - t), sinceStart: Math.round(performance.now() - T0), totalNpsMiles: P.route.miles.at(-1),
+      attribution: P.man.attribution, reached: discovered + 1 }); });
+  } else if (type === 'recenter') { if (S) recenter(true); }
+  else if (type === 'whole') { if (S) whole(true); }
+  else if (type === 'hiresElevation') {
+    if (!P?.dem || pl.pack.id !== P.id || !(P.man.hiresElevation || []).some((c) => c.path === pl.path)) return;
+    const on = pl.on !== false, has = P.hires.some((f) => f.path === pl.path);
+    if (on && !has) {
+      const p = P; let f; try { f = Object.assign(await new PMTilesLite(await p.getBuf(pl.path)).init(), { path: pl.path }); }
+      catch { send('error', { code: 'hires_unavailable', detail: String(pl.path).slice(0, 80) }); return; }
+      if (P !== p || P.hires.some((x) => x.path === pl.path)) return;   // another map opened, or asked twice
+      P.hires.push(f); swapHeights();
+    } else if (!on && has) { P.hires = P.hires.filter((f) => f.path !== pl.path); swapHeights(); }
+    map.once('idle', () => send('hiresShown', { path: pl.path, on, maxZoom: map.getMaxZoom() }));
+  } else if (type === 'detailChunk') {
+    // a regional detail file just finished downloading (path from manifest.detailChunks): show it without a reload
+    if (!P || pl.pack.id !== P.id || !(P.man.detailChunks || []).some((c) => c.path === pl.path)) return;
+    if (P.detailPaths?.has(pl.path)) return; (P.detailPaths ||= new Set()).add(pl.path);
+    try { P.detail.push(await new PMTilesLite(await P.getBuf(pl.path)).init()); addDetailLayer(); send('detailShown', { path: pl.path }); }
+    catch { send('error', { code: 'detail_unavailable', detail: String(pl.path).slice(0, 80) }); }
+  }
+}
+map.on('load', () => { ready = true; send('ready', { ms: Math.round(performance.now() - T0) }); for (const [t, p] of inbox.splice(0)) handle(t, p); });
+map.on('error', (e) => { if (e?.error?.status !== 404) console.warn('map', e?.error?.message); });
+window.__trailmap = { map, state: () => S, pack: () => P, toNps, pointAt, pieces, doneLine, walkedOnScreen, people: () => [meMarker, ...markers.filter((m) => m._inneriseOther)].filter(Boolean) };   // test hook (headless checks only)

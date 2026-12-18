@@ -687,6 +687,8 @@ export const rpc = {
   join: (code_in, band, consents) => call('org_join', { code_in, band, consents }),
   myStats: () => call('my_stats_overview'),
   adventures: () => call('adventure_home'),
+  // Around the World's saved start (the app's own call, contract 3.5): the person's own start point only.
+  startPoint: (run) => call('adventure_start_point', { run }),
   // A Challenge's standings (the app's own call): place and total per person, or the final results.
   standings: (ch) => call('challenge_health_standings', { ch }),
   create: (k, nm, tz, my_name = null) => call('org_create', my_name ? { k, nm, tz, my_name } : { k, nm, tz }),

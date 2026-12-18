@@ -1,0 +1,4 @@
+# Map packs are stored under their version number and never change in place, so browsers keep the parts they already
+# downloaded (Ethan 12-18 9:17 AM: cache previously downloaded sections).
+/me/maps/packs/*
+  Cache-Control: public, max-age=31536000, immutable

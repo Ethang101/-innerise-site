@@ -43,7 +43,7 @@ export const WORLD = [
   { id: 'tuscany', name: 'Tuscan hills', place: 'Italy', collection: 'earned', tint: '#D9A65B', ready: false,
     earn: { stop: 'Italy', words: 'Reach Italy on Around the World' } },
   { id: 'highland-glen', name: 'Highland glen', place: 'Scotland', collection: 'earned', tint: '#6C9A7D', ready: false,
-    earn: { adventure: 'whw', words: 'Finish the West Highland Way' } },
+    earn: { adventure: 'west_highland_way', words: 'Finish the West Highland Way' } },
   { id: 'andes-dawn', name: 'Andes at dawn', place: 'Peru', collection: 'earned', tint: '#C9A26E', ready: false,
     earn: { stop: 'Machu Picchu', words: 'Reach Machu Picchu on Around the World' } },
   { id: 'fuji-morning', name: 'Morning at Fuji', place: 'Japan', collection: 'earned', tint: '#E3A6A0', ready: false,
@@ -77,7 +77,7 @@ export function setProgress(adventures = []) {
   const had = new Set(earnedIds());
   const finished = (a) => a && (a.status === 'completed' || a.my_state === 'completed' || a.completed_on);
   for (const b of WORLD.filter((x) => x.earn)) {
-    if (b.earn.adventure && adventures.some((a) => finished(a) && String((a.template && a.template.id) || '').startsWith(b.earn.adventure))) had.add(b.id);
+    if (b.earn.adventure && adventures.some((a) => finished(a) && String((a.template && a.template.id) || a.template_id || '').includes(b.earn.adventure))) had.add(b.id);
     if (b.earn.stop && adventures.some((a) => (a.reached || []).some((r) => r.name === b.earn.stop))) had.add(b.id);
   }
   write(EARNED_KEY, [...had]);

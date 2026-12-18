@@ -16,6 +16,7 @@ export const PERSONAL_SIGNATURES = {
   org_join: { args: ['code_in', 'band', 'consents'], required: ['code_in', 'band'] },
   my_stats_overview: { args: [], required: [] },
   adventure_home: { args: [], required: [] },
+  adventure_start_point: { args: ['run'], required: ['run'] },
   challenge_health_standings: { args: ['ch'], required: ['ch'] },
 };
 const MI = 1609.344;
@@ -44,17 +45,20 @@ export function seedPersonal(db, start) {
       { key: 'sleep', category: 'health', adult_only: false, goal: { value: 8, unit: 'h' }, current: entry('sleep', 7.3, 'h', -1), first: entry('sleep', 6.5, 'h', -40), entries: 33 },
       { key: 'record_fastest_mile', category: 'performance', adult_only: false, current: entry('record_fastest_mile', 7.9, 'min', -12), first: entry('record_fastest_mile', 8.6, 'min', -50), entries: 3 },
     ],
+    // Production's shape: each run carries its own rules and template_id; no nested template (the page builds it).
     adventures: child ? [] : [
-      { id: 'a1', status: 'active', my_state: 'active', started_on: day(-30), total: 1150 * MI, completed_on: null,
-        template: { id: 'atw-wonders', title: 'Around the World: Wonders of the World', measure: 'distance', target: 24864 * MI,
-          stops: [{ name: 'Chichén Itzá', at: 1700 * MI }, { name: 'Machu Picchu', at: 4300 * MI }, { name: 'Christ the Redeemer', at: 6600 * MI }] },
-        reached: [] },
-      { id: 'a2', status: 'active', my_state: 'active', started_on: day(-12), total: 3120, completed_on: null,
-        template: { id: 'everest', title: 'Mount Everest', measure: 'elevation', target: 8849,
-          stops: [{ name: 'Base Camp', at: 0 }, { name: 'Camp 1', at: 1200 }, { name: 'Camp 2', at: 1600 }, { name: 'Camp 3', at: 2600 }, { name: 'Summit', at: 8849 }] },
+      { id: 'a1', template_id: 'around_the_world', title: 'Around the World', measure: 'distance', target: 40075017, stops: [],
+        status: 'active', my_state: 'active', mode: 'solo', started_on: day(-30), total: 1150 * MI, completed_on: null, reached: [],
+        by_activity: { spans: { kinds: 'wcw', to_m: [900 * MI, 1050 * MI, 1150 * MI] } } },
+      { id: 'a2', template_id: 'climb_everest', title: 'Mount Everest', measure: 'elevation', target: 8849,
+        stops: [{ name: 'Base Camp', at: 0 }, { name: 'Camp 1', at: 1200 }, { name: 'Camp 2', at: 1600 }, { name: 'Camp 3', at: 2600 }, { name: 'Summit', at: 8849 }],
+        status: 'active', my_state: 'active', mode: 'solo', started_on: day(-12), total: 3120, completed_on: null,
         reached: [{ name: 'Base Camp', on: day(-12) }, { name: 'Camp 1', on: day(-7) }, { name: 'Camp 2', on: day(-5) }, { name: 'Camp 3', on: day(-1) }] },
-      { id: 'a3', status: 'completed', my_state: 'completed', started_on: day(-90), total: 96 * MI, completed_on: day(-40),
-        template: { id: 'whw', title: 'West Highland Way', measure: 'distance', target: 96 * MI, stops: [] }, reached: [] },
+      { id: 'a4', template_id: 'appalachian_trail', title: 'Appalachian Trail', measure: 'distance', target: 2197.4 * MI, stops: [],
+        status: 'active', my_state: 'active', mode: 'side_by_side', started_on: day(-20), total: 212 * MI, completed_on: null, reached: [],
+        members: [{ name: 'You', total: 212 * MI, me: true, slot: 0 }, { name: 'Jordan Sample', total: 188 * MI, me: false, slot: 1 }] },
+      { id: 'a3', template_id: 'west_highland_way', title: 'West Highland Way', measure: 'distance', target: 96 * MI, stops: [],
+        status: 'completed', my_state: 'completed', mode: 'solo', started_on: day(-90), total: 96 * MI, completed_on: day(-40), reached: [] },
     ],
     challenges: child ? [
       { title: 'Most steps this week', status: 'active', measure: 'steps', scoring: 'most', days: 7, starts_on: day(-2), ends_on: day(4), prize: 'Pick Saturday breakfast', my_status: 'accepted',
@@ -111,7 +115,14 @@ export function personalFunctions(h) {
     },
 
     adventure_home() {
-      return { enabled: true, templates: [], mine: P().adventures, invitations: [], regions: [], compete: true, side_by_side: true };
+      return { enabled: true, templates: [], mine: P().adventures, invitations: [], regions: [{ code: 'us-mi', name: 'Michigan' }], home_region: 'us-mi',
+        compete: true, side_by_side: true };
+    },
+
+    // A made-up sample start (not a real person's): the middle of Michigan's sample town.
+    adventure_start_point({ run }) {
+      if (!P().adventures.some((a) => a.id === run)) return { error: 'not_found' };
+      return { ok: true, from_home: true, start: { lat: 42.2808, lon: -83.743, from: 'home_base', place: 'Ann Arbor, Michigan' } };
     },
 
     org_invite_preview({ code_in }) {

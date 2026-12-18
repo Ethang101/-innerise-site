@@ -1,0 +1,1155 @@
+{
+ "version": "2026-12-10",
+ "approved": "Ethan, Dec 10 2026 4:50 PM (\"Yes, proceed with the five Around the World routes\")",
+ "distance_rule": "Straight lines (great circles) on a sphere of radius 6,371.0088 km between stops; the equator and Classic use the real equator length, 40,075.017 km.",
+ "one_total": "One total across all routes (decided Dec 9): switching routes never changes the verified total, only the position and percent. Earned stamps never disappear.",
+ "routes": [
+  {
+   "id": "classic",
+   "name": "Classic",
+   "full_name": "Around the World – Classic",
+   "length_m": 40075017,
+   "length_mi": 24901.5,
+   "path": "from_saved_start_due_east_once_around",
+   "start": "saved_start",
+   "stops": [],
+   "note": "Unchanged. Same as today: starts at your saved start (Michigan until you have a Home Base)."
+  },
+  {
+   "id": "around_the_equator",
+   "name": "Equator",
+   "full_name": "Around the Equator",
+   "length_m": 40075017,
+   "length_mi": 24901.5,
+   "path": "equator_eastbound_once_around",
+   "start": "fixed",
+   "stops": [
+    {
+     "name": "Mitad del Mundo",
+     "country": "Ecuador",
+     "lat": 0.0,
+     "lon": -78.4558,
+     "along_m": 0
+    },
+    {
+     "name": "Cayambe",
+     "country": "Ecuador",
+     "lat": 0.04103,
+     "lon": -78.14636,
+     "along_m": 34447
+    },
+    {
+     "name": "Macapá",
+     "country": "Brazil",
+     "lat": 0.03889,
+     "lon": -51.06639,
+     "along_m": 3048975
+    },
+    {
+     "name": "São Tomé",
+     "country": "Sao Tome and Principe",
+     "lat": 0.33756,
+     "lon": 6.7299,
+     "along_m": 9482829
+    },
+    {
+     "name": "Libreville",
+     "country": "Gabon",
+     "lat": 0.39241,
+     "lon": 9.45356,
+     "along_m": 9786025
+    },
+    {
+     "name": "Mbandaka",
+     "country": "Democratic Republic of the Congo",
+     "lat": 0.04865,
+     "lon": 18.26034,
+     "along_m": 10766392
+    },
+    {
+     "name": "Entebbe",
+     "country": "Uganda",
+     "lat": 0.05621,
+     "lon": 32.47949,
+     "along_m": 12349260
+    },
+    {
+     "name": "Kampala",
+     "country": "Uganda",
+     "lat": 0.31628,
+     "lon": 32.58219,
+     "along_m": 12360693
+    },
+    {
+     "name": "Kisumu",
+     "country": "Kenya",
+     "lat": -0.10221,
+     "lon": 34.76171,
+     "along_m": 12603316
+    },
+    {
+     "name": "Nanyuki",
+     "country": "Kenya",
+     "lat": 0.00624,
+     "lon": 37.07398,
+     "along_m": 12860716
+    },
+    {
+     "name": "Kismayo",
+     "country": "Somalia",
+     "lat": -0.35817,
+     "lon": 42.54536,
+     "along_m": 13469788
+    },
+    {
+     "name": "Pontianak",
+     "country": "Indonesia",
+     "lat": -0.03194,
+     "lon": 109.325,
+     "along_m": 20903663
+    },
+    {
+     "name": "Galápagos Islands (Isabela Island)",
+     "country": "Ecuador",
+     "lat": 0.0,
+     "lon": -91.589406,
+     "along_m": 38612991
+    },
+    {
+     "name": "Quito",
+     "country": "Ecuador",
+     "lat": -0.22985,
+     "lon": -78.52495,
+     "along_m": 40067319
+    },
+    {
+     "name": "Back at Mitad del Mundo (finish)",
+     "country": "Ecuador",
+     "lat": 0.0,
+     "lon": -78.4558,
+     "along_m": 40075017
+    }
+   ],
+   "legs": [
+    {
+     "from": "Mitad del Mundo",
+     "to": "Cayambe",
+     "length_m": 34447
+    },
+    {
+     "from": "Cayambe",
+     "to": "Macapá",
+     "length_m": 3014528
+    },
+    {
+     "from": "Macapá",
+     "to": "São Tomé",
+     "length_m": 6433854
+    },
+    {
+     "from": "São Tomé",
+     "to": "Libreville",
+     "length_m": 303196
+    },
+    {
+     "from": "Libreville",
+     "to": "Mbandaka",
+     "length_m": 980367
+    },
+    {
+     "from": "Mbandaka",
+     "to": "Entebbe",
+     "length_m": 1582868
+    },
+    {
+     "from": "Entebbe",
+     "to": "Kampala",
+     "length_m": 11433
+    },
+    {
+     "from": "Kampala",
+     "to": "Kisumu",
+     "length_m": 242623
+    },
+    {
+     "from": "Kisumu",
+     "to": "Nanyuki",
+     "length_m": 257400
+    },
+    {
+     "from": "Nanyuki",
+     "to": "Kismayo",
+     "length_m": 609072
+    },
+    {
+     "from": "Kismayo",
+     "to": "Pontianak",
+     "length_m": 7433875
+    },
+    {
+     "from": "Pontianak",
+     "to": "Galápagos Islands (Isabela Island)",
+     "length_m": 17709328
+    },
+    {
+     "from": "Galápagos Islands (Isabela Island)",
+     "to": "Quito",
+     "length_m": 1454328
+    },
+    {
+     "from": "Quito",
+     "to": "Back at Mitad del Mundo (finish)",
+     "length_m": 7698
+    }
+   ]
+  },
+  {
+   "id": "world_capitals",
+   "name": "World Capitals",
+   "full_name": "World Capitals",
+   "length_m": 76047777,
+   "length_mi": 47253.9,
+   "path": "great_circle_between_stops_closed_loop",
+   "start": "fixed",
+   "stops": [
+    {
+     "name": "Washington, D.C.",
+     "country": "United States",
+     "lat": 38.89511,
+     "lon": -77.03637,
+     "along_m": 0
+    },
+    {
+     "name": "Ottawa",
+     "country": "Canada",
+     "lat": 45.41117,
+     "lon": -75.69812,
+     "along_m": 732873
+    },
+    {
+     "name": "Reykjavík",
+     "country": "Iceland",
+     "lat": 64.13548,
+     "lon": -21.89541,
+     "along_m": 4596471
+    },
+    {
+     "name": "Dublin",
+     "country": "Ireland",
+     "lat": 53.33306,
+     "lon": -6.24889,
+     "along_m": 6090603
+    },
+    {
+     "name": "London",
+     "country": "United Kingdom",
+     "lat": 51.50853,
+     "lon": -0.12574,
+     "along_m": 6552539
+    },
+    {
+     "name": "Paris",
+     "country": "France",
+     "lat": 48.85341,
+     "lon": 2.3488,
+     "along_m": 6896310
+    },
+    {
+     "name": "Berlin",
+     "country": "Germany",
+     "lat": 52.52437,
+     "lon": 13.41053,
+     "along_m": 7774709
+    },
+    {
+     "name": "Moscow",
+     "country": "Russia",
+     "lat": 55.75204,
+     "lon": 37.61781,
+     "along_m": 9383022
+    },
+    {
+     "name": "Athens",
+     "country": "Greece",
+     "lat": 37.98376,
+     "lon": 23.72784,
+     "along_m": 11613709
+    },
+    {
+     "name": "Rome",
+     "country": "Italy",
+     "lat": 41.89193,
+     "lon": 12.51133,
+     "along_m": 12663016
+    },
+    {
+     "name": "Madrid",
+     "country": "Spain",
+     "lat": 40.4165,
+     "lon": -3.70256,
+     "along_m": 14028297
+    },
+    {
+     "name": "Rabat",
+     "country": "Morocco",
+     "lat": 34.01325,
+     "lon": -6.83255,
+     "along_m": 14792205
+    },
+    {
+     "name": "Dakar",
+     "country": "Senegal",
+     "lat": 14.6937,
+     "lon": -17.44406,
+     "along_m": 17190563
+    },
+    {
+     "name": "Accra",
+     "country": "Ghana",
+     "lat": 5.55602,
+     "lon": -0.1969,
+     "along_m": 19332418
+    },
+    {
+     "name": "Abuja",
+     "country": "Nigeria",
+     "lat": 9.05785,
+     "lon": 7.49508,
+     "along_m": 20265741
+    },
+    {
+     "name": "Nairobi",
+     "country": "Kenya",
+     "lat": -1.28333,
+     "lon": 36.81667,
+     "along_m": 23711513
+    },
+    {
+     "name": "Addis Ababa",
+     "country": "Ethiopia",
+     "lat": 9.02497,
+     "lon": 38.74689,
+     "along_m": 24877523
+    },
+    {
+     "name": "Cairo",
+     "country": "Egypt",
+     "lat": 30.06263,
+     "lon": 31.24967,
+     "along_m": 27343238
+    },
+    {
+     "name": "Riyadh",
+     "country": "Saudi Arabia",
+     "lat": 24.68773,
+     "lon": 46.72185,
+     "along_m": 28981885
+    },
+    {
+     "name": "New Delhi",
+     "country": "India",
+     "lat": 28.65195,
+     "lon": 77.23149,
+     "along_m": 32036988
+    },
+    {
+     "name": "Kathmandu",
+     "country": "Nepal",
+     "lat": 27.70169,
+     "lon": 85.3206,
+     "along_m": 32836713
+    },
+    {
+     "name": "Beijing",
+     "country": "China",
+     "lat": 39.9075,
+     "lon": 116.39723,
+     "along_m": 35991014
+    },
+    {
+     "name": "Seoul",
+     "country": "South Korea",
+     "lat": 37.566,
+     "lon": 126.9784,
+     "along_m": 36944321
+    },
+    {
+     "name": "Tokyo",
+     "country": "Japan",
+     "lat": 35.6895,
+     "lon": 139.69171,
+     "along_m": 38096900
+    },
+    {
+     "name": "Manila",
+     "country": "Philippines",
+     "lat": 14.6042,
+     "lon": 120.9822,
+     "along_m": 41092038
+    },
+    {
+     "name": "Jakarta",
+     "country": "Indonesia",
+     "lat": -6.21462,
+     "lon": 106.84513,
+     "along_m": 43882957
+    },
+    {
+     "name": "Canberra",
+     "country": "Australia",
+     "lat": -35.28346,
+     "lon": 149.12807,
+     "along_m": 49273470
+    },
+    {
+     "name": "Wellington",
+     "country": "New Zealand",
+     "lat": -41.28664,
+     "lon": 174.77557,
+     "along_m": 51599639
+    },
+    {
+     "name": "Santiago",
+     "country": "Chile",
+     "lat": -33.45694,
+     "lon": -70.64827,
+     "along_m": 60949584
+    },
+    {
+     "name": "Buenos Aires",
+     "country": "Argentina",
+     "lat": -34.61315,
+     "lon": -58.37723,
+     "along_m": 62086888
+    },
+    {
+     "name": "Brasília",
+     "country": "Brazil",
+     "lat": -15.77972,
+     "lon": -47.92972,
+     "along_m": 64426414
+    },
+    {
+     "name": "Sucre",
+     "country": "Bolivia",
+     "lat": -19.03332,
+     "lon": -65.26274,
+     "along_m": 66299812
+    },
+    {
+     "name": "Lima",
+     "country": "Peru",
+     "lat": -12.04318,
+     "lon": -77.02824,
+     "along_m": 67779694
+    },
+    {
+     "name": "Quito",
+     "country": "Ecuador",
+     "lat": -0.22985,
+     "lon": -78.52495,
+     "along_m": 69103622
+    },
+    {
+     "name": "Bogotá",
+     "country": "Colombia",
+     "lat": 4.60971,
+     "lon": -74.08175,
+     "along_m": 69833817
+    },
+    {
+     "name": "Panama City",
+     "country": "Panama",
+     "lat": 8.9936,
+     "lon": -79.51973,
+     "along_m": 70607084
+    },
+    {
+     "name": "Guatemala City",
+     "country": "Guatemala",
+     "lat": 14.64072,
+     "lon": -90.51327,
+     "along_m": 71957810
+    },
+    {
+     "name": "Mexico City",
+     "country": "Mexico",
+     "lat": 19.42847,
+     "lon": -99.12766,
+     "along_m": 73016795
+    },
+    {
+     "name": "Back at Washington, D.C. (finish)",
+     "country": "United States",
+     "lat": 38.89511,
+     "lon": -77.03637,
+     "along_m": 76047777
+    }
+   ],
+   "legs": [
+    {
+     "from": "Washington, D.C.",
+     "to": "Ottawa",
+     "length_m": 732873
+    },
+    {
+     "from": "Ottawa",
+     "to": "Reykjavík",
+     "length_m": 3863598
+    },
+    {
+     "from": "Reykjavík",
+     "to": "Dublin",
+     "length_m": 1494132
+    },
+    {
+     "from": "Dublin",
+     "to": "London",
+     "length_m": 461936
+    },
+    {
+     "from": "London",
+     "to": "Paris",
+     "length_m": 343771
+    },
+    {
+     "from": "Paris",
+     "to": "Berlin",
+     "length_m": 878399
+    },
+    {
+     "from": "Berlin",
+     "to": "Moscow",
+     "length_m": 1608313
+    },
+    {
+     "from": "Moscow",
+     "to": "Athens",
+     "length_m": 2230687
+    },
+    {
+     "from": "Athens",
+     "to": "Rome",
+     "length_m": 1049307
+    },
+    {
+     "from": "Rome",
+     "to": "Madrid",
+     "length_m": 1365281
+    },
+    {
+     "from": "Madrid",
+     "to": "Rabat",
+     "length_m": 763908
+    },
+    {
+     "from": "Rabat",
+     "to": "Dakar",
+     "length_m": 2398358
+    },
+    {
+     "from": "Dakar",
+     "to": "Accra",
+     "length_m": 2141855
+    },
+    {
+     "from": "Accra",
+     "to": "Abuja",
+     "length_m": 933323
+    },
+    {
+     "from": "Abuja",
+     "to": "Nairobi",
+     "length_m": 3445772
+    },
+    {
+     "from": "Nairobi",
+     "to": "Addis Ababa",
+     "length_m": 1166010
+    },
+    {
+     "from": "Addis Ababa",
+     "to": "Cairo",
+     "length_m": 2465715
+    },
+    {
+     "from": "Cairo",
+     "to": "Riyadh",
+     "length_m": 1638647
+    },
+    {
+     "from": "Riyadh",
+     "to": "New Delhi",
+     "length_m": 3055103
+    },
+    {
+     "from": "New Delhi",
+     "to": "Kathmandu",
+     "length_m": 799725
+    },
+    {
+     "from": "Kathmandu",
+     "to": "Beijing",
+     "length_m": 3154301
+    },
+    {
+     "from": "Beijing",
+     "to": "Seoul",
+     "length_m": 953307
+    },
+    {
+     "from": "Seoul",
+     "to": "Tokyo",
+     "length_m": 1152579
+    },
+    {
+     "from": "Tokyo",
+     "to": "Manila",
+     "length_m": 2995138
+    },
+    {
+     "from": "Manila",
+     "to": "Jakarta",
+     "length_m": 2790919
+    },
+    {
+     "from": "Jakarta",
+     "to": "Canberra",
+     "length_m": 5390513
+    },
+    {
+     "from": "Canberra",
+     "to": "Wellington",
+     "length_m": 2326169
+    },
+    {
+     "from": "Wellington",
+     "to": "Santiago",
+     "length_m": 9349945
+    },
+    {
+     "from": "Santiago",
+     "to": "Buenos Aires",
+     "length_m": 1137304
+    },
+    {
+     "from": "Buenos Aires",
+     "to": "Brasília",
+     "length_m": 2339526
+    },
+    {
+     "from": "Brasília",
+     "to": "Sucre",
+     "length_m": 1873398
+    },
+    {
+     "from": "Sucre",
+     "to": "Lima",
+     "length_m": 1479882
+    },
+    {
+     "from": "Lima",
+     "to": "Quito",
+     "length_m": 1323928
+    },
+    {
+     "from": "Quito",
+     "to": "Bogotá",
+     "length_m": 730195
+    },
+    {
+     "from": "Bogotá",
+     "to": "Panama City",
+     "length_m": 773267
+    },
+    {
+     "from": "Panama City",
+     "to": "Guatemala City",
+     "length_m": 1350726
+    },
+    {
+     "from": "Guatemala City",
+     "to": "Mexico City",
+     "length_m": 1058985
+    },
+    {
+     "from": "Mexico City",
+     "to": "Back at Washington, D.C. (finish)",
+     "length_m": 3030982
+    }
+   ]
+  },
+  {
+   "id": "wonders_of_the_world",
+   "name": "Wonders of the World",
+   "full_name": "Wonders of the World",
+   "length_m": 39856794,
+   "length_mi": 24765.9,
+   "path": "great_circle_between_stops_closed_loop",
+   "start": "fixed",
+   "stops": [
+    {
+     "name": "Chichén Itzá",
+     "country": "Mexico",
+     "lat": 20.6831,
+     "lon": -88.5686,
+     "along_m": 0
+    },
+    {
+     "name": "Machu Picchu",
+     "country": "Peru",
+     "lat": -13.1633,
+     "lon": -72.5456,
+     "along_m": 4151044
+    },
+    {
+     "name": "Christ the Redeemer",
+     "country": "Brazil",
+     "lat": -22.9519,
+     "lon": -43.2106,
+     "along_m": 7429871
+    },
+    {
+     "name": "Colosseum",
+     "country": "Italy",
+     "lat": 41.8903,
+     "lon": 12.4922,
+     "along_m": 16633272
+    },
+    {
+     "name": "Great Pyramid of Giza",
+     "country": "Egypt",
+     "lat": 29.9792,
+     "lon": 31.1342,
+     "along_m": 18763146
+    },
+    {
+     "name": "Petra",
+     "country": "Jordan",
+     "lat": 30.3286,
+     "lon": 35.4419,
+     "along_m": 19179116
+    },
+    {
+     "name": "Taj Mahal",
+     "country": "India",
+     "lat": 27.175,
+     "lon": 78.0419,
+     "along_m": 23322800
+    },
+    {
+     "name": "Great Wall of China (Badaling)",
+     "country": "China",
+     "lat": 40.3542,
+     "lon": 116.0069,
+     "along_m": 27090155
+    },
+    {
+     "name": "Back at Chichén Itzá (finish)",
+     "country": "Mexico",
+     "lat": 20.6831,
+     "lon": -88.5686,
+     "along_m": 39856794
+    }
+   ],
+   "legs": [
+    {
+     "from": "Chichén Itzá",
+     "to": "Machu Picchu",
+     "length_m": 4151044
+    },
+    {
+     "from": "Machu Picchu",
+     "to": "Christ the Redeemer",
+     "length_m": 3278827
+    },
+    {
+     "from": "Christ the Redeemer",
+     "to": "Colosseum",
+     "length_m": 9203401
+    },
+    {
+     "from": "Colosseum",
+     "to": "Great Pyramid of Giza",
+     "length_m": 2129874
+    },
+    {
+     "from": "Great Pyramid of Giza",
+     "to": "Petra",
+     "length_m": 415970
+    },
+    {
+     "from": "Petra",
+     "to": "Taj Mahal",
+     "length_m": 4143684
+    },
+    {
+     "from": "Taj Mahal",
+     "to": "Great Wall of China (Badaling)",
+     "length_m": 3767355
+    },
+    {
+     "from": "Great Wall of China (Badaling)",
+     "to": "Back at Chichén Itzá (finish)",
+     "length_m": 12766639
+    }
+   ]
+  },
+  {
+   "id": "seven_continents",
+   "name": "Seven Continents",
+   "full_name": "Seven Continents",
+   "length_m": 76849248,
+   "length_mi": 47751.9,
+   "path": "great_circle_between_stops_closed_loop",
+   "start": "fixed",
+   "stops": [
+    {
+     "name": "New York City",
+     "country": "United States",
+     "lat": 40.71427,
+     "lon": -74.00597,
+     "along_m": 0
+    },
+    {
+     "name": "Mexico City",
+     "country": "Mexico",
+     "lat": 19.42847,
+     "lon": -99.12766,
+     "along_m": 3359470
+    },
+    {
+     "name": "Panama City",
+     "country": "Panama",
+     "lat": 8.9936,
+     "lon": -79.51973,
+     "along_m": 5766983
+    },
+    {
+     "name": "Bogotá",
+     "country": "Colombia",
+     "lat": 4.60971,
+     "lon": -74.08175,
+     "along_m": 6540250
+    },
+    {
+     "name": "Lima",
+     "country": "Peru",
+     "lat": -12.04318,
+     "lon": -77.02824,
+     "along_m": 8420409
+    },
+    {
+     "name": "La Paz",
+     "country": "Bolivia",
+     "lat": -16.5,
+     "lon": -68.15,
+     "along_m": 9497582
+    },
+    {
+     "name": "Rio de Janeiro",
+     "country": "Brazil",
+     "lat": -22.90642,
+     "lon": -43.18223,
+     "along_m": 12202528
+    },
+    {
+     "name": "Buenos Aires",
+     "country": "Argentina",
+     "lat": -34.61315,
+     "lon": -58.37723,
+     "along_m": 14169976
+    },
+    {
+     "name": "Santiago",
+     "country": "Chile",
+     "lat": -33.45694,
+     "lon": -70.64827,
+     "along_m": 15307279
+    },
+    {
+     "name": "Ushuaia",
+     "country": "Argentina",
+     "lat": -54.81084,
+     "lon": -68.31591,
+     "along_m": 17688687
+    },
+    {
+     "name": "Port Lockroy",
+     "country": "Antarctica",
+     "lat": -64.8333,
+     "lon": -63.5,
+     "along_m": 18834374
+    },
+    {
+     "name": "Cape Town",
+     "country": "South Africa",
+     "lat": -33.92584,
+     "lon": 18.42322,
+     "along_m": 25095639
+    },
+    {
+     "name": "Nairobi",
+     "country": "Kenya",
+     "lat": -1.28333,
+     "lon": 36.81667,
+     "along_m": 29198869
+    },
+    {
+     "name": "Cairo",
+     "country": "Egypt",
+     "lat": 30.06263,
+     "lon": 31.24967,
+     "along_m": 32734049
+    },
+    {
+     "name": "Athens",
+     "country": "Greece",
+     "lat": 37.98376,
+     "lon": 23.72784,
+     "along_m": 33854005
+    },
+    {
+     "name": "Rome",
+     "country": "Italy",
+     "lat": 41.89193,
+     "lon": 12.51133,
+     "along_m": 34903312
+    },
+    {
+     "name": "Paris",
+     "country": "France",
+     "lat": 48.85341,
+     "lon": 2.3488,
+     "along_m": 36010278
+    },
+    {
+     "name": "London",
+     "country": "United Kingdom",
+     "lat": 51.50853,
+     "lon": -0.12574,
+     "along_m": 36354049
+    },
+    {
+     "name": "Istanbul",
+     "country": "Turkey",
+     "lat": 41.01384,
+     "lon": 28.94966,
+     "along_m": 38852443
+    },
+    {
+     "name": "Dubai",
+     "country": "United Arab Emirates",
+     "lat": 25.07725,
+     "lon": 55.30927,
+     "along_m": 41861713
+    },
+    {
+     "name": "New Delhi",
+     "country": "India",
+     "lat": 28.65195,
+     "lon": 77.23149,
+     "along_m": 44068996
+    },
+    {
+     "name": "Bangkok",
+     "country": "Thailand",
+     "lat": 13.75398,
+     "lon": 100.50144,
+     "along_m": 46985359
+    },
+    {
+     "name": "Singapore",
+     "country": "Singapore",
+     "lat": 1.28967,
+     "lon": 103.85007,
+     "along_m": 48419449
+    },
+    {
+     "name": "Denpasar (Bali)",
+     "country": "Indonesia",
+     "lat": -8.65,
+     "lon": 115.21667,
+     "along_m": 50095272
+    },
+    {
+     "name": "Darwin",
+     "country": "Australia",
+     "lat": -12.46113,
+     "lon": 130.84185,
+     "along_m": 51854589
+    },
+    {
+     "name": "Sydney",
+     "country": "Australia",
+     "lat": -33.86785,
+     "lon": 151.20732,
+     "along_m": 55003340
+    },
+    {
+     "name": "Auckland",
+     "country": "New Zealand",
+     "lat": -36.84853,
+     "lon": 174.76349,
+     "along_m": 57159463
+    },
+    {
+     "name": "Tokyo",
+     "country": "Japan",
+     "lat": 35.6895,
+     "lon": 139.69171,
+     "along_m": 66000570
+    },
+    {
+     "name": "Back at New York City (finish)",
+     "country": "United States",
+     "lat": 40.71427,
+     "lon": -74.00597,
+     "along_m": 76849248
+    }
+   ],
+   "legs": [
+    {
+     "from": "New York City",
+     "to": "Mexico City",
+     "length_m": 3359470
+    },
+    {
+     "from": "Mexico City",
+     "to": "Panama City",
+     "length_m": 2407513
+    },
+    {
+     "from": "Panama City",
+     "to": "Bogotá",
+     "length_m": 773267
+    },
+    {
+     "from": "Bogotá",
+     "to": "Lima",
+     "length_m": 1880159
+    },
+    {
+     "from": "Lima",
+     "to": "La Paz",
+     "length_m": 1077173
+    },
+    {
+     "from": "La Paz",
+     "to": "Rio de Janeiro",
+     "length_m": 2704946
+    },
+    {
+     "from": "Rio de Janeiro",
+     "to": "Buenos Aires",
+     "length_m": 1967448
+    },
+    {
+     "from": "Buenos Aires",
+     "to": "Santiago",
+     "length_m": 1137303
+    },
+    {
+     "from": "Santiago",
+     "to": "Ushuaia",
+     "length_m": 2381408
+    },
+    {
+     "from": "Ushuaia",
+     "to": "Port Lockroy",
+     "length_m": 1145687
+    },
+    {
+     "from": "Port Lockroy",
+     "to": "Cape Town",
+     "length_m": 6261265
+    },
+    {
+     "from": "Cape Town",
+     "to": "Nairobi",
+     "length_m": 4103230
+    },
+    {
+     "from": "Nairobi",
+     "to": "Cairo",
+     "length_m": 3535180
+    },
+    {
+     "from": "Cairo",
+     "to": "Athens",
+     "length_m": 1119956
+    },
+    {
+     "from": "Athens",
+     "to": "Rome",
+     "length_m": 1049307
+    },
+    {
+     "from": "Rome",
+     "to": "Paris",
+     "length_m": 1106966
+    },
+    {
+     "from": "Paris",
+     "to": "London",
+     "length_m": 343771
+    },
+    {
+     "from": "London",
+     "to": "Istanbul",
+     "length_m": 2498394
+    },
+    {
+     "from": "Istanbul",
+     "to": "Dubai",
+     "length_m": 3009270
+    },
+    {
+     "from": "Dubai",
+     "to": "New Delhi",
+     "length_m": 2207283
+    },
+    {
+     "from": "New Delhi",
+     "to": "Bangkok",
+     "length_m": 2916363
+    },
+    {
+     "from": "Bangkok",
+     "to": "Singapore",
+     "length_m": 1434090
+    },
+    {
+     "from": "Singapore",
+     "to": "Denpasar (Bali)",
+     "length_m": 1675823
+    },
+    {
+     "from": "Denpasar (Bali)",
+     "to": "Darwin",
+     "length_m": 1759317
+    },
+    {
+     "from": "Darwin",
+     "to": "Sydney",
+     "length_m": 3148751
+    },
+    {
+     "from": "Sydney",
+     "to": "Auckland",
+     "length_m": 2156123
+    },
+    {
+     "from": "Auckland",
+     "to": "Tokyo",
+     "length_m": 8841107
+    },
+    {
+     "from": "Tokyo",
+     "to": "Back at New York City (finish)",
+     "length_m": 10848678
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+/* InneRISE adventure map (trail scenes). Transparent page: the app's own background shows around the terrain. */
+:root { --k: .5; }   /* 0 at the whole-trail view .. 1 close up; set by the engine from the zoom */
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#map { position: absolute; inset: 0; background: transparent; }
+.maplibregl-canvas { outline: none; }
+/* checkpoint label: small uniform dark bubble on a very thin leader line pointing at the exact spot */
+.cp { position: absolute; width: 0; height: 0; pointer-events: auto; }
+.cp .pt { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #0e1216; box-shadow: 0 0 0 1.2px rgba(255,255,255,.9); }
+.cp.reached .pt { background: #19F52D; box-shadow: 0 0 0 1.2px rgba(10,14,18,.85), 0 0 6px #39FF14; }
+.cp .lead { position: absolute; left: -0.5px; width: 1px; background: rgba(14,18,22,.75); }
+.cp .bub { position: absolute; transform: translateX(-50%); white-space: nowrap; font: 600 12.5px/1.2 -apple-system, "SF Pro Text", system-ui, Roboto, sans-serif;
+  letter-spacing: .1px; color: #f4f6f8; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,.55);
+  /* (Ethan 12-13 14:38Z) the app's glass: 50% see-through dark, a light edge, the terrain blurred behind; smaller box */
+  background: rgba(14,18,22,.5); -webkit-backdrop-filter: blur(8px) saturate(1.3); backdrop-filter: blur(8px) saturate(1.3);
+  border: 0.5px solid rgba(255,255,255,.16); padding: 3px 7px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.cp .bub .nm { display: block; }
+.cp .bub .togo { display: block; font-weight: 600; font-size: 11.5px; color: #8ff0c8; margin-top: 0; }
+.cp .bub .togo:empty { display: none; }
+.cp.up .lead { bottom: 3px; height: 22px; } .cp.up .bub { bottom: 25px; }
+.cp.down .lead { top: 3px; height: 22px; } .cp.down .bub { top: 25px; }
+.cp.up.short .lead { height: 9px; } .cp.up.short .bub { bottom: 12px; }
+.cp.down.short .lead { height: 9px; } .cp.down.short .bub { top: 12px; }
+/* 3D maps: the name right beside its dot, no leader line (trailmap.js beside()) */
+.cp.beside .lead { display: none; } .cp.beside .bub { transform: none; }
+.cp.next .bub { color: rgba(244,246,248,.92); }
+/* start: small glowing dot */
+.start { width: calc(4px + 4px * var(--k)); height: calc(4px + 4px * var(--k)); border-radius: 50%; background: #19F52D;
+  box-shadow: 0 0 0 calc(1px + .5px * var(--k)) rgba(255,255,255,.85), 0 0 calc(3px + 5px * var(--k)) calc(1px * var(--k)) rgba(57,255,20,.7); }
+/* me: luminous dot at the leading edge of the green line */
+/* Ethan 12-14 11:14 PM: my green dot was bigger than everything close up; it now grows less with the zoom (max 11 px, was 14) and its glow shrinks with it */
+.me { width: calc(7px + 4px * var(--k)); height: calc(7px + 4px * var(--k)); border-radius: 50%; background: #eaffea;
+  box-shadow: 0 0 0 calc(1.5px + .5px * var(--k)) #19F52D, 0 0 calc(5px + 3px * var(--k)) calc(1px + 1.5px * var(--k)) rgba(57,255,20,.8), 0 0 calc(10px + 6px * var(--k)) calc(2px + 2px * var(--k)) rgba(57,255,20,.3); }
+.me::after { content: ""; position: absolute; inset: calc(-4px - 2px * var(--k)); border-radius: 50%; border: 1.5px solid rgba(57,255,20,.55); animation: ping 2.4s ease-out infinite; }
+@keyframes ping { 0% { transform: scale(.45); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .me::after { animation: none; opacity: 0; } }
+/* other participants */
+/* other participants (Ethan 12-14 9:50 PM): the same glowing look as mine, same size, each in their own colour (--c) */
+/* Ethan 12-14 10:08 PM: a little smaller than mine, with a softer glow, so several people aren't overwhelming */
+.other { width: calc(5px + 4px * var(--k)); height: calc(5px + 4px * var(--k)); border-radius: 50%; background: color-mix(in srgb, var(--c, #2EC5FF) 12%, #ffffff);   /* pale centre of their own colour, like my #eaffea (Ethan 12-15 12:14 AM: add the white centre to the others too) */
+  box-shadow: 0 0 0 calc(1.5px + .5px * var(--k)) var(--c, #2EC5FF), 0 0 calc(5px + 3px * var(--k)) calc(1px + 1.5px * var(--k)) var(--cg, rgba(46,197,255,.8)), 0 0 calc(10px + 6px * var(--k)) calc(2px + 2px * var(--k)) var(--cs, rgba(46,197,255,.3)); }
+/* Ethan 12-14 11:17 PM: others' glow = exactly the same brightness and glow strength as my green dot; only the dot is smaller */
+.other::after { content: ""; position: absolute; inset: calc(-4px - 2px * var(--k)); border-radius: 50%; border: 1.5px solid var(--cp, rgba(46,197,255,.55)); animation: ping 2.4s ease-out infinite; animation-delay: -1.2s; }
+@media (prefers-reduced-motion: reduce) { .other::after { animation: none; opacity: 0; } }
+.other.lbl-down b { bottom: auto; top: calc(11px + 3px * var(--k) + 18px * var(--lbl, 0)); }
+.other b { position: absolute; left: 50%; bottom: calc(11px + 3px * var(--k) + 18px * var(--lbl, 0)); transform: translateX(-50%); font: 600 10px/1 -apple-system, system-ui, Roboto, sans-serif; color: #f4f6f8; border: 1px solid var(--c, transparent);
+  background: rgba(14,18,22,.8); padding: 3px 6px; border-radius: 8px; white-space: nowrap; }
+/* state abbreviations: subtle */
+.st { font: 700 11.5px/1 -apple-system, system-ui, Roboto, sans-serif; letter-spacing: 1.2px; color: rgba(246,248,250,.82); white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 2px rgba(10,14,18,.9), 0 0 6px rgba(10,14,18,.6); }
+.st .full { display: none; letter-spacing: .4px; font-weight: 600; }
+.st.isfull .ab { display: none; } .st.isfull .full { display: inline; }
+.st.gone { visibility: hidden; }
+.hide { display: none; }
+.cp.nolabel .bub, .cp.nolabel .lead { visibility: hidden; }
+/* (Ethan 12-13 14:41Z) real places: plain text on the terrain, no boxes, quieter than the checkpoints; never over another name */
+.pl { position: absolute; white-space: nowrap; pointer-events: none; font: 600 11px/1.15 -apple-system, "SF Pro Text", system-ui, Roboto, sans-serif;
+  color: rgba(246,248,250,.9); text-shadow: 0 0 2px rgba(10,14,18,.95), 0 0 5px rgba(10,14,18,.6); }
+.pl.town { padding-left: 6px; }
+.pl.peak { display: flex; flex-direction: column; align-items: center; font-weight: 600; font-size: 10.5px; color: rgba(250,246,236,.92); }
+.pl.peak .tri { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 6px solid rgba(250,246,236,.92);
+  filter: drop-shadow(0 0 1.5px rgba(10,14,18,.9)); margin-bottom: 1px; }
+.pl.peak .ele { font-weight: 500; font-size: 9.5px; color: rgba(250,246,236,.75); }
+.pl.water { font-style: italic; font-weight: 500; font-size: 10.5px; color: rgba(186,226,255,.95); letter-spacing: .2px; }
+.pl.mark { font-weight: 500; font-size: 10px; color: rgba(246,248,250,.82); }
+.pl.gone { visibility: hidden; }
+
+/* climbs: camps still ahead are named too, a little quieter than the next one */
+.cp.ahead .bub { opacity: .82; }
+.cp.ahead .pt { background: #3D8BFF; box-shadow: 0 0 0 1.2px rgba(255,255,255,.9); }
+
+/* map scale (Ethan 12-15 1:44 PM): lower left, thin white bar with a soft shadow, above the map, never catching touches */
+.scale { position: absolute; z-index: 3; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.scale[hidden] { display: none; }
+.scale .lbl { font: 600 11px/1 -apple-system, system-ui, Roboto, sans-serif; color: #fff; letter-spacing: .2px;
+  text-shadow: 0 0 3px rgba(6,10,16,.8), 0 1px 2px rgba(6,10,16,.6); }
+.scale .bar { display: block; height: 5px; box-sizing: border-box; border: 1.5px solid #fff; border-top: 0; border-radius: 0 0 1px 1px;
+  filter: drop-shadow(0 0 1.5px rgba(6,10,16,.85)) drop-shadow(0 1px 1px rgba(6,10,16,.5)); transition: width .12s ease-out; }
+
+/* Open route breaks (Te Araroa crossings, Ethan 12-15 4:45 PM): a small dashed-outline name where walkers cross by boat or
+   go around; nothing counts there and no line is drawn. */
+.cross { pointer-events: none; }
+.cross span { display: block; white-space: nowrap; font: 600 11px/1.2 -apple-system, "SF Pro Text", system-ui, Roboto, sans-serif;
+  color: #fff; padding: 3px 7px; border-radius: 9px; border: 1px dashed rgba(255,255,255,.8); background: rgba(14,18,22,.55);
+  text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+/* Ethan 12-16 9:02 AM: the route faintly through ridges on 3D maps (drawn by trailmap.js), never in the way of a tap */
+.hidden-route { position: absolute; left: 0; top: 0; pointer-events: none; }
+/* someone on my spot: a ring of their colour round my dot (the next one a size bigger), on the same point of the route */
+.other.shared { width: calc(20px + 6px * var(--k) + 8px * var(--ring, 0)); height: calc(20px + 6px * var(--k) + 8px * var(--ring, 0)); background: transparent;
+  box-shadow: inset 0 0 0 calc(2px + .5px * var(--k)) var(--c, #2EC5FF), 0 0 calc(5px + 3px * var(--k)) calc(.5px * var(--k)) var(--cg, rgba(46,197,255,.8)); }
+.other.shared::after { display: none; }
+.other.shared b { bottom: calc(100% + 3px + 18px * var(--lbl, 0)); }
+.other.shared.lbl-down b { bottom: auto; top: calc(100% + 3px + 18px * var(--lbl, 0)); }

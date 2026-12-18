@@ -11,6 +11,7 @@ import { accountMenu, wireAccountMenu, rememberDashboard, links } from '../dashb
 import { setProgress as setWorldProgress } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
+import { PACKS as MAP_PACKS } from './maps/adventure-data.js';
 
 const app = document.getElementById('app');
 const toasts = document.getElementById('toasts');
@@ -137,12 +138,28 @@ function needPart() {
     if (S[key] || asking === key) continue;
     asking = key;
     (key === 'stats' ? rpc.myStats() : rpc.adventures())
-      .then((v) => { S[key] = v || {}; if (key === 'adventures') setWorldProgress(S[key].mine || []); })
+      .then((v) => { S[key] = key === 'adventures' ? withTemplates(v || {}) : v || {}; if (key === 'adventures') setWorldProgress(S[key].mine || []); })
       .catch((e) => { if (s !== 'home') S.partError = e.message || "We couldn't load this. Please try again."; else S[key] = {}; })
       .finally(() => { asking = null; render(); });
     return;
   }
   if (s === 'home') needStandings();
+}
+// Production's adventure_home sends each run's own rules (template_id, title, target, stops, map…) and the templates list,
+// not a nested template: build it the way the app does (Adventures.swift ownTemplate), the run's own values winning.
+const RUN_RULES = ['title', 'art', 'measure', 'target', 'counts', 'scope', 'kind', 'place', 'place_name', 'start', 'finish', 'stops', 'map', 'route_distance', 'tier'];
+function withTemplates(home) {
+  const templates = Array.isArray(home.templates) ? home.templates : [];
+  const mine = (home.mine || []).map((r) => {
+    if (!r || typeof r !== 'object' || (r.template && typeof r.template === 'object')) return r;
+    const base = templates.find((t) => t && t.id === r.template_id) || templates.find((t) => t && t.title === r.title) || null;
+    if (r.title == null || r.target == null) return base ? { ...r, template: base } : r;
+    const t = { ...(base || {}) };
+    for (const k of RUN_RULES) if (r[k] != null) t[k] = r[k];
+    t.id = r.template_id || (base && base.id) || '';
+    return { ...r, template: t };
+  });
+  return { ...home, mine };
 }
 // Each running Challenge's standings (the same call as the app). One that has none (not a Health Challenge) shows without them.
 function needStandings() {
@@ -530,6 +547,8 @@ function measureText(measure, v) {
   if (measure === 'elevation') return `${Math.round(n / FT).toLocaleString('en-US')} ft`;
   return `${Math.round(n).toLocaleString('en-US')} ${measure === 'floors' ? 'floors' : 'steps'}`;
 }
+// The app's own maps, opened on demand (Ethan 12-18 9:11 AM): nothing of the map loads until "Open map" is tapped.
+const hasMap = (r) => { const id = r.template_id || (r.template && r.template.id); return id === 'around_the_world' || !!MAP_PACKS[id]; };
 function adventuresPage() {
   const head = pageHead('Virtual Adventures', 'Your adventures, with the same progress as the InneRISE app.');
   if (S.partError) return head + partError();
@@ -555,6 +574,7 @@ function adventuresPage() {
       <div class="track track-route"><span style="width:${pct.toFixed(2)}%"></span>${stops.map((x) => `<i style="left:${Math.min(100, (Number(x.at) / target) * 100).toFixed(2)}%" class="${Number(x.at) <= total ? 'hit' : ''}" title="${esc(x.name)}"></i>`).join('')}</div>
       <div class="adv-foot">${done(r) ? `Finished ${esc(onDate(r.completed_on))}`
     : next ? `<b>Next:</b> ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}` : ''}</div>
+      ${hasMap(r) ? `<button type="button" class="btn adv-map" data-act="open-map" data-run="${esc(r.id)}">Open map</button>` : ''}
     </article>`;
   };
   if (!mine.length) {
@@ -641,6 +661,19 @@ function accountPage() {
 
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
+  async 'open-map'(el) {
+    const run = ((S.adventures || {}).mine || []).find((r) => String(r.id) === el.dataset.run);
+    if (!run) return;
+    el.disabled = true;
+    try {
+      const maps = await import('./maps/host.js');
+      const home = S.adventures || {};
+      const code = typeof home.home_region === 'string' ? home.home_region : null;
+      const region = code ? (home.regions || []).find((g) => g && g.code === code) || { code } : null;
+      await maps.open({ ...run, template_id: run.template_id || run.template.id, title: run.title || run.template.title, target: run.target ?? run.template.target },
+        { units: 'mi', homeRegion: region, startPoint: (id) => rpc.startPoint(id) });
+    } finally { el.disabled = false; }
+  },
   retry() { load(); },
   'retry-part'() { S.partError = null; render(); },
   'nav-toggle'() { S.navOpen = !S.navOpen; render(); },
