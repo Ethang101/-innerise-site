@@ -467,7 +467,7 @@ function homePage() {
   const atw = advs.filter((r) => advTid(r) === 'around_the_world').sort((a, b) => advPct(b) - advPct(a))[0];
   const globeCard = `<section class="globe-block" aria-labelledby="me-gl"><div class="sec-head"><h2 class="sec-title" id="me-gl">Around the World</h2>${atw ? `<a class="side-link" href="${esc(advUrl('around_the_world'))}">Details</a>` : ''}</div>
     <div class="globe-card">
-      <picture class="globe-pic"><source srcset="../assets/img/globe/globe-thumb-600.webp 600w, ../assets/img/globe/globe-thumb-1200.webp 1200w" sizes="260px" type="image/webp"><img src="../assets/app-art/adventure-around_the_world.webp" alt="" width="240" height="240" loading="lazy" onerror="this.parentNode.querySelector('source')&&this.parentNode.querySelector('source').remove()"></picture>
+      <picture class="globe-pic"><source srcset="../assets/img/globe/globe-thumb-600.webp 440w, ../assets/img/globe/globe-thumb-1200.webp 880w" sizes="220px" type="image/webp"><img src="../assets/app-art/adventure-around_the_world.webp" alt="" width="240" height="240" loading="lazy" onerror="this.parentNode.querySelector('source')&&this.parentNode.querySelector('source').remove()"></picture>
       <div class="globe-text">${atw ? `<div class="globe-pct">${advPct(atw).toFixed(1)}%</div>
         <div class="track"><span style="width:${advPct(atw).toFixed(2)}%"></span></div>
         <div class="globe-sub">${esc(measureText(atw.template.measure, Math.min(Number(atw.total) || 0, Number(atw.template.target) || Infinity)))}${isPaused(atw) ? ' · PAUSED' : ''}</div>

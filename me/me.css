@@ -330,7 +330,7 @@ body:has(.me-shell)::before {
   background: rgba(10, 22, 44, 0.42); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
 .globe-pic { flex: 0 0 auto; width: 220px; height: 220px; }
-.globe-pic img { width: 220px; height: 220px; object-fit: contain; display: block; }
+.globe-pic img { width: 220px; height: 220px; object-fit: cover; display: block; border-radius: 18px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); }
 .globe-text { flex: 1 1 auto; min-width: 0; max-width: 360px; display: flex; flex-direction: column; gap: 8px; }
 .globe-pct { font-size: 40px; font-weight: 800; color: #fff; letter-spacing: -0.02em; line-height: 1; }
 .globe-sub { font-size: 15px; color: rgba(255, 255, 255, 0.82); margin: 0; }
