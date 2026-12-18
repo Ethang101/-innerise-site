@@ -28,7 +28,7 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
   box-shadow: 0 0 0 calc(1px + .5px * var(--k)) rgba(255,255,255,.85), 0 0 calc(3px + 5px * var(--k)) calc(1px * var(--k)) rgba(57,255,20,.7); }
 /* me: luminous dot at the leading edge of the green line */
 /* Ethan 12-14 11:14 PM: my green dot was bigger than everything close up; it now grows less with the zoom (max 11 px, was 14) and its glow shrinks with it */
-.me { width: calc(7px + 4px * var(--k)); height: calc(7px + 4px * var(--k)); border-radius: 50%; background: #eaffea;
+.me { width: calc(3.5px + 2px * var(--k)); height: calc(3.5px + 2px * var(--k)); border-radius: 50%; background: #eaffea;
   box-shadow: 0 0 0 calc(1.5px + .5px * var(--k)) #19F52D, 0 0 calc(5px + 3px * var(--k)) calc(1px + 1.5px * var(--k)) rgba(57,255,20,.8), 0 0 calc(10px + 6px * var(--k)) calc(2px + 2px * var(--k)) rgba(57,255,20,.3); }
 .me::after { content: ""; position: absolute; inset: calc(-4px - 2px * var(--k)); border-radius: 50%; border: 1.5px solid rgba(57,255,20,.55); animation: ping 2.4s ease-out infinite; }
 @keyframes ping { 0% { transform: scale(.45); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
@@ -36,7 +36,7 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 /* other participants */
 /* other participants (Ethan 12-14 9:50 PM): the same glowing look as mine, same size, each in their own colour (--c) */
 /* Ethan 12-14 10:08 PM: a little smaller than mine, with a softer glow, so several people aren't overwhelming */
-.other { width: calc(5px + 4px * var(--k)); height: calc(5px + 4px * var(--k)); border-radius: 50%; background: color-mix(in srgb, var(--c, #2EC5FF) 12%, #ffffff);   /* pale centre of their own colour, like my #eaffea (Ethan 12-15 12:14 AM: add the white centre to the others too) */
+.other { width: calc(2.5px + 2px * var(--k)); height: calc(2.5px + 2px * var(--k)); border-radius: 50%; background: color-mix(in srgb, var(--c, #2EC5FF) 12%, #ffffff);   /* pale centre of their own colour, like my #eaffea (Ethan 12-15 12:14 AM: add the white centre to the others too) */
   box-shadow: 0 0 0 calc(1.5px + .5px * var(--k)) var(--c, #2EC5FF), 0 0 calc(5px + 3px * var(--k)) calc(1px + 1.5px * var(--k)) var(--cg, rgba(46,197,255,.8)), 0 0 calc(10px + 6px * var(--k)) calc(2px + 2px * var(--k)) var(--cs, rgba(46,197,255,.3)); }
 /* Ethan 12-14 11:17 PM: others' glow = exactly the same brightness and glow strength as my green dot; only the dot is smaller */
 .other::after { content: ""; position: absolute; inset: calc(-4px - 2px * var(--k)); border-radius: 50%; border: 1.5px solid var(--cp, rgba(46,197,255,.55)); animation: ping 2.4s ease-out infinite; animation-delay: -1.2s; }
