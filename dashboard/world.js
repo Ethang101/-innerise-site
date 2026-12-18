@@ -137,7 +137,7 @@ const onResize = () => { const o = orient(); if (o !== lastOrient) { lastOrient 
 window.addEventListener('resize', () => { clearTimeout(onResize.t); onResize.t = setTimeout(onResize, 150); });
 window.addEventListener('orientationchange', onResize);
 
-function choose(id, mode = 'chosen') { const s = state(); s.chosen = id; s.mode = mode; save(s); applyBackground(); }
+function choose(id, mode = 'chosen') { const s = state(); s.chosen = id; s.mode = mode; save(s); applyBackground(); window.dispatchEvent(new Event('innerise:world')); }
 function toggleFavorite(id) { const s = state(); s.favorites = s.favorites.includes(id) ? s.favorites.filter((x) => x !== id) : [...s.favorites, id]; save(s); }
 
 // The gallery ------------------------------------------------------------------------------------------------------

@@ -7,8 +7,8 @@
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
 import { DEMO, connect, auth, rpc } from '../dashboard/api.js';
-import { accountMenu, wireAccountMenu, rememberDashboard, links } from '../dashboard/account-menu.js';
-import { setProgress as setWorldProgress } from '../dashboard/world.js';
+import { accountMenu, wireAccountMenu, rememberDashboard, links } from '../dashboard/account-menu.js?v=bgset1218';
+import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
 import { PACKS as MAP_PACKS } from './maps/adventure-data.js';
@@ -661,6 +661,12 @@ function accountPage() {
         <div class="me-row-sub">${ways.length ? `Signs in with ${esc(ways.join(', '))}` : 'Your sign-in'}</div></div></div>
     </section>
     <section class="glass list me-card">
+      <div class="me-card-head"><h2 class="card-title">Background</h2></div>
+      <button type="button" class="row acct-world" data-world-open style="--t:${esc(currentWorld().tint)}"><span class="acct-world-dot" aria-hidden="true"></span>
+        <div class="me-row-text"><div class="me-row-title">${esc(currentWorld().name)}</div><div class="me-row-sub">Choose the picture behind your dashboards</div></div>
+        <span class="btn btn-sm">Change</span></button>
+    </section>
+    <section class="glass list me-card">
       <div class="me-card-head"><h2 class="card-title">Your organizations</h2>
         <a class="btn btn-sm" href="${esc(links().addBusiness)}" data-carry>${icon('plus')}<span>Add a Business</span></a></div>
       ${S.orgs.length ? S.orgs.map(orgRow).join('')
@@ -755,3 +761,5 @@ window.addEventListener('popstate', () => render());
 
 wireAccountMenu();
 boot();
+// Account settings shows the current background's name: draw it again when one is chosen in the gallery.
+window.addEventListener('innerise:world', () => { if (section() === 'account') render(); });

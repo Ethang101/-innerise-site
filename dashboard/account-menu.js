@@ -16,7 +16,8 @@ export const lastDashboard = () => store.get();
 export const rememberDashboard = (v) => { if (v) store.set(v); };
 
 // The website's background (Ethan, 12-17 4:00-4:06 PM): his own photographs, the InneRISE World Collection (world.js).
-import { current as currentWorld, openGallery } from './world.js';
+// Background lives in Account settings (Ethan 12-18 1:09 PM); the click on [data-world-open] anywhere still opens the gallery.
+import { openGallery } from './world.js';
 
 const escape = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -62,8 +63,6 @@ export function accountMenu(opts) {
       ${item(L.me, 'Personal dashboard', 'user', opts.here === 'me', 'Your Challenges and connections')}
       ${opts.child ? '' : orgs.map((o) => item(L.org(o.org_id), o.name, 'building', opts.here === o.org_id, KIND[o.kind] || '')).join('')}
       ${opts.staff && !opts.child ? item(L.staff, 'InneRISE administration', 'shield', opts.here === 'staff') : ''}
-      <div class="acct-rule"></div>
-      <button type="button" class="acct-item acct-world" data-world-open style="--t:${escape(currentWorld().tint)}"><span class="acct-ic acct-world-dot" aria-hidden="true"></span><span class="acct-text"><span class="acct-label">Background</span><span class="acct-sub">${escape(currentWorld().name)} · World Collection</span></span></button>
       <div class="acct-rule"></div>
       ${opts.child ? '' : item(L.addBusiness, 'Add a Business', 'plus', false, 'Become a sponsor or business partner')}
       ${opts.child ? '' : item(L.join, 'Join an Organization', 'ticket', opts.here === 'join', 'With an invitation code')}
