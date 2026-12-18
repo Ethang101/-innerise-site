@@ -290,7 +290,7 @@ function challengeCard(c) {
   } else if (st.loading) {
     board = '<div class="mc-board mc-wait">Loading standings…</div>';
   }
-  return `<article class="mc-card${invited ? ' invited' : ''}">
+  return `<article class="mc-card${invited ? ' invited' : ''}" id="ch-${esc(c.id)}">
     <div class="mc-head">${art(challengeArt(c), 'mc-art')}
       <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
         <div class="mc-sub">${esc(how)}</div></div>
@@ -349,6 +349,17 @@ function sinceWords(at) {
   if (h < 24 * 6) return `Since ${new Date(at).toLocaleDateString('en-US', { weekday: 'long' })}`;
   return `Since ${new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 }
+// One adventure can be run several times (three Appalachian Trail races with different people): Home groups them by
+// adventure and links to just those (Ethan 12-18 2:14 PM). Paused ones are left off Home's highlights.
+const advTid = (r) => r.template_id || (r.template && r.template.id) || r.id;
+const isPaused = (r) => r.my_state === 'paused' || r.status === 'paused';
+const advUrl = (tid) => withDemo(`./?section=adventures&adv=${encodeURIComponent(tid)}`);
+function byAdventure(runs) {
+  const m = new Map();
+  for (const r of runs) { const k = advTid(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+  return [...m.values()];
+}
+
 function awayStrip(running, invites, advs, me) {
   const prev = previousLook(running);
   const placeOf = (c) => { const row = ((S.standings[c.id] || {}).rows || []).find((r) => r.user_id === me); return row ? row.place : null; };
@@ -360,20 +371,20 @@ function awayStrip(running, invites, advs, me) {
       const short = r.template.title.replace(/:.*$/, '');
       const gained = (Number(r.total) || 0) - (Number(was.total) || 0);
       for (const st of (r.reached || []).filter((x) => !(was.reached || []).includes(x.name))) {
-        items.push({ hue: 'purple', pic: adventureArt(r.template), big: `You reached ${st.name}`, sub: short });
+        items.push({ key: `adv:${advTid(r)}`, tier: 3, href: advUrl(advTid(r)), hue: 'purple', pic: adventureArt(r.template), big: `You reached ${st.name}`, sub: short });
       }
-      if (gained > 0) items.push({ hue: 'green', pic: adventureArt(r.template), big: `+${measureText(r.template.measure, gained)}`, sub: `on ${short}` });
+      if (gained > 0) items.push({ key: `adv:${advTid(r)}`, tier: 2, rank: gained, href: advUrl(advTid(r)), hue: 'green', pic: adventureArt(r.template), big: `+${measureText(r.template.measure, gained)}`, sub: `on ${short}` });
     }
     for (const c of running) {
       const was = (prev.place || {})[c.id], now = placeOf(c);
       if (!was || !now || was === now) continue;
       items.push(now < was
-        ? { hue: 'gold', pic: challengeArt(c), big: now === 1 ? 'You took the lead' : `Up to ${ord(now)}`, sub: c.title }
-        : { hue: 'blue', pic: challengeArt(c), big: `Now ${ord(now)}`, sub: `${c.title} · ${leftWords(c)}` });
+        ? { key: `ch:${c.id}`, href: `#ch-${c.id}`, hue: 'gold', pic: challengeArt(c), big: now === 1 ? 'You took the lead' : `Up to ${ord(now)}`, sub: c.title }
+        : { key: `ch:${c.id}`, href: `#ch-${c.id}`, hue: 'blue', pic: challengeArt(c), big: `Now ${ord(now)}`, sub: `${c.title} · ${leftWords(c)}` });
     }
     if (invites.length > (prev.invites || 0)) {
       const n = invites.length - (prev.invites || 0);
-      items.push({ hue: 'orange', pic: 'nav-rewards', big: n === 1 ? 'New invitation' : `${n} new invitations`, sub: 'Answer in the InneRISE app' });
+      items.push({ key: 'invites', href: '#me-ch', hue: 'orange', pic: 'nav-rewards', big: n === 1 ? 'New invitation' : `${n} new invitations`, sub: 'Answer in the InneRISE app' });
     }
   }
   // Coming up: the next stop on each adventure, from real progress.
@@ -382,7 +393,7 @@ function awayStrip(running, invites, advs, me) {
     if (!st) continue;
     const left = Number(st.at) - (Number(r.total) || 0);
     if (left > 0 && left <= 0.2 * (Number(r.template.target) || Infinity)) {
-      items.push({ hue: 'orange', pic: adventureArt(r.template), big: `${measureText(r.template.measure, left)} to ${st.name}`, sub: r.template.title.replace(/:.*$/, '') });
+      items.push({ key: `adv:${advTid(r)}`, tier: 1, rank: -left, href: advUrl(advTid(r)), hue: 'orange', pic: adventureArt(r.template), big: `${measureText(r.template.measure, left)} to ${st.name}`, sub: r.template.title.replace(/:.*$/, '') });
     }
   }
   // Remember what Home shows now, once everything has loaded, for the next visit.
@@ -395,11 +406,20 @@ function awayStrip(running, invites, advs, me) {
     for (const c of running) { const p = placeOf(c); if (p) place[c.id] = p; }
     try { localStorage.setItem(lookKey(), JSON.stringify({ at: Date.now(), adv, place, invites: invites.length })); } catch { /* private mode */ }
   }
-  if (!items.length) return '';
+  // One tile per adventure (and per Challenge): a stop reached beats miles gained, which beats the next stop;
+  // across several races of one adventure the biggest gain or the closest stop wins. The tile opens all its races.
+  const seen = new Map();
+  const better = (x, had) => (x.tier || 0) !== (had.tier || 0) ? (x.tier || 0) > (had.tier || 0) : (x.rank || 0) > (had.rank || 0);
+  for (const x of items) {
+    const had = seen.get(x.key);
+    if (!had || better(x, had)) seen.set(x.key, x);
+  }
+  const shown = [...seen.values()];
+  if (!shown.length) return '';
   return `<section class="away" aria-labelledby="me-away">
     <div class="sec-head"><h2 class="sec-title" id="me-away">${esc(prev ? sinceWords(prev.at) : 'Coming up')}</h2></div>
-    <div class="away-grid">${items.slice(0, 6).map((x) => `<div class="away-tile hue-${x.hue}">${art(x.pic, 'away-art')}
-      <div class="away-text"><div class="away-big">${esc(x.big)}</div><div class="away-sub">${esc(x.sub)}</div></div></div>`).join('')}</div>
+    <div class="away-grid">${shown.slice(0, 6).map((x) => `<a class="away-tile hue-${x.hue}" href="${esc(x.href)}">${art(x.pic, 'away-art')}
+      <div class="away-text"><div class="away-big">${esc(x.big)}</div><div class="away-sub">${esc(x.sub)}</div></div></a>`).join('')}</div>
   </section>`;
 }
 
@@ -412,7 +432,9 @@ function homePage() {
   const people = (o.connections || []).filter((c) => c.status === 'accepted');
   const waiting = (o.connections || []).filter((c) => c.status === 'pending' && c.incoming);
   const advs = ((S.adventures || {}).mine || []).filter((r) => r.template && !r.completed_on && ['active', 'paused'].includes(r.status));
-  const lead = advs.slice().sort((a, b) => advPct(b) - advPct(a))[0];
+  const moving = advs.filter((r) => !isPaused(r));
+  // The front page's highlight is Around the World when it's going (Ethan 12-18 2:14 PM); otherwise the furthest along.
+  const lead = moving.find((r) => advTid(r) === 'around_the_world') || moving.slice().sort((a, b) => advPct(b) - advPct(a))[0];
   const stats = ((S.stats || {}).stats || []).filter((x) => x.current && x.key !== 'blood_pressure_diastolic');
   const me = (o.me || {}).user_id;
   const firsts = running.filter((c) => ((S.standings[c.id] || {}).rows || []).some((r) => r.user_id === me && r.place === 1)).length;
@@ -426,10 +448,10 @@ function homePage() {
         <span class="hero-chip">${art('challenge-steps', 'chip-art')}<b>${running.length}</b> ${running.length === 1 ? 'Challenge' : 'Challenges'} going</span>
         ${firsts ? `<span class="hero-chip gold">${CROWN}<b>${firsts}</b> in the lead</span>` : ''}
         ${invites.length ? `<span class="hero-chip">${art('nav-rewards', 'chip-art')}<b>${invites.length}</b> ${invites.length === 1 ? 'invitation' : 'invitations'}</span>` : ''}
-        <span class="hero-chip">${art('adventure-around_the_world', 'chip-art')}<b>${advs.length}</b> ${advs.length === 1 ? 'adventure' : 'adventures'}</span>
+        <span class="hero-chip">${art('adventure-around_the_world', 'chip-art')}<b>${byAdventure(moving).length}</b> ${byAdventure(moving).length === 1 ? 'adventure' : 'adventures'} going</span>
       </div>
     </div>
-    ${lead ? `<a class="hero-adv" href="${esc(sectionUrl('adventures'))}">${progressRing(advPct(lead), adventureArt(lead.template), 150)}
+    ${lead ? `<a class="hero-adv" href="${esc(advUrl(advTid(lead)))}">${progressRing(advPct(lead), adventureArt(lead.template), 150)}
       <div class="hero-adv-text"><div class="hero-adv-name">${esc(lead.template.title.replace(/:.*$/, ''))}</div>
         <div class="hero-adv-pct">${advPct(lead).toFixed(1)}%</div>
         <div class="hero-adv-next">${nextStop(lead) ? `Next: ${esc(nextStop(lead).name)}` : esc(measureText(lead.template.measure, lead.total))}</div></div></a>` : ''}
@@ -442,10 +464,14 @@ function homePage() {
   </section>`;
 
   const advCard = `<section class="side-block" aria-labelledby="me-va"><div class="sec-head"><h2 class="sec-title" id="me-va">Virtual Adventures</h2><a class="side-link" href="${esc(sectionUrl('adventures'))}">All</a></div><div class="side-card adv-side">
-    ${advs.length ? advs.slice(0, 3).map((r) => `<a class="adv-mini" href="${esc(sectionUrl('adventures'))}">${art(adventureArt(r.template), 'adv-mini-art')}
-      <div class="adv-mini-text"><div class="adv-mini-name">${esc(r.template.title.replace(/:.*$/, ''))}</div>
+    ${advs.length ? byAdventure(advs).sort((a, b) => Number(a.every(isPaused)) - Number(b.every(isPaused))).slice(0, 4).map((g) => {
+    const r = g.slice().sort((a, b) => advPct(b) - advPct(a))[0];
+    const paused = g.every(isPaused);
+    return `<a class="adv-mini${paused ? ' paused' : ''}" href="${esc(advUrl(advTid(r)))}">${art(adventureArt(r.template), 'adv-mini-art')}
+      <div class="adv-mini-text"><div class="adv-mini-name">${esc(r.template.title.replace(/:.*$/, ''))}${paused ? ' <span class="adv-mini-tag">PAUSED</span>' : ''}</div>
         <div class="track"><span style="width:${advPct(r).toFixed(2)}%"></span></div>
-        <div class="adv-mini-sub">${esc(measureText(r.template.measure, Math.min(Number(r.total) || 0, Number(r.template.target) || Infinity)))} · ${advPct(r).toFixed(1)}%</div></div></a>`).join('')
+        <div class="adv-mini-sub">${g.length > 1 ? `${g.length} races · best ${advPct(r).toFixed(1)}%` : `${esc(measureText(r.template.measure, Math.min(Number(r.total) || 0, Number(r.template.target) || Infinity)))} · ${advPct(r).toFixed(1)}%`}</div></div></a>`;
+  }).join('')
     : `<p class="side-empty">${S.adventures ? 'Start one in the InneRISE app.' : 'Loading…'}</p>`}
   </div></section>`;
 
@@ -462,7 +488,7 @@ function homePage() {
     : '<p class="side-empty">Connect with people in the InneRISE app.</p>'}
   </div></section>`;
 
-  return `${hero}${awayStrip(running, invites, advs, me)}<div class="home-grid">${chSection}<div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
+  return `${hero}${awayStrip(running, invites, moving, me)}<div class="home-grid">${chSection}<div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
 }
 
 const loadingCard = () => '<section class="glass card me-loading" role="status"><p class="muted">Loading…</p></section>';
@@ -556,8 +582,11 @@ function adventuresPage() {
   if (!S.adventures) return head + loadingCard();
   const mine = (S.adventures.mine || []).filter((r) => r.template);
   const done = (r) => !!r.completed_on;
-  const going = mine.filter((r) => !done(r) && ['active', 'paused'].includes(r.status));
-  const finished = mine.filter(done);
+  // ?adv=appalachian_trail (from a Home card): just that adventure's races.
+  const only = param('adv');
+  const pick = only ? mine.filter((r) => advTid(r) === only) : mine;
+  const going = pick.filter((r) => !done(r) && ['active', 'paused'].includes(r.status));
+  const finished = pick.filter(done);
   // Who it's with, the app's own words (Adventures.swift whoLine): "Just you", "Side by Side · 2", "Shared Goal · 4", "Compete · 3".
   const whoLine = (r) => {
     const n = (r.members || []).length, mode = r.mode, who = r.who || (mode === 'solo' ? 'solo' : mode ? 'group' : 'solo');
@@ -579,7 +608,7 @@ function adventuresPage() {
       <div class="adv-top">${progressRing(pct, adventureArt(t), 118)}
         <div class="adv-head"><h3 class="adv-title">${esc(t.title)}</h3>
           <div class="adv-who">${esc(whoLine(r))}</div>
-          ${done(r) ? '<span class="tag tag-mint">Completed</span>' : paused ? '<span class="tag">Paused</span>' : ''}
+          ${done(r) ? '<span class="tag tag-mint">Completed</span>' : paused ? '<span class="tag">PAUSED</span>' : ''}
           <div class="adv-numbers"><span class="adv-total">${esc(measureText(t.measure, total))}</span><span class="adv-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span></div>
           <div class="adv-of">of ${esc(measureText(t.measure, target))}</div></div></div>
       <div class="track track-route"><span style="width:${pct.toFixed(2)}%"></span>${stops.map((x) => `<i style="left:${Math.min(100, (Number(x.at) / target) * 100).toFixed(2)}%" class="${Number(x.at) <= total ? 'hit' : ''}" title="${esc(x.name)}"></i>`).join('')}</div>
@@ -592,7 +621,9 @@ function adventuresPage() {
     return `${head}<section class="side-card empty-big">${art('adventure-around_the_world', 'empty-art')}<p class="empty-title">No adventures yet</p>
       <p class="empty-text">Start one in the InneRISE app: Virtual Adventures.</p></section>`;
   }
-  return `${head}
+  const filterBar = only && pick.length ? `<div class="adv-filter"><span>${esc(pick[0].template.title.replace(/:.*$/, ''))} · ${pick.length} ${pick.length === 1 ? 'race' : 'races'}</span>
+    <a class="side-link" href="${esc(sectionUrl('adventures'))}">All adventures</a></div>` : '';
+  return `${head}${filterBar}
     ${going.length ? `<h2 class="group-title hue-sky">In progress</h2><div class="adv-grid">${going.map(card).join('')}</div>` : ''}
     ${finished.length ? `<h2 class="group-title hue-mint">Completed</h2><div class="adv-grid">${finished.map(card).join('')}</div>` : ''}`;
 }
@@ -740,6 +771,20 @@ const FORMS = {
   },
 };
 
+// Links inside the dashboard (./?section=...) switch page without reloading.
+app.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const a = e.target.closest('a[href^="./?"]');
+  if (!a || !app.contains(a) || a.target) return;
+  e.preventDefault();
+  history.pushState(null, '', a.getAttribute('href'));
+  render();
+  const id = a.hash && a.hash.slice(1);
+  requestAnimationFrame(() => {
+    const t = id && document.getElementById(id);
+    if (t) t.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
+  });
+});
 app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || !app.contains(el)) return;

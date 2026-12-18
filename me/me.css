@@ -312,3 +312,12 @@ body:has(.me-shell)::before {
 .join-small .btn-primary { min-height: 42px; font-size: 15px; }
 .join-small .input-code { border: 0 !important; outline: none; background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
 .join-small .input-code:focus { background: rgba(255, 255, 255, 0.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+
+/* Home highlights open what they're about (Ethan 12-18 2:14 PM): tiles are links; paused adventures say PAUSED. */
+.me-shell a.away-tile { color: inherit; text-decoration: none; cursor: pointer; transition: transform 0.15s ease, background 0.2s; }
+.me-shell a.away-tile:hover { transform: translateY(-2px); }
+.me-shell a.away-tile:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.8); outline-offset: 2px; }
+.me-shell .adv-mini.paused { opacity: 0.72; }
+.me-shell .adv-mini-tag { margin-left: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.72); }
+.me-shell .adv-filter { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; font-weight: 600; color: #fff; }
+.me-shell .mc-card { scroll-margin-top: 90px; }
