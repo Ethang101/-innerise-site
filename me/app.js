@@ -109,9 +109,10 @@ async function load() {
     S.role = await rpc.familyRole();
     if (S.role !== 'child') {
       const [orgs, staff, overview] = await Promise.all([
-        rpc.mine(),
+        rpc.mine().catch(() => []),
         rpc.isStaff().then((v) => v === true).catch(() => false),
-        rpc.connectOverview(),
+        // One part that can't load must not blank the whole page (live site, 12-18).
+        rpc.connectOverview().catch(() => ({})),
       ]);
       S.orgs = orgs || [];
       S.staff = staff;

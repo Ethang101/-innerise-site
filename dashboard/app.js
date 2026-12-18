@@ -14,6 +14,10 @@ import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js';
 
+// Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
+// server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
+const SIGNIN_GOOGLE_ON = false;
+const SIGNIN_PHONE_ON = false;
 const app = document.getElementById('app');
 const layer = document.getElementById('layer');
 const toasts = document.getElementById('toasts');
@@ -1165,7 +1169,7 @@ function signInPage() {
       </form>`;
   } else {
     body = `<button class="btn btn-block sso sso-apple" data-act="apple">${icon('apple')}<span>Continue with Apple</span></button>
-      <button class="btn btn-block sso sso-google" data-act="google">${GOOGLE_G}<span>Continue with Google</span></button>
+      ${SIGNIN_GOOGLE_ON ? `<button class="btn btn-block sso sso-google" data-act="google">${GOOGLE_G}<span>Continue with Google</span></button>` : ''}
       ${s.step === 'phone'
     ? `<div class="or"><span>or</span></div>
          <form data-form="send-phone-code" class="stack" novalidate>
@@ -1182,11 +1186,11 @@ function signInPage() {
              <input id="email" class="input" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(s.email)}" data-autofocus></label>
            <button class="btn btn-primary btn-block" type="submit">Email me a code</button>
          </form>
-         <button class="link-btn" data-act="phone-start">Use a phone number instead</button>`
+         ${SIGNIN_PHONE_ON ? `<button class="link-btn" data-act="phone-start">Use a phone number instead</button>` : ''}`
     : `<div class="or"><span>or use a one-time code</span></div>
        <div class="code-ways">
          <button class="code-way" data-act="email-start">${icon('mail')}<span><strong>Email</strong><small>We email you a 6-digit code</small></span></button>
-         <button class="code-way" data-act="phone-start">${icon('phone')}<span><strong>Phone</strong><small>We text you a 6-digit code</small></span></button>
+         ${SIGNIN_PHONE_ON ? `<button class="code-way" data-act="phone-start">${icon('phone')}<span><strong>Phone</strong><small>We text you a 6-digit code</small></span></button>` : ''}
        </div>`}`;
   }
   // One universal entrance (Ethan, 12-17 2:53 PM): the same page for personal accounts, businesses, schools and partners.
