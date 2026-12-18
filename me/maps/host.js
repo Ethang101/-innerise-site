@@ -3,7 +3,12 @@
 // mountains use trailmap.html; Around the World uses explore.html (the globe). This file plays the app's part: it hands the
 // page one MessagePort ("innerise-bridge-v1") and sends the same `show` message the app sends, from the same server numbers.
 // No names other than first names, no ids, no health records cross into the page.
-import { PACK_ROOT, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js';
+import { PACK_ROOT, PACKS, atwShow, globeRace, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js';
+
+// The new 3D globe (Own Globe, website first): only on the test switch (?globe3d) until Ethan approves it for everyone.
+// It loads nothing until startGlobe() runs, so the page can check who may see it first.
+const GLOBE3D = (() => { try { return new URLSearchParams(location.search).has('globe3d') || localStorage.getItem('innerise.globe3d') === '1'; } catch { return false; } })();
+const GLOBE_ROOT = new URL('../globe/', import.meta.url).href;
 
 const MI = 1609.344;
 let box = null, frame = null, port = null, current = null, lastFocus = null;
@@ -105,6 +110,24 @@ function onClick(e) {
   }
 }
 
+// The 3D globe in the same window: its page waits (?wait), gets the race, then starts. Same-origin frame.
+async function openGlobe3d(run, ctx, routeId, stage, wait, title) {
+  box.querySelectorAll('[data-map^="light:"], [data-map="recenter"]').forEach((x) => { x.hidden = true; });
+  frame.src = `${GLOBE_ROOT}index.html?wait`;
+  stage.append(frame);
+  const myFrame = frame;
+  const loaded = new Promise((res) => frame.addEventListener('load', res, { once: true }));
+  const race = await globeRace(run, ctx, routeId).catch(() => null);
+  if (frame !== myFrame) return;
+  if (!race) { wait.textContent = 'Your Around the World start isn\'t set yet. Set your Home Base in the InneRISE app, then open this map again.'; frame.remove(); frame = null; return; }
+  await loaded;
+  if (frame !== myFrame) return;
+  const w = frame.contentWindow;
+  if (!w || typeof w.startGlobe !== 'function') { wait.textContent = 'The 3D globe isn\'t ready on this site yet.'; return; }
+  window.__globeRace = race;   // test hook (headless checks)
+  try { w.startGlobe({ race, base: GLOBE_ROOT }); wait.hidden = true; } catch { wait.textContent = 'The 3D globe couldn\'t start. Close it and try again.'; }
+}
+
 export function close() {
   if (!box) return;
   if (document.fullscreenElement) document.exitFullscreen?.();
@@ -156,6 +179,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
+  if (atw && GLOBE3D) return openGlobe3d(run, ctx, routeId, stage, wait, title);
   frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=dots1218', import.meta.url).href;
   stage.append(frame);
 

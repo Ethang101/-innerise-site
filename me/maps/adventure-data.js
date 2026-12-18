@@ -69,7 +69,7 @@ function arc(a, b) {
 
 // The saved start ([lon, lat] + place), as AroundTheWorldStart.resolve: the server's answer; a failed call falls back to
 // the home state's centre; "needs home" means no start at all.
-async function resolveStart(run, ctx) {
+export async function resolveStart(run, ctx) {
   let reply = null;
   try { reply = ctx.startPoint ? await ctx.startPoint(run.id) : null; } catch { reply = null; }
   if (reply && reply.ok === true && !reply.error) {
@@ -153,4 +153,28 @@ export function chunkOrder(chunks, lat) {
   if (!Number.isFinite(lat)) return list;
   const gap = (c) => (lat < c.south ? c.south - lat : lat > c.north ? lat - c.north : 0);
   return list.map((c, i) => [c, i]).sort((a, b) => gap(a[0]) - gap(b[0]) || a[1] - b[1]).map((x) => x[0]);
+}
+
+// The new 3D globe's race (website first, Ethan 12-18 2:29 PM): window.GLOBE_RACE's shape. Route ids are the app's
+// (AroundTheWorldRoutes.swift); the globe works out stops and the traveler (w walk/run, c cycle, p paddle) itself.
+// First names only, never ids. null = no start yet.
+export async function globeRace(run, ctx = {}, routeId = 'classic') {
+  const file = await routes();
+  const route = routeId === 'classic' || file[routeId] ? routeId : 'classic';
+  let start = null;
+  if (route !== 'around_the_equator') {
+    const st = await resolveStart(run, ctx);
+    if (!st) return null;
+    start = { lat: st.point[1], lon: st.point[0] };
+  }
+  const race = { route, start, metres: Math.max(0, Number(run.total) || 0), units: ctx.units === 'km' ? 'km' : 'mi', others: [] };
+  const sp = run.by_activity?.spans;
+  if (sp && typeof sp.kinds === 'string' && Array.isArray(sp.to_m) && sp.kinds.length && sp.kinds.length === sp.to_m.length)
+    race.spans = { kinds: sp.kinds.slice(0, 6000), to_m: sp.to_m.slice(0, 6000).map((m) => Math.max(0, Number(m) || 0)) };
+  if (run.mode === 'side_by_side' || run.mode === 'compete') {
+    race.others = (run.members || []).filter((m) => m && !m.me && typeof m.name === 'string').slice(0, 50).map((m) => ({
+      name: String(m.name).split(' ')[0].slice(0, 40), slot: Number.isFinite(Number(m.slot)) ? Number(m.slot) : 0,
+      metres: Math.max(0, Number(m.total) || 0) }));
+  }
+  return race;
 }
