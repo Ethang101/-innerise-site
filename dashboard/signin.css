@@ -8,14 +8,14 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
   position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: 1fr 1fr; background: #ffffff; color: var(--ink);
   font-family: var(--body); overflow: auto;
 }
-/* The photograph breathes; the words end on the lake, above the chair (Ethan 12-18 9:34 AM), in the sign-in panel's own modern
+/* The photograph breathes; the words sit over the water (Ethan 12-18 9:41 AM), in the sign-in panel's own modern
    sans-serif (9:30 AM: no serif or decorative fonts): headline 48-54px semibold, supporting text 20-22px regular. */
 .signin-photo {
   position: relative; min-height: 100%; overflow: hidden;
-  background: linear-gradient(180deg, rgba(8, 18, 32, 0) 6%, rgba(8, 18, 32, 0.34) 18%, rgba(8, 18, 32, 0.34) 34%, rgba(8, 18, 32, 0) 46%),
+  background: linear-gradient(180deg, rgba(8, 18, 32, 0) 14%, rgba(8, 18, 32, 0.34) 26%, rgba(8, 18, 32, 0.34) 45%, rgba(8, 18, 32, 0) 58%),
     url('../assets/img/signin/rise-before-you-scroll.webp') center 62% / cover no-repeat;
 }
-.signin-photo-text { position: absolute; bottom: 64.5%; left: 56px; right: 40px; max-width: 600px; }   /* ends on the lake, above the chair */
+.signin-photo-text { position: absolute; top: 35.5%; left: 56px; right: 40px; max-width: 600px; transform: translateY(-50%); }   /* centred on the lake (Ethan 9:41 AM) */
 .signin-photo-line { margin: 0; font-family: var(--display); font-weight: 600; font-size: clamp(48px, 3.7vw, 54px); line-height: 1.08;
   letter-spacing: -0.02em; text-wrap: balance; color: #ffffff; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.32); }
 .signin-photo-sub { margin: 16px 0 0; max-width: 520px; font-family: var(--body); font-weight: 400; font-size: clamp(20px, 1.5vw, 22px);
@@ -81,9 +81,9 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
 /* Tablets upright and phones: the photograph on top, tall enough to keep the phone and the lake in view */
 @media (max-width: 900px) {
   .signin-split { grid-template-columns: 1fr; grid-template-rows: auto auto; }
-  .signin-photo { min-height: 74vh; background-image: linear-gradient(180deg, rgba(8, 18, 32, 0.2) 0%, rgba(8, 18, 32, 0.4) 15%, rgba(8, 18, 32, 0.36) 38%, rgba(8, 18, 32, 0) 50%),
+  .signin-photo { min-height: 74vh; background-image: linear-gradient(180deg, rgba(8, 18, 32, 0) 14%, rgba(8, 18, 32, 0.4) 26%, rgba(8, 18, 32, 0.4) 52%, rgba(8, 18, 32, 0) 64%),
     url('../assets/img/signin/rise-before-you-scroll-small.webp'); background-position: center 60%; }
-  .signin-photo-text { bottom: 58%; left: 24px; right: 24px; }
+  .signin-photo-text { top: 39%; left: 24px; right: 24px; }
   .signin-photo-line { font-size: 36px; }
   .signin-photo-sub { font-size: 17px; margin-top: 10px; }
   .signin-side { align-items: flex-start; padding: 32px 22px 40px; }
