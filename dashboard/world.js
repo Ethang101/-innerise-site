@@ -23,6 +23,18 @@ export const WORLD = [
   { id: 'arctic-midnight', name: 'Arctic Midnight', place: 'Norway', collection: 'free', tint: '#5B8FD0', ready: true, pos: '45% 50%' },
   { id: 'desert-glow', name: 'Desert Glow', place: 'Arizona', collection: 'free', tint: '#DC8B6C', ready: true, pos: '28% 50%' },
   { id: 'emerald-escape', name: 'Emerald Escape', place: 'Ireland', collection: 'free', tint: '#79A25A', ready: true, pos: '24% 50%' },
+  // Ethan's 12-17 7:53 PM collection of 11 (tier not decided: shown free in the private preview)
+  { id: 'still-morning', name: 'Still Morning', place: 'Alpine yoga studio', collection: 'free', tint: '#968C7F', ready: true, pos: '50% 50%' },
+  { id: 'cove-retreat', name: 'Cove Retreat', place: 'Hawaii massage room', collection: 'free', tint: '#887B65', ready: true, pos: '50% 50%' },
+  { id: 'cap-martin', name: 'Cap Martin', place: 'Riviera villa', collection: 'free', tint: '#8E8D88', ready: true, pos: '50% 50%' },
+  { id: 'harbor-studio', name: 'Harbor Studio', place: 'Monaco office', collection: 'free', tint: '#948B84', ready: true, pos: '50% 50%' },
+  { id: 'harbor-steps', name: 'Harbor Steps', place: 'Manarola, Italy', collection: 'free', tint: '#807D7B', ready: true, pos: '50% 50%' },
+  { id: 'seine-at-dawn', name: 'Seine at Dawn', place: 'Paris, France', collection: 'free', tint: '#979A9E', ready: true, pos: '50% 50%' },
+  { id: 'spring-in-osaka', name: 'Spring in Osaka', place: 'Osaka, Japan', collection: 'free', tint: '#718FA0', ready: true, pos: '50% 50%' },
+  { id: 'west-lake-mist', name: 'West Lake Mist', place: 'Hangzhou, China', collection: 'free', tint: '#878D86', ready: true, pos: '50% 50%' },
+  { id: 'first-light', name: 'First Light', place: 'Private jet', collection: 'free', tint: '#AE908B', ready: true, pos: '50% 50%' },
+  { id: 'after-hours', name: 'After Hours', place: 'Grand tourer', collection: 'free', tint: '#5A5458', ready: true, pos: '50% 50%' },
+  { id: 'midnight-reserve', name: 'Midnight Reserve', place: 'Mechanical watch', collection: 'free', tint: '#322E30', ready: true, pos: '50% 50%' },
   // Earned on Virtual Adventures and Around the World (his examples first)
   { id: 'himalayan-sunrise', name: 'Himalayan sunrise', place: 'Nepal', collection: 'earned', tint: '#F0B27A', ready: false,
     earn: { adventure: 'everest', words: 'Reach the summit of Mount Everest' } },

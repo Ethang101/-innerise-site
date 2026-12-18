@@ -197,3 +197,10 @@ nav.top:not(.at-top) { left: 12px; right: 12px; top: 8px; border-radius: 22px; b
 /* Busiest times week bars: half as wide (Ethan 12-17 5:33 PM). */
 .pi-busy-bar { max-width: 15px !important; margin: 0 auto; }
 .pi-busy-day.top .pi-busy-bar i { box-shadow: none !important; }
+/* No borders and never mint on buttons (Ethan 12-17 7:53 PM). Buttons = indigo-to-blue glass. */
+.wc-use { border: 0 !important; background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.28) !important; }
+.wc-use.on { background: linear-gradient(180deg, #4A5BC4 0%, #3B78D0 100%) !important; color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 16px rgba(30, 60, 160, 0.45) !important; }
+.wc-card.on { border-color: rgba(255, 255, 255, 0.14) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 26px rgba(0, 0, 0, 0.3) !important; }
+.wc-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
