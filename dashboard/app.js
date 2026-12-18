@@ -9,7 +9,7 @@
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
 import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js';
-import { accountMenu, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks } from './account-menu.js?v=bgset1218';
+import { accountMenu, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks } from './account-menu.js?v=reg1218';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js';
@@ -1224,18 +1224,64 @@ function signInPage() {
 const GOOGLE_G = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 
 // Register an organization -------------------------------------------------------------------------
+// Registration: five guided steps (Ethan 12-18 1:49 PM). 1 What brings you (one or more categories, so one account can both
+// sponsor public challenges and run its own team's), 2 Your details (only what that category needs), 3 Confirm it's you,
+// 4 Your setup (places, logo, how payment works), 5 Get started. The organization is created at the end of step 2 and saved
+// as it goes, so leaving and coming back picks up at the same step (a draft in this browser, see saveReg).
+const CATS = {
+  sponsor: { title: 'Business & Sponsorships', blurb: 'Promote your business, sponsor challenges and offer rewards.', art: 'partners-store' },
+  workplace: { title: 'Workplace & Employees', blurb: 'Improve employee wellness, focus and team engagement.', art: 'org-department' },
+  school: { title: 'Schools & Districts', blurb: 'Support student wellness, focus and schoolwide challenges.', art: 'org-school-district' },
+  college: { title: 'Colleges & Universities', blurb: 'Engage students, faculty and campus communities.', art: 'org-college' },
+};
+const CAT_ORDER = ['sponsor', 'workplace', 'school', 'college'];
+const REG_STEPS = ['What brings you', 'Your details', 'Confirm', 'Your setup', 'Get started'];
+const catsFor = (p) => (p === 'partner' ? ['sponsor'] : p === 'business' ? ['workplace'] : ['school', 'district', 'education'].includes(p) ? ['school']
+  : p === 'college' ? ['college'] : []);
+// The organization's own kind comes from its main category; the others are switched on by InneRISE as extra programs
+// (068's offers_workplace and offers_challenges), so one organization never needs a second account.
+function primaryKind(cats, size) {
+  if (cats.includes('sponsor')) return 'partner';
+  if (cats.includes('workplace')) return 'business';
+  if (cats.includes('school')) return size === 'district' ? 'district' : 'school';
+  return 'college';
+}
+const extraCats = (r) => (r.cats || []).slice(1);
+const catNames = (cats) => cats.map((c) => CATS[c].title).join(' and ');
+// The draft: this browser only, per account. The organization itself is already saved on InneRISE from step 2 on.
+const regKey = () => `innerise.reg.${(S.user && S.user.id) || 'x'}`;
+function saveReg() {
+  try {
+    if (S.registering) localStorage.setItem(regKey(), JSON.stringify({ ...S.registering, code: null }));
+    else localStorage.removeItem(regKey());
+  } catch { /* private mode: it just won't resume */ }
+}
+function savedReg() {
+  try { return JSON.parse(localStorage.getItem(regKey()) || 'null'); } catch { return null; }
+}
+// A draft that can still be finished: before step 2, or for an organization this account still runs.
+function resumableReg() {
+  const d = savedReg();
+  if (!d || !d.step) return null;
+  if (!d.orgId) return d.step === 1 ? d : null;
+  return dashOrgs().some((o) => o.org_id === d.orgId) && d.step < 5 ? d : null;
+}
+function setReg(r) { S.registering = r; saveReg(); render(); }
+
+function regProgress(step) {
+  return `<div class="pi-steps reg-progress" aria-label="Step ${step} of 5"><p class="pi-steps-text">Step ${step} of 5 · ${esc(REG_STEPS[step - 1])}</p>
+    <div class="pi-steps-line" aria-hidden="true">${REG_STEPS.map((_, i) => `<i class="${i + 1 < step ? 'done' : i + 1 === step ? 'on' : ''}"></i>`).join('')}</div></div>`;
+}
+
 function registerPage() {
+  if (!S.registering) {
+    const d = resumableReg();
+    S.registering = d || { step: 1, cats: catsFor(param('kind')) };
+  }
   const r = S.registering;
-  const entry = entryFor(r ? r.kind : param('kind'));
-  if (!r && !entry.kinds.includes(S.regKind)) S.regKind = entry.pick || entry.kinds[0];
-  const kind = r ? r.kind : S.regKind;
+  const step = r.step || 1;
+  const kind = r.kind || (r.cats && r.cats.length ? primaryKind(r.cats, r.size) : 'business');
   const w = words(kind);
-  const step = r ? r.step : 1;
-  // Item 15 (draft): a partner business adds a payment method as the last step (Stripe saves it; nothing is charged).
-  // The Payment step shows only once the server has it (S9), which is known once the business is registered.
-  const steps = kind === 'partner' && r && r.payments ? [w.Org, 'Details', 'Confirm', 'Payment'] : [w.Org, 'Details', 'Confirm'];
-  const stepper = `<ol class="steps" aria-label="Steps">${steps.map((t, i) => `<li class="${i + 1 < step ? 'done' : i + 1 === step ? 'current' : ''}"${i + 1 === step ? ' aria-current="step"' : ''}>
-      <span class="step-dot">${i + 1 < step ? icon('check') : i + 1}</span><span class="step-text">${esc(t)}</span></li>`).join('')}</ol>`;
   const memberOf = (S.orgs || []).filter((o) => ORG_KINDS.includes(o.kind) && ['active', 'pending'].includes(o.status) && !sectionsFor(o).length);
   // Someone who is only a member (no role to manage anything): their organization lives in the app, never an empty page here.
   const memberNote = step === 1 && memberOf.length && !dashOrgs().length
@@ -1246,72 +1292,144 @@ function registerPage() {
         <p class="muted">The website is for administrators, managers and teachers. To help run ${memberOf.length === 1 ? esc(memberOf[0].name) : 'one of them'} here, ask one of its administrators to give you a role.</p>
         ${APP_DEVICE ? `<div><a class="btn btn-app" href="${esc(appHref(memberOf[0].org_id, 'overview'))}" data-app-link>${icon('phone')}<span>Open in the InneRISE app</span></a></div>` : ''}
       </div></section>`
-    : step === 1 && memberOf.length
-      ? `<p class="note">${memberOf.map((o) => `You're in ${esc(o.name)} as ${esc(article(typeLabel(o.member_type, words(o.kind)).toLowerCase()))}.`).join(' ')}
-       To manage it here, ask one of its administrators to make you an administrator.</p>` : '';
-  // Nothing to open here yet: register an organization, or join one with a code (that happens in the app).
-  const joinCard = !r && step === 1 && !dashOrgs().length && !memberOf.length && !param('kind')
-    ? `<section class="glass card explain-card join-card">${ring('ticket')}<div class="stack">
-        <h2 class="card-title">Joining your organization instead?</h2>
-        <p>If your organization gave you an invite code, join with it in the InneRISE app: <strong>Protection → Organizations → Join with a code.</strong></p>
-        <p class="muted">Registering is for the person setting up a company, school, district, college or partner business on InneRISE.</p>
-      </div></section>` : '';
-  let card = '';
-  if (step === 1) {
-    const choice = entry.kinds.length > 1
-      ? `<fieldset class="kind-choice"><legend class="field-label">What are you registering?</legend>
-          <div class="kind-options">${entry.kinds.map((k) => `<label class="kind-opt">
-            <input type="radio" name="kind" value="${k}"${k === kind ? ' checked' : ''} data-change="reg-kind">
-            <span class="kind-card">${ring(KIND_CHOICES[k].icon, 'sm')}<span class="kind-text"><strong>${KIND_CHOICES[k].title}</strong>
-            <small>${KIND_CHOICES[k].blurb}</small></span></span></label>`).join('')}</div></fieldset>`
-      : '';
-    const checked = kind !== 'business'
-      ? `<div class="explain">${ring('clock', 'sm')}<p>InneRISE checks every ${esc(w.org)} by hand. You can set everything up right away; inviting people starts once it's verified.</p></div>`
-      : '';
-    card = `<form data-form="reg-1" data-keep="reg1" class="stack" novalidate>
-      ${choice}
-      <h2 class="card-title">Your ${esc(w.org)}</h2>
-      <label class="field"><span class="field-label">${esc(w.Org)} name</span>
-        <input id="reg-name" class="input" name="name" maxlength="80" autocomplete="organization" placeholder="${esc(w.placeholders.name)}" data-autofocus></label>
-      <label class="field"><span class="field-label">Time zone</span>
-        <select id="reg-tz" class="input" name="tz">${tzOptions(LOCAL_TZ)}</select>
-        <span class="field-help">Used for challenge days and report dates. You can change it later.</span></label>
-      ${kind === 'partner' ? `<label class="field"><span class="field-label">Your name</span>
-        <input id="reg-my-name" class="input" name="my_name" maxlength="60" autocomplete="name" placeholder="Dana Lee">
-        <span class="field-help">Shown to your team and on terms you accept for your ${esc(w.org)}.</span></label>
-      <div class="explain">${ring('shield', 'sm')}<p>No InneRISE app profile needed: this sign-in is only for running your ${esc(w.org)}.
-        If you also use the InneRISE app with it, your own Challenges, health information and friends stay in the app and are never shared with your ${esc(w.org)}.</p></div>` : ''}
-      ${checked}
-      <p class="form-error" role="alert" hidden></p>
-      <div class="form-actions"><button class="btn btn-primary" type="submit">Register ${esc(w.org)}</button></div>
-    </form>`;
-  } else if (step === 2) {
-    card = `<form data-form="reg-2" class="stack" novalidate>
-      <h2 class="card-title">${esc(w.Org)} details</h2>
-      <p class="muted">All optional. You can add or change these any time in Settings.</p>
-      ${detailFields({ country: LOCAL_COUNTRY }, { w, prefix: 'reg', withName: false, withTz: false })}
-      <p class="form-error" role="alert" hidden></p>
-      <div class="form-actions"><button class="btn" type="button" data-act="reg-skip">Skip</button>
-        <button class="btn btn-primary" type="submit">Save and continue</button></div>
-    </form>`;
-  } else if (step === 4) {
-    card = paymentStep(r, w);
-  } else {
-    card = confirmCard(r, w, kind);
-  }
-  const back = !r && (dashOrgs().length || S.staff) ? `<a class="link-btn small back-link" href="${esc(urlFor({}))}" data-nav>${icon('arrow')}<span>Back to dashboard</span></a>` : '';
+    : '';
+  const joinCard = step === 1 && !dashOrgs().length && !memberOf.length && !param('kind')
+    ? `<p class="note reg-join-note">Joining an organization that already uses InneRISE? Use its invite code in the InneRISE app: Protection → Organizations → Join with a code.</p>` : '';
+  let card;
+  if (step === 1) card = regCats(r);
+  else if (step === 2) card = regDetails(r, kind, w);
+  else if (step === 3) card = confirmCard(r, w, kind);
+  else if (step === 4) card = regSetup(r, kind, w);
+  else card = regStart(r, kind, w);
+  const back = (dashOrgs().length || S.staff) ? `<button class="link-btn small back-link" type="button" data-act="reg-later">${icon('arrow')}<span>${r.orgId ? 'Save and finish later' : 'Back to dashboard'}</span></button>` : '';
   const account = `${demoTag()}<span class="site-email" title="${esc(S.user.email)}">${esc(S.user.email)}</span><button class="link-btn" data-act="sign-out">Sign out</button>`;
-  return `<div class="solo-page">${siteTop(entry.family, account, ' account')}
-    <main class="solo">
+  return `<div class="solo-page">${siteTop(step === 1 ? 'any' : FAMILY[kind] || 'any', account, ' account')}
+    <main class="solo reg-solo">
       ${back}
       ${noticeBanner()}
-      <h1 class="page-title">${esc(r ? w.registerTitle : entry.title)}</h1>
-      <p class="page-sub">${steps.length === 4 ? 'Four' : 'Three'} short steps. You can change everything later.</p>
+      <h1 class="page-title">${step === 1 ? 'Set up InneRISE for your organization' : r.name ? esc(r.name) : esc(w.registerTitle)}</h1>
+      <p class="page-sub">Five short steps. Your progress is saved, so you can finish later.</p>
       ${memberNote}
-      ${joinCard}
-      ${stepper}
+      ${regProgress(step)}
       <section class="glass card">${card}</section>
+      ${joinCard}
     </main>${siteFoot()}</div>`;
+}
+
+// Step 1: large picture cards; pick one or more.
+function regCats(r) {
+  const cats = r.cats || [];
+  return `<form data-form="reg-cats" class="stack" novalidate>
+    <h2 class="card-title">What brings you to InneRISE?</h2>
+    <p class="muted">Pick everything that fits. One account covers them all, like a business that sponsors public challenges and also runs its own team's.</p>
+    <div class="reg-cats">${CAT_ORDER.map((c) => `<label class="reg-cat">
+      <input type="checkbox" name="cat" value="${c}"${cats.includes(c) ? ' checked' : ''} data-change="reg-cat">
+      <span class="reg-cat-card"><img src="../assets/app-art/${CATS[c].art}.webp" alt="" width="72" height="72">
+        <span class="reg-cat-text"><strong>${esc(CATS[c].title)}</strong><small>${esc(CATS[c].blurb)}</small></span>
+        <span class="reg-cat-tick" aria-hidden="true">${icon('check')}</span></span></label>`).join('')}</div>
+    <p class="form-error" role="alert" hidden></p>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Continue</button></div>
+  </form>`;
+}
+
+// Step 2: only what this category needs. Name, then (schools) one school or a district, your name (businesses), how to
+// reach you and where you are. Address and time zone work in any country.
+function regDetails(r, kind, w) {
+  const d = r.details || {};
+  const edu = (r.cats || []).includes('school') && !(r.cats || []).some((c) => c === 'sponsor' || c === 'workplace');
+  const made = !!r.orgId;
+  const size = r.size || 'school';
+  const f = (name, label, attrs = '', help = '', span = '') => `<label class="field${span}"><span class="field-label">${label}</span>
+    <input id="reg-${name}" class="input" name="${name}" value="${esc(d[name] || '')}" ${attrs}>${help ? `<span class="field-help">${help}</span>` : ''}</label>`;
+  const country = d.country || LOCAL_COUNTRY;
+  return `<form data-form="reg-details" data-keep="regd" class="stack" novalidate>
+    <h2 class="card-title">${esc(w.Org)} details</h2>
+    ${edu && !made ? `<fieldset class="kind-choice"><legend class="field-label">Are you registering</legend>
+      <div class="kind-options">${[['school', 'One school'], ['district', 'A district with several schools']].map(([v, t]) => `<label class="kind-opt">
+        <input type="radio" name="size" value="${v}"${size === v ? ' checked' : ''} data-change="reg-size"><span class="kind-card"><span class="kind-text"><strong>${t}</strong></span></span></label>`).join('')}</div></fieldset>` : ''}
+    <div class="form-grid">
+      <label class="field span-2"><span class="field-label">${esc(w.Org)} name</span>
+        <input id="reg-name" class="input" name="name" maxlength="80" autocomplete="organization" placeholder="${esc(w.placeholders.name)}" value="${esc(r.name || '')}"${made ? ' readonly aria-readonly="true"' : ' data-autofocus'}>
+        ${made ? `<span class="field-help">Saved. You can change it later in Settings.</span>` : ''}</label>
+      ${!made && (kind === 'partner' || kind === 'business') ? `<label class="field span-2"><span class="field-label">Your name</span>
+        <input id="reg-my_name" class="input" name="my_name" maxlength="60" autocomplete="name" placeholder="Dana Lee" value="${esc(r.myName || '')}">
+        <span class="field-help">Shown to your team. Your own InneRISE app activity and health information are never shared with your ${esc(w.org)}.</span></label>` : ''}
+      ${f('website', 'Website <span class="opt">optional</span>', 'type="url" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="https://acme.com"', kind === 'partner' ? 'Or your Google, Facebook or Yelp page.' : '')}
+      ${f('contact_phone', 'Phone <span class="opt">optional</span>', 'type="tel" autocomplete="tel" placeholder="+1 555 010 0000"')}
+      ${f('street', 'Street address <span class="opt">optional</span>', 'autocomplete="street-address" maxlength="120"', '', ' span-2')}
+      ${f('city', 'City', 'autocomplete="address-level2" maxlength="80"')}
+      ${f('region', 'State, province or region', 'autocomplete="address-level1" maxlength="80"')}
+      ${f('postal_code', 'Postal code', 'autocomplete="postal-code" maxlength="20"')}
+      <label class="field"><span class="field-label">Country</span>
+        <select id="reg-country" class="input" name="country" autocomplete="country">${countryOptions(country)}</select></label>
+      ${made ? '' : `<label class="field span-2"><span class="field-label">Time zone</span>
+        <select id="reg-tz" class="input" name="tz">${tzOptions(r.tz || LOCAL_TZ)}</select>
+        <span class="field-help">Used for challenge days and report dates. Each location can have its own later.</span></label>`}
+    </div>
+    <p class="form-error" role="alert" hidden></p>
+    <div class="form-actions reg-actions"><button class="btn" type="button" data-act="reg-back">Back</button>
+      <button class="btn btn-primary" type="submit">${made ? 'Save and continue' : `Create ${esc(w.org)} and continue`}</button></div>
+  </form>`;
+}
+
+// Step 4: the places people belong to, the logo (businesses), and how payment works before any card is asked for.
+function regSetup(r, kind, w) {
+  const units = r.units || [];
+  const partner = kind === 'partner';
+  const extra = extraCats(r);
+  const pay = partner
+    ? `<div class="reg-sub"><h3 class="reg-sub-title">How payment works</h3>
+        <ul class="ticks bill-ready">
+          <li>${icon('check')}<span>Setting up and running a free Sponsored Challenge costs nothing.</span></li>
+          <li>${icon('check')}<span>Paid options always show their price first. Nothing is charged until you choose one and accept its terms.</span></li>
+          <li>${icon('check')}<span>${r.payments ? 'A card on file lets InneRISE finish verifying your business. It is saved by Stripe, and InneRISE never sees the number.' : 'No card is needed now.'}</span></li></ul>
+        ${r.payments ? (r.card === 'saved' ? `<p class="static-value">${icon('check')}<span>Your card is on file. Nothing has been charged.</span></p>`
+      : `<div class="reg-row-actions"><button class="btn" type="button" data-act="reg-card">${icon('card')}<span>Add a card on Stripe</span></button><span class="field-help">Optional now. Your Overview reminds you later.</span></div>`) : ''}</div>`
+    : `<div class="reg-sub"><h3 class="reg-sub-title">How payment works</h3>
+        <p class="muted">Nothing is charged to set up. If your ${esc(w.org)} chooses a paid plan later, you'll see its price and terms first. ${kind === 'business' ? 'Large organizations can be billed by invoice.' : 'Schools, districts and colleges can be billed by invoice.'}</p></div>`;
+  const logo = partner
+    ? `<div class="reg-sub"><h3 class="reg-sub-title">Your logo <span class="opt">optional</span></h3>
+        <p class="muted">It shows beside your name on your Sponsored Challenges and rewards once InneRISE checks it.</p>
+        <div class="reg-row-actions">${r.logo ? `<p class="static-value">${icon('check')}<span>Logo uploaded.</span></p>` : ''}
+          <button class="btn" type="button" data-act="logo-pick">${icon('camera')}<span>${r.logo ? 'Change logo' : 'Upload logo'}</span></button></div>
+        <input id="logo-file" class="file-hidden" type="file" accept="image/png,image/jpeg,image/webp" data-change="logo-file" tabindex="-1" aria-hidden="true"></div>` : '';
+  const placesHelp = { business: 'Add each location. Departments and teams go under them later.', partner: 'Add each location where customers can redeem rewards.',
+    school: 'Add the grades that will take part.', district: 'Add each school in your district.', college: 'Add each campus.' }[kind] || '';
+  return `<div class="stack">
+    <h2 class="card-title">Your setup</h2>
+    <p class="muted">Everything here is optional and can be done later from your dashboard.</p>
+    <div class="reg-sub"><h3 class="reg-sub-title">${esc(w.topLabel)}</h3>
+      <p class="muted">${esc(placesHelp)}</p>
+      ${units.length ? `<ul class="reg-units">${units.map((u) => `<li>${icon('check')}<span>${esc(u)}</span></li>`).join('')}</ul>` : ''}
+      <form data-form="reg-unit" class="reg-unit-form" novalidate>
+        <input class="input" name="unit" maxlength="80" placeholder="${esc(w.topOne)} name" aria-label="${esc(w.topOne)} name">
+        <button class="btn" type="submit">${icon('plus')}<span>Add</span></button>
+        <p class="form-error" role="alert" hidden></p></form></div>
+    ${logo}
+    ${pay}
+    ${extra.length ? `<div class="reg-sub"><h3 class="reg-sub-title">Also for ${esc(r.name || `your ${w.org}`)}</h3>
+      <p class="muted">You picked ${esc(catNames(extra))} too. InneRISE switches ${extra.length > 1 ? 'those' : 'it'} on for the same account when it checks your ${esc(w.org)}, so there's nothing else to register.</p></div>` : ''}
+    <div class="form-actions reg-actions"><button class="btn" type="button" data-act="reg-back">Back</button>
+      <button class="btn btn-primary" type="button" data-act="reg-next">Continue</button></div>
+  </div>`;
+}
+
+// Step 5: one clear first step for this category, or straight to the dashboard.
+function regStart(r, kind, w) {
+  const go1 = (section, art, title, sub) => `<button class="reg-start-card" type="button" data-act="reg-go" data-section="${section}">
+    <img src="../assets/app-art/${art}.webp" alt="" width="56" height="56"><span class="reg-cat-text"><strong>${esc(title)}</strong><small>${esc(sub)}</small></span>${icon('chevron')}</button>`;
+  const cards = kind === 'partner'
+    ? [go1('library', 'partners-offer', 'Start your first Sponsored Challenge', 'Pick a ready-made idea and make it yours.'), go1('invites', 'people-contacts', 'Invite your team', 'Let staff help run challenges and redeem rewards.')]
+    : kind === 'business'
+      ? [go1('invites', 'people-contacts', 'Invite your employees', 'Share an invite code so your team can join.'), go1('places', 'org-location', `Add more ${w.topLabel.toLowerCase()}`, 'Departments and teams go under each location.')]
+      : [go1('invites', 'people-contacts', kind === 'college' ? 'Invite faculty and staff' : 'Invite your staff', 'Teachers and staff join with an invite code.'), go1('places', 'org-grade', `Set up your ${w.topLabel.toLowerCase()}`, 'Groups and classrooms go under them.')];
+  const o = dashOrgs().find((x) => x.org_id === r.orgId);
+  return `<div class="stack">
+    <h2 class="card-title">You're set up</h2>
+    <p class="muted">${o && o.status === 'pending' ? `InneRISE checks ${esc(r.name || `your ${w.org}`)} next. You can get everything ready meanwhile.` : 'Pick a first step, or go to your dashboard.'}</p>
+    <div class="reg-start">${cards.join('')}</div>
+    <div class="form-actions reg-actions"><button class="btn btn-primary" type="button" data-act="reg-go" data-section="overview">Go to your dashboard</button></div>
+  </div>`;
 }
 
 function domainExplainer(w = words()) {
@@ -1521,7 +1639,13 @@ function overviewPage() {
     : [stat('people', 'people', S.data.all.filter((m) => m.status === 'active').length, 'People', 'active in your places'),
       stat('places', 'layers', units.length, units.length === 1 ? 'Place you look after' : 'Places you look after', 'including the ones under them'),
       codeStat];
+  const draft = resumableReg();
+  const resume = draft && draft.orgId === org.org_id
+    ? `<section class="glass card reg-resume-card"><div class="reg-resume-text"><h2 class="card-title">Finish setting up</h2>
+        <p class="muted">Step ${draft.step} of 5 · ${esc(REG_STEPS[draft.step - 1])}. Everything you entered is saved.</p></div>
+        <button class="btn btn-primary" type="button" data-act="reg-resume">Continue setup</button></section>` : '';
   return `${pageHead('Overview', `${v.org.name} on InneRISE, at a glance.`)}
+    ${resume}
     <section class="glass card company-card">
       <div class="company-main">${companyLogo(v.org.name, KIND_CHOICES[v.org.kind] ? KIND_CHOICES[v.org.kind].icon : 'building')}
         <div class="company-text">
@@ -6675,6 +6799,35 @@ const actions = {
 
   // Registration
   'reg-skip'() { S.registering = { ...S.registering, step: 3 }; render(); },
+  'reg-back'() { const r = S.registering; setReg({ ...r, step: Math.max(1, (r.step || 1) - 1), code: null }); },
+  'reg-next'() { setReg({ ...S.registering, step: 5 }); },
+  // Leave for now: the draft stays in this browser; the Overview offers to finish it.
+  'reg-later'() { saveReg(); const r = S.registering; S.registering = null; if (r && r.orgId) setOrg(r.orgId); S.data = {}; go({ org: S.orgId }, true); render(); },
+  'reg-resume'() { const d = resumableReg(); if (d) setReg(d); },
+  async 'reg-card'(btn) {
+    const r = S.registering;
+    await tryAct(btn, async () => {
+      try {
+        location.assign(await billing.card(r.orgId));
+      } catch (e) {
+        if (e.code !== 'demo_payments_off') throw e;
+        toast(e.message);
+        setReg({ ...r, card: 'saved' });
+      }
+    });
+  },
+  // The end of step 5: the first step picked (or the Overview) in the new organization's dashboard.
+  'reg-go'(btn) {
+    const r = S.registering || {};
+    const section = btn.dataset.section || 'overview';
+    S.registering = null;
+    try { localStorage.removeItem(regKey()); } catch { /* nothing saved */ }
+    setOrg(r.orgId || S.orgId);
+    S.data = {};
+    say(`${r.name || 'Your organization'} is set up.`);
+    go({ org: S.orgId, section }, true);
+    render();
+  },
   'reg-finish'() { finishRegistration(); },
   'reg-done'() { const r = S.registering; S.registering = { ...r, step: 5 }; finishRegistration(); },
   async 'reg-code-again'(btn) {
@@ -7082,8 +7235,9 @@ function paymentStep(r, w) {
 }
 function finishRegistration() {
   const r = S.registering;
-  // A partner business ends with the payment step (item 15, S9), whichever step it finished from, once the server has S9.
-  if (r && r.kind === 'partner' && r.payments && r.step < 4) { S.registering = { ...r, step: 4 }; render(); return; }
+  // Confirm (step 3), done or skipped, leads on to Your setup and Get started (five steps, Ethan 12-18 1:49 PM).
+  if (r && (r.step || 1) < 4) { setReg({ ...r, step: 4, code: null }); return; }
+  try { localStorage.removeItem(regKey()); } catch { /* nothing saved */ }
   const o = dashOrgs().find((x) => x.org_id === (r && r.orgId));
   S.registering = null;
   const kind = o ? o.kind : r && r.kind;
@@ -7194,6 +7348,71 @@ const forms = {
     } catch (e) {
       S.signin.error = e.message;
       render();
+    }
+  },
+  'reg-cats'(form) {
+    const r = S.registering;
+    const cats = CAT_ORDER.filter((c) => form.querySelector(`input[name="cat"][value="${c}"]`).checked);
+    if (!cats.length) return setError(form, 'Pick at least one, so we only ask what you need.');
+    setReg({ ...r, cats, step: 2 });
+  },
+  async 'reg-details'(form) {
+    const r = S.registering;
+    const btn = form.querySelector('[type=submit]');
+    const d = readDetails(form, r.details || {});
+    delete d.name;
+    let next = { ...r };
+    if (!r.orgId) {
+      const name = form.elements.name.value.trim();
+      const kind = primaryKind(r.cats || [], r.size);
+      if (name.length < 2) return setError(form, `Enter your ${words(kind).org} name (at least 2 characters).`);
+      const myName = form.elements.my_name ? form.elements.my_name.value.trim() : '';
+      if (form.elements.my_name && !myName) return setError(form, 'Enter your name, so your team knows who you are.');
+      busy(btn, true);
+      try {
+        const res = await rpc.create(kind, name, form.elements.tz.value, myName || null);
+        clean(form);
+        // A partner's card (S9) shows only once the server has it: the billing view then says how the business pays.
+        let payments = false;
+        if (kind === 'partner') { try { const v = await rpc.billingView(res.org_id); payments = !!(v && v.billing && v.billing.card); } catch { payments = false; } }
+        next = { ...next, orgId: res.org_id, kind, name, myName, tz: form.elements.tz.value, payments };
+        S.registering = next;
+        saveReg();
+      } catch (e) {
+        if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
+        return;
+      }
+    } else {
+      busy(btn, true);
+    }
+    try {
+      if (Object.keys(d).length) await rpc.profileSet(next.orgId, d);
+      const details = { ...(next.details || {}), ...d };
+      // One address is enough: it also becomes the first location, so nothing is typed twice.
+      let { located, units = [] } = next;
+      if (!located && hasAddress(details) && words(next.kind).topKinds.includes('location')) {
+        try { await firstLocation(next.orgId, next.name || words(next.kind).Org, details); located = true; units = [...units, details.city || next.name]; } catch (e) { if (await signedOut(e)) return; }
+      }
+      await loadOrgs(next.orgId);
+      // Never ask twice: with the website and phone in hand, Confirm has nothing new to ask unless the sign-in email is at
+      // the organization's own domain, which confirms in one tap.
+      const step = details.website && details.contact_phone && !signInDomain() ? 4 : 3;
+      setReg({ ...next, details, located, units, step });
+    } catch (e) {
+      if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
+    }
+  },
+  async 'reg-unit'(form) {
+    const r = S.registering;
+    const name = form.elements.unit.value.trim();
+    if (!name) return setError(form, `Enter a ${words(r.kind).topOne.toLowerCase()} name.`);
+    const btn = form.querySelector('[type=submit]');
+    busy(btn, true);
+    try {
+      await rpc.unitAdd(r.orgId, null, words(r.kind).topKinds[0], name);
+      setReg({ ...r, units: [...(r.units || []), name] });
+    } catch (e) {
+      if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
     }
   },
   async 'reg-1'(form) {
@@ -7819,6 +8038,14 @@ const changes = {
   },
   'people-filter'(el) { S.peopleUnit = el.value || null; delete S.data.people; render(); },
   'reg-kind'(el) { S.regKind = el.value; render(); },
+  'reg-cat'(el) {
+    const form = el.form;
+    const cats = CAT_ORDER.filter((c) => form.querySelector(`input[name="cat"][value="${c}"]`).checked);
+    S.registering = { ...S.registering, cats };
+    saveReg();
+    setError(form, null);
+  },
+  'reg-size'(el) { S.registering = { ...S.registering, size: el.value }; saveReg(); render(); },
   'reg-how'(el) { S.registering = { ...S.registering, how: el.value }; render(); },
 };
 
@@ -8263,7 +8490,7 @@ Object.assign(changes, {
     if (!file) return;
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { toast('Use a PNG, JPEG or WebP picture.'); return; }
     if (file.size > 1024 * 1024) { toast('That picture is too large. Use one under 1 MB.'); return; }
-    const orgId = S.orgId;
+    const orgId = (S.registering && S.registering.orgId) || S.orgId;
     const path = `${orgId}/logo.${file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'}`;
     await tryAct(document.querySelector('[data-act=logo-pick]'), async () => {
       await logos.upload(path, file);
@@ -8272,6 +8499,7 @@ Object.assign(changes, {
       const old = ((await logos.list(orgId)) || []).filter((f) => /^logo\./i.test(f.name) && `${orgId}/${f.name}` !== path).map((f) => `${orgId}/${f.name}`);
       if (old.length) await logos.remove(old);
       toast(res.logo_state === 'waiting' ? 'Sent your new logo to InneRISE for review. Winners see it once InneRISE approves it.' : 'Saved. Your logo shows on your prizes now.');
+      if (S.registering && S.registering.orgId === orgId) { setReg({ ...S.registering, logo: true }); return; }
       if (S.orgId === orgId) await refresh(['giver', 'logo']);
     });
   },

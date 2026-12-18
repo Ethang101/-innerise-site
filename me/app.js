@@ -7,7 +7,7 @@
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
 import { DEMO, connect, auth, rpc } from '../dashboard/api.js';
-import { accountMenu, wireAccountMenu, rememberDashboard, links } from '../dashboard/account-menu.js?v=bgset1218';
+import { accountMenu, wireAccountMenu, rememberDashboard, links } from '../dashboard/account-menu.js?v=reg1218';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';

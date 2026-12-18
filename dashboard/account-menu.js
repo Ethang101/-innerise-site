@@ -33,7 +33,7 @@ export const links = (root = '../') => ({
   me: withDemo(`${root}me/`),
   org: (id) => withDemo(`${root}dashboard/?org=${encodeURIComponent(id)}`),
   staff: withDemo(`${root}dashboard/?section=staff`),
-  addBusiness: withDemo(`${root}dashboard/?section=register&kind=business`),
+  addBusiness: withDemo(`${root}dashboard/?section=register&kind=partner`),
   join: withDemo(`${root}me/?section=join`),
   account: withDemo(`${root}me/?section=account`),
   signIn: withDemo(`${root}dashboard/?to=me`),
