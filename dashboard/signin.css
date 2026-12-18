@@ -8,20 +8,18 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
   position: fixed; inset: 0; z-index: 5; display: grid; grid-template-columns: 1fr 1fr; background: #ffffff; color: var(--ink);
   font-family: var(--body); overflow: auto;
 }
-/* The photograph breathes; the words sit halfway down, over the lake (Ethan 12-18 9:20 AM), quiet and elegant (9:26 AM):
-   the headline in Cormorant Garamond (SIL Open Font License, served from this site), the line under it small and light. */
-@font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap; src: url(../assets/fonts/PlusJakartaSans-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 300 700; font-display: swap; src: url(../assets/fonts/CormorantGaramond.woff2) format('woff2'); }
+/* The photograph breathes; the words sit halfway down, over the lake (Ethan 12-18 9:20 AM), in the sign-in panel's own modern
+   sans-serif (9:30 AM: no serif or decorative fonts): headline 48-54px semibold, supporting text 20-22px regular. */
 .signin-photo {
   position: relative; min-height: 100%; overflow: hidden;
   background: linear-gradient(180deg, rgba(8, 18, 32, 0) 24%, rgba(8, 18, 32, 0.34) 42%, rgba(8, 18, 32, 0.36) 60%, rgba(8, 18, 32, 0) 76%),
     url('../assets/img/signin/rise-before-you-scroll.webp') center 62% / cover no-repeat;
 }
-.signin-photo-text { position: absolute; top: 50%; left: 56px; right: 40px; max-width: 640px; transform: translateY(-50%); }
-.signin-photo-line { margin: 0; font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; font-weight: 500; font-size: clamp(44px, 4.4vw, 64px);
-  line-height: 1.05; letter-spacing: 0; text-wrap: balance; color: #ffffff; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.35); }
-.signin-photo-sub { margin: 16px 0 0; max-width: 440px; font-family: 'Plus Jakarta Sans', var(--body); font-weight: 400; font-size: clamp(15px, 1.25vw, 18px);
-  line-height: 1.6; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4); }
+.signin-photo-text { position: absolute; top: 50%; left: 56px; right: 40px; max-width: 600px; transform: translateY(-50%); }
+.signin-photo-line { margin: 0; font-family: var(--display); font-weight: 600; font-size: clamp(48px, 3.7vw, 54px); line-height: 1.08;
+  letter-spacing: -0.02em; text-wrap: balance; color: #ffffff; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.32); }
+.signin-photo-sub { margin: 16px 0 0; max-width: 520px; font-family: var(--body); font-weight: 400; font-size: clamp(20px, 1.5vw, 22px);
+  line-height: 1.55; color: rgba(255, 255, 255, 0.92); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4); }
 .signin-side { display: flex; align-items: center; justify-content: center; padding: 48px 32px; overflow-y: auto; }
 .signin-split .signin-card {
   position: relative; width: 100%; max-width: 420px; padding: 0; background: none; border: 0; box-shadow: none; text-align: left;
@@ -86,8 +84,8 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
   .signin-photo { min-height: 74vh; background-image: linear-gradient(180deg, rgba(8, 18, 32, 0) 15%, rgba(8, 18, 32, 0.45) 35%, rgba(8, 18, 32, 0.5) 65%, rgba(8, 18, 32, 0) 85%),
     url('../assets/img/signin/rise-before-you-scroll-small.webp'); background-position: center 60%; }
   .signin-photo-text { left: 24px; right: 24px; }
-  .signin-photo-line { font-size: 42px; }
-  .signin-photo-sub { font-size: 15px; margin-top: 10px; }
+  .signin-photo-line { font-size: 36px; }
+  .signin-photo-sub { font-size: 17px; margin-top: 10px; }
   .signin-side { align-items: flex-start; padding: 32px 22px 40px; }
   .signin-logo { margin-bottom: 24px; }
   .signin-split .signin-title { font-size: 31px; }
