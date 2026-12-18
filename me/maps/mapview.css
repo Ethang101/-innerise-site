@@ -1,5 +1,5 @@
 /* The map viewer (loaded only when a map is opened). Dark glass like the dashboard; buttons are the dashboard's clear glass with white words
-   (selected = the dashboard's orange tint, Ethan 12-18 10:25 AM), no borders, never mint; everything rounded and aligned. */
+   (selected = lit blue glass; never an orange tint, which reads brown on dark, Ethan 12-18 1:54 PM), no borders, never mint; everything rounded and aligned. */
 html.mapview-open { overflow: hidden; }
 .mapview { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 10px;
   background: rgba(8, 12, 20, 0.86); backdrop-filter: blur(18px) saturate(1.15); color: #fff; font: inherit; }
@@ -20,12 +20,12 @@ html.mapview-open { overflow: hidden; }
   background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(10px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 12px rgba(0, 0, 0, 0.25); transition: background 0.2s; }
 .mv-chip { height: 34px; padding: 0 15px; border-radius: 999px; font-size: 13.5px; white-space: nowrap; }
-.mv-chip[aria-pressed="true"] { background: rgba(255, 159, 69, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.45), 0 6px 16px rgba(242, 134, 42, 0.3); }
+.mv-chip[aria-pressed="true"] { background: linear-gradient(180deg, rgba(120, 165, 255, 0.62), rgba(70, 110, 235, 0.5));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 16px rgba(40, 70, 180, 0.35); }
 .mv-btn { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; padding: 0; }
 .mv-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mv-chip:hover, .mv-btn:hover { background: rgba(255, 255, 255, 0.2); }
-.mv-chip[aria-pressed="true"]:hover { background: rgba(255, 159, 69, 0.38); }
+.mv-chip[aria-pressed="true"]:hover { background: linear-gradient(180deg, rgba(135, 178, 255, 0.7), rgba(80, 120, 240, 0.58)); }
 .mv-chip:focus-visible, .mv-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
 .mapview-stage { position: relative; flex: 1; min-height: 0; border-radius: 16px; overflow: hidden; background: #05080E; }
 .mapview-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }

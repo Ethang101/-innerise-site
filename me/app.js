@@ -6,8 +6,8 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc } from '../dashboard/api.js';
-import { accountMenu, wireAccountMenu, rememberDashboard, links } from '../dashboard/account-menu.js?v=bgset1218';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js';
+import { accountMenu, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=logos1218';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
@@ -205,6 +205,7 @@ function shell(here, content) {
     ['account', 'gear', 'Account settings', 'people-contacts']];
   const menu = accountMenu({ email: S.user ? S.user.email : '', name: firstName(), orgs: runs(), staff: S.staff, child,
     here: here === 'home' ? 'me' : here, icon });
+  if (!child) loadMenuLogos(runs(), { rpc, logos }).then((got) => { if (got) render(); });
   return `<div class="shell me-shell${S.navOpen ? ' nav-open' : ''}">
     <header class="topbar">
       <button class="icon-btn" data-act="nav-toggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="${S.navOpen}">${icon('menu')}</button>
@@ -682,7 +683,7 @@ const ACTS = {
     if (!run) return;
     el.disabled = true;
     try {
-      const maps = await import('./maps/host.js?v=bg1218');
+      const maps = await import('./maps/host.js?v=blue1218');
       const home = S.adventures || {};
       const code = typeof home.home_region === 'string' ? home.home_region : null;
       const region = code ? (home.regions || []).find((g) => g && g.code === code) || { code } : null;

@@ -13,9 +13,9 @@
 .pi-range { padding: 8px 14px; border-radius: 999px; font: 600 14px/1 inherit; font-family: inherit; color: #fff; cursor: pointer;
   background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); transition: background 0.2s; }
 .pi-range:hover { background: rgba(255, 255, 255, 0.18); }
-.pi-range.on { background: rgba(255, 159, 69, 0.26); border-color: rgba(255, 183, 102, 0.8); }
+.pi-range.on { background: linear-gradient(180deg, rgba(120, 165, 255, 0.62), rgba(70, 110, 235, 0.5)); border-color: transparent; } /* lit blue, never brown (1:54 PM) */
 .pi-custom { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); }
-.pi-custom.on { border-color: rgba(255, 183, 102, 0.8); }
+.pi-custom.on { border-color: rgba(120, 165, 255, 0.7); }
 .pi-custom input { background: rgba(0, 0, 0, 0.2); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; padding: 4px 6px; font: inherit; color-scheme: dark; }
 
 /* The headline card */

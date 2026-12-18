@@ -42,13 +42,46 @@ export const links = (root = '../') => ({
 const KIND = { business: 'Workplace', school: 'School', district: 'School district', college: 'College or university', partner: 'Business partner' };
 const initial = (s) => (String(s || '').trim()[0] || '?').toUpperCase();
 
+// Each dashboard in the menu shows its own picture (Ethan 12-18 1:51 PM): an organization's logo once it has one, otherwise its
+// initial on a tile; the personal dashboard shows the account's photo when there is one, otherwise its initial; InneRISE
+// administration shows the InneRISE icon. Logos come from prize_giver_get (only those who manage prizes can read it; any
+// error just means "no logo"), kept for 9 minutes in this tab because the signed address lasts 10.
+const LOGO_KEY = 'innerise.menuLogos';
+const LOGO_MS = 9 * 60 * 1000;
+let logoCache = {};
+try { logoCache = JSON.parse(sessionStorage.getItem(LOGO_KEY) || '{}') || {}; } catch { logoCache = {}; }
+const fresh = (id) => logoCache[id] && logoCache[id].exp > Date.now();
+let loading = null;
+// Fetches the logos not known yet; resolves true when something new arrived, so the page can draw the menu again.
+export function loadMenuLogos(orgs, { rpc, logos }) {
+  const todo = (orgs || []).filter((o) => o && o.org_id && !fresh(o.org_id));
+  if (!todo.length || loading) return Promise.resolve(false);
+  loading = Promise.all(todo.map(async (o) => {
+    let url = null;
+    try {
+      const g = await rpc.prizeGiverGet(o.org_id);
+      if (g && g.logo_path) url = await logos.url(g.logo_path);
+    } catch { url = null; }
+    logoCache[o.org_id] = { url, exp: Date.now() + LOGO_MS };
+    return !!url;
+  })).then((got) => {
+    try { sessionStorage.setItem(LOGO_KEY, JSON.stringify(logoCache)); } catch { /* private mode */ }
+    loading = null;
+    return got.some(Boolean);
+  });
+  return loading;
+}
+const menuLogo = (id) => (fresh(id) ? logoCache[id].url : null);
+const pic = (url, alt) => `<span class="acct-ic acct-pic"><img src="${escape(url)}" alt="${escape(alt)}" loading="lazy"></span>`;
+const tile = (text, kind) => `<span class="acct-ic acct-tile k-${escape(kind)}" aria-hidden="true">${escape(text)}</span>`;
+
 // opts: { email, name, orgs: [{ org_id, name, kind }], staff, here: 'me' | 'join' | 'account' | 'staff' | <org id>, root, icon(name),
 //   child } — a child account's menu has only its own dashboard, Account settings and Sign out (a parent manages the rest).
 export function accountMenu(opts) {
   const L = links(opts.root);
   const icon = opts.icon || (() => '');
-  const item = (href, label, ic, on, sub = '') => `<a class="acct-item${on ? ' on' : ''}" href="${escape(href)}" data-carry${on ? ' aria-current="page"' : ''}>
-      <span class="acct-ic">${icon(ic)}</span><span class="acct-text"><span class="acct-label">${escape(label)}</span>${sub ? `<span class="acct-sub">${escape(sub)}</span>` : ''}</span>
+  const item = (href, label, ic, on, sub = '', face = '') => `<a class="acct-item${on ? ' on' : ''}" href="${escape(href)}" data-carry${on ? ' aria-current="page"' : ''}>
+      ${face || `<span class="acct-ic">${icon(ic)}</span>`}<span class="acct-text"><span class="acct-label">${escape(label)}</span>${sub ? `<span class="acct-sub">${escape(sub)}</span>` : ''}</span>
       ${on ? `<span class="acct-check">${icon('check')}</span>` : ''}</a>`;
   const orgs = opts.orgs || [];
   const who = opts.name || opts.email || 'Your InneRISE account';
@@ -60,9 +93,12 @@ export function accountMenu(opts) {
     </summary>
     <div class="acct-pop" role="menu">
       <div class="acct-group-label">Dashboards</div>
-      ${item(L.me, 'Personal dashboard', 'user', opts.here === 'me', 'Your Challenges and connections')}
-      ${opts.child ? '' : orgs.map((o) => item(L.org(o.org_id), o.name, 'building', opts.here === o.org_id, KIND[o.kind] || '')).join('')}
-      ${opts.staff && !opts.child ? item(L.staff, 'InneRISE administration', 'shield', opts.here === 'staff') : ''}
+      ${item(L.me, 'Personal dashboard', 'user', opts.here === 'me', 'Your Challenges and connections',
+        opts.photo ? pic(opts.photo, 'Your photo') : tile(initial(opts.name || opts.email), 'me'))}
+      ${opts.child ? '' : orgs.map((o) => item(L.org(o.org_id), o.name, 'building', opts.here === o.org_id, KIND[o.kind] || '',
+        menuLogo(o.org_id) ? pic(menuLogo(o.org_id), `${o.name} logo`) : tile(initial(o.name), o.kind || 'org'))).join('')}
+      ${opts.staff && !opts.child ? item(L.staff, 'InneRISE administration', 'shield', opts.here === 'staff', '',
+        pic(`${opts.root || '../'}assets/img/innerise-icon.png`, 'InneRISE')) : ''}
       <div class="acct-rule"></div>
       ${opts.child ? '' : item(L.addBusiness, 'Add a Business', 'plus', false, 'Become a sponsor or business partner')}
       ${opts.child ? '' : item(L.join, 'Join an Organization', 'ticket', opts.here === 'join', 'With an invitation code')}
