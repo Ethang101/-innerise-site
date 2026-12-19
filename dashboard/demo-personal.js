@@ -22,6 +22,12 @@ export const PERSONAL_SIGNATURES = {
   rivalry_list: { args: [], required: [] },
   challenge_won_owed: { args: [], required: [] },
   challenge_respond: { args: ['ch', 'accept', 'share_progress', 'local_day'], required: ['ch', 'accept'] },
+  challenge_chat_summary: { args: ['ch'], required: ['ch'] },
+  challenge_chat_page: { args: ['ch', 'before', 'page_size'], required: ['ch'] },
+  challenge_chat_send_jab: { args: ['ch', 'jab'], required: ['ch', 'jab'] },
+  challenge_chat_send_text: { args: ['ch', 'body'], required: ['ch', 'body'] },
+  challenge_chat_react: { args: ['message', 'reaction'], required: ['message'] },
+  challenge_chat_mark_read: { args: ['ch'], required: ['ch'] },
 };
 const MI = 1609.344;
 const stamp = (d) => new Date(Date.now() + d * DAY).toISOString();
@@ -139,6 +145,50 @@ export function personalFunctions(h) {
         { challenge_id: 'p2', title: 'Screens Off by 10', what: 'owed', name: 'Casey', stake: 'Pick the movie', label: 'You owe', done_at: day(-15) },
       ];
     },
+    // Smack Talk (made-up lines; the same answers as 083).
+    challenge_chat_summary({ ch }) {
+      const c = P().challenges[Number(String(ch).slice(2))];
+      if (!c) return err('not_found');
+      return { open: true, can_type: !P().child, muted: false, unread: 0, last: [], audience: 'everyone', conversation: true,
+        jab_keys: ['bring_it', 'catch_me', 'coming_for_you', 'too_easy', 'watch_out', 'on_fire', 'not_over', 'respect'],
+        reaction_keys: ['heart', 'thumb', 'fire', 'laugh', 'strong', 'popcorn', 'eyes', 'goat', 'skull', 'clown', 'nap'] };
+    },
+    challenge_chat_page({ ch }) {
+      const chats = (P().chats ||= {});
+      chats[ch] ||= [
+        { id: `${ch}m1`, kind: 'event', event: 'stakes_on', created_at: stamp(-3), people: [], reactions: {} },
+        { id: `${ch}m2`, kind: 'jab', jab: 'bring_it', user_id: 'u0', name: 'Casey', created_at: stamp(-2.1), reactions: { fire: 1 }, my_reaction: 'fire' },
+        { id: `${ch}m3`, kind: 'text', text: 'Big walk planned tomorrow. Enjoy 2nd place while it lasts 😏', user_id: 'u1', name: 'Morgan', created_at: stamp(-1.2), reactions: { laugh: 2 } },
+        { id: `${ch}m4`, kind: 'event', event: 'lead', people: [{ user_id: h.me(), name: 'You' }], created_at: stamp(-0.4), reactions: {} },
+      ];
+      return { messages: chats[ch].slice().reverse(), next: null };
+    },
+    challenge_chat_send_jab({ ch, jab }) {
+      const line = { id: `${ch}m${Date.now()}`, kind: 'jab', jab, user_id: h.me(), name: 'You', mine: true, created_at: new Date().toISOString(), reactions: {} };
+      ((P().chats ||= {})[ch] ||= []).push(line);
+      return { message: line };
+    },
+    challenge_chat_send_text({ ch, body }) {
+      const t = String(body || '').trim();
+      if (!t) return err('empty');
+      if (t.length > 300) return err('too_long');
+      if (/https?:|www\./i.test(t)) return err('link_not_allowed');
+      const line = { id: `${ch}m${Date.now()}`, kind: 'text', text: t, user_id: h.me(), name: 'You', mine: true, created_at: new Date().toISOString(), reactions: {} };
+      ((P().chats ||= {})[ch] ||= []).push(line);
+      return { message: line };
+    },
+    challenge_chat_react({ message, reaction }) {
+      for (const lines of Object.values(P().chats || {})) {
+        const m = lines.find((x) => x.id === message);
+        if (!m) continue;
+        if (m.my_reaction) m.reactions[m.my_reaction] = Math.max(0, (m.reactions[m.my_reaction] || 1) - 1);
+        m.my_reaction = reaction || null;
+        if (reaction) m.reactions[reaction] = (m.reactions[reaction] || 0) + 1;
+        return { message: m };
+      }
+      return err('not_found');
+    },
+    challenge_chat_mark_read() { return { ok: true }; },
     challenge_respond({ ch, accept }) {
       const c = P().challenges[Number(String(ch).slice(2))];
       if (!c) return err('not_found');

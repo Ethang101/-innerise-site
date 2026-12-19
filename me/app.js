@@ -57,6 +57,7 @@ function toast(msg) {
 // State ----------------------------------------------------------------------------------------------
 const S = {
   ready: false,
+  chat: {}, // Smack Talk per Challenge id: { sum, lines, draft, sending, problem, picker }
   error: null,
   user: null, // { id, email, providers }
   role: null, // my_family_role(): 'owner', 'parent', 'child' or null
@@ -147,7 +148,32 @@ function needPart() {
     return;
   }
   if (s === 'home' || s === 'challenges') needStandings();
-  if (s === 'challenges') needChallengeHistory();
+  if (s === 'challenges') { needChallengeHistory(); needChats(); }
+}
+// Smack Talk for each running Challenge on the Challenges page (the app's ChallengeChat.swift, 083). A Challenge whose
+// chat the server doesn't offer (company or school Challenges, not a member, an older server) shows no chat at all.
+function needChats() {
+  if (typeof rpc.chatSummary !== 'function') return;
+  const all = ((S.overview || {}).challenges || []).filter((c) => !invitedTo(c) && c.status !== 'declined');
+  for (const c of all) {
+    if (S.chat[c.id]) continue;
+    S.chat[c.id] = { loading: true, draft: '' };
+    loadChat(c.id);
+  }
+}
+async function loadChat(id) {
+  const k = S.chat[id];
+  try {
+    const [sum, page] = await Promise.all([rpc.chatSummary(id), rpc.chatPage(id)]);
+    k.sum = sum || {};
+    k.lines = ((page && page.messages) || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    k.hidden = false;
+    if (!k.read) { k.read = true; rpc.chatRead(id).catch(() => {}); }
+  } catch (e) {
+    k.hidden = !k.sum; // first load failed: no chat; a refresh that fails keeps what's shown
+  }
+  k.loading = false;
+  render();
 }
 // The Challenges page's history: past Challenges, Rivalry History and What's at Stake (each on its own; one that fails shows empty).
 function needChallengeHistory() {
@@ -318,8 +344,78 @@ function challengeCard(c) {
       <div class="mc-answer"><button type="button" class="btn btn-primary" data-act="ch-accept" data-ch="${esc(c.id)}">Accept</button>
         <button type="button" class="btn" data-act="ch-decline" data-ch="${esc(c.id)}">Decline</button></div>` : ''}
     ${board}
+    ${!invited && section() === 'challenges' ? chatBlock(c) : ''}
     ${c.prize ? `<div class="mc-stake">${art('rewards-my-rewards', 'stake-art')}<span><b>What's at Stake</b> ${esc(c.prize)}</span></div>` : ''}
   </article>`;
+}
+
+// Smack Talk words, the app's own (ChallengeChat.swift ChatWords).
+const JABS = { bring_it: 'Bring it on! 💪', catch_me: 'Catch me if you can 🏃', coming_for_you: "I'm coming for you 👀", too_easy: 'Too easy 😎',
+  watch_out: "Watch out, I'm right behind you 🔥", on_fire: "I'm on fire today 🔥", not_over: "It's not over yet ⏳", respect: 'Respect. Nice work 👏' };
+const JAB_ORDER = ['bring_it', 'catch_me', 'coming_for_you', 'too_easy', 'watch_out', 'on_fire', 'not_over', 'respect'];
+const REACTIONS = { heart: '❤️', thumb: '👍', fire: '🔥', laugh: '😂', strong: '💪', popcorn: '🍿', eyes: '👀', goat: '🐐', skull: '💀', clown: '🤡', nap: '😴' };
+const REACTION_ORDER = ['heart', 'thumb', 'fire', 'laugh', 'strong', 'popcorn', 'eyes', 'goat', 'skull', 'clown', 'nap'];
+const CHAT_PROBLEMS = { closed: 'This chat closed when the challenge moved to History.', too_long: 'Keep it to 300 characters.',
+  link_not_allowed: "Links can't be shared in challenge chat.", word_not_allowed: "That message can't be sent. Try different words.",
+  rate_limited: 'Slow down a little.', empty: 'Type something first.', child_text_not_allowed: 'Use the jabs and reactions.',
+  not_found: "That message isn't available any more.", no_connections_here: 'None of your Connections are in this Challenge yet.' };
+const cleanStake = (t) => { t = String(t || '').trim(); return t ? (/[.!]$/.test(t) ? t.slice(0, -1) : t) : ''; };
+function chatEvent(l, prev, me, prize) {
+  const who = (p) => (p.user_id === me ? 'You' : p.name || 'Someone');
+  const list = (ps) => { const n = ps.map(who); return n.length === 2 ? `${n[0]} and ${n[1]}` : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`; };
+  const ps = l.people || [], p = cleanStake(prize);
+  const line = p ? ` Up for grabs: ${p}.` : '', stakes = p ? ` Winner gets: ${p}.` : '';
+  switch (l.event) {
+    case 'halfway': return (!ps.length ? 'Halfway there! 🏁' : ps.length === 1 ? `Halfway there! 🏁 ${ps[0].user_id === me ? 'You lead.' : `${who(ps[0])} leads.`}` : `Halfway there! 🏁 ${list(ps)} are tied.`) + line;
+    case 'final_day': return 'Final day! Make it count. ⏳' + stakes;
+    case 'lead': {
+      if (!ps.length) return '';
+      if (ps.length > 1) return `${list(ps)} are tied for the lead. 🤝` + line;
+      const again = prev && prev.event === 'lead' && JSON.stringify(prev.people) === JSON.stringify(ps);
+      return (ps[0].user_id === me ? "You're in the lead! 👑" : again ? `${who(ps[0])} is back in front. 👑` : `${who(ps[0])} takes the lead. 👑`) + line;
+    }
+    case 'won': {
+      if (!ps.length) return '';
+      const mine = ps.length === 1 && ps[0].user_id === me;
+      const head = ps.length === 1 ? `🏆 ${who(ps[0])} won!` : `🏆 ${list(ps)} share the win!`;
+      return head + (p ? (mine ? ` You get: ${p}.` : ` Winner gets: ${p}.`) + ' Brag away.' : ' Bragging rights. Brag away.');
+    }
+    case 'stakes_on': return p ? "It's on! 🔥" + (prev && prev.event === 'rematch' ? '' : stakes) + ' May the best one win.' : '';
+    case 'rematch': return !ps.length ? 'Rematch! 🔁 Fresh start, everyone.' : ps.length === 1
+      ? (ps[0].user_id === me ? 'Rematch! 🔁 You won last time. Can you do it again?' : `Rematch! 🔁 ${who(ps[0])} won last time. Time for a comeback.`)
+      : `Rematch! 🔁 ${list(ps)} shared the win last time. Who takes it this time?`;
+    default: return '';
+  }
+}
+const chatTime = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const today = d.toDateString() === new Date().toDateString();
+  return today ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+function chatBlock(c) {
+  const k = S.chat[c.id];
+  if (!k || k.hidden) return '';
+  if (k.loading && !k.sum) return '<div class="st-chat st-wait">Loading Smack Talk…</div>';
+  const sum = k.sum || {}, me = (S.overview.me || {}).user_id;
+  const lines = (k.lines || []).slice(-30);
+  const shown = lines.map((l, i) => {
+    if (l.kind === 'event') { const t = chatEvent(l, lines[i - 1], me, c.prize); return t ? `<div class="st-event">${esc(t)}</div>` : ''; }
+    const mine = l.mine || (me && l.user_id === me);
+    const body = l.kind === 'jab' ? JABS[l.jab] || '👊' : l.kind === 'media' ? (l.media && l.media.kind === 'gif' ? 'GIF' : 'Photo') + ' · open the InneRISE app to see it' : l.text || '';
+    const reacts = REACTION_ORDER.filter((r) => (l.reactions || {})[r] > 0).map((r) => `<button type="button" class="st-r${l.my_reaction === r ? ' on' : ''}" data-act="chat-react" data-ch="${esc(c.id)}" data-msg="${esc(l.id)}" data-r="${r}" aria-label="${r}">${REACTIONS[r]} ${l.reactions[r]}</button>`).join('');
+    const picking = k.picker === l.id;
+    return `<div class="st-msg${mine ? ' mine' : ''}"><div class="st-meta">${esc(mine ? 'You' : l.name || 'Someone')} · ${esc(chatTime(l.created_at))}</div>
+      <div class="st-bubble${l.kind === 'jab' ? ' jab' : ''}">${esc(body)}</div>
+      <div class="st-reacts">${reacts}${sum.open ? `<button type="button" class="st-add" data-act="chat-pick" data-ch="${esc(c.id)}" data-msg="${esc(l.id)}" aria-label="React">${picking ? '×' : '+'}</button>` : ''}</div>
+      ${picking ? `<div class="st-picker">${(sum.reaction_keys && sum.reaction_keys.length ? REACTION_ORDER.filter((r) => sum.reaction_keys.includes(r)) : REACTION_ORDER).map((r) => `<button type="button" class="st-pick${l.my_reaction === r ? ' on' : ''}" data-act="chat-react" data-ch="${esc(c.id)}" data-msg="${esc(l.id)}" data-r="${r}" aria-label="${r}">${REACTIONS[r]}</button>`).join('')}</div>` : ''}</div>`;
+  }).join('');
+  const nobody = sum.audience === 'connections' && sum.conversation === false;
+  const jabs = (sum.jab_keys && sum.jab_keys.length ? JAB_ORDER.filter((j) => sum.jab_keys.includes(j)) : JAB_ORDER);
+  const compose = !sum.open ? '<p class="st-note">This chat closed when the challenge moved to History.</p>'
+    : nobody ? `<p class="st-note">${esc(CHAT_PROBLEMS.no_connections_here)}</p>`
+    : `<div class="st-jabs">${jabs.map((j) => `<button type="button" class="st-jab" data-act="chat-jab" data-ch="${esc(c.id)}" data-jab="${j}"${k.sending ? ' disabled' : ''}>${esc(JABS[j])}</button>`).join('')}</div>
+      ${sum.can_type ? `<form class="st-form" data-chat-form="${esc(c.id)}"><input class="input st-input" data-chat-input="${esc(c.id)}" maxlength="300" placeholder="Say something…" value="${esc(k.draft || '')}" aria-label="Message">
+        <button type="submit" class="btn btn-primary st-send"${k.sending ? ' disabled' : ''}>Send</button></form>` : ''}`;
+  return `<div class="st-chat"><div class="st-head">Smack Talk</div>
+    <div class="st-lines" data-chat-lines>${shown || '<p class="st-empty">No smack talk yet. Start it off.</p>'}</div>
+    ${k.problem ? `<p class="st-problem" role="alert">${esc(k.problem)}</p>` : ''}${compose}</div>`;
 }
 
 // The personal Challenges page (Ethan 12-19 10:58 AM: "we should have all the challenges in here"): invitations to answer,
@@ -785,6 +881,17 @@ function accountPage() {
 
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
+  'chat-pick'(el) { const k = S.chat[el.dataset.ch]; if (!k) return; k.picker = k.picker === el.dataset.msg ? null : el.dataset.msg; render(); },
+  async 'chat-react'(el) {
+    const k = S.chat[el.dataset.ch]; if (!k) return;
+    const l = (k.lines || []).find((x) => x.id === el.dataset.msg); if (!l) return;
+    const r = l.my_reaction === el.dataset.r ? null : el.dataset.r;
+    k.picker = null;
+    try { const res = await rpc.chatReact(l.id, r); const m = res && res.message; if (m) Object.assign(l, m); else await refreshChat(el.dataset.ch); k.problem = null; }
+    catch (e) { k.problem = CHAT_PROBLEMS[e.code] || "Couldn't send that. Check your connection and try again."; }
+    render();
+  },
+  async 'chat-jab'(el) { await chatSend(el.dataset.ch, () => rpc.chatJab(el.dataset.ch, el.dataset.jab)); },
   async 'open-map'(el) {
     const run = ((S.adventures || {}).mine || []).find((r) => String(r.id) === el.dataset.run);
     if (!run) return;
@@ -826,6 +933,52 @@ async function answerInvite(el, accept) {
   }
   render();
 }
+async function refreshChat(id) {
+  const page = await rpc.chatPage(id);
+  S.chat[id].lines = ((page && page.messages) || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+}
+async function chatSend(id, send) {
+  const k = S.chat[id]; if (!k || k.sending) return false;
+  k.sending = true; k.problem = null; render();
+  let ok = false;
+  try {
+    const res = await send();
+    if (res && res.message) (k.lines ||= []).push(res.message); else await refreshChat(id);
+    ok = true;
+  } catch (e) { k.problem = CHAT_PROBLEMS[e.code] || "Couldn't send that. Check your connection and try again."; }
+  k.sending = false;
+  render();
+  app.querySelectorAll('[data-chat-lines]').forEach((b) => { b.scrollTop = b.scrollHeight; });
+  return ok;
+}
+app.addEventListener('submit', async (e) => {
+  const f = e.target.closest('[data-chat-form]'); if (!f) return;
+  e.preventDefault();
+  const id = f.dataset.chatForm, k = S.chat[id]; if (!k) return;
+  const body = (k.draft || '').replace(/\s+/g, ' ').trim();
+  if (!body) { k.problem = CHAT_PROBLEMS.empty; render(); return; }
+  if (await chatSend(id, () => rpc.chatText(id, body))) {
+    k.draft = '';
+    render();
+    const box = app.querySelector(`[data-chat-input="${CSS.escape(id)}"]`); if (box) box.focus();
+  }
+});
+app.addEventListener('input', (e) => {
+  const box = e.target.closest('[data-chat-input]'); if (!box) return;
+  const k = S.chat[box.dataset.chatInput]; if (k) k.draft = box.value;
+});
+// New Smack Talk while the Challenges page is open: every 20 seconds, never while someone is typing.
+setInterval(() => {
+  if (document.hidden || section() !== 'challenges' || !S.chat) return;
+  const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-chat-input]');
+  if (typing) return;
+  const ids = Object.keys(S.chat).filter((id) => S.chat[id].sum && !S.chat[id].hidden && !S.chat[id].sending);
+  if (!ids.length) return;
+  Promise.all(ids.map((id) => refreshChat(id).catch(() => {}))).then(() => {
+    const now = document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-chat-input]');
+    if (!now && section() === 'challenges') render();
+  });
+}, 20000);
 const alertNote = (m) => { S.note = m; setTimeout(() => { S.note = null; render(); }, 6000); };
 const FORMS = {
   async 'join-code'(form) {

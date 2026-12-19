@@ -688,6 +688,13 @@ export const rpc = {
   challengePast: () => call('challenge_past', {}),
   rivalryList: () => call('rivalry_list'),
   wonOwed: () => call('challenge_won_owed', {}),
+  // Smack Talk, a friend Challenge's chat (083, the app's ChallengeChat.swift): same calls and argument names.
+  chatSummary: (ch) => call('challenge_chat_summary', { ch }),
+  chatPage: (ch) => call('challenge_chat_page', { ch, page_size: 30 }),
+  chatJab: (ch, jab) => call('challenge_chat_send_jab', { ch, jab }),
+  chatText: (ch, body) => call('challenge_chat_send_text', { ch, body }),
+  chatReact: (message, reaction) => call('challenge_chat_react', { message, reaction: reaction || '' }),
+  chatRead: (ch) => call('challenge_chat_mark_read', { ch }),
   challengeRespond: (ch, accept, localDay) => call('challenge_respond', localDay ? { ch, accept, share_progress: true, local_day: localDay } : { ch, accept, share_progress: true }),
   invitePreview: (code_in) => call('org_invite_preview', { code_in }),
   join: (code_in, band, consents) => call('org_join', { code_in, band, consents }),
