@@ -1601,7 +1601,7 @@ function confirmCard(r, w, kind) {
     : `<label class="field"><span class="field-label">Work email</span>
         <input id="reg3-email" class="input" name="work_email" type="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@acme.com" value="${esc(r.email || (signInDomain() ? S.user.email : ''))}" data-autofocus>
         <span class="field-help">Any address at your ${esc(w.org)}'s own domain. We email it a 6-digit code. You stay signed in as ${esc(S.user.email || 'you')}.</span></label>`;
-  const submit = how === 'contact' ? (d.website && d.contact_phone ? 'Finish' : 'Save and finish') : sent ? 'Confirm' : 'Email me a code';
+  const submit = how === 'contact' ? (d.website && d.contact_phone ? 'Continue' : 'Save and continue') : sent ? 'Confirm' : 'Email me a code';
   return `<form data-form="reg-3" data-keep="reg3" class="stack" novalidate>
       <h2 class="card-title">Confirm your ${esc(w.org)}</h2>
       <p class="muted">Optional. ${checks ? `It helps InneRISE verify your ${esc(w.org)} faster.` : `People see it when they join, ${esc(w.domainWhy)}.`}
