@@ -4,14 +4,16 @@
 // The app owns every number, card and button; this page only draws the map. Bridge: JSON {v:1, type, id, payload},
 // validated on arrival, same transport as the globe engine (iPhone webkit handler "innerise" / Android MessagePort).
 // It reads only from its own origin (the app's local scheme), so it works offline. No third-party services.
-// WEBSITE COPY (innerise.app/me/maps, 12-18): same file as iPhone 70.0, except packs are read from InneRISE's map storage.
+// WEBSITE COPY (innerise.app/me/maps): same file as the iPhone's (iphone-camino-map-2026-12-19), except where packs are read from
+// and that no detail part is "on the device" (the page that opens the map sends each one through 'detailChunk').
 import * as maplibregl from './vendor/maplibre-gl.mjs';
 import { PMTilesLite } from './pmtiles-lite.js';
 
 const T0 = performance.now();
-// Website copy: where adventure map packs are read from (InneRISE's public adventure-maps storage).
-// Website copy (Ethan 12-18 9:17 AM): the packs are on the website's own Cloudflare hosting, the same files and versions the apps use.
-const PACK_ROOT = new URL('packs/', location.href).href;
+// Website copy: the first seven packs are on the website's own Cloudflare hosting (Ethan 12-18 9:17 AM); the rest are read
+// straight from InneRISE's public adventure-maps storage, the same files and versions the apps download (Ethan 12-19 1:12 PM).
+const LOCAL_PACKS = new Set(['appalachian-trail', 'everest', 'great-ocean-walk', 'inca-trail', 'john-muir-trail', 'tour-du-mont-blanc', 'west-highland-way']);
+const packRoot = (id) => (LOCAL_PACKS.has(id) ? new URL('packs/', location.href).href : 'https://kwutqztnpweecycahxon.supabase.co/storage/v1/object/public/adventure-maps/');
 // ---------------------------------------------------------------- bridge
 let port = null, seq = 0, ready = false; const inbox = [], outbox = [];
 addEventListener('message', (e) => {
@@ -76,7 +78,7 @@ const CLEAR_PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAf
 let P = null;   // { id, version, manifest, terrain: PMTilesLite, route: {coords, miles}, cps, appToNps, states, labels }
 async function loadPack(id, version) {
   if (P && P.id === id && P.version === version) return P;
-  const base = `${PACK_ROOT}${id}/${version}/`;
+  const base = `${packRoot(id)}${id}/${version}/`;
   const get = async (f, how) => { const r = await fetch(base + f); if (!r.ok) throw new Error(`pack_file_missing:${f}`); return how === 'buf' ? r.arrayBuffer() : r.json(); };
   const man = await get('manifest.json');
   const [tb, route, cps, states, labels] = await Promise.all([get(man.terrain, 'buf'), get(man.route), get(man.checkpoints), get(man.stateLines), get(man.stateLabels)]);
@@ -102,6 +104,7 @@ async function loadPack(id, version) {
   // already on the device load here, the rest through 'hiresElevation'. The map is complete without them.
   const hires = []; if (dem) for (const c of man.hiresElevation || []) { try { hires.push(Object.assign(await new PMTilesLite(await get(c.path, 'buf')).init(), { path: c.path })); } catch { /* not downloaded */ } }
   P = { id, version, man, terrain, detail, detailPaths, places, dem, demLight, hires, getBuf: (f) => get(f, 'buf'), route: { coords: route.geometry.coordinates, miles: route.properties.miles, breaks: route.properties.breaks ?? [], elev: route.properties.elevM ?? null, viewBearings: route.properties.viewBearings ?? null }, cps: cps.checkpoints, appToNps: cps.appToNps, states, labels };
+  document.documentElement.classList.toggle('everest', id === 'everest');   // its dots keep their size (trailmap.css)
   return P;
 }
 // The closest height zoom on this device: the finest optional file here, else the pack's own.
@@ -260,7 +263,9 @@ function addDetailLayer() {
 }
 // Close up, hairline cracks showed between height tiles on steep faces (Ethan 12-15 1:40 PM, closer zoom). A short skirt in
 // metres closes them, growing from nothing at zoom 12.8; farther out it is zero, exactly as before.
-const tileSkirt = (z) => 150 * Math.min(1, Math.max(0, (z - 12.8) / 0.7));
+// A pack can ask for a short skirt at every zoom (manifest camera.skirt, metres): on dark ground the sky showed through between
+// near and far height tiles as thin pale lines (Ben Nevis, Dec 18). Everest doesn't ask for one, so it is exactly as before.
+const tileSkirt = (z) => Math.max(P?.man.camera?.skirt ?? 0, 150 * Math.min(1, Math.max(0, (z - 12.8) / 0.7)));
 const SKY = {
   'sky-color': '#3a78bf', 'horizon-color': '#cddfee', 'fog-color': '#cddfee',
   'sky-horizon-blend': 0.8, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.55, 'atmosphere-blend': 0,
@@ -280,6 +285,15 @@ function addHeights(before) {
   map.addSource('dem', src('dem'));
   map.setTerrain({ source: 'dem', exaggeration: P.man.camera?.exaggeration ?? 1 });
   if (map.terrain) map.terrain.getSkirtLength = tileSkirt;
+  // Which ground is in view is worked out from each piece's lowest and highest point. Our height files are one flat number in their coarse levels
+  // (Mount Rainier 649 m, Denali 1160 m: the height around the model), and while the fitting piece wasn't loaded yet the map believed that number and left
+  // out the ground closest to the viewer (Dec 19). Only real, fitting heights count here, read fresh each time (the map kept old answers); otherwise the
+  // whole possible range does, so nothing is left out. Everest is left exactly as it was.
+  if (map.terrain && P.id !== 'everest') {
+    const t = map.terrain, all = { minElevation: 0, maxElevation: 9000 };
+    t.getMinMaxElevation = (id) => { const q = t.tileManager.getSourceTile(id, true), d = q?.dem, z = q?.tileID.canonical.z;
+      return d && z >= 10 && id.canonical.z - z <= 2 && d.max - d.min > 1 ? { minElevation: d.min * t.exaggeration, maxElevation: d.max * t.exaggeration } : all; };
+  }
   // Live light (Ethan 12-14 12:20 PM, camera.light = 'live'): the colour tiles carry no painted sun; the 3D view shades the
   // real shape itself, lit from the upper left of the screen whichever way the map is turned, so faces stay crisp.
   if (P.man.camera?.light === 'live') {
@@ -740,6 +754,14 @@ function drawHidden() {
     pen = ok && !breaks.has(i);
   });
   g.stroke();
+  // style.doneThrough (not set on Everest): the walked part seen through a ridge is green like the rest of it, not the to-go blue
+  if (P.man.style?.doneThrough && S?.done) {
+    const n = idxAt(S.myNps ?? 0), at = S.mePoint; g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.lineWidth += 1;
+    const path = () => { g.beginPath(); pen = false; [...P.route.coords.slice(0, n + 1), at].forEach((c, i) => {
+      const q = map.project(c), ok = Number.isFinite(q.x) && Number.isFinite(q.y) && q.y > -hpx && q.y < hpx * 2;
+      if (ok && pen) g.lineTo(q.x, q.y); else if (ok) g.moveTo(q.x, q.y); pen = ok && !breaks.has(i); }); g.stroke(); };
+    path(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.6; g.strokeStyle = '#19F52D'; path();
+  }
 }
 map.on('render', drawHidden);
 let dq = 0, lastDq = 0;

@@ -3,7 +3,7 @@
 // mountains use trailmap.html; Around the World uses explore.html (the globe). This file plays the app's part: it hands the
 // page one MessagePort ("innerise-bridge-v1") and sends the same `show` message the app sends, from the same server numbers.
 // No names other than first names, no ids, no health records cross into the page.
-import { PACK_ROOT, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js';
+import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js';
 
 const MI = 1609.344;
 let box = null, frame = null, port = null, current = null, lastFocus = null;
@@ -37,8 +37,8 @@ function participants(run, climb) {
 // A climb (Everest): metres climbed become the route mile at that height, from the pack's own route profile.
 async function climbProfile(pack) {
   try {
-    const man = await (await fetch(`${PACK_ROOT}${pack.id}/${pack.version}/manifest.json`)).json();
-    const route = await (await fetch(`${PACK_ROOT}${pack.id}/${pack.version}/${man.route}`)).json();
+    const man = await (await fetch(`${packRoot(pack.id)}${pack.id}/${pack.version}/manifest.json`)).json();
+    const route = await (await fetch(`${packRoot(pack.id)}${pack.id}/${pack.version}/${man.route}`)).json();
     const m = route?.properties?.miles, e = route?.properties?.elevM;
     const chunks = man.detailChunks || [];
     if (!Array.isArray(m) || !Array.isArray(e) || m.length < 2 || m.length !== e.length) return { man, route, chunks, climb: null };
@@ -156,7 +156,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=dots1218', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=maps1219', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];
