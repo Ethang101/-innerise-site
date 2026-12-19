@@ -435,12 +435,12 @@ function awayStrip(running, invites, advs, me) {
       const was = (prev.place || {})[c.id], now = placeOf(c);
       if (!was || !now || was === now) continue;
       items.push(now < was
-        ? { key: `ch:${c.id}`, href: `#ch-${c.id}`, hue: 'gold', pic: challengeArt(c), big: now === 1 ? 'You took the lead' : `Up to ${ord(now)}`, sub: c.title }
-        : { key: `ch:${c.id}`, href: `#ch-${c.id}`, hue: 'blue', pic: challengeArt(c), big: `Now ${ord(now)}`, sub: `${c.title} · ${leftWords(c)}` });
+        ? { key: `ch:${c.id}`, href: `${sectionUrl('challenges')}#ch-${c.id}`, hue: 'gold', pic: challengeArt(c), big: now === 1 ? 'You took the lead' : `Up to ${ord(now)}`, sub: c.title }
+        : { key: `ch:${c.id}`, href: `${sectionUrl('challenges')}#ch-${c.id}`, hue: 'blue', pic: challengeArt(c), big: `Now ${ord(now)}`, sub: `${c.title} · ${leftWords(c)}` });
     }
     if (invites.length > (prev.invites || 0)) {
       const n = invites.length - (prev.invites || 0);
-      items.push({ key: 'invites', href: '#me-ch', hue: 'orange', pic: 'nav-rewards', big: n === 1 ? 'New invitation' : `${n} new invitations`, sub: 'Answer in the InneRISE app' });
+      items.push({ key: 'invites', href: sectionUrl('challenges'), hue: 'orange', pic: 'nav-rewards', big: n === 1 ? 'New invitation' : `${n} new invitations`, sub: 'Accept or decline here' });
     }
   }
   // Coming up: the next stop on each adventure, from real progress.
