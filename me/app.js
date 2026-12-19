@@ -57,6 +57,7 @@ function toast(msg) {
 // State ----------------------------------------------------------------------------------------------
 const S = {
   ready: false,
+  days: {}, // day-by-day results per Challenge id: { loading, rows, failed }
   chat: {}, // Smack Talk per Challenge id: { sum, lines, draft, sending, problem, picker }
   error: null,
   user: null, // { id, email, providers }
@@ -148,7 +149,17 @@ function needPart() {
     return;
   }
   if (s === 'home' || s === 'challenges') needStandings();
-  if (s === 'challenges') { needChallengeHistory(); needChats(); }
+  if (s === 'challenges') { needChallengeHistory(); needChats(); if (param('ch')) needDays(param('ch')); }
+}
+// One Challenge's day-by-day results, read only when its page is open (the app's challenge_days read).
+function needDays(id) {
+  if (S.days[id]) return;
+  if (typeof rpc.challengeDays !== 'function') { S.days[id] = { failed: true }; return; }
+  S.days[id] = { loading: true };
+  rpc.challengeDays(id)
+    .then((rows) => { S.days[id] = { rows: Array.isArray(rows) ? rows : [] }; })
+    .catch(() => { S.days[id] = { failed: true }; })
+    .finally(() => render());
 }
 // Smack Talk for each running Challenge on the Challenges page (the app's ChallengeChat.swift, 083). A Challenge whose
 // chat the server doesn't offer (company or school Challenges, not a member, an older server) shows no chat at all.
@@ -331,21 +342,24 @@ function challengeCard(c) {
       return `<div class="mc-row${mine ? ' mine' : ''}">${place(r.place)}
         <span class="face">${initial(n)}${r.place === 1 ? CROWN : ''}</span>
         <span class="mc-name">${esc(n)}${behind}</span><span class="mc-total">${num(r.total)}</span></div>`;
-    }).join('')}${rows.length > shown.length ? `<a class="mc-more" href="${esc(sectionUrl('challenges'))}#ch-${esc(c.id)}">See all ${rows.length}</a>` : ''}</div>`;
+    }).join('')}${rows.length > shown.length ? `<a class="mc-more" href="${esc(challengeUrl(c.id))}">See all ${rows.length}</a>` : ''}</div>`;
   } else if (st.loading) {
     board = '<div class="mc-board mc-wait">Loading standings…</div>';
   }
+  const open = !invited && param('ch') !== String(c.id);
+  const headTag = open ? `a class="mc-head mc-open" href="${esc(challengeUrl(c.id))}" aria-label="Open ${esc(c.title)}, day by day"` : 'div class="mc-head"';
   return `<article class="mc-card${invited ? ' invited' : ''}" id="ch-${esc(c.id)}">
-    <div class="mc-head">${art(challengeArt(c), 'mc-art')}
+    <${headTag}>${art(challengeArt(c), 'mc-art')}
       <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
         <div class="mc-sub">${esc(how)}</div></div>
-      ${invited ? '<span class="tag tag-gold">Invitation</span>' : `<span class="mc-left">${icon('clock')}<span>${esc(leftWords(c))}</span></span>`}</div>
+      ${invited ? '<span class="tag tag-gold">Invitation</span>' : `<span class="mc-left">${icon('clock')}<span>${esc(leftWords(c))}</span></span>`}</${open ? 'a' : 'div'}>
     ${invited ? `<div class="mc-invite">Starts ${esc(dateWord(c.starts_on))}.</div>
       <div class="mc-answer"><button type="button" class="btn btn-primary" data-act="ch-accept" data-ch="${esc(c.id)}">Accept</button>
         <button type="button" class="btn" data-act="ch-decline" data-ch="${esc(c.id)}">Decline</button></div>` : ''}
     ${board}
     ${!invited && section() === 'challenges' ? chatBlock(c) : ''}
     ${c.prize ? `<div class="mc-stake">${art('rewards-my-rewards', 'stake-art')}<span><b>What's at Stake</b> ${esc(c.prize)}</span></div>` : ''}
+    ${open ? `<a class="mc-day-link" href="${esc(challengeUrl(c.id))}">Day by day ›</a>` : ''}
   </article>`;
 }
 
@@ -420,8 +434,51 @@ function chatBlock(c) {
 
 // The personal Challenges page (Ethan 12-19 10:58 AM: "we should have all the challenges in here"): invitations to answer,
 // every running Challenge with its full standings, What's at Stake owed and won, Rivalry History, and finished Challenges.
+const challengeUrl = (id) => `${sectionUrl('challenges')}&ch=${encodeURIComponent(id)}`;
+// One Challenge, opened from its card: the card with everyone's standings and Smack Talk, then every day of the Challenge
+// with each person's number (or kept / missed for a Challenge you check off).
+function challengeDetail(c) {
+  const back = `<a class="ch-back" href="${esc(sectionUrl('challenges'))}">‹ Challenges</a>`;
+  if (!c) return `${back}${pageHead('Challenge', '')}<section class="glass card"><p>This Challenge isn't in your list any more.</p></section>`;
+  return `${back}${pageHead(c.title, leftWords(c))}<div class="ch-detail">${challengeCard(c)}${daysBlock(c)}</div>`;
+}
+function daysBlock(c) {
+  const d = S.days[c.id] || { loading: true };
+  const head = '<div class="sec-head"><h2 class="sec-title">Day by day</h2></div>';
+  if (d.loading) return `<section class="ch-sec">${head}<p class="ch-wait">Loading…</p></section>`;
+  if (d.failed) return `<section class="ch-sec">${head}<p class="ch-wait">The days couldn't load. Refresh to try again.</p></section>`;
+  const n = Math.max(1, Number(c.days) || 7);
+  const start = c.starts_on ? Date.parse(`${c.starts_on}T12:00:00Z`) : null;
+  const dates = Array.from({ length: n }, (_, i) => (start ? new Date(start + i * 864e5).toISOString().slice(0, 10) : null));
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const me = (S.overview.me || {}).user_id;
+  const st = (S.standings[c.id] || {}).rows || [];
+  const people = st.map((r) => r.user_id);
+  for (const r of d.rows) if (!people.includes(r.user_id)) people.push(r.user_id);
+  if (!people.length) return `<section class="ch-sec">${head}<p class="ch-wait">No days recorded yet.</p></section>`;
+  const byKey = new Map(d.rows.map((r) => [`${r.user_id}|${String(r.day).slice(0, 10)}`, r]));
+  const unit = c.measure === 'distance' ? 'distance' : c.measure === 'floors' ? 'floors' : null;
+  const cell = (r, day) => {
+    if (day && day > today) return '<td class="dd-future">–</td>';
+    if (!r) return '<td class="dd-none">·</td>';
+    if (r.value != null && r.measure !== 'manual') {
+      const t = unit === 'distance' ? measureText('distance', r.value).replace(' mi', '') : num(r.value);
+      return `<td>${t}</td>`;
+    }
+    return r.kept ? '<td class="dd-kept" aria-label="Kept">✓</td>' : '<td class="dd-missed" aria-label="Missed">✗</td>';
+  };
+  const cols = dates.map((dt, i) => `<th scope="col" class="${dt === today ? 'dd-today' : ''}"><span>Day ${i + 1}</span>${dt ? `<small>${esc(new Date(`${dt}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }))}</small>` : ''}</th>`).join('');
+  const rows = people.map((u) => {
+    const nm = nameOf(u);
+    return `<tr class="${u === me ? 'mine' : ''}"><th scope="row"><span class="dd-name"><span class="face">${initial(nm)}</span>${esc(nm)}</span></th>${dates.map((dt) => cell(byKey.get(`${u}|${dt}`), dt)).join('')}</tr>`;
+  }).join('');
+  const what = unit === 'distance' ? 'Miles each day' : c.measure === 'floors' ? 'Floors each day' : (d.rows.some((r) => r.measure === 'manual') ? 'Kept (✓) or missed (✗) each day' : 'Steps each day');
+  return `<section class="ch-sec">${head}<p class="dd-note">${what}. People who keep their progress private aren't shown.</p>
+    <div class="glass card dd-wrap"><table class="dd"><thead><tr><th scope="col" class="dd-who">Who</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
 function challengesPage() {
   const o = S.overview || {};
+  if (param('ch')) return challengeDetail((o.challenges || []).find((c) => String(c.id) === param('ch')));
   const all = o.challenges || [];
   const invites = all.filter(invitedTo);
   const running = all.filter((c) => !invitedTo(c) && c.status !== 'declined');
@@ -531,8 +588,8 @@ function awayStrip(running, invites, advs, me) {
       const was = (prev.place || {})[c.id], now = placeOf(c);
       if (!was || !now || was === now) continue;
       items.push(now < was
-        ? { key: `ch:${c.id}`, href: `${sectionUrl('challenges')}#ch-${c.id}`, hue: 'gold', pic: challengeArt(c), big: now === 1 ? 'You took the lead' : `Up to ${ord(now)}`, sub: c.title }
-        : { key: `ch:${c.id}`, href: `${sectionUrl('challenges')}#ch-${c.id}`, hue: 'blue', pic: challengeArt(c), big: `Now ${ord(now)}`, sub: `${c.title} · ${leftWords(c)}` });
+        ? { key: `ch:${c.id}`, href: challengeUrl(c.id), hue: 'gold', pic: challengeArt(c), big: now === 1 ? 'You took the lead' : `Up to ${ord(now)}`, sub: c.title }
+        : { key: `ch:${c.id}`, href: challengeUrl(c.id), hue: 'blue', pic: challengeArt(c), big: `Now ${ord(now)}`, sub: `${c.title} · ${leftWords(c)}` });
     }
     if (invites.length > (prev.invites || 0)) {
       const n = invites.length - (prev.invites || 0);

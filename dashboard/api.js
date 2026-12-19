@@ -689,6 +689,21 @@ export const rpc = {
   rivalryList: () => call('rivalry_list'),
   wonOwed: () => call('challenge_won_owed', {}),
   // Smack Talk, a friend Challenge's chat (083, the app's ChallengeChat.swift): same calls and argument names.
+  // One Challenge's day-by-day results (the app's challenge_days table read, ConnectChallenges.swift). People who keep their
+  // progress private aren't returned by the server.
+  challengeDays: async (ch) => {
+    if (client && typeof client.from === 'function') {
+      let res;
+      try {
+        res = await client.from('challenge_days').select('user_id,day,kept,value,measure').eq('challenge_id', ch).order('day');
+      } catch {
+        throw new ApiError('network', GENERAL.network);
+      }
+      if (res.error) throw fromError('challenge_days', res.error);
+      return res.data || [];
+    }
+    return call('challenge_days_read', { ch });
+  },
   chatSummary: (ch) => call('challenge_chat_summary', { ch }),
   chatPage: (ch) => call('challenge_chat_page', { ch, page_size: 30 }),
   chatJab: (ch, jab) => call('challenge_chat_send_jab', { ch, jab }),

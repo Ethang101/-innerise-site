@@ -22,6 +22,7 @@ export const PERSONAL_SIGNATURES = {
   rivalry_list: { args: [], required: [] },
   challenge_won_owed: { args: [], required: [] },
   challenge_respond: { args: ['ch', 'accept', 'share_progress', 'local_day'], required: ['ch', 'accept'] },
+  challenge_days_read: { args: ['ch'], required: ['ch'] },
   challenge_chat_summary: { args: ['ch'], required: ['ch'] },
   challenge_chat_page: { args: ['ch', 'before', 'page_size'], required: ['ch'] },
   challenge_chat_send_jab: { args: ['ch', 'jab'], required: ['ch', 'jab'] },
@@ -110,6 +111,26 @@ export function personalFunctions(h) {
 
     my_stats_overview() {
       return { honor_system: true, adult_stats_allowed: !P().child, minor: P().child, weight_by_parent: false, stats: P().stats };
+    },
+
+    // challenge_days_read: the demo's stand-in for the app's challenge_days table read (user_id, day, kept, value, measure),
+    // each person's total spread over the days so far.
+    challenge_days_read({ ch }) {
+      const c = P().challenges[Number(String(ch).slice(2))];
+      if (!c || !c.starts_on) return [];
+      const start = Date.parse(c.starts_on + 'T12:00:00Z');
+      const sofar = Math.max(0, Math.min(c.days || 7, Math.floor((Date.now() - start) / DAY) + 1));
+      const out = [];
+      (c.board || [['me', 0]]).forEach(([u, total], k) => {
+        const w = Array.from({ length: sofar }, (_, i) => 0.7 + ((i * 7 + k * 3) % 5) / 6);
+        const sum = w.reduce((a, b) => a + b, 0) || 1;
+        w.forEach((x, i) => {
+          const d = new Date(start + i * DAY).toISOString().slice(0, 10);
+          out.push({ user_id: u === 'me' ? h.me() : u, day: d, measure: c.board ? 'health' : 'manual',
+            value: c.board ? Math.round(total * x / sum) : null, kept: c.board ? null : (i + k) % 3 !== 2 });
+        });
+      });
+      return out;
     },
 
     // challenge_health_standings: place (ties share it) and total per person; an error for a Challenge that isn't a Health one.
