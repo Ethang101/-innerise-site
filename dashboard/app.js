@@ -1257,7 +1257,7 @@ const TYPE_ORDER = ['business', 'corporation', 'school', 'district', 'college', 
 const SVC = {
   sponsor: { title: 'Sponsor public challenges', blurb: 'Challenges anyone nearby can join, with your name on them.', art: 'partners-offer', how: 'live' },
   rewards: { title: 'Offer rewards and discounts', blurb: 'Prizes and offers people redeem at your locations.', art: 'result-prize', how: 'live' },
-  locations: { title: 'Manage multiple locations', blurb: 'Each location with its own redemptions and managers.', art: 'org-location', how: 'live' },
+  locations: { title: 'Manage multiple locations', blurb: 'Each location with its own redemptions and managers.', art: 'org-locations', how: 'live' },
   employees: { title: 'Create employee challenges', blurb: 'Private challenges for your own team.', art: 'people-contacts', how: 'switch' },
   focus: { title: 'Manage Workplace Focus', blurb: 'Focus hours, lunch and breaks for enrolled phones.', art: 'org-department', how: 'switch' },
   backgrounds: { title: 'Sponsor dashboard backgrounds', blurb: 'Your scenery in the InneRISE World Collection.', art: 'discover-globe', how: 'preview' },
