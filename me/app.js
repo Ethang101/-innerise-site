@@ -211,7 +211,7 @@ function view() {
     return shell('home', childPage());
   }
   const s = section();
-  document.title = `${{ home: 'My InneRISE', stats: 'My Stats', adventures: 'Virtual Adventures', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
+  document.title = `${{ home: 'My InneRISE', challenges: 'Challenges', stats: 'My Stats', adventures: 'Virtual Adventures', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
   const page = { join: joinPage, account: accountPage, stats: statsPage, adventures: adventuresPage, challenges: challengesPage }[s] || homePage;
   return shell(s, page());
 }
