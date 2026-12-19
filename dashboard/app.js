@@ -1517,7 +1517,7 @@ function regSetup(r, kind, w) {
     ? `<div class="reg-sub"><h3 class="reg-sub-title">Your logo <span class="opt">optional</span></h3>
         <p class="muted">It shows beside your name on your Sponsored Challenges and rewards once InneRISE checks it.</p>
         <div class="reg-row-actions">${r.logo ? `<p class="static-value">${icon('check')}<span>Logo uploaded.</span></p>` : ''}
-          <button class="btn" type="button" data-act="logo-pick">${icon('camera')}<span>${r.logo ? 'Change logo' : 'Upload logo'}</span></button></div>
+          <button class="btn" type="button" data-act="logo-pick"><img class="btn-art" src="../assets/app-art/smack-camera.webp" alt="" decoding="async"><span>${r.logo ? 'Change logo' : 'Upload logo'}</span></button></div>
         <input id="logo-file" class="file-hidden" type="file" accept="image/png,image/jpeg,image/webp" data-change="logo-file" tabindex="-1" aria-hidden="true"></div>` : '';
   const placesHelp = { business: 'Add each location. Departments and teams go under them later.', partner: 'Add each location where customers can redeem rewards.',
     school: 'Add the grades that will take part.', district: 'Add each school in your district.', college: 'Add each campus.' }[kind] || '';
@@ -5799,7 +5799,7 @@ function giverCard(o, admin) {
     <p class="muted">Winners see your logo, name, city and website on each prize, and the places where it's good.${partner ? ' InneRISE reviews a new logo before winners see it.' : ''}${
   g.state === 'waiting' ? ' Until then, winners see your name.' : sentBack ? ` Winners see your name instead.${admin ? ' Upload another logo to send it again.' : ''}` : ''}</p>
     ${note}
-    ${admin ? `<div class="ch-actions"><button class="btn" data-act="logo-pick">${icon('download')}<span>${g.path ? 'Change logo' : 'Upload logo'}</span></button>
+    ${admin ? `<div class="ch-actions"><button class="btn" data-act="logo-pick"><img class="btn-art" src="../assets/app-art/smack-camera.webp" alt="" decoding="async"><span>${g.path ? 'Change logo' : 'Upload logo'}</span></button>
       <input id="logo-file" class="file-hidden" type="file" accept="image/png,image/jpeg,image/webp" data-change="logo-file" tabindex="-1" aria-hidden="true">
       ${g.path ? '<button class="link-btn small btn-danger danger-link" data-act="logo-remove">Remove logo</button>' : ''}</div>
       <p class="field-help">A PNG, JPEG or WebP picture under 1 MB, square works best. Your name, city and website come from ${partner ? 'your business profile' : 'Settings'}.</p>

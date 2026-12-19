@@ -223,3 +223,6 @@ html body .btn:not(.signin-split *):not(.x), html body .feature-go:not(.signin-s
 .btn:not(.signin-split *) span, .btn-primary:not(.signin-split *) span { color: #FFFFFF !important; }
 .btn-primary:not(.signin-split *) .i, .feature-go .i, .setup-row .btn .i { color: #FFFFFF !important; }
 html body .link-btn.feature-alt:not(.signin-split *), html body .link-btn:not(.signin-split *):not(.x) { color: #FFFFFF !important; border: 0 !important; }
+
+/* App emoji inside a button, sized to the word (Ethan 12-19). */
+.btn .btn-art { width: 1.35em; height: 1.35em; object-fit: contain; flex: none; }
