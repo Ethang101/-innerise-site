@@ -217,7 +217,7 @@ function needStandings() {
   for (const c of list) {
     S.standings[c.id] = { loading: true };
     rpc.standings(c.id)
-      .then((r) => { S.standings[c.id] = { rows: (r && r.standings) || [] }; })
+      .then((r) => { S.standings[c.id] = { rows: (r && r.standings) || [], metric: (r && r.metric) || null }; })
       .catch(() => { S.standings[c.id] = { none: true }; })
       .finally(() => render());
   }
@@ -320,16 +320,18 @@ function leftWords(c) {
   const left = daysFrom(c.ends_on);
   return left > 1 ? `${left} days left` : left === 1 ? 'Last day tomorrow' : left === 0 ? 'Last day today' : `Ended ${dateWord(c.ends_on)}`;
 }
-const SCORING = { most: 'Most wins', goal: 'Reach the goal each day', least: 'Least wins', streak: 'Longest streak wins' };
+const SCORING = { health_total: 'Most wins', most: 'Most wins', goal: 'Reach the goal each day', least: 'Least wins', streak: 'Longest streak wins' };
 const MEASURE = { steps: 'steps', distance: 'distance', active_minutes: 'active minutes', phone_free: 'phone-free hours', floors: 'floors' };
 
+// A Health Challenge (measure 'health') counts what the server's standings name in metric (steps, distance…).
+const realMeasure = (c) => (c.measure === 'health' ? ((S.standings[c.id] || {}).metric || 'steps') : c.measure);
 function challengeCard(c) {
   const invited = invitedTo(c);
   const st = S.standings[c.id] || {};
   const me = (S.overview.me || {}).user_id;
   const dayN = c.starts_on ? Math.max(1, 1 - daysFrom(c.starts_on)) : null;
   const how = [!invited && dayN && c.days ? `Day ${Math.min(dayN, c.days)} of ${c.days}` : null,
-    [SCORING[c.scoring], MEASURE[c.measure]].filter(Boolean).join(' · ') || null].filter(Boolean).join(' · ');
+    [SCORING[c.scoring], MEASURE[realMeasure(c)]].filter(Boolean).join(' · ') || null].filter(Boolean).join(' · ');
   let board = '';
   if (st.rows && st.rows.length) {
     const rows = st.rows;
@@ -457,7 +459,8 @@ function daysBlock(c) {
   for (const r of d.rows) if (!people.includes(r.user_id)) people.push(r.user_id);
   if (!people.length) return `<section class="ch-sec">${head}<p class="ch-wait">No days recorded yet.</p></section>`;
   const byKey = new Map(d.rows.map((r) => [`${r.user_id}|${String(r.day).slice(0, 10)}`, r]));
-  const unit = c.measure === 'distance' ? 'distance' : c.measure === 'floors' ? 'floors' : null;
+  const m = realMeasure(c);
+  const unit = m === 'distance' ? 'distance' : m === 'floors' ? 'floors' : null;
   const cell = (r, day) => {
     if (day && day > today) return '<td class="dd-future">–</td>';
     if (!r) return '<td class="dd-none">·</td>';
@@ -470,9 +473,10 @@ function daysBlock(c) {
   const cols = dates.map((dt, i) => `<th scope="col" class="${dt === today ? 'dd-today' : ''}"><span>Day ${i + 1}</span>${dt ? `<small>${esc(new Date(`${dt}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }))}</small>` : ''}</th>`).join('');
   const rows = people.map((u) => {
     const nm = nameOf(u);
+    if (!d.rows.some((r) => r.user_id === u)) return `<tr class="${u === me ? 'mine' : ''}"><th scope="row"><span class="dd-name"><span class="face">${initial(nm)}</span>${esc(nm)}</span></th><td class="dd-private" colspan="${n}">Not shared</td></tr>`;
     return `<tr class="${u === me ? 'mine' : ''}"><th scope="row"><span class="dd-name"><span class="face">${initial(nm)}</span>${esc(nm)}</span></th>${dates.map((dt) => cell(byKey.get(`${u}|${dt}`), dt)).join('')}</tr>`;
   }).join('');
-  const what = unit === 'distance' ? 'Miles each day' : c.measure === 'floors' ? 'Floors each day' : (d.rows.some((r) => r.measure === 'manual') ? 'Kept (✓) or missed (✗) each day' : 'Steps each day');
+  const what = unit === 'distance' ? 'Miles each day' : m === 'active_minutes' ? 'Active minutes each day' : unit === 'floors' ? 'Floors each day' : (d.rows.some((r) => r.measure === 'manual') ? 'Kept (✓) or missed (✗) each day' : 'Steps each day');
   return `<section class="ch-sec">${head}<p class="dd-note">${what}. People who keep their progress private aren't shown.</p>
     <div class="glass card dd-wrap"><table class="dd"><thead><tr><th scope="col" class="dd-who">Who</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
