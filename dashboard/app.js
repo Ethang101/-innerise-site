@@ -1550,7 +1550,7 @@ function regStart(r, kind, w) {
   const cards = kind === 'partner'
     ? [go1('library', 'partners-offer', 'Start your first Sponsored Challenge', 'Pick a ready-made idea and make it yours.'), go1('invites', 'people-contacts', 'Invite your team', 'Let staff help run challenges and redeem rewards.')]
     : kind === 'business'
-      ? [go1('invites', 'people-contacts', 'Invite your employees', 'Share an invite code so your team can join.'), go1('places', 'org-location', `Add more ${w.topLabel.toLowerCase()}`, 'Departments and teams go under each location.')]
+      ? [go1('invites', 'people-contacts', 'Invite your employees', 'Share an invite code so your team can join.'), go1('places', 'org-locations', `Add more ${w.topLabel.toLowerCase()}`, 'Departments and teams go under each location.')]
       : [go1('invites', 'people-contacts', kind === 'college' ? 'Invite faculty and staff' : 'Invite your staff', 'Teachers and staff join with an invite code.'), go1('places', 'org-grade', `Set up your ${w.topLabel.toLowerCase()}`, 'Groups and classrooms go under them.')];
   const o = dashOrgs().find((x) => x.org_id === r.orgId);
   return `<div class="stack">
@@ -1712,7 +1712,7 @@ function orgAway(v, tops) {
   const grew = (nowLook.members ?? 0) - (prev.members ?? 0);
   if (prev.members != null && grew > 0) items.push({ hue: 'green', art: 'people-contacts', big: `+${num(grew)} ${grew === 1 ? 'person' : 'people'} joined`, sub: `${num(nowLook.members)} active ${nowLook.members === 1 ? 'member' : 'members'} now` });
   const morePlaces = tops - (prev.places ?? tops);
-  if (morePlaces > 0) items.push({ hue: 'blue', art: 'org-location', big: `+${num(morePlaces)} ${morePlaces === 1 ? w.topOne : w.topLabel}`, sub: `${num(tops)} in all` });
+  if (morePlaces > 0) items.push({ hue: 'blue', art: 'org-locations', big: `+${num(morePlaces)} ${morePlaces === 1 ? w.topOne : w.topLabel}`, sub: `${num(tops)} in all` });
   if (live && prev.live) {
     for (const c of camps.filter((x) => live.includes(x.id) && !prev.live.includes(x.id))) {
       items.push({ hue: 'purple', art: c.kind === 'sponsored_challenge' ? 'result-leader' : 'partners-offer', big: `${c.title} is approved`, sub: c.state === 'live' ? 'Live on InneRISE now' : 'Starts as scheduled' });
