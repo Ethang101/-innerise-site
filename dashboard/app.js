@@ -35,7 +35,7 @@ const RING_ART = { building: 'protection-organizations', store: 'partners-store'
   scan: 'partners-redeem', star: 'nav-goals', people: 'people-contacts', layers: 'org-department', school: 'org-college',
   cap: 'org-college', campus: 'org-college', board: 'org-classroom', pin: 'org-location', map: 'org-location', inbox: 'lock-open',
   gear: 'settings-gear', focus: 'protection-scroll-guard', enroll: 'org-enroll', card: 'org-billing', calendar: 'growth-calendar',
-  globe: 'discover-globe', crown: 'result-leader', bell: 'nav-reminders', spark: 'inspire-me' };
+  globe: 'discover-globe', webphone: 'org-web-phone', crown: 'result-leader', bell: 'nav-reminders', spark: 'inspire-me' };
 const ring = (name, size = '') => (RING_ART[name]
   ? `<span class="ring art ${size}"><img src="../assets/app-art/${RING_ART[name]}.webp" alt="" decoding="async"></span>`
   : `<span class="ring ${size}">${icon(name)}</span>`);
@@ -1479,7 +1479,7 @@ function confirmCard(r, w, kind) {
       <p class="muted">Optional. ${checks ? `It helps InneRISE verify your ${esc(w.org)} faster.` : `People see it when they join, ${esc(w.domainWhy)}.`}
         Plenty of organizations use Gmail, Hotmail or another personal email, and that's fine: pick what fits.</p>
       <fieldset class="kind-choice"><legend class="field-label">Confirm with</legend>
-        <div class="kind-options">${opt('contact', 'globe', 'Website and phone', `Works for any ${esc(w.org)}`)}${opt('email', 'mail', 'Work email', 'An address at your own domain')}</div></fieldset>
+        <div class="kind-options">${opt('contact', 'webphone', 'Website and phone', `Works for any ${esc(w.org)}`)}${opt('email', 'mail', 'Work email', 'An address at your own domain')}</div></fieldset>
       ${how === 'contact' ? contact : email}
       <p class="form-error" role="alert" hidden></p>
       <div class="form-actions"><button class="btn" type="button" data-act="reg-finish">Skip for now</button>
