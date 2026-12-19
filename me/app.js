@@ -12,7 +12,7 @@ import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, l
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
-import { PACKS as MAP_PACKS } from './maps/adventure-data.js';
+import { PACKS as MAP_PACKS } from './maps/adventure-data.js?v=maps1219';
 
 const app = document.getElementById('app');
 const toasts = document.getElementById('toasts');
@@ -897,7 +897,7 @@ const ACTS = {
     if (!run) return;
     el.disabled = true;
     try {
-      const maps = await import('./maps/host.js?v=hinttop1218');
+      const maps = await import('./maps/host.js?v=maps1219');
       const home = S.adventures || {};
       const code = typeof home.home_region === 'string' ? home.home_region : null;
       const region = code ? (home.regions || []).find((g) => g && g.code === code) || { code } : null;

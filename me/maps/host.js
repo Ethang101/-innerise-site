@@ -3,7 +3,7 @@
 // mountains use trailmap.html; Around the World uses explore.html (the globe). This file plays the app's part: it hands the
 // page one MessagePort ("innerise-bridge-v1") and sends the same `show` message the app sends, from the same server numbers.
 // No names other than first names, no ids, no health records cross into the page.
-import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js';
+import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js?v=maps1219';
 
 const MI = 1609.344;
 let box = null, frame = null, port = null, current = null, lastFocus = null;
