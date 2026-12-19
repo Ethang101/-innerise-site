@@ -35,7 +35,7 @@ const RING_ART = { building: 'protection-organizations', store: 'partners-store'
   scan: 'partners-redeem', star: 'nav-goals', people: 'people-contacts', layers: 'org-department', school: 'org-college',
   cap: 'org-college', campus: 'org-college', board: 'org-classroom', pin: 'org-location', map: 'org-location', inbox: 'lock-open',
   gear: 'settings-gear', focus: 'protection-scroll-guard', enroll: 'org-enroll', card: 'org-billing', calendar: 'growth-calendar',
-  globe: 'discover-globe', crown: 'result-leader', bell: 'nav-reminders', spark: 'inspire-me' };
+  globe: 'discover-globe', mail: 'message-email', crown: 'result-leader', bell: 'nav-reminders', spark: 'inspire-me' };
 const ring = (name, size = '') => (RING_ART[name]
   ? `<span class="ring art ${size}"><img src="../assets/app-art/${RING_ART[name]}.webp" alt="" decoding="async"></span>`
   : `<span class="ring ${size}">${icon(name)}</span>`);
