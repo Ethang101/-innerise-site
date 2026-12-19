@@ -24,7 +24,7 @@ const wordmark = (cls = '') => `<span class="wordmark ${cls}" aria-label="InneRI
 const demoTag = () => (DEMO ? '<span class="demo-tag" title="Made-up sample data. Nothing is saved.">Demo data</span>' : '');
 const splash = (text) => `<div class="splash">${wordmark('wordmark-lg')}<p class="muted">${esc(text)}</p></div>`;
 const param = (k) => new URLSearchParams(location.search).get(k);
-const SECTIONS = ['home', 'stats', 'adventures', 'join', 'account'];
+const SECTIONS = ['home', 'challenges', 'stats', 'adventures', 'join', 'account'];
 const AFTER_KEY = 'innerise.me.after'; // the section asked for before signing in (this tab only)
 const section = () => (SECTIONS.includes(param('section')) ? param('section') : 'home');
 const withDemo = (href) => {
@@ -146,7 +146,17 @@ function needPart() {
       .finally(() => { asking = null; render(); });
     return;
   }
-  if (s === 'home') needStandings();
+  if (s === 'home' || s === 'challenges') needStandings();
+  if (s === 'challenges') needChallengeHistory();
+}
+// The Challenges page's history: past Challenges, Rivalry History and What's at Stake (each on its own; one that fails shows empty).
+function needChallengeHistory() {
+  if (S.past || S.pastLoading) return;
+  S.pastLoading = true;
+  const ask = (fn) => (typeof fn === 'function' ? fn().catch(() => null) : Promise.resolve(null));
+  Promise.all([ask(rpc.challengePast), ask(rpc.rivalryList), ask(rpc.wonOwed)]).then(([past, rivals, owed]) => {
+    S.past = { past: Array.isArray(past) ? past : [], rivals: Array.isArray(rivals) ? rivals : [], owed: Array.isArray(owed) ? owed : [] };
+  }).finally(() => { S.pastLoading = false; render(); });
 }
 // Production's adventure_home sends each run's own rules (template_id, title, target, stops, map…) and the templates list,
 // not a nested template: build it the way the app does (Adventures.swift ownTemplate), the run's own values winning.
@@ -202,13 +212,13 @@ function view() {
   }
   const s = section();
   document.title = `${{ home: 'My InneRISE', stats: 'My Stats', adventures: 'Virtual Adventures', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
-  const page = { join: joinPage, account: accountPage, stats: statsPage, adventures: adventuresPage }[s] || homePage;
+  const page = { join: joinPage, account: accountPage, stats: statsPage, adventures: adventuresPage, challenges: challengesPage }[s] || homePage;
   return shell(s, page());
 }
 
 function shell(here, content) {
   const child = S.role === 'child';
-  const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'],
+  const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['challenges', 'trophy', 'Challenges', 'challenge-steps'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'],
     ['adventures', 'map', 'Virtual Adventures', 'adventure-around_the_world'], ['join', 'ticket', 'Join an Organization', 'org-location']];
   const who = { email: S.user ? S.user.email : '', name: firstName(), photo: S.photo, orgs: runs(), staff: S.staff, child, here: here === 'home' ? 'me' : here, icon };
   const menu = accountMenu(who);
@@ -287,7 +297,7 @@ function challengeCard(c) {
   if (st.rows && st.rows.length) {
     const rows = st.rows;
     const lead = rows[0];
-    const shown = rows.filter((r, i) => i < 3 || r.user_id === me);
+    const shown = section() === 'challenges' ? rows : rows.filter((r, i) => i < 3 || r.user_id === me);
     board = `<div class="mc-board">${shown.map((r) => {
       const n = nameOf(r.user_id);
       const mine = r.user_id === me;
@@ -295,7 +305,7 @@ function challengeCard(c) {
       return `<div class="mc-row${mine ? ' mine' : ''}">${place(r.place)}
         <span class="face">${initial(n)}${r.place === 1 ? CROWN : ''}</span>
         <span class="mc-name">${esc(n)}${behind}</span><span class="mc-total">${num(r.total)}</span></div>`;
-    }).join('')}${rows.length > shown.length ? `<div class="mc-more">${rows.length - shown.length} more in the app</div>` : ''}</div>`;
+    }).join('')}${rows.length > shown.length ? `<a class="mc-more" href="${esc(sectionUrl('challenges'))}#ch-${esc(c.id)}">See all ${rows.length}</a>` : ''}</div>`;
   } else if (st.loading) {
     board = '<div class="mc-board mc-wait">Loading standings…</div>';
   }
@@ -304,10 +314,47 @@ function challengeCard(c) {
       <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
         <div class="mc-sub">${esc(how)}</div></div>
       ${invited ? '<span class="tag tag-gold">Invitation</span>' : `<span class="mc-left">${icon('clock')}<span>${esc(leftWords(c))}</span></span>`}</div>
-    ${invited ? `<div class="mc-invite">Starts ${esc(dateWord(c.starts_on))}. Answer in the InneRISE app.</div>` : ''}
+    ${invited ? `<div class="mc-invite">Starts ${esc(dateWord(c.starts_on))}.</div>
+      <div class="mc-answer"><button type="button" class="btn btn-primary" data-act="ch-accept" data-ch="${esc(c.id)}">Accept</button>
+        <button type="button" class="btn" data-act="ch-decline" data-ch="${esc(c.id)}">Decline</button></div>` : ''}
     ${board}
     ${c.prize ? `<div class="mc-stake">${art('rewards-my-rewards', 'stake-art')}<span><b>What's at Stake</b> ${esc(c.prize)}</span></div>` : ''}
   </article>`;
+}
+
+// The personal Challenges page (Ethan 12-19 10:58 AM: "we should have all the challenges in here"): invitations to answer,
+// every running Challenge with its full standings, What's at Stake owed and won, Rivalry History, and finished Challenges.
+function challengesPage() {
+  const o = S.overview || {};
+  const all = o.challenges || [];
+  const invites = all.filter(invitedTo);
+  const running = all.filter((c) => !invitedTo(c) && c.status !== 'declined');
+  const h = S.past || {};
+  const wait = !S.past ? '<p class="ch-wait">Loading…</p>' : '';
+  const sec = (id, title, note, body) => `<section class="ch-sec" aria-labelledby="${id}"><div class="sec-head"><h2 class="sec-title" id="${id}">${title}</h2>${note ? `<span class="sec-note">${note}</span>` : ''}</div>${body}</section>`;
+  const empty = (pic, t, x) => `<div class="mc-card empty">${art(pic, 'empty-art')}<p class="empty-title">${t}</p>${x ? `<p class="empty-text">${x}</p>` : ''}</div>`;
+  const owed = (h.owed || []).filter((x) => x && x.stake);
+  const rivals = (h.rivals || []).filter((r) => r && r.user_id);
+  const past = (h.past || []).filter((r) => r && r.title);
+  const OUT = { finished: 'Finished', ended_early: 'Ended early', cancelled: 'Cancelled' };
+  return `${pageHead('Challenges', 'Every Challenge you\'re in, what\'s at stake, and your record with each person.')}
+    ${S.note ? `<section class="glass card error-card" role="alert"><p>${esc(S.note)}</p></section>` : ''}
+    ${invites.length ? sec('ch-inv', 'Invitations', `${invites.length}`, `<div class="mc-grid">${invites.map(challengeCard).join('')}</div>`) : ''}
+    ${sec('ch-run', 'Going now', running.length ? `${running.length}` : '', running.length ? `<div class="mc-grid">${running.map(challengeCard).join('')}</div>`
+      : empty('challenge-steps', 'No Challenges going right now', 'Start one in the InneRISE app.'))}
+    ${sec('ch-stake', "What's at Stake", '', wait || (owed.length ? `<div class="glass card ch-list">${owed.map((x) => `<div class="ch-row">${art('rewards-my-rewards', 'ch-art')}
+      <div class="ch-text"><div class="ch-name">${esc(x.stake)}</div><div class="ch-sub">${esc([x.label || (x.what === 'owed' ? 'You owe' : 'You won'), x.name, x.title].filter(Boolean).join(' · '))}</div></div>
+      <span class="ch-state${x.done_at ? ' done' : ''}">${x.done_at ? 'Done' : 'Open'}</span></div>`).join('')}</div>`
+      : empty('rewards-my-rewards', 'Nothing owed or won yet', 'When a Challenge with a stake ends, it shows here.')))}
+    ${sec('ch-riv', 'Rivalry History', '', wait || (rivals.length ? `<div class="glass card ch-list">${rivals.map((r) => {
+      const st = r.streak && r.streak.count ? (r.streak.who === 'me' ? `You've won ${r.streak.count} in a row` : `${esc(r.name)} has won ${r.streak.count} in a row`) : '';
+      return `<div class="ch-row"><span class="face">${initial(r.name)}</span>
+        <div class="ch-text"><div class="ch-name">You vs ${esc(r.name || 'Someone')}</div><div class="ch-sub">${esc(`${r.together || 0} together`)}${st ? ` · ${st}` : ''}</div></div>
+        <div class="ch-score"><b>${num(r.my_wins || 0)}</b><span>–</span><b>${num(r.their_wins || 0)}</b>${r.ties ? `<small>${num(r.ties)} tied</small>` : ''}</div></div>`;
+    }).join('')}</div>` : empty('people-contacts', 'No rivalries yet', 'Finish a Challenge with someone and your record shows here.')))}
+    ${sec('ch-past', 'Finished', past.length ? `${past.length}` : '', wait || (past.length ? `<div class="glass card ch-list">${past.map((r) => `<div class="ch-row">${art('challenge-steps', 'ch-art')}
+      <div class="ch-text"><div class="ch-name">${esc(r.title)}</div><div class="ch-sub">${esc([OUT[r.outcome] || 'Finished', r.ends_on ? dateWord(r.ends_on) : null, r.people ? `${r.people} people` : null, r.winners ? `Won by ${r.winners}` : null].filter(Boolean).join(' · '))}</div></div>
+      ${r.my_place ? `<span class="ch-place">${place(r.my_place)}</span>` : ''}</div>`).join('')}</div>` : empty('challenge-steps', 'No finished Challenges yet', '')))}`;
 }
 
 // The app's progress ring: several colours, never one, with the adventure's own picture inside.
@@ -745,6 +792,8 @@ const ACTS = {
         { units: 'mi', homeRegion: region, startPoint: (id) => rpc.startPoint(id) });
     } finally { el.disabled = false; }
   },
+  async 'ch-accept'(el) { await answerInvite(el, true); },
+  async 'ch-decline'(el) { await answerInvite(el, false); },
   retry() { load(); },
   'retry-part'() { S.partError = null; render(); },
   'nav-toggle'() { S.navOpen = !S.navOpen; render(); },
@@ -756,6 +805,22 @@ const ACTS = {
   'join-back'() { S.join = { step: 'code', code: S.join.code, preview: null, band: null, error: null, outcome: null }; render(); },
   'join-again'() { S.join = { step: 'code', code: '', preview: null, band: null, error: null, outcome: null }; render(); },
 };
+// Answering a Challenge invitation (the app's challenge_respond); one already started takes today as my first day.
+async function answerInvite(el, accept) {
+  const c = ((S.overview || {}).challenges || []).find((x) => String(x.id) === el.dataset.ch);
+  if (!c || !rpc.challengeRespond) return;
+  el.closest('.mc-answer').querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  const started = c.starts_on && c.starts_on <= new Date().toLocaleDateString('en-CA');
+  try {
+    await rpc.challengeRespond(c.id, accept, started ? new Date().toLocaleDateString('en-CA') : null);
+    S.overview = await rpc.connectOverview().catch(() => S.overview);
+    S.standings = {};
+  } catch (e) {
+    alertNote(e.message || "That didn't go through. Please try again.");
+  }
+  render();
+}
+const alertNote = (m) => { S.note = m; setTimeout(() => { S.note = null; render(); }, 6000); };
 const FORMS = {
   async 'join-code'(form) {
     const code = form.elements.code.value.replace(/[^a-z0-9]/gi, '').toUpperCase();

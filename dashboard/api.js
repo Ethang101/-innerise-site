@@ -684,6 +684,11 @@ export const rpc = {
   familyRole: () => call('my_family_role'),
   connectOverview: () => call('connect_overview'),
   myProfile: () => call('my_profile'),
+  // The personal Challenges page (the app's calls): past Challenges, Rivalry History, What's at Stake owed and won, answering an invitation.
+  challengePast: () => call('challenge_past', {}),
+  rivalryList: () => call('rivalry_list'),
+  wonOwed: () => call('challenge_won_owed', {}),
+  challengeRespond: (ch, accept, localDay) => call('challenge_respond', localDay ? { ch, accept, share_progress: true, local_day: localDay } : { ch, accept, share_progress: true }),
   invitePreview: (code_in) => call('org_invite_preview', { code_in }),
   join: (code_in, band, consents) => call('org_join', { code_in, band, consents }),
   myStats: () => call('my_stats_overview'),

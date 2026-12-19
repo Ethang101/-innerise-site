@@ -18,6 +18,10 @@ export const PERSONAL_SIGNATURES = {
   adventure_home: { args: [], required: [] },
   adventure_start_point: { args: ['run'], required: ['run'] },
   challenge_health_standings: { args: ['ch'], required: ['ch'] },
+  challenge_past: { args: ['grp'], required: [] },
+  rivalry_list: { args: [], required: [] },
+  challenge_won_owed: { args: [], required: [] },
+  challenge_respond: { args: ['ch', 'accept', 'share_progress', 'local_day'], required: ['ch', 'accept'] },
 };
 const MI = 1609.344;
 const stamp = (d) => new Date(Date.now() + d * DAY).toISOString();
@@ -112,6 +116,35 @@ export function personalFunctions(h) {
         if (!i || rows[i - 1].total !== r.total) place = i + 1;
         return { ...r, place, synced_at: new Date().toISOString() };
       }) };
+    },
+
+    // The personal Challenges page (made-up history).
+    challenge_past() {
+      return P().child ? [] : [
+        { id: 'p1', title: 'Step Up Saturday', winners: 'You', my_place: 1, people: 3, prize: 'Loser buys coffee', outcome: 'finished', ends_on: day(-9) },
+        { id: 'p2', title: 'Screens Off by 10', winners: 'Casey', my_place: 2, people: 2, prize: null, outcome: 'finished', ends_on: day(-20) },
+        { id: 'p3', title: 'Morning Miles', winners: '', my_place: null, people: 4, prize: null, outcome: 'ended_early', ends_on: day(-34) },
+      ];
+    },
+    rivalry_list() {
+      return P().child ? [] : [
+        { user_id: 'u0', name: 'Casey', together: 7, my_wins: 3, their_wins: 3, ties: 1, since: day(-120), last_on: day(-9), streak: { who: 'me', count: 1 }, rematches: 2 },
+        { user_id: 'u1', name: 'Morgan', together: 4, my_wins: 3, their_wins: 1, ties: 0, since: day(-80), last_on: day(-20), streak: { who: 'me', count: 2 }, rematches: 1 },
+        { user_id: 'u2', name: 'Taylor', together: 2, my_wins: 0, their_wins: 2, ties: 0, since: day(-40), last_on: day(-34), streak: { who: 'them', count: 2 }, rematches: 0 },
+      ];
+    },
+    challenge_won_owed() {
+      return P().child ? [] : [
+        { challenge_id: 'p1', title: 'Step Up Saturday', what: 'won', name: 'Casey', stake: 'Loser buys coffee', label: 'You won', done_at: null },
+        { challenge_id: 'p2', title: 'Screens Off by 10', what: 'owed', name: 'Casey', stake: 'Pick the movie', label: 'You owe', done_at: day(-15) },
+      ];
+    },
+    challenge_respond({ ch, accept }) {
+      const c = P().challenges[Number(String(ch).slice(2))];
+      if (!c) return err('not_found');
+      c.my_status = accept ? 'accepted' : 'declined';
+      c.status = accept ? (c.starts_on > day(0) ? 'pending' : 'active') : 'declined';
+      return { ok: true };
     },
 
     adventure_home() {

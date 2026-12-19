@@ -346,3 +346,22 @@ body:has(.me-shell)::before {
 .people-scroll { max-height: 300px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
 .person[hidden] { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* The Challenges page (12-19) */
+.ch-sec { margin-top: 28px; }
+.ch-wait { color: var(--quiet); padding: 8px 4px; }
+.ch-list { padding: 6px 0; }
+.ch-row { display: flex; align-items: center; gap: 14px; padding: 12px 18px; }
+.ch-row + .ch-row { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.ch-art { width: 34px; height: 34px; flex: none; }
+.ch-text { flex: 1; min-width: 0; }
+.ch-name { font-weight: 600; font-size: 15.5px; }
+.ch-sub { font-size: 13.5px; color: var(--quiet); margin-top: 2px; }
+.ch-state { font-size: 13px; font-weight: 600; color: #FFD27A; }
+.ch-state.done { color: #7FE3B0; }
+.ch-score { display: flex; align-items: baseline; gap: 6px; font-size: 20px; flex: none; }
+.ch-score span { color: var(--quiet); }
+.ch-score small { font-size: 12px; color: var(--quiet); margin-left: 6px; }
+.mc-answer { display: flex; gap: 10px; padding: 4px 18px 16px; }
+.mc-answer .btn { flex: 1; }
+a.mc-more { display: block; color: #9FD8FF; text-decoration: none; }
