@@ -6,7 +6,8 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos, myPhotoUrl } from '../dashboard/api.js';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js';
+import * as API from '../dashboard/api.js'; // optional parts: an older cached api.js must never blank the page (12-19)
 import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=photo1219';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
@@ -120,7 +121,7 @@ async function load() {
       S.overview = overview || {};
     }
     // The photo chosen on the phone shows here too (Ethan 12-19 10:04 AM); the letter stays when there's none.
-    rpc.myProfile().then((p) => myPhotoUrl(p && (p.avatar_path || (p.me && p.me.avatar_path)))).then((u) => { if (u) { S.photo = u; render(); } }).catch(() => {});
+    if (rpc.myProfile && API.myPhotoUrl) rpc.myProfile().then((p) => API.myPhotoUrl(p && (p.avatar_path || (p.me && p.me.avatar_path)))).then((u) => { if (u) { S.photo = u; render(); } }).catch(() => {});
   } catch (e) {
     S.error = e.message || "We couldn't load your dashboard. Please try again.";
   }
@@ -178,7 +179,12 @@ const invitedTo = (c) => c.my_status === 'invited' || c.status === 'invited';
 
 function render() {
   if (S.ready && !S.error) needPart();
-  app.innerHTML = view();
+  // A page that can't be drawn shows a message and Try again, never a blank screen (Ethan 12-19 10:58 AM).
+  try { app.innerHTML = view(); } catch (e) {
+    console.error(e);
+    app.innerHTML = `<div class="content"><section class="glass card error-card" role="alert"><p>Something on this page couldn't be shown. Please try again.</p>
+      <button class="btn" data-act="retry">Try again</button></section></div>`;
+  }
   const f = app.querySelector('[data-autofocus]');
   if (f && !matchMedia('(hover: none)').matches) f.focus();
 }
