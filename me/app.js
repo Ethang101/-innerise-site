@@ -7,7 +7,7 @@
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
 import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=switch1219';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=tidy1219';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
@@ -201,8 +201,7 @@ function view() {
 function shell(here, content) {
   const child = S.role === 'child';
   const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'],
-    ['adventures', 'map', 'Virtual Adventures', 'adventure-around_the_world'], ['join', 'ticket', 'Join an Organization', 'org-location'],
-    ['account', 'gear', 'Account settings', 'people-contacts']];
+    ['adventures', 'map', 'Virtual Adventures', 'adventure-around_the_world'], ['join', 'ticket', 'Join an Organization', 'org-location']];
   const who = { email: S.user ? S.user.email : '', name: firstName(), orgs: runs(), staff: S.staff, child, here: here === 'home' ? 'me' : here, icon };
   const menu = accountMenu(who);
   const switcher = dashSwitcher(who);
@@ -216,12 +215,12 @@ function shell(here, content) {
     <aside class="sidebar" id="sidebar" aria-label="Main">
       <div class="side-brand">
         <div class="side-brand-row">${wordmark('wordmark-md')}<button class="icon-btn nav-close" data-act="nav-close" aria-label="Close menu">${icon('x')}</button></div>
-        <div class="for-biz">Personal dashboard</div>
+        ${child ? '<div class="for-biz">Personal dashboard</div>' : ''}
         ${demoTag()}
       </div>
       ${switcher ? `<div class="side-org">${switcher}</div>` : ''}
       <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label, pic]) => `<a class="nav-link${id === here ? ' active' : ''}" href="${esc(sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${art(pic, 'nav-art') || ring(ic, 'sm')}<span>${esc(label)}</span></a>`).join('')}</nav>
-      <div class="side-foot">${menu}</div>
+      ${child ? `<div class="side-foot">${menu}</div>` : ''}
     </aside>
     <div class="scrim" data-act="nav-close"></div>
     <main class="main" id="main"><div class="content">${content}</div></main>

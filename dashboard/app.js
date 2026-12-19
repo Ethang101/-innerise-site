@@ -9,7 +9,7 @@
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
 import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=switch1219';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=tidy1219';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js';
@@ -1042,7 +1042,7 @@ const STAFF_PICK = 'innerise-administration';
 // remembered on this device.
 function sideFoot(here) {
   rememberDashboard(here === 'staff' ? 'staff' : here ? `org:${here}` : null);
-  return `<div class="side-foot">${accountMenu({ email: S.user.email, here, icon })}</div>`;
+  return ''; // Account settings and Sign out are at the end of the switcher now (Ethan 12-19 9:58 AM).
 }
 // The one dashboard switcher (Ethan 12-19 9:40 AM): top of the sidebar, the dashboard you're in with its picture, full name and
 // type; it opens the personal dashboard, every organization, InneRISE administration (staff), Add a Business, Join.
@@ -1071,7 +1071,6 @@ function shell(route, content) {
     <aside class="sidebar" id="sidebar" aria-label="Main">
       <div class="side-brand">
         <div class="side-brand-row">${wordmark('wordmark-md')}<button class="icon-btn nav-close" data-act="nav-close" aria-label="Close menu">${icon('x')}</button></div>
-        <div class="for-biz">${sub}</div>
         ${demoTag()}
       </div>
       <div class="side-org">${sideSwitch(S.orgId)}${amAdmin() ? '' : `<div class="side-role">${icon('shield')}<span>${esc(roleSummary(org, w))}</span></div>`}</div>

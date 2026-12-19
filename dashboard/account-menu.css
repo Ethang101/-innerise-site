@@ -67,3 +67,15 @@
 .dash-switch .acct-label { white-space: normal; }
 /* The sidebar scrolls, which would clip a list wider than it: while the switcher is open, let the list float over the page. */
 .sidebar:has(.dash-switch[open]) { overflow: visible; z-index: 70; }
+
+/* The switcher looks like the menu rows under it (Ethan 12-19 9:58 AM): no box, same width, edges and type as the rows; the
+   dashboard's own picture, full name on up to two lines, a small arrow. */
+.side-org { padding-left: 0 !important; padding-right: 0 !important; }
+.side-org .side-role { padding: 0 12px; }
+.dash-switch .dash-button { border: 1px solid transparent; background: none; box-shadow: none; border-radius: 16px; min-height: 0; padding: 10px 12px; gap: 12px; }
+.dash-switch .dash-button:hover, .dash-switch[open] .dash-button { background: rgba(255, 255, 255, 0.07); }
+.dash-switch .dash-button .acct-ic, .dash-switch .dash-button .acct-tile, .dash-switch .dash-button .acct-pic { width: 34px; height: 34px; }
+.dash-switch .dash-button .acct-name { font-size: 16px; font-weight: 700; }
+.dash-switch .dash-button .acct-email { font-size: 12.5px; color: rgba(255, 255, 255, 0.7); }
+.acct-art { background: none; }
+.acct-art img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.32)); }

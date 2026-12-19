@@ -82,7 +82,10 @@ const itemOf = (icon) => (href, label, ic, on, sub = '', face = '') => `<a class
       ${face || `<span class="acct-ic">${icon(ic)}</span>`}<span class="acct-text"><span class="acct-label">${escape(label)}</span>${sub ? `<span class="acct-sub">${escape(sub)}</span>` : ''}</span>
       ${on ? `<span class="acct-check">${icon('check')}</span>` : ''}</a>`;
 const meFace = (opts) => (opts.photo ? pic(opts.photo, 'Your photo') : tile(initial(opts.name || opts.email), 'me'));
-const orgFace = (o) => (menuLogo(o.org_id) ? pic(menuLogo(o.org_id), `${o.name} logo`) : tile(initial(o.name), o.kind || 'org'));
+// No logo yet: the app picture for its kind (Ethan 12-19 9:58 AM: no flat letter tiles beside the drawn pictures).
+const KIND_ART = { partner: 'partners-store', business: 'protection-organizations', school: 'org-college', district: 'org-school-district', college: 'org-college' };
+const kindArt = (o, root) => `<span class="acct-ic acct-art"><img src="${root || '../'}assets/app-art/${KIND_ART[o.kind] || 'protection-organizations'}.webp" alt="" decoding="async"></span>`;
+const orgFace = (o, root) => (menuLogo(o.org_id) ? pic(menuLogo(o.org_id), `${o.name} logo`) : kindArt(o, root));
 const staffFace = (opts) => pic(`${opts.root || '../'}assets/img/innerise-icon.png`, 'InneRISE');
 
 export function dashSwitcher(opts) {
@@ -93,7 +96,7 @@ export function dashSwitcher(opts) {
   const orgs = opts.orgs || [];
   const org = orgs.find((o) => o.org_id === opts.here);
   const cur = opts.here === 'staff' ? { name: 'InneRISE administration', sub: 'InneRISE staff', face: staffFace(opts) }
-    : org ? { name: org.name, sub: KIND[org.kind] || '', face: orgFace(org) }
+    : org ? { name: org.name, sub: KIND[org.kind] || '', face: orgFace(org, opts.root) }
       : { name: 'Personal dashboard', sub: '', face: meFace(opts) };
   const meHere = !org && opts.here !== 'staff';
   return `<details class="acct-menu dash-switch" data-acct="switch"${openNow.switch ? ' open' : ''}>
@@ -104,14 +107,19 @@ export function dashSwitcher(opts) {
     <div class="acct-pop" role="menu">
       <div class="acct-group-label">Dashboards</div>
       ${item(L.me, 'Personal dashboard', 'user', meHere, 'Your Challenges and connections', meFace(opts))}
-      ${orgs.map((o) => item(L.org(o.org_id), o.name, 'building', opts.here === o.org_id, KIND[o.kind] || '', orgFace(o))).join('')}
+      ${orgs.map((o) => item(L.org(o.org_id), o.name, 'building', opts.here === o.org_id, KIND[o.kind] || '', orgFace(o, opts.root))).join('')}
       ${opts.staff ? `<div class="acct-rule"></div>${item(L.staff, 'InneRISE administration', 'shield', opts.here === 'staff', 'InneRISE staff only', staffFace(opts))}` : ''}
       <div class="acct-rule"></div>
       ${item(L.addBusiness, 'Add a Business', 'plus', false, 'Become a sponsor or business partner')}
       ${item(L.join, 'Join an Organization', 'ticket', opts.here === 'join', 'With an invitation code')}
+      <div class="acct-rule"></div>
+      ${item(L.account, 'Account settings', 'gear', opts.here === 'account', opts.email || '')}
+      ${signOut(icon)}
     </div>
   </details>`;
 }
+// Account settings and Sign out live at the end of the switcher (Ethan 12-19 9:58 AM: no second account button at the bottom).
+const signOut = (icon) => `<button type="button" class="acct-item acct-signout" data-act="sign-out"><span class="acct-ic">${icon('signout')}</span><span class="acct-text"><span class="acct-label">Sign out</span></span></button>`;
 
 export function accountMenu(opts) {
   const L = links(opts.root);
