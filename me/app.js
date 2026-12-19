@@ -182,6 +182,7 @@ async function loadChat(id) {
     if (!k.read) { k.read = true; rpc.chatRead(id).catch(() => {}); }
   } catch (e) {
     k.hidden = !k.sum; // first load failed: no chat; a refresh that fails keeps what's shown
+    k.why = (e && (e.code || e.message)) || 'unknown';
   }
   k.loading = false;
   render();
@@ -407,7 +408,8 @@ const chatTime = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const 
   return today ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 function chatBlock(c) {
   const k = S.chat[c.id];
-  if (!k || k.hidden) return '';
+  if (!k) return '';
+  if (k.hidden) return k.why ? `<div class="st-chat st-wait">Smack Talk couldn't load here (${esc(String(k.why).slice(0, 80))}). It still works in the app.</div>` : '';
   if (k.loading && !k.sum) return '<div class="st-chat st-wait">Loading Smack Talk…</div>';
   const sum = k.sum || {}, me = (S.overview.me || {}).user_id;
   const lines = (k.lines || []).slice(-30);
