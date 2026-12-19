@@ -683,6 +683,7 @@ export const rpc = {
   // The personal dashboard (/me/): the same account and the same functions the app uses.
   familyRole: () => call('my_family_role'),
   connectOverview: () => call('connect_overview'),
+  myProfile: () => call('my_profile'),
   invitePreview: (code_in) => call('org_invite_preview', { code_in }),
   join: (code_in, band, consents) => call('org_join', { code_in, band, consents }),
   myStats: () => call('my_stats_overview'),
@@ -828,6 +829,11 @@ async function store(fn) {
     throw new ApiError('storage', "The logo couldn't be saved. Please try again.");
   }
   return res ? res.data : null;
+}
+// The person's own profile photo (the phone uploads it to the private bucket profile-photos once they choose to show it).
+export async function myPhotoUrl(path) {
+  if (!path || !client || !client.storage) return null;
+  try { const r = await client.storage.from('profile-photos').createSignedUrl(path, 3600); return (r && r.data && r.data.signedUrl) || null; } catch { return null; }
 }
 export const logos = {
   upload: (path, file) => store((b) => b.upload(path, file, { upsert: true, contentType: file.type, cacheControl: '60' })),

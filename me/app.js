@@ -6,8 +6,8 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=tidy1219';
+import { DEMO, connect, auth, rpc, logos, myPhotoUrl } from '../dashboard/api.js';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=photo1219';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
@@ -119,6 +119,8 @@ async function load() {
       S.staff = staff;
       S.overview = overview || {};
     }
+    // The photo chosen on the phone shows here too (Ethan 12-19 10:04 AM); the letter stays when there's none.
+    rpc.myProfile().then((p) => myPhotoUrl(p && (p.avatar_path || (p.me && p.me.avatar_path)))).then((u) => { if (u) { S.photo = u; render(); } }).catch(() => {});
   } catch (e) {
     S.error = e.message || "We couldn't load your dashboard. Please try again.";
   }
@@ -202,7 +204,7 @@ function shell(here, content) {
   const child = S.role === 'child';
   const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'],
     ['adventures', 'map', 'Virtual Adventures', 'adventure-around_the_world'], ['join', 'ticket', 'Join an Organization', 'org-location']];
-  const who = { email: S.user ? S.user.email : '', name: firstName(), orgs: runs(), staff: S.staff, child, here: here === 'home' ? 'me' : here, icon };
+  const who = { email: S.user ? S.user.email : '', name: firstName(), photo: S.photo, orgs: runs(), staff: S.staff, child, here: here === 'home' ? 'me' : here, icon };
   const menu = accountMenu(who);
   const switcher = dashSwitcher(who);
   if (!child) loadMenuLogos(runs(), { rpc, logos }).then((got) => { if (got) render(); });

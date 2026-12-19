@@ -9,7 +9,7 @@
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
 import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=tidy1219';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=photo1219';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js';
