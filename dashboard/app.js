@@ -35,7 +35,7 @@ const RING_ART = { building: 'protection-organizations', store: 'partners-store'
   scan: 'partners-redeem', star: 'nav-goals', people: 'people-contacts', layers: 'org-department', school: 'org-college',
   cap: 'org-college', campus: 'org-college', board: 'org-classroom', pin: 'org-location', map: 'org-location', inbox: 'lock-open',
   gear: 'settings-gear', focus: 'protection-scroll-guard', enroll: 'org-enroll', card: 'org-billing', calendar: 'growth-calendar',
-  globe: 'discover-globe', webphone: 'org-web-phone', crown: 'result-leader', bell: 'nav-reminders', spark: 'inspire-me' };
+  globe: 'discover-globe', webphone: 'org-web-phone', golf: 'activity-golf', crown: 'result-leader', bell: 'nav-reminders', spark: 'inspire-me' };
 const ring = (name, size = '') => (RING_ART[name]
   ? `<span class="ring art ${size}"><img src="../assets/app-art/${RING_ART[name]}.webp" alt="" decoding="async"></span>`
   : `<span class="ring ${size}">${icon(name)}</span>`);
@@ -4144,7 +4144,9 @@ function homeDefaults() {
   return { link: d.website || '', country: d.country || '', region: d.country ? d.region || '' : '', city: d.country ? d.city || '' : '' };
 }
 const ideaChips = (biz) => (IDEAS[biz] || IDEAS.other).list.map((x, i) => `<button type="button" class="chip chip-link" data-idea="${i}">${icon('spark')}<span>${esc(x.title)}</span></button>`).join('');
-const ideaBlock = () => `<div class="explain idea-pick">${ring('spark', 'sm')}<div class="grow stack-sm">
+// Golf gets Ethan's golfer picture (12-19 10:52 AM); other kinds keep the spark.
+const ideaArt = (biz) => ring(biz === 'golf' ? 'golf' : 'spark', 'sm');
+const ideaBlock = () => `<div class="explain idea-pick"><span data-idea-art>${ideaArt(bizOf())}</span><div class="grow stack-sm">
     <label class="field"><span class="field-label">Start from an idea (optional)</span><select class="input" name="biz">
       <option value="">Your kind of business</option>${BIZ.map(([k, t]) => `<option value="${k}"${k === bizOf() ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
     <div class="chips" data-idea-list>${ideaChips(bizOf())}</div>
@@ -4153,7 +4155,7 @@ function wireIdeas(form) {
   const pick = form.elements.biz;
   const list = form.querySelector('[data-idea-list]');
   if (!pick || !list) return;
-  pick.addEventListener('change', () => { store.set(BIZ_KEY + S.orgId, pick.value); list.innerHTML = ideaChips(pick.value); });
+  pick.addEventListener('change', () => { store.set(BIZ_KEY + S.orgId, pick.value); list.innerHTML = ideaChips(pick.value); const a = form.querySelector('[data-idea-art]'); if (a) a.innerHTML = ideaArt(pick.value); });
   list.addEventListener('click', (e) => {
     const b = e.target.closest('[data-idea]');
     const x = b && (IDEAS[pick.value] || IDEAS.other).list[Number(b.dataset.idea)];
