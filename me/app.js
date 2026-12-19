@@ -638,9 +638,15 @@ function statsPage() {
 // Virtual Adventures: the person's own adventures (adventure_home's mine), progress in miles and feet.
 const MI = 1609.344;
 const FT = 0.3048;
-function measureText(measure, v) {
+// Same rounding as the app (Adventures.swift number()): progress (done, to go) rounds DOWN, fixed distances
+// (a stop, the finish) round to nearest; 1 decimal under 1,000 mi with no trailing ".0", whole miles from 1,000.
+function measureText(measure, v, progress = true) {
   const n = Number(v) || 0;
-  if (measure === 'distance') return `${(n / MI).toLocaleString('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} mi`;
+  if (measure === 'distance') {
+    const mi = n / MI, cut = progress ? Math.floor : Math.round;
+    const shown = mi >= 1000 ? cut(mi) : cut(mi * 10) / 10;
+    return `${shown.toLocaleString('en-US', { maximumFractionDigits: 1 })} mi`;
+  }
   if (measure === 'elevation') return `${Math.round(n / FT).toLocaleString('en-US')} ft`;
   return `${Math.round(n).toLocaleString('en-US')} ${measure === 'floors' ? 'floors' : 'steps'}`;
 }
@@ -680,7 +686,7 @@ function adventuresPage() {
           <div class="adv-who">${esc(whoLine(r))}</div>
           ${done(r) ? '<span class="tag tag-mint">Completed</span>' : paused ? '<span class="tag">PAUSED</span>' : ''}
           <div class="adv-numbers"><span class="adv-total">${esc(measureText(t.measure, total))}</span><span class="adv-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span></div>
-          <div class="adv-of">of ${esc(measureText(t.measure, target))}</div></div></div>
+          <div class="adv-of">of ${esc(measureText(t.measure, target, false))}</div></div></div>
       <div class="track track-route"><span style="width:${pct.toFixed(2)}%"></span>${stops.map((x) => `<i style="left:${Math.min(100, (Number(x.at) / target) * 100).toFixed(2)}%" class="${Number(x.at) <= total ? 'hit' : ''}" title="${esc(x.name)}"></i>`).join('')}</div>
       <div class="adv-foot">${done(r) ? `Finished ${esc(onDate(r.completed_on))}`
     : next ? `<b>Next:</b> ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}` : ''}</div>
