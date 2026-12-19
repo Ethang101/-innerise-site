@@ -9,7 +9,7 @@
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
 import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js';
-import { accountMenu, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=bizlive1218';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=switch1219';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js';
@@ -1036,24 +1036,19 @@ function errorCard(message, retry, act = 'retry') {
     ${retry ? `<button class="btn" data-act="${act}">Try again</button>` : ''}</section>`;
 }
 
-// The organization switcher (the picker): every organization this account can open here, and for InneRISE staff, InneRISE
-// administration as one more entry. Nothing to pick between: no switcher.
 const STAFF_PICK = 'innerise-administration';
-function orgSwitcher(selected) {
-  const orgs = dashOrgs();
-  if (orgs.length + (S.staff ? 1 : 0) < 2) return '';
-  const mixed = S.staff || new Set(orgs.map((o) => o.kind)).size > 1;
-  return `<label class="side-label" for="org-switch">${mixed ? 'Organization' : words().Org}</label>
-       <select id="org-switch" class="input" data-change="switch-org">${orgs.map((o) => `<option value="${esc(o.org_id)}"${o.org_id === selected ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}${
-  S.staff ? `<option value="${STAFF_PICK}"${selected === STAFF_PICK ? ' selected' : ''}>InneRISE administration</option>` : ''}</select>`;
-}
 
-// The account menu (account-menu.js): the personal dashboard, every organization this account helps run, Add a Business,
-// Join an Organization, Account settings and Sign out. Opening a dashboard here makes it the one remembered on this device.
+// The account button (account-menu.js), bottom of the sidebar: Account settings and Sign out. The dashboard open here is the one
+// remembered on this device.
 function sideFoot(here) {
   rememberDashboard(here === 'staff' ? 'staff' : here ? `org:${here}` : null);
+  return `<div class="side-foot">${accountMenu({ email: S.user.email, here, icon })}</div>`;
+}
+// The one dashboard switcher (Ethan 12-19 9:40 AM): top of the sidebar, the dashboard you're in with its picture, full name and
+// type; it opens the personal dashboard, every organization, InneRISE administration (staff), Add a Business, Join.
+function sideSwitch(here) {
   loadMenuLogos(dashOrgs(), { rpc, logos }).then((got) => { if (got) render(); });
-  return `<div class="side-foot">${accountMenu({ email: S.user.email, orgs: dashOrgs(), staff: S.staff, here, icon })}</div>`;
+  return dashSwitcher({ email: S.user.email, orgs: dashOrgs(), staff: S.staff, here, icon });
 }
 
 // Off to the personal dashboard (/me/), signed in as the same account.
@@ -1067,7 +1062,6 @@ function shell(route, content) {
   const org = currentOrg();
   const w = words();
   const sub = BRAND[FAMILY[org.kind]];
-  const switcher = orgSwitcher(S.orgId) || `<div class="side-label">${w.Org}</div><div class="side-company">${esc(org.name)}</div>`;
   return `<div class="shell${S.navOpen ? ' nav-open' : ''}">
     <header class="topbar">
       <button class="icon-btn" data-act="nav-toggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="${S.navOpen}">${icon('menu')}</button>
@@ -1080,7 +1074,7 @@ function shell(route, content) {
         <div class="for-biz">${sub}</div>
         ${demoTag()}
       </div>
-      <div class="side-org">${switcher}${amAdmin() ? '' : `<div class="side-role">${icon('shield')}<span>${esc(roleSummary(org, w))}</span></div>`}</div>
+      <div class="side-org">${sideSwitch(S.orgId)}${amAdmin() ? '' : `<div class="side-role">${icon('shield')}<span>${esc(roleSummary(org, w))}</span></div>`}</div>
       ${navGroups(w, org, route).map((g) => `<nav class="nav ${g.cls}" aria-label="${esc(g.name)}">${g.title ? `<div class="nav-group-label">${esc(g.title)}</div>` : ''}${g.items
     .map((n) => `<a class="nav-link${n.id === route ? ' active' : ''}" href="${esc(sectionUrl(n.id))}" data-nav data-section="${n.id}"${n.id === route ? ' aria-current="page"' : ''}>${ring(n.icon, 'sm')}<span>${esc(n.label)}</span></a>`).join('')}</nav>`).join('')}
       ${sideFoot(S.orgId)}
@@ -6147,7 +6141,6 @@ const STAFF_NAV = [
 function staffShell(route, content) {
   const here = route === 'staff-org' ? 'staff-orgs' : route;
   const sub = BRAND.staff;
-  const switcher = orgSwitcher(STAFF_PICK) || '<div class="side-label">Organization</div><div class="side-company">InneRISE administration</div>';
   return `<div class="shell${S.navOpen ? ' nav-open' : ''}">
     <header class="topbar">
       <button class="icon-btn" data-act="nav-toggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="${S.navOpen}">${icon('menu')}</button>
@@ -6160,7 +6153,7 @@ function staffShell(route, content) {
         <div class="for-biz">${sub}</div>
         ${demoTag()}
       </div>
-      <div class="side-org">${switcher}<div class="side-role">${icon('shield')}<span>InneRISE staff</span></div></div>
+      <div class="side-org">${sideSwitch('staff')}</div>
       ${STAFF_NAV.map((g) => `<nav class="nav ${g.cls}" aria-label="${esc(g.name)}">${g.title ? `<div class="nav-group-label">${esc(g.title)}</div>` : ''}${g.items
     .map((n) => `<a class="nav-link${n.id === here ? ' active' : ''}" href="${esc(urlFor({ section: n.id }))}" data-nav data-section="${n.id}"${n.id === here ? ' aria-current="page"' : ''}>${ring(n.icon, 'sm')}<span>${esc(n.label)}</span></a>`).join('')}</nav>`).join('')}
       ${sideFoot('staff')}
