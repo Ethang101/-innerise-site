@@ -149,7 +149,7 @@ function needPart() {
     return;
   }
   if (s === 'home' || s === 'challenges') needStandings();
-  if (s === 'challenges') { needChallengeHistory(); needChats(); if (param('ch')) needDays(param('ch')); }
+  if (s === 'challenges') { needChallengeHistory(); needChats(); for (const c of ((S.overview || {}).challenges || [])) if (!invitedTo(c) && c.status === 'active') needDays(c.id); }
 }
 // One Challenge's day-by-day results, read only when its page is open (the app's challenge_days read).
 function needDays(id) {
@@ -179,7 +179,7 @@ async function loadChat(id) {
     k.sum = sum || {};
     k.lines = ((page && page.messages) || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
     k.hidden = false;
-    if (!k.read) { k.read = true; rpc.chatRead(id).catch(() => {}); }
+    if (k.open && !k.read) { k.read = true; rpc.chatRead(id).catch(() => {}); }
   } catch (e) {
     k.hidden = !k.sum; // first load failed: no chat; a refresh that fails keeps what's shown
     k.why = (e && (e.code || e.message)) || 'unknown';
@@ -344,26 +344,90 @@ function challengeCard(c) {
       const behind = !mine || r.place === 1 ? '' : `<span class="mc-gap">${num(lead.total - r.total)} behind ${esc(nameOf(lead.user_id))}</span>`;
       return `<div class="mc-row${mine ? ' mine' : ''}">${place(r.place)}
         <span class="face">${initial(n)}${r.place === 1 ? CROWN : ''}</span>
-        <span class="mc-name">${esc(n)}${behind}</span><span class="mc-total">${num(r.total)}</span></div>`;
+        <span class="mc-name">${esc(n)}${behind}</span><span class="mc-total">${num(r.total)}</span>${section() === 'challenges' ? daySquares(c, r.user_id) : ''}</div>`;
     }).join('')}${rows.length > shown.length ? `<a class="mc-more" href="${esc(challengeUrl(c.id))}">See all ${rows.length}</a>` : ''}</div>`;
   } else if (st.loading) {
     board = '<div class="mc-board mc-wait">Loading standings…</div>';
   }
-  const open = !invited && param('ch') !== String(c.id);
-  const headTag = open ? `a class="mc-head mc-open" href="${esc(challengeUrl(c.id))}" aria-label="Open ${esc(c.title)}, day by day"` : 'div class="mc-head"';
   return `<article class="mc-card${invited ? ' invited' : ''}" id="ch-${esc(c.id)}">
-    <${headTag}>${art(challengeArt(c), 'mc-art')}
+    <div class="mc-head">${art(challengeArt(c), 'mc-art')}
       <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
         <div class="mc-sub">${esc(how)}</div></div>
-      ${invited ? '<span class="tag tag-gold">Invitation</span>' : `<span class="mc-left">${icon('clock')}<span>${esc(leftWords(c))}</span></span>`}</${open ? 'a' : 'div'}>
+      ${invited ? '<span class="tag tag-gold">Invitation</span>' : `<span class="mc-left">${icon('clock')}<span>${esc(leftWords(c))}</span></span>`}</div>
     ${invited ? `<div class="mc-invite">Starts ${esc(dateWord(c.starts_on))}.</div>
       <div class="mc-answer"><button type="button" class="btn btn-primary" data-act="ch-accept" data-ch="${esc(c.id)}">Accept</button>
         <button type="button" class="btn" data-act="ch-decline" data-ch="${esc(c.id)}">Decline</button></div>` : ''}
     ${board}
     ${!invited && section() === 'challenges' ? chatBlock(c) : ''}
     ${c.prize ? `<div class="mc-stake">${art('rewards-my-rewards', 'stake-art')}<span><b>What's at Stake</b> ${esc(c.prize)}</span></div>` : ''}
-    ${open ? `<a class="mc-day-link" href="${esc(challengeUrl(c.id))}">Day by day ›</a>` : ''}
   </article>`;
+}
+
+// A person's day boxes, the app's TappableDays: green check = counted, red cross = nothing that day, clock = today, faint =
+// still to come. Tapping a day says what counted that day, right under the boxes.
+const stakeWho = (x) => {
+  if (x.label) return x.label;
+  const owe = x.what === 'consequence' || x.what === 'owed';
+  const other = x.mine === false && x.name && x.name !== 'You';
+  return owe ? (other ? `${x.name} owes` : 'You owe') : (other ? `${x.name} won` : 'You won');
+};
+function dayMarks(c, u) {
+  const d = S.days[c.id];
+  if (!d || !d.rows || !c.starts_on) return null;
+  const n = Math.max(1, Number(c.days) || 7);
+  const start = Date.parse(`${c.starts_on}T12:00:00Z`);
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const mine = d.rows.filter((r) => r.user_id === u);
+  if (!mine.length && d.rows.length) return { hidden: true };
+  return { days: Array.from({ length: n }, (_, i) => {
+    const day = new Date(start + i * 864e5).toISOString().slice(0, 10);
+    const r = mine.find((x) => String(x.day).slice(0, 10) === day);
+    const mark = day > today ? 'future' : day === today ? 'today'
+      : r && (r.kept === true || (r.measure !== 'manual' && Number(r.value) > 0)) ? 'success' : 'missed';
+    return { day, mark, r };
+  }) };
+}
+function dayLine(c, x) {
+  const when = new Date(`${x.day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  if (x.mark === 'future') return `${when}: Still to come.`;
+  const r = x.r, m = realMeasure(c);
+  let t;
+  if (!r || r.value == null || r.measure === 'manual') {
+    t = r && r.kept === true ? 'Earned the point.' : x.mark === 'today' ? 'Nothing counted yet.' : r && r.kept === false ? 'Missed.' : 'No steps or activity shown for this day.';
+  } else {
+    t = m === 'distance' ? measureText('distance', r.value) : m === 'active_minutes' ? `${num(r.value)} active minutes` : m === 'floors' ? `${num(r.value)} floors` : `${num(r.value)} steps`;
+    if (x.mark === 'today') t += ' so far';
+  }
+  return `${when}: ${t}`;
+}
+const DAY_ICON_UNUSED = { success: '<path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  missed: '<path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+  today: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' };
+const LABEL = { success: 'counted', missed: 'nothing counted', today: 'today', future: 'still to come' };
+// Each person's number for every day, on their row (Ethan 12-19 2:44 PM: "everybody's steps every day").
+const shortNum = (v, m) => {
+  const n = Number(v) || 0;
+  if (m === 'distance') return measureText('distance', n).replace(' mi', '');
+  return n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1).replace(/\.0$/, '')}k` : `${Math.round(n)}`;
+};
+function daySquares(c, u) {
+  const dm = dayMarks(c, u);
+  if (!dm) return '';
+  if (dm.hidden) return '<div class="dq-wrap"><span class="dq-private">Keeps their days private</span></div>';
+  const m = realMeasure(c);
+  const pick = S.dayPick && S.dayPick[c.id];
+  const sel = pick && pick.u === u ? pick.i : -1;
+  const cell = (x) => {
+    if (x.mark === 'future') return '–';
+    const r = x.r;
+    if (r && r.value != null && r.measure !== 'manual') return shortNum(r.value, m);
+    if (r && r.kept === true) return '✓';
+    return x.mark === 'today' ? '–' : '0';
+  };
+  const wk = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+  return `<div class="dq-wrap"><div class="dq">${dm.days.map((x, i) => `<button type="button" class="dq-day${sel === i ? ' on' : ''}" data-act="day-pick" data-ch="${esc(c.id)}" data-u="${esc(u)}" data-i="${i}" aria-label="${esc(dayLine(c, x))}" aria-pressed="${sel === i}">
+      <span class="dq-box dq-${x.mark}">${esc(cell(x))}</span><span class="dq-n">${esc(wk(x.day))}</span></button>`).join('')}</div>
+    ${sel >= 0 && dm.days[sel] ? `<p class="dq-line" role="status">${esc(dayLine(c, dm.days[sel]))}</p>` : ''}</div>`;
 }
 
 // Smack Talk words, the app's own (ChallengeChat.swift ChatWords).
@@ -410,7 +474,10 @@ function chatBlock(c) {
   const k = S.chat[c.id];
   if (!k) return '';
   if (k.hidden) return k.why ? `<div class="st-chat st-wait">Smack Talk couldn't load here (${esc(String(k.why).slice(0, 80))}). It still works in the app.</div>` : '';
-  if (k.loading && !k.sum) return '<div class="st-chat st-wait">Loading Smack Talk…</div>';
+  if (k.loading && !k.sum) return '';
+  const unread = Number((k.sum || {}).unread) || 0;
+  const btn = `<button type="button" class="btn st-toggle" data-act="chat-open" data-ch="${esc(c.id)}" aria-expanded="${!!k.open}">${k.open ? 'Close Smack Talk' : 'Smack Talk'}${!k.open && unread ? ` · ${unread} new` : ''}</button>`;
+  if (!k.open) return `<div class="st-bar">${btn}</div>`;
   const sum = k.sum || {}, me = (S.overview.me || {}).user_id;
   const lines = (k.lines || []).slice(-30);
   const shown = lines.map((l, i) => {
@@ -431,14 +498,14 @@ function chatBlock(c) {
     : `<div class="st-jabs">${jabs.map((j) => `<button type="button" class="st-jab" data-act="chat-jab" data-ch="${esc(c.id)}" data-jab="${j}"${k.sending ? ' disabled' : ''}>${esc(JABS[j])}</button>`).join('')}</div>
       ${sum.can_type ? `<form class="st-form" data-chat-form="${esc(c.id)}"><input class="input st-input" data-chat-input="${esc(c.id)}" maxlength="300" placeholder="Say something…" value="${esc(k.draft || '')}" aria-label="Message">
         <button type="submit" class="btn btn-primary st-send"${k.sending ? ' disabled' : ''}>Send</button></form>` : ''}`;
-  return `<div class="st-chat"><div class="st-head">Smack Talk</div>
+  return `<div class="st-bar">${btn}</div><div class="st-chat">
     <div class="st-lines" data-chat-lines>${shown || '<p class="st-empty">No smack talk yet. Start it off.</p>'}</div>
     ${k.problem ? `<p class="st-problem" role="alert">${esc(k.problem)}</p>` : ''}${compose}</div>`;
 }
 
 // The personal Challenges page (Ethan 12-19 10:58 AM: "we should have all the challenges in here"): invitations to answer,
 // every running Challenge with its full standings, What's at Stake owed and won, Rivalry History, and finished Challenges.
-const challengeUrl = (id) => `${sectionUrl('challenges')}&ch=${encodeURIComponent(id)}`;
+const challengeUrl = (id) => `${sectionUrl('challenges')}#ch-${encodeURIComponent(id)}`;
 // One Challenge, opened from its card: the card with everyone's standings and Smack Talk, then every day of the Challenge
 // with each person's number (or kept / missed for a Challenge you check off).
 function challengeDetail(c) {
@@ -484,7 +551,6 @@ function daysBlock(c) {
 }
 function challengesPage() {
   const o = S.overview || {};
-  if (param('ch')) return challengeDetail((o.challenges || []).find((c) => String(c.id) === param('ch')));
   const all = o.challenges || [];
   const invites = all.filter(invitedTo);
   const running = all.filter((c) => !invitedTo(c) && c.status !== 'declined');
@@ -492,7 +558,8 @@ function challengesPage() {
   const wait = !S.past ? '<p class="ch-wait">Loading…</p>' : '';
   const sec = (id, title, note, body) => `<section class="ch-sec" aria-labelledby="${id}"><div class="sec-head"><h2 class="sec-title" id="${id}">${title}</h2>${note ? `<span class="sec-note">${note}</span>` : ''}</div>${body}</section>`;
   const empty = (pic, t, x) => `<div class="mc-card empty">${art(pic, 'empty-art')}<p class="empty-title">${t}</p>${x ? `<p class="empty-text">${x}</p>` : ''}</div>`;
-  const owed = (h.owed || []).filter((x) => x && x.stake);
+  const owedAll = (h.owed || []).filter((x) => x && x.stake).sort((x, y) => (x.done_at ? 1 : 0) - (y.done_at ? 1 : 0));
+  const owed = S.allStakes ? owedAll : owedAll.slice(0, 8);
   const rivals = (h.rivals || []).filter((r) => r && r.user_id);
   const past = (h.past || []).filter((r) => r && r.title);
   const OUT = { finished: 'Finished', ended_early: 'Ended early', cancelled: 'Cancelled' };
@@ -502,8 +569,8 @@ function challengesPage() {
     ${sec('ch-run', 'Going now', running.length ? `${running.length}` : '', running.length ? `<div class="mc-grid">${running.map(challengeCard).join('')}</div>`
       : empty('challenge-steps', 'No Challenges going right now', 'Start one in the InneRISE app.'))}
     ${sec('ch-stake', "What's at Stake", '', wait || (owed.length ? `<div class="glass card ch-list">${owed.map((x) => `<div class="ch-row">${art('rewards-my-rewards', 'ch-art')}
-      <div class="ch-text"><div class="ch-name">${esc(x.stake)}</div><div class="ch-sub">${esc([x.label || (x.what === 'owed' ? 'You owe' : 'You won'), x.name, x.title].filter(Boolean).join(' · '))}</div></div>
-      <span class="ch-state${x.done_at ? ' done' : ''}">${x.done_at ? 'Done' : 'Open'}</span></div>`).join('')}</div>`
+      <div class="ch-text"><div class="ch-name">${esc(x.stake)}</div><div class="ch-sub">${esc([stakeWho(x), x.title].filter(Boolean).join(' · '))}</div></div>
+      <span class="ch-state${x.done_at ? ' done' : ''}">${x.done_at ? 'Done' : 'Open'}</span></div>`).join('')}${owedAll.length > owed.length ? `<button type="button" class="ch-more" data-act="stakes-all">Show all ${owedAll.length}</button>` : ''}</div>`
       : empty('rewards-my-rewards', 'Nothing owed or won yet', 'When a Challenge with a stake ends, it shows here.')))}
     ${sec('ch-riv', 'Rivalry History', '', wait || (rivals.length ? `<div class="glass card ch-list">${rivals.map((r) => {
       const st = r.streak && r.streak.count ? (r.streak.who === 'me' ? `You've won ${r.streak.count} in a row` : `${esc(r.name)} has won ${r.streak.count} in a row`) : '';
@@ -944,6 +1011,10 @@ function accountPage() {
 
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
+  'stakes-all'() { S.allStakes = true; render(); },
+  'chat-open'(el) { const k = S.chat[el.dataset.ch]; if (!k) return; k.open = !k.open; if (k.open && !k.read) { k.read = true; rpc.chatRead(el.dataset.ch).catch(() => {}); } if (k.open && k.sum) k.sum.unread = 0; render(); },
+  'day-pick'(el) { S.dayPick = S.dayPick || {}; const c = el.dataset.ch, i = Number(el.dataset.i), cur = S.dayPick[c];
+    S.dayPick[c] = cur && cur.u === el.dataset.u && cur.i === i ? null : { u: el.dataset.u, i }; render(); },
   'chat-pick'(el) { const k = S.chat[el.dataset.ch]; if (!k) return; k.picker = k.picker === el.dataset.msg ? null : el.dataset.msg; render(); },
   async 'chat-react'(el) {
     const k = S.chat[el.dataset.ch]; if (!k) return;
