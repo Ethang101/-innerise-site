@@ -227,3 +227,8 @@ html body .link-btn.feature-alt:not(.signin-split *), html body .link-btn:not(.s
 .dash-switch .dash-button { background: none !important; border: 1px solid transparent !important; box-shadow: none !important; }
 .dash-switch .dash-button:hover, .dash-switch[open] .dash-button { background: rgba(255, 255, 255, 0.07) !important; }
 .dash-switch .acct-pop { background: rgba(12, 16, 22, 0.985) !important; }
+/* Phone: the business/personal bar sits just under the floating InneRISE header, never under it; the first two cards never touch (Ethan 12-20 7:32 AM). */
+@media (max-width: 900px) {
+  .topbar { top: calc(var(--site-top) + 18px) !important; margin-top: 18px !important; }
+  .company-card + .setup-card, .company-card + .pending-card { margin-top: 18px; }
+}
