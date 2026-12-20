@@ -307,7 +307,7 @@ $('#hint').innerHTML = matchMedia('(pointer: coarse)').matches
   ? 'Drag to move. Pinch to zoom. <b>Turn all the way around:</b> twist two fingers. <b>Tilt:</b> slide two fingers up or down. <b>Crosshair:</b> back to where you are.'
   : 'Drag to move. Scroll to zoom. <b>Turn all the way around or tilt:</b> right-click and drag with a mouse (Mac or Windows), or on a Mac trackpad hold Control and drag. <b>Crosshair:</b> back to where you are.';
 // back to where I am on the route, however far you have wandered (Ethan 12-20 6:55 AM)
-$('#home').onclick = () => { menu(false); stop.hidden = true; if (from) leave(false); still(); go([here[0], here[1] * .7, 0], 1.6); };
+$('#home').onclick = () => { menu(false); stop.hidden = true; if (from) leave(false); still(); go([here[0], here[1], 2.2e6], 1.6); };   // close enough to see the traveler on the route
 // ---- visiting a place: fly in, tip the view so its hills and valleys stand up, then move, zoom, turn and tilt it freely (two fingers). Leaving flies back to the same view of the globe.
 function leave(fly = true) { if (!from) return; const p = from; from = null; sceneOut(); stop.hidden = true; document.body.classList.remove('visit'); ctl.inertiaSpin = 0; place(); w.resize(); app?.({ visit: false }); if (fly) return go([p[1], p[2], 0], 2.2); }
 stop.querySelector('button').onclick = () => { stop.hidden = true; leave(); };
