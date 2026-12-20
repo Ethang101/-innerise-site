@@ -232,3 +232,4 @@ html body .link-btn.feature-alt:not(.signin-split *), html body .link-btn:not(.s
   .topbar { top: calc(var(--site-top) + 18px) !important; margin-top: 18px !important; }
   .company-card + .setup-card, .company-card + .pending-card { margin-top: 18px; }
 }
+@media (max-width:900px){nav.top:not(.at-top){left:16px;right:16px}}
