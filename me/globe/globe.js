@@ -144,14 +144,14 @@ const lines = s.primitives.add(new C.PolylineCollection()), under = lines.add(li
 const dots = s.primitives.add(new C.PointPrimitiveCollection()); let R, here, how = '';
 // Ethan, 2026-12-17: a quarter of the earlier size (.58) on the full globe, growing as you come closer, never more than half of it
 // the traveler, seen from above and turned the way they are going: the boat on water; on land the activity of that stretch (made-up stretches here)
-const people = s.primitives.add(new C.BillboardCollection({ scene: s })), me = {}; for (const k of ['walker', 'cyclist', 'sailboat']) me[k] = people.add({ image: A(`art/above-${k}.webp`), width: 92, height: 92, show: false, disableDepthTestDistance: 2e6, scaleByDistance: new C.NearFarScalar(3.3e5, .5, 1.5e7, .145) });
+const people = s.primitives.add(new C.BillboardCollection({ scene: s })), me = {}; for (const k of ['walker', 'cyclist', 'sailboat']) me[k] = people.add({ image: A(`art/above-${k}.webp`), width: 92, height: 92, show: false, disableDepthTestDistance: 2e6, scaleByDistance: new C.NearFarScalar(3.3e5, .85, 1.5e7, .26) });
 // below 330 km, near a place held close up, the traveler grows with the zoom, up to 1.9 times at 36 km and closer
 // the drawing is 288 pixels wide and shown at 15 to 90: shrunk in one go it broke into speckles, so it is made smaller here in clean halves, and the nearest size above is shown
-const smaller = {}, sizeNow = {}, sharp = h => { const px = 92 * grown(h) * C.Math.lerp(.5, .145, C.Math.clamp((h - 3.3e5) / (1.5e7 - 3.3e5), 0, 1)) * devicePixelRatio, n = px > 144 ? 0 : px > 72 ? 1 : px > 36 ? 2 : 3;
+const smaller = {}, sizeNow = {}, sharp = h => { const px = 92 * grown(h) * C.Math.lerp(.85, .26, C.Math.clamp((h - 3.3e5) / (1.5e7 - 3.3e5), 0, 1)) * devicePixelRatio, n = px > 144 ? 0 : px > 72 ? 1 : px > 36 ? 2 : 3;
   for (const w in smaller) if (sizeNow[w] !== n) { sizeNow[w] = n; me[w].setImage(w + n, smaller[w][n]); s.requestRender(); } };
 for (const w in me) (async () => { const i = new Image(); i.src = A(`art/above-${w}.webp`); await i.decode(); let c = i; smaller[w] = [288, 144, 72, 36].map(n => { const d = document.createElement('canvas'); d.width = d.height = n; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n, n); return c = d; }); sharp(cam.positionCartographic.height); })();
 // Ethan 12-20 6:55 AM: up close you could barely see who it was, so it keeps growing down to 5 km, up to 3.5 times
-const grown = h => 1 + 2.5 * C.Math.clamp(Math.log(3.3e5 / h) / Math.log(3.3e5 / 5e3), 0, 1);
+const grown = h => 1 + 1.05 * C.Math.clamp(Math.log(3.3e5 / h) / Math.log(3.3e5 / 5e3), 0, 1);
 const sea = await (async () => { const i = new Image(); i.src = A('water.png'); await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, i.width, i.height).data; return (lon, lat) => d[4 * (Math.min(i.height - 1, Math.floor((90 - lat) / 180 * i.height)) * i.width + Math.floor((((lon + 180) % 360 + 360) % 360) / 360 * i.width))] > 127; })();
 const KM = RACE?.units === 'km', miles = m => Math.floor(m / (KM ? 1000 : MI)).toLocaleString('en-US') + (KM ? ' km' : ' mi');
 // the real race: the activity of the stretch the person is on (spans), else on foot; on water the boat, as in the app
