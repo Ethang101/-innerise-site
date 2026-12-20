@@ -92,3 +92,15 @@ html:has(.signin-split), body:has(.signin-split) { background: #ffffff; }
 }
 @media (max-width: 420px) { .code-ways { grid-template-columns: 1fr; } }
 .signin-split .lead-small strong { color: var(--ink) !important; }
+
+/* Phones and upright tablets: whole page scrolls as one, shorter photo (Ethan 12-20 7:27 AM) */
+@media (max-width:900px){
+body:has(.signin-split){padding:0!important}
+.signin-split{position:relative;inset:auto;display:block;min-height:100vh;min-height:100svh;overflow:visible}
+.signin-photo{min-height:0;height:250px;height:38svh;background-image:linear-gradient(180deg,rgba(8,18,32,.12),rgba(8,18,32,.5) 30%,rgba(8,18,32,.5) 78%,rgba(8,18,32,.15)),url('../assets/img/signin/rise-before-you-scroll-small.webp')}
+.signin-photo-text{top:50%}
+.signin-photo-line{font-size:32px}
+.signin-photo-sub{font-size:15.5px}
+.signin-side{display:block;overflow:visible;padding:28px 22px 40px}
+.signin-split .signin-card{margin-left:auto;margin-right:auto}
+}
