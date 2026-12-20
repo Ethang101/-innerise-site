@@ -1,0 +1,8 @@
+# Cloudflare Pages config for innerise.app (static site + one function that serves the 3D globe files from R2).
+name = "innerise-site"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-01"
+
+[[r2_buckets]]
+binding = "GLOBE"
+bucket_name = "innerise-globe"
