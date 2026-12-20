@@ -144,7 +144,7 @@ const lines = s.primitives.add(new C.PolylineCollection()), under = lines.add(li
 const dots = s.primitives.add(new C.PointPrimitiveCollection()); let R, here, how = '';
 // Ethan, 2026-12-17: a quarter of the earlier size (.58) on the full globe, growing as you come closer, never more than half of it
 // the traveler, seen from above and turned the way they are going: the boat on water; on land the activity of that stretch (made-up stretches here)
-const people = s.primitives.add(new C.BillboardCollection({ scene: s })), me = {}; for (const k of ['walker', 'cyclist', 'sailboat']) me[k] = people.add({ image: A(`art/above-${k}.webp`), width: 92, height: 92, show: false, scaleByDistance: new C.NearFarScalar(3.3e5, .5, 1.5e7, .145) });
+const people = s.primitives.add(new C.BillboardCollection({ scene: s })), me = {}; for (const k of ['walker', 'cyclist', 'sailboat']) me[k] = people.add({ image: A(`art/above-${k}.webp`), width: 92, height: 92, show: false, disableDepthTestDistance: 2e6, scaleByDistance: new C.NearFarScalar(3.3e5, .5, 1.5e7, .145) });
 // below 330 km, near a place held close up, the traveler grows with the zoom, up to 1.9 times at 36 km and closer
 // the drawing is 288 pixels wide and shown at 15 to 90: shrunk in one go it broke into speckles, so it is made smaller here in clean halves, and the nearest size above is shown
 const smaller = {}, sizeNow = {}, sharp = h => { const px = 92 * grown(h) * C.Math.lerp(.5, .145, C.Math.clamp((h - 3.3e5) / (1.5e7 - 3.3e5), 0, 1)) * devicePixelRatio, n = px > 144 ? 0 : px > 72 ? 1 : px > 36 ? 2 : 3;
