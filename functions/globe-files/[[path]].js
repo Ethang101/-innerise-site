@@ -1,8 +1,8 @@
 // functions/globe-files/[[path]].js for the website: hands out the globe's files from the private R2 bucket "innerise-globe".
 // The bucket is in the same Cloudflare account as the website, connected by the R2 binding saved in the Pages project settings.
 // No keys or secrets in code. The bucket stays private; only files under web/<version>/ can be read.
-const pickBucket = (env) => env.GLOBE || env.INNERISE_GLOBE || env.innerise_globe ||
-  Object.values(env).find((v) => v && typeof v.get === 'function' && typeof v.head === 'function' && typeof v.list === 'function');
+// The binding is named GLOBE (wrangler.toml), set for Preview and Production alike.
+const pickBucket = (env) => env.GLOBE;
 
 function parseRange(h) {
   const m = /^bytes=(\d*)-(\d*)$/.exec(h || '');
@@ -30,7 +30,7 @@ export async function onRequest({ request, env, params }) {
   if (request.method === 'HEAD') { out.set('content-length', String(obj.size)); return new Response(null, { status: 200, headers: out }); }
   if (!('body' in obj) || !obj.body) return new Response(null, { status: 304, headers: out });   // If-None-Match matched
   if (range && obj.range) {
-    const r = obj.range, start = 'suffix' in r ? obj.size - r.suffix : r.offset, len = 'suffix' in r ? r.suffix : (r.length ?? obj.size - r.offset);
+    const r = obj.range, suf = r.suffix !== undefined, start = suf ? obj.size - r.suffix : (r.offset ?? 0), len = suf ? r.suffix : (r.length ?? obj.size - start);
     out.set('content-range', `bytes ${start}-${start + len - 1}/${obj.size}`);
     out.set('content-length', String(len));
     return new Response(obj.body, { status: 206, headers: out });
