@@ -303,6 +303,9 @@ const menu = on => { $('#pick').hidden = !on; $('#head').setAttribute('aria-expa
 $('#sun').oninput = e => { hour = +e.target.value; document.querySelectorAll('#light button').forEach(b => b.classList.remove('on')); sun(); s.requestRender(); }; if (Q.has('sun')) document.body.classList.add('sun');
 setInterval(() => { if (mode === 'live' && hour === null) { sun(); if (scene) sceneLight(scene.q); s.requestRender(); } }, 60e3);
 const stop = $('#stop');
+$('#hint').innerHTML = matchMedia('(pointer: coarse)').matches
+  ? 'Drag to move. Pinch to zoom. <b>Turn all the way around:</b> twist two fingers. <b>Tilt:</b> slide two fingers up or down. <b>Crosshair:</b> back to where you are.'
+  : 'Drag to move. Scroll to zoom. <b>Turn all the way around or tilt:</b> right-click and drag with a mouse (Mac or Windows), or on a Mac trackpad hold Control and drag. <b>Crosshair:</b> back to where you are.';
 // back to where I am on the route, however far you have wandered (Ethan 12-20 6:55 AM)
 $('#home').onclick = () => { menu(false); stop.hidden = true; if (from) leave(false); still(); go([here[0], here[1] * .7, 0], 1.6); };
 // ---- visiting a place: fly in, tip the view so its hills and valleys stand up, then move, zoom, turn and tilt it freely (two fingers). Leaving flies back to the same view of the globe.
