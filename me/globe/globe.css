@@ -42,3 +42,5 @@ body.scened #head,body.scened #pick,body.scened #stop,body.scened #card{z-index:
 
 /* ?still: only the Earth, for pictures */
 .still > :not(#earth), .still #earth > :not(.cesium-widget), .still .cesium-widget > :not(canvas) { display: none !important }
+
+.flag.left span{left:auto;right:24px}   /* label flips to the pin's left near the right edge, so it never runs off the screen */
