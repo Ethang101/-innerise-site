@@ -97,19 +97,28 @@ const rim = s.primitives.add(shell(16e4, new C.Material({ translucent: true, fab
   vec3 c=e-v*dot(e,v);float b=length(c);vec3 n=c/b,q=normalize(sun);float d=dot(n,q),t=b-1.;float a=t>0.?exp(-t*190.)*(1.-smoothstep(.014,.024,t)):exp(t*34.)*.62;
   float day=smoothstep(-.20,.30,d),low=exp(-pow((d+.03)/.15,2.)),near=pow(max(dot(v,q),0.),26.);m.diffuse=mix(vec3(.40,.70,1.),mix(vec3(1.,.46,.14),vec3(1.,.84,.56),near),clamp(low*(.9+near),0.,1.));m.alpha=clamp(a*(day*.85+low*(.55+1.5*near)),0.,1.)*strength;return m;}` } })));
 // ---- the northern and southern lights: a soft, uneven green ring around each magnetic pole, about 110 km up, only where it is night. Faint on purpose; it drifts slowly, gone as you come close.
-const aurora = s.primitives.add(shell(11e4, new C.Material({ translucent: true, fabric: { uniforms: { sun: new C.Cartesian3(1, 0, 0), strength: 0, t: 0 }, source: `
+// phones get a lighter drawing of the lights by themselves: a few less steps through the air, a few less pictures a second; all the fine rays stay (Ethan 12-20 7:34 AM: the globe spins nice on the iPhone, so more detail on the lights)
+const PHONE = Q.has('phone') ? Q.get('phone') !== '0' : matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+const aurora = s.primitives.add(shell(72e4, new C.Material({ translucent: true, fabric: { uniforms: { sun: new C.Cartesian3(1, 0, 0), strength: 0, t: 0 }, source: `
   float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float n2(vec2 p,float w){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mod(i.x,w),b=mod(i.x+1.,w);return mix(mix(h1(vec2(a,i.y)),h1(vec2(b,i.y)),f.x),mix(h1(vec2(a,i.y+1.)),h1(vec2(b,i.y+1.)),f.x),f.y);}
-  czm_material czm_getMaterial(czm_materialInput i){czm_material m=czm_getDefaultMaterial(i);vec3 p=normalize((czm_inverseView*vec4(-i.positionToEyeEC,1.)).xyz),q=normalize(sun);
-  const vec3 pole=vec3(.0481,-.1543,.9868);float c=dot(p,pole),lat=degrees(asin(clamp(abs(c),0.,1.)));if(lat<55.||lat>80.)discard;
-  vec3 e=normalize(cross(vec3(0.,1.,0.),pole)),f=cross(pole,e);float a=atan(dot(p,f),dot(p,e))/6.2831853+.5,hemi=sign(c);
-  float night=smoothstep(.02,-.22,dot(p,q)),away=dot(normalize(p-pole*c),-q);
-  float mid=68.5-2.2*away+1.5*(n2(vec2(a*9.+t*.02,hemi+3.),9.)-.5)+.9*(n2(vec2(a*31.-t*.05,hemi+9.),31.)-.5),d=lat-mid;
-  float band=exp(-pow(d/(d<0.?.75:2.1),2.)),second=.45*exp(-pow((d-3.2)/1.1,2.))*smoothstep(.45,.75,n2(vec2(a*14.+t*.03,hemi+17.),14.));
-  float ray=.72+.28*n2(vec2(a*420.+t*.6,lat*.35),420.),patchy=smoothstep(.12,.8,n2(vec2(a*7.-t*.015,hemi+21.),7.)*.65+n2(vec2(a*23.+t*.04,hemi+27.),23.)*.35);
-  float g=(band+second)*ray*patchy*night*(.55+.45*smoothstep(-.2,.9,away));m.diffuse=mix(vec3(.20,.86,.46),vec3(.42,1.,.74),smoothstep(.5,1.,g));m.alpha=clamp(g*.62,0.,.6)*strength;return m;}` } })));
-// it drifts only while it can be seen and nothing else is asked of the screen: about 8 pictures a second, none at all by day or close up
-setInterval(() => { if (document.hidden || !aurora.show || STILL) return; const u = aurora.appearance.material.uniforms; u.t = performance.now() / 1e3; s.requestRender(); }, 125);
+  czm_material czm_getMaterial(czm_materialInput i){czm_material m=czm_getDefaultMaterial(i);const float R=6371000.,TOP=1.1125,LOW=1.012;vec3 p0=(czm_inverseView*vec4(-i.positionToEyeEC,1.)).xyz/R,o=czm_viewerPositionWC/R,v=normalize(p0-o),q=normalize(sun);
+  const vec3 pole=vec3(.0481,-.1543,.9868);float b=dot(p0,v),c0=dot(p0,p0),near=max(0.,-b-sqrt(max(b*b-c0+TOP*TOP,0.))),far=-b+sqrt(max(b*b-c0+TOP*TOP,0.)),g=b*b-c0+1.;if(g>0.&&-b-sqrt(g)>0.)far=min(far,-b-sqrt(g));   // in through the top, out at the ground or on the other side
+  vec3 A=normalize(p0+v*near),B=normalize(p0+v*far),M=normalize(p0+v*(near+far)*.5);if(max(abs(dot(A,pole)),max(abs(dot(B,pole)),abs(dot(M,pole))))<.83)discard;
+  vec3 e=normalize(cross(vec3(0.,1.,0.),pole)),f=cross(pole,e),col=vec3(0.);const int S=${PHONE ? 28 : 34};float ds=(far-near)/float(S),jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  for(int k=0;k<S;k++){vec3 p=p0+v*(near+ds*(float(k)+jit));float r=length(p),z=(r-LOW)/(TOP-LOW);if(z<0.||z>1.)continue;vec3 n=p/r;float c=dot(n,pole),lat=degrees(asin(min(abs(c),1.)));if(lat<56.||lat>81.5)continue;
+    float night=smoothstep(.04,-.16,dot(n,q));if(night<=0.)continue;float hemi=sign(c),a=atan(dot(n,f),dot(n,e))/6.2831853+.5,away=dot(normalize(n-pole*c),-q);
+    float fold=5.2*(n2(vec2(a*8.+t*.012,hemi+3.+t*.02),8.)-.5)+3.4*(n2(vec2(a*23.-t*.03,hemi+9.+t*.03),23.)-.5)+1.7*(n2(vec2(a*61.+t*.07,hemi+13.+t*.05),61.)-.5)+.8*(n2(vec2(a*170.-t*.10,hemi+17.+t*.06),170.)-.5),mid=68.5-2.4*away+fold;
+    float d1=(lat-mid)/.27,d2=(lat-mid-3.4-1.6*n2(vec2(a*11.-t*.02,hemi+31.),11.))/.34;                                  // two curtains, one behind the other
+    float w=exp(-d1*d1)+.6*exp(-d2*d2)+.10*exp(-d1*d1*.05);if(w<.015)continue;                                     // nothing here: the rest is not worked out
+    float ray=n2(vec2(a*900.+t*.5,hemi+41.+t*.12),900.)*.34+n2(vec2(a*370.-t*.25,hemi+43.+t*.07),370.)*.36+n2(vec2(a*110.+t*.08,hemi+47.),110.)*.30,live=smoothstep(.28,.70,n2(vec2(a*6.-t*.020,hemi+21.+t*.015),6.)*.6+n2(vec2(a*19.+t*.05,hemi+27.),19.)*.4);
+    float reach=mix(.25,1.15,smoothstep(.25,.80,ray))*(.55+.60*live),y=z/reach;
+    float base=smoothstep(0.,.05,z)*exp(-y*2.6),crown=smoothstep(.12,.75,y)*exp(-pow((y-.70)/.36,2.));
+    float s=w*night*(.07+1.15*live)*(.10+2.6*ray*ray*ray*1.6)*(.5+.5*smoothstep(-.3,.8,away))*ds;
+    col+=s*(vec3(.16,1.,.42)*base*1.55+vec3(.10,.85,.62)*base*base*.45+vec3(1.,.20,.34)*crown*.56);}
+  col*=150.;float a=1.-exp(-max(col.r,max(col.g,col.b)));m.diffuse=col/max(max(col.r,max(col.g,col.b)),1e-4);m.diffuse=mix(m.diffuse,vec3(.80,1.,.88),.5*smoothstep(.86,1.,a)*m.diffuse.g);m.alpha=a*.95*strength;return m;}` } })));
+// it moves only while it can be seen and nothing else is asked of the screen: about 10 pictures a second, none at all by day or close up
+setInterval(() => { if (document.hidden || !aurora.show || STILL) return; const u = aurora.appearance.material.uniforms; u.t = performance.now() / 1e3; s.requestRender(); }, PHONE ? 120 : 100);
 
 // ---- thin clouds over the oceans: one of five patterns, by the day, gone before the coast and as you come closer; no shadows
 const pattern = d => Math.floor(d / 3) % 5; let cloudDay = Q.has('day') ? +Q.get('day') : Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
@@ -280,7 +289,7 @@ function tick() {
   const by = [...new Set(boxes.filter(b => b.l.show && BY[b.name] && Math.abs(lat - b.box[1]) < .6 && Math.abs(lon - b.box[0]) < .6).map(b => BY[b.name]))].map(t => ' · Close photo: ' + t + ', adapted').join('') + (D < NEAR && Object.keys(SPOTS).some(k => built[`${k}/${k}-stone`]?.show && Math.hypot(lon - SPOTS[k].at[0], lat - SPOTS[k].at[1]) < .1) ? ' · Plans © OpenStreetMap contributors' : ''); if (by !== credited) { credited = by; $('#credit').textContent = CREDIT + by; }
   if (Q.has('wonders3d') && beside(lon, lat)) near = 180;      // beside a Wonder in 3D you may come right up to it
   ctl.minimumZoomDistance = near; ctl.maximumZoomDistance = H * 1.12;
-  lines.show = dots.show = people.show = !(from && h < 9e4) && !STILL; dusk.appearance.material.uniforms.strength = C.Math.clamp((h - 3e5) / 2e6, 0, 1); dusk.show = h > 3e5; rim.appearance.material.uniforms.strength = C.Math.clamp((h - 6e5) / 3e6, 0, 1); rim.show = h > 6e5; { const v = C.Math.clamp((h - 8e5) / 2.2e6, 0, 1), P = cam.positionWC, up_ = C.Cartesian3.normalize(P, eye3), near_pole = Math.abs(lat) > 12 || h > 5e6, dark = C.Cartesian3.dot(up_, sunDir) < .75; aurora.appearance.material.uniforms.strength = v; aurora.show = v > 0 && near_pole && dark && !Q.has('noaurora'); } s.skyAtmosphere.show = h < 3e6; sky.show = h > 2e5;
+  lines.show = dots.show = people.show = !(from && h < 9e4) && !STILL; dusk.appearance.material.uniforms.strength = C.Math.clamp((h - 3e5) / 2e6, 0, 1); dusk.show = h > 3e5; rim.appearance.material.uniforms.strength = C.Math.clamp((h - 6e5) / 3e6, 0, 1); rim.show = h > 6e5; { const v = C.Math.clamp((h - 1.5e6) / 4.5e6, 0, 1), P = cam.positionWC, up_ = C.Cartesian3.normalize(P, eye3), near_pole = Math.abs(lat) > 12 || h > 5e6, dark = C.Cartesian3.dot(up_, sunDir) < .75; aurora.appearance.material.uniforms.strength = v; aurora.show = v > 0 && near_pole && dark && !Q.has('noaurora'); } s.skyAtmosphere.show = h < 3e6; sky.show = h > 2e5;
   const k = C.Math.clamp((h - 5e5) / 3.5e6, 0, 1), was = clouds.appearance.material.uniforms.strength; clouds.appearance.material.uniforms.strength = k; clouds.show = k > 0;
   const n = C.Math.clamp((h - 2.5e5) / 1.5e6, 0, 1); for (const l of day) { l.nightAlpha = 1 - .9 * n; l.brightness = .93 + .16 * C.Math.clamp((h - 1e6) / 8e6, 0, 1); } night.nightAlpha = n; g.lightingFadeOutDistance = 6378137 + 2e5; g.lightingFadeInDistance = 6378137 + 1.8e6; 
   if (mode !== 'live' && hour === null) sun(); if (was !== k) s.requestRender();
