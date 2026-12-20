@@ -18,7 +18,7 @@
 </section>
 <aside class="glass" id="stop" hidden><div><img alt=""><div><b></b><span></span><em></em></div></div><p></p><button>Done</button></aside>
 <script>
-window.GLOBE_RACE_LOADER = async () => (await import('./race.js?v=g1220')).loadRace();
+window.GLOBE_RACE_LOADER = async () => (await import('./race.js?v=g1220b')).loadRace();
 </script>
 <script>
 // ---- the three things the website sets
@@ -36,7 +36,7 @@ new MutationObserver(() => { if (document.body.dataset.error && !document.body.c
 new MutationObserver(() => { document.body.classList.add('on'); dispatchEvent(new Event('resize')); say(''); }).observe(document.querySelector('#card strong'), { childList: true });
 (async () => {
   let race; try { race = await globeRace(); } catch { return say('Your journey could not load. Please refresh the page.'); }
-  if (!race) return say('Join an Around the World challenge to see your journey here.');   // never a made-up journey on the website
+  if (!race) return say(window.GLOBE_NO_START ? 'Set your home ZIP code on Around the World in the InneRISE app to see your journey here.' : 'Join an Around the World challenge to see your journey here.');   // never a made-up journey on the website
   try { await startGlobe({ base: GLOBE_DATA, race }); } catch { say('The globe could not load. Please refresh the page.'); }
 })();
 </script></body></html>

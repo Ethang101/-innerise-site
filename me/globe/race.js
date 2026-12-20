@@ -23,7 +23,7 @@ export async function loadRace() {
       start = { lat: Number(st.lat), lon: Number(st.lon), name: st.place || 'Home' };
     }
   } catch { /* no saved start: the page says so below */ }
-  if (!start) return null;
+  if (!start) { window.GLOBE_NO_START = true; return null; } // in a race, but no start point saved yet
 
   let route = 'classic';
   try { route = localStorage.getItem(`innerise.atw.route.${run.id}`) || 'classic'; } catch { /* private window */ }
