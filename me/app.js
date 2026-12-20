@@ -1029,6 +1029,11 @@ const ACTS = {
   async 'open-map'(el) {
     const run = ((S.adventures || {}).mine || []).find((r) => String(r.id) === el.dataset.run);
     if (!run) return;
+    if ((run.template_id || (run.template && run.template.id)) === 'around_the_world') { // the 3D globe has its own page (12-20)
+      if (DEMO && API.carrySession) API.carrySession(); // the demo keeps its sample account on the next page
+      location.href = `globe/?run=${encodeURIComponent(run.id)}${DEMO ? '&demo' : ''}`;
+      return;
+    }
     el.disabled = true;
     try {
       const maps = await import('./maps/host.js?v=maps1219');

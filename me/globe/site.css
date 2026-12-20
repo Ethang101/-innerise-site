@@ -1,0 +1,11 @@
+/* the globe's own page on the website, over globe.css: see-through black, rounded, no outlines */
+.glass,.seg button,#stop button,#pick button,.flag span{border:0!important}
+.glass{background:rgba(6,10,18,.62)!important;box-shadow:0 10px 30px rgba(0,0,0,.45)!important}
+.seg button,#stop button,#pick button{background:linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,.08))!important;box-shadow:0 3px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.28)!important}
+.seg button.on,#pick button.on{background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.22))!important}
+#head,#pick{left:70px!important}
+#back{position:absolute;z-index:4;left:14px;top:calc(env(safe-area-inset-top,0px) + 8px);width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff}
+#back svg,#say svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#say{position:fixed;inset:0;z-index:2;display:grid;place-items:center;padding:24px;text-align:center;font-size:17px;line-height:1.45;pointer-events:none}#say[hidden]{display:none}
+body:not(.on) #head,body:not(.on) #pick,body:not(.on) #card{visibility:hidden}
+body.visit #back{visibility:hidden}
