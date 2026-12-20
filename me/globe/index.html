@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data: https://kwutqztnpweecycahxon.supabase.co wss://kwutqztnpweecycahxon.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:">
-<title>Around the World · InneRISE</title><link rel="stylesheet" href="globe.css?v=g1220g"><link rel="stylesheet" href="site.css?v=g1220c">
+<title>Around the World · InneRISE</title><link rel="stylesheet" href="globe.css?v=places1220"><link rel="stylesheet" href="site.css?v=g1220c">
 </head><body>
 <div id="earth"></div>
 <a class="glass" id="back" href="../" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
@@ -24,13 +24,13 @@ window.GLOBE_RACE_LOADER = async () => (await import('./race.js?v=g1220b')).load
 </script>
 <script>
 // ---- the three things the website sets
-const GLOBE_DATA = '/globe-files/web/0.9-2026-12-20/';   // where the pictures, 3D and Cesium are served from (same site, members only)
+const GLOBE_DATA = '/globe-files/web/0.10-2026-12-20/';   // where the pictures, 3D and Cesium are served from (same site, members only)
 const GLOBE_BACK = '../' + (location.search.includes('demo') ? '?demo' : '');                                  // where the back arrow goes
 // The person's real Around the World race, or null when they have none. Its fields are in README.md.
 const globeRace = window.GLOBE_RACE_LOADER || (async () => { const r = await fetch('/api/globe-race', { credentials: 'same-origin' }); if (r.status === 404) return null; if (!r.ok) throw new Error('race ' + r.status); return r.json(); });
 window.GLOBE_3D = true; window.GLOBE_WAIT = true;
 </script>
-<script src="globe.js?v=lights1220"></script>
+<script src="globe.js?v=places1220"></script>
 <script>
 const say = t => { const e = document.getElementById('say'); e.hidden = !t; e.textContent = t || ''; };
 document.getElementById('back').href = GLOBE_BACK;

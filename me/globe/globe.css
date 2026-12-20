@@ -54,3 +54,10 @@ body.scened #head,body.scened #pick,body.scened #stop,body.scened #card{z-index:
 #hint{position:absolute;z-index:3;margin:0;left:14px;right:70px;top:calc(var(--top,env(safe-area-inset-top,0px)) + 72px);padding:8px 12px;border-radius:12px;background:#0a1630b3;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:12.5px;line-height:1.4;color:#ecf2fad1;pointer-events:none}
 #hint b{color:#fff;font-weight:600}
 @media (min-width:900px) and (orientation:landscape){#hint{left:434px;right:76px;top:12px;max-width:640px}}
+
+/* the credits in a place's card, same lettering as on the start view: all of it where the card stands at the side, on phones the word Credits that opens it */
+#stop>.credits{display:none}body.visit #stop>.credits{display:block;margin-top:8px}
+#stop .credits p{margin:0;font-size:9.5px;line-height:1.3;color:#b9c7dd}
+#stop .credits p:first-child{position:relative;width:max-content;cursor:pointer}#stop .credits p:first-child::after{content:"";position:absolute;inset:-7px -60px -13px -15px}
+#stop .credits p:last-child{display:none;margin-top:5px;max-height:28vh;overflow-y:auto;overscroll-behavior:contain}#stop .credits.open p:last-child{display:block}
+@media (min-width:900px) and (min-height:521px) and (orientation:landscape){#stop .credits p:first-child{display:none}#stop .credits p:last-child{display:block;margin-top:0}}
