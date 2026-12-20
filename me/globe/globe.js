@@ -150,7 +150,8 @@ const people = s.primitives.add(new C.BillboardCollection({ scene: s })), me = {
 const smaller = {}, sizeNow = {}, sharp = h => { const px = 92 * grown(h) * C.Math.lerp(.5, .145, C.Math.clamp((h - 3.3e5) / (1.5e7 - 3.3e5), 0, 1)) * devicePixelRatio, n = px > 144 ? 0 : px > 72 ? 1 : px > 36 ? 2 : 3;
   for (const w in smaller) if (sizeNow[w] !== n) { sizeNow[w] = n; me[w].setImage(w + n, smaller[w][n]); s.requestRender(); } };
 for (const w in me) (async () => { const i = new Image(); i.src = A(`art/above-${w}.webp`); await i.decode(); let c = i; smaller[w] = [288, 144, 72, 36].map(n => { const d = document.createElement('canvas'); d.width = d.height = n; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n, n); return c = d; }); sharp(cam.positionCartographic.height); })();
-const grown = h => 1 + .9 * C.Math.clamp(Math.log(3.3e5 / h) / Math.log(3.3e5 / 3.6e4), 0, 1);
+// Ethan 12-20 6:55 AM: up close you could barely see who it was, so it keeps growing down to 5 km, up to 3.5 times
+const grown = h => 1 + 2.5 * C.Math.clamp(Math.log(3.3e5 / h) / Math.log(3.3e5 / 5e3), 0, 1);
 const sea = await (async () => { const i = new Image(); i.src = A('water.png'); await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, i.width, i.height).data; return (lon, lat) => d[4 * (Math.min(i.height - 1, Math.floor((90 - lat) / 180 * i.height)) * i.width + Math.floor((((lon + 180) % 360 + 360) % 360) / 360 * i.width))] > 127; })();
 const KM = RACE?.units === 'km', miles = m => Math.floor(m / (KM ? 1000 : MI)).toLocaleString('en-US') + (KM ? ' km' : ' mi');
 // the real race: the activity of the stretch the person is on (spans), else on foot; on water the boat, as in the app
@@ -302,6 +303,8 @@ const menu = on => { $('#pick').hidden = !on; $('#head').setAttribute('aria-expa
 $('#sun').oninput = e => { hour = +e.target.value; document.querySelectorAll('#light button').forEach(b => b.classList.remove('on')); sun(); s.requestRender(); }; if (Q.has('sun')) document.body.classList.add('sun');
 setInterval(() => { if (mode === 'live' && hour === null) { sun(); if (scene) sceneLight(scene.q); s.requestRender(); } }, 60e3);
 const stop = $('#stop');
+// back to where I am on the route, however far you have wandered (Ethan 12-20 6:55 AM)
+$('#home').onclick = () => { menu(false); stop.hidden = true; if (from) leave(false); still(); go([here[0], here[1] * .7, 0], 1.6); };
 // ---- visiting a place: fly in, tip the view so its hills and valleys stand up, then move, zoom, turn and tilt it freely (two fingers). Leaving flies back to the same view of the globe.
 function leave(fly = true) { if (!from) return; const p = from; from = null; sceneOut(); stop.hidden = true; document.body.classList.remove('visit'); ctl.inertiaSpin = 0; place(); w.resize(); app?.({ visit: false }); if (fly) return go([p[1], p[2], 0], 2.2); }
 stop.querySelector('button').onclick = () => { stop.hidden = true; leave(); };
@@ -335,7 +338,7 @@ function traveler() { const t = { walker: 'On foot', cyclist: 'On the bike', sai
 new C.ScreenSpaceEventHandler(s.canvas).setInputAction(e => {
   let best = 26, hit = -1; const eye = new C.EllipsoidalOccluder(C.Ellipsoid.WGS84, cam.positionWC);
   R.r.stops.forEach((q, i) => { const p = C.Cartesian3.fromDegrees(q.lon, q.lat); if (!eye.isPointVisible(p)) return; const c = C.SceneTransforms.worldToWindowCoordinates(s, p); if (!c) return; const d = Math.hypot(c.x - e.position.x, c.y - e.position.y); if (d < best) { best = d; hit = i; } });
-  const my = !from && eye.isPointVisible(me[how].position) && C.SceneTransforms.worldToWindowCoordinates(s, me[how].position); if (my && Math.hypot(my.x - e.position.x, my.y - e.position.y) < Math.min(best + 8, 30)) return traveler();
+  const my = !from && eye.isPointVisible(me[how].position) && C.SceneTransforms.worldToWindowCoordinates(s, me[how].position); if (my && Math.hypot(my.x - e.position.x, my.y - e.position.y) < Math.min(best + 8, 48)) return traveler();
   menu(false); if (from && cam.positionCartographic.height < 5e5) return; if (hit < 0) { if (!from) { stop.hidden = true; app?.({ card: null }); } } else { card(R.r.stops[hit], R.at[hit]); visit(R.r.stops[hit]); }
 }, C.ScreenSpaceEventType.LEFT_CLICK);
 

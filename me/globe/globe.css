@@ -44,3 +44,8 @@ body.scened #head,body.scened #pick,body.scened #stop,body.scened #card{z-index:
 .still > :not(#earth), .still #earth > :not(.cesium-widget), .still .cesium-widget > :not(canvas) { display: none !important }
 
 .flag.left span{left:auto;right:24px}   /* label flips to the pin's left near the right edge, so it never runs off the screen */
+
+/* back to where I am on the route (Ethan 12-20 6:55 AM), same shape as the back arrow */
+#home{z-index:4;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(var(--top,env(safe-area-inset-top,0px)) + 70px);width:46px;height:46px;border-radius:14px;padding:0;display:grid;place-items:center;color:#fff;cursor:pointer}
+#home svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media (min-width:900px) and (orientation:landscape){#home{top:12px}}
