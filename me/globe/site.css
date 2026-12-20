@@ -19,3 +19,8 @@ body.visit #back{visibility:hidden}
 .seg button,#stop button,#pick button{-webkit-backdrop-filter:none;backdrop-filter:none;font-family:Inter,-apple-system,system-ui,sans-serif!important;font-weight:400!important;text-shadow:0 1px 3px rgba(0,0,0,.55);background:rgba(255,255,255,.07)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.26),inset 0 -1px 1px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.18)!important}
 .seg button.on,#pick button.on{background:rgba(255,255,255,.21)!important;font-weight:500!important}
 #head b{font-weight:600}
+/* Ethan 12-20 9:00 AM: the how-to line sits up beside the route name in the same glass, two lines; the journey panel stays on the right */
+@media (min-width:700px){
+body #hint{left:378px;right:76px;top:calc(var(--top,env(safe-area-inset-top,0px)) + 8px);max-width:620px;min-height:58px;box-sizing:border-box;display:flex;align-items:center;padding:8px 16px;border-radius:20px;background:rgba(6,10,18,.34);-webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:12.5px;line-height:1.45;color:#ecf2fae0}
+body #card{left:auto;right:20px;width:340px;margin:0}
+}
