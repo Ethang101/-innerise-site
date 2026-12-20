@@ -224,6 +224,33 @@ function label() {
 }
 s.postRender.addEventListener(label);
 
+// ---- the whole Great Wall (Ethan 12-20 "I don't see one inch of it"): every stretch OpenStreetMap really has, from far up down to Badaling, where the 3D wall takes over. Stretches nobody has mapped stay empty.
+const WALL = { at: [116.0069, 40.3542], list: [], on: false }, stone = (px, core) => new C.Material({ translucent: true, fabric: { type: 'WallLine' + px, uniforms: { px, core, a: 0 }, source:
+  `czm_material czm_getMaterial(czm_materialInput i){czm_material m=czm_getDefaultMaterial(i);float d=abs(i.st.t-.5)*px,in_=1.-smoothstep(core*.5-.4,core*.5+.4,d),out_=1.-smoothstep(core*.5,px*.5,d);m.diffuse=mix(vec3(.06,.05,.03),vec3(.93,.82,.62),in_);m.alpha=a*max(in_,out_*.5);return m;}` } });
+(async () => {
+  const data = await fetch('great-wall-line.json?v=wall1220').then(r => r.ok ? r.json() : null).catch(() => null); if (!data) return;
+  const put = (lines_, px, core, ground) => { const inst = lines_.map(f => { const p = C.Cartesian3.fromDegreesArray(f); return new C.GeometryInstance({ geometry: ground ? new C.GroundPolylineGeometry({ positions: p, width: px }) : new C.PolylineGeometry({ positions: p, width: px, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }) }); }), m = stone(px, core), P = ground ? C.GroundPolylinePrimitive : C.Primitive;
+    const prim = s.primitives.add(new P({ geometryInstances: inst, appearance: new C.PolylineMaterialAppearance({ material: m, translucent: true }), asynchronous: true, show: false })); return { prim, m }; };
+  WALL.far = put(data.far, 5, 2.2, false); WALL.mid = put(data.mid, 5, 2.2, false);
+  WALL.near = () => { WALL.near = null; C.GroundPolylinePrimitive.initializeTerrainHeights().then(() => { WALL.close = put(data.near, 6, 2.8, true); wallLine(); s.requestRender(); }).catch(() => {});
+    // over the 3D land of Badaling the draped line would lie under that land, so there it is drawn on the land's own heights
+    (async () => { const [x0, y0] = WALL.at, p = landAt(x0, y0); if (!p) return; await grid(p); const kx = 111320 * Math.cos(rad(y0)), [W, E, S, N] = SPOTS.wall.box, runs = [];
+      for (const f of data.near) { let run = []; const end = () => { if (run.length > 1) runs.push(run); run = []; };
+        for (let i = 2; i < f.length; i += 2) { const n = Math.max(1, Math.ceil(Math.hypot((f[i] - f[i - 2]) * kx, (f[i + 1] - f[i - 1]) * 111070) / 25));
+          for (let j = i > 2 ? 1 : 0; j <= n; j++) { const lon = f[i - 2] + (f[i] - f[i - 2]) * j / n, lat = f[i - 1] + (f[i + 1] - f[i - 1]) * j / n, x = (lon - x0) * kx, y = (lat - y0) * 111070;
+            if (x > W && x < E && y > S && y < N) run.push(C.Cartesian3.fromDegrees(lon, lat, up(p, lon, lat) + 42)); else end(); } }
+        end(); }
+      const m = stone(6, 2.8); WALL.over = { m, prim: s.primitives.add(new C.Primitive({ show: false, appearance: new C.PolylineMaterialAppearance({ material: m, translucent: true }), geometryInstances: runs.map(q => new C.GeometryInstance({ geometry: new C.PolylineGeometry({ positions: q, width: 6, arcType: C.ArcType.NONE, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }) })) })) }; wallLine(); s.requestRender(); })().catch(() => {}); };
+  let was = 0; s.postRender.addEventListener(() => { const n = ['far', 'mid', 'close', 'over'].filter(k => WALL[k]?.prim?.ready).length; if (n !== was) { was = n; wallLine(); s.requestRender(); } });      // each part comes in by itself the moment it is ready
+  wallLine(); s.requestRender();
+})();
+function wallLine() {
+  if (!WALL.far) return; const [lon, lat, D] = focus(), h = cam.positionCartographic.height, by = Math.hypot((lon - WALL.at[0]) * .76, lat - WALL.at[1]) * 111e3, around = by < 4.5e6 && h < 1.1e7, set = (w, a) => { if (!w) return; w.m.uniforms.a = a; w.prim.show = a > .01 || !w.prim.ready; };
+  if (by < 2e5 && D < 4e5) WALL.near?.();
+  const up_ = around ? 1 - C.Math.clamp((h - 7e6) / 4e6, 0, 1) : 0, close = WALL.close?.prim.ready ? 1 - C.Math.clamp((D - 1.2e5) / 1.2e5, 0, 1) : 0, solid = built['wall/wall-stone']?.show ? C.Math.clamp((Math.max(D, by) - 2600) / 3600, 0, 1) : 1;
+  set(WALL.far, up_); set(WALL.mid, up_ * (1 - close)); set(WALL.close, close * solid); set(WALL.over, D < 1.4e4 ? close * solid : 0); WALL.on = up_ > .01;
+}
+
 // ---- the Wonders' own spots. Nothing is drawn or modelled there (Ethan 12-19 "Just looks fake... make this look real"): only real photos, lying on the real shape of the land.
 const WONDERS = [['Taj Mahal', 27.17295, 78.0421], ['Colosseum', 41.89022, 12.49225], ['Christ the Redeemer', -22.95196, -43.21042], ['Chichén Itzá', 20.68318, -88.56885], ['Petra', 30.325, 35.4474], ['Great Pyramid of Giza', 29.9764, 31.1326], ['Machu Picchu', -13.1633, -72.5454], ['Great Wall of China (Badaling)', 40.3542, 116.0069]].map(([name, lat, lon]) => ({ name, lat, lon }));
 const landAt = (lon, lat) => PLACE.find(p => p.heights && lon > p.heights.box[0] && lon < p.heights.box[2] && lat > p.heights.box[1] && lat < p.heights.box[3]);
@@ -408,7 +435,7 @@ const beside = (lon, lat) => Q.has('models') && MODELS.some(([k, x, y]) => built
 function lift() { const c = cam.positionCartographic; if (c.height > 1.2e4) return; const lon = deg(c.longitude), lat = deg(c.latitude), p = landAt(lon, lat); if (!p?.heights.grid) return; const low = up(p, lon, lat, false) + (beside(lon, lat) ? 6 : 250); if (c.height < low) cam.setView({ destination: C.Cartesian3.fromRadians(c.longitude, c.latitude, low), orientation: heading_() }); }
 s.preRender.addEventListener(lift);
 function tick() {
-  trim(); models();
+  trim(); models(); wallLine();
   const c = cam.positionCartographic, h = c.height, [lon, lat, D] = focus(), H = far(); let near = 330e3; haze(deg(c.longitude), deg(c.latitude), Math.min(D, h));
   const lean = 1 - C.Math.clamp((h - 2.5e6) / 4.5e6, 0, 1); ctl.maximumTiltAngle = beside(lon, lat) && D < 4e3 ? rad(84) : rad(Math.max(.5, LEAN * lean * lean * (3 - 2 * lean)));
   for (const b of boxes) { const [W, S, E, N] = b.box, in_ = lon > W && lon < E && lat > S && lat < N;
@@ -417,7 +444,7 @@ function tick() {
     const gap = in_ ? 0 : 111e3 * Math.hypot(Math.max(0, W - lon, lon - E) * Math.cos(rad(lat)), Math.max(0, S - lat, lat - N)), t = C.Math.clamp(gap / 250e3, 0, 1);
     near = Math.min(near, near_(b) + (330e3 - near_(b)) * t * t * (3 - 2 * t));
     const top = b.zmax > 13 ? 70e3 : 1.6e6, a = C.Math.clamp((top - D) / (top * .55), 0, 1), show = a > 0 && Math.abs(lat - (S + N) / 2) < 12 && Math.abs(((lon - (W + E) / 2 + 540) % 360) - 180) < 14; b.l.alpha = a * a * (3 - 2 * a); if (b.l.show !== show) { b.l.show = show; s.requestRender(); } }
-  let by = [...new Set(boxes.filter(b => b.l.show && BY[b.name] && Math.abs(lat - b.box[1]) < .6 && Math.abs(lon - b.box[0]) < .6).map(b => BY[b.name]))].map(t => ' · Close photo: ' + t + ', adapted').join('') + (here_ => (here_.length ? ' · Plans © OpenStreetMap contributors' : '') + [...new Set(here_.map(k => SPOTS[k].credit).filter(Boolean))].map(t => ' · ' + t).join(''))(Object.keys(SPOTS).filter(k => SPOTS[k].parts.some(p => built[`${k}/${k}-${p}`]?.show) && Math.min(away(...SPOTS[k].at), Math.max(h, flat(deg(c.longitude), deg(c.latitude), ...SPOTS[k].at))) < NEAR)); if (by.split('OpenStreetMap contributors').length > 2) by = by.replace(' · Plans © OpenStreetMap contributors', ''); if (by !== credited) { credited = by; $('#credit').textContent = credits.lastChild.textContent = CREDIT + by; }
+  let by = [...new Set(boxes.filter(b => b.l.show && BY[b.name] && Math.abs(lat - b.box[1]) < .6 && Math.abs(lon - b.box[0]) < .6).map(b => BY[b.name]))].map(t => ' · Close photo: ' + t + ', adapted').join('') + (here_ => (here_.length ? ' · Plans © OpenStreetMap contributors' : '') + [...new Set(here_.map(k => SPOTS[k].credit).filter(Boolean))].map(t => ' · ' + t).join(''))(Object.keys(SPOTS).filter(k => SPOTS[k].parts.some(p => built[`${k}/${k}-${p}`]?.show) && Math.min(away(...SPOTS[k].at), Math.max(h, flat(deg(c.longitude), deg(c.latitude), ...SPOTS[k].at))) < NEAR)); if (WALL.on && !by.includes('OpenStreetMap')) by += ' · Great Wall line © OpenStreetMap contributors'; if (by.split('OpenStreetMap contributors').length > 2) by = by.replace(' · Plans © OpenStreetMap contributors', ''); if (by !== credited) { credited = by; $('#credit').textContent = credits.lastChild.textContent = CREDIT + by; }
   if (Q.has('wonders3d') && beside(lon, lat)) near = 180;      // beside a Wonder in 3D you may come right up to it
   ctl.minimumZoomDistance = near; ctl.maximumZoomDistance = H * 1.12;
   lines.show = dots.show = people.show = !(from && h < 9e4) && !STILL; dusk.appearance.material.uniforms.strength = C.Math.clamp((h - 3e5) / 2e6, 0, 1); dusk.show = h > 3e5; rim.appearance.material.uniforms.strength = C.Math.clamp((h - 6e5) / 3e6, 0, 1); rim.show = h > 6e5; { const v = C.Math.clamp((h - 1.5e6) / 4.5e6, 0, 1), P = cam.positionWC, up_ = C.Cartesian3.normalize(P, eye3), near_pole = Math.abs(lat) > 12 || h > 5e6, dark = C.Cartesian3.dot(up_, sunDir) < .75; aurora.appearance.material.uniforms.strength = v; aurora.show = v > 0 && near_pole && dark && !Q.has('noaurora'); } s.skyAtmosphere.show = h < 3e6; sky.show = h > 2e5;
