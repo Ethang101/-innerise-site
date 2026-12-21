@@ -629,6 +629,8 @@ const inPetra = (lon, lat) => { if (!Q.has('wonders3d')) return false; const [x0
   s.preRender.addEventListener(() => { if (!rise) return; const h = above(); if (h === null) { rise = 0; return; } const k = rise < .01 ? rise : rise * .16; rise -= k; const up_ = h * (Math.exp(k) - 1), c = cam.positionCartographic, back = 1.3 * up_, a = cam.heading; const pitch = Math.min(cam.pitch, cam.pitch + (-.45 - cam.pitch) * Math.min(1, k * 1.1));
     cam.setView({ destination: C.Cartesian3.fromRadians(c.longitude - Math.sin(a) * back / (6378137 * Math.cos(c.latitude)), c.latitude - Math.cos(a) * back / 6378137, c.height + up_), orientation: { heading: a, pitch, roll: 0 } }); s.requestRender(); }); }
 s.preRender.addEventListener(lift);
+// Cesium judges "under ground" from a stale globe height and paints the sky black among Petra's cliffs; lift() already keeps the camera above ground.
+s.preRender.addEventListener(() => { s._cameraUnderground = false; });
 function tick() {
   trim(); models(); wallLine();
   const c = cam.positionCartographic, h = c.height, [lon, lat, D] = focus(), H = far(); let near = 330e3; haze(deg(c.longitude), deg(c.latitude), Math.min(D, h));
