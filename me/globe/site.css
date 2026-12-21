@@ -8,7 +8,7 @@
 #back svg,#say svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #say{position:fixed;inset:0;z-index:2;display:grid;place-items:center;padding:24px;text-align:center;font-size:17px;line-height:1.45;pointer-events:none}#say[hidden]{display:none}
 body:not(.on) #head,body:not(.on) #pick,body:not(.on) #card{visibility:hidden}
-body.visit #back{visibility:hidden}
+
 /* Clear see-through buttons, lighter lettering: the globe shows behind them (Ethan 12-20 7:34 AM) */
 .seg button,#stop button,#pick button{background:rgba(255,255,255,.08)!important;-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 6px rgba(0,0,0,.18)!important;font-weight:500!important;letter-spacing:.01em;color:rgba(255,255,255,.94)!important}
 #pick button{padding:10px 14px!important;font-size:15.5px!important;border-radius:16px!important}
@@ -28,3 +28,6 @@ body #hint{display:block;left:434px;right:76px;top:calc(var(--top,env(safe-area-
 }
 /* the same glass as the route name at every size */
 #hint{border-radius:16px;background:rgba(6,10,18,.34);-webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25);box-shadow:0 8px 24px rgba(0,0,0,.28)}
+
+/* the back arrow is always there (Ethan 12-21 4:21 PM: no way out without the browser's Back). At a place it flies back to the globe; on the globe it goes back to Adventures. */
+body.visit #back{visibility:visible}

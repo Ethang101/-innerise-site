@@ -685,6 +685,7 @@ $('#home').onclick = () => { menu(false); stop.hidden = true; if (from) leave(fa
 // ---- visiting a place: fly in, tip the view so its hills and valleys stand up, then move, zoom, turn and tilt it freely (two fingers). Leaving flies back to the same view of the globe.
 function leave(fly = true) { if (!from) return; const p = from; from = null; sceneOut(); stop.hidden = true; document.body.classList.remove('visit'); ctl.inertiaSpin = 0; place(); w.resize(); app?.({ visit: false }); if (fly) return go([p[1], p[2], 0], 2.2); }
 stop.querySelector('button').onclick = () => { stop.hidden = true; leave(); };
+$('#back').addEventListener('click', e => { if (document.body.classList.contains('visit')) { e.preventDefault(); stop.hidden = true; leave(); } else if (document.referrer && new URL(document.referrer).pathname.startsWith('/me/') && history.length > 1) { e.preventDefault(); history.back(); } });
 // the closest you can come: where the ground photo is still sharp on screen (Ethan 12-18 8:49 AM: zoom in clear, never blurred).
 // About 1,000 screen points per ground pixel: 36 km over a zoom-12 area (Chichén Itzá, Taj Mahal, Petra...), 2.5 km over the zoom-16 close-ups.
 // the close photos' own credits (their licences ask for them), shown while such a photo is on screen
