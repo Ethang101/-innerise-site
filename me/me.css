@@ -446,3 +446,11 @@ a.mc-day-link:hover { text-decoration: underline; }
 
 .ch-more { appearance: none; background: none; border: 0; padding: 10px 16px 8px 58px; font: inherit; font-size: 14px; font-weight: 600; color: #9FD8FF; cursor: pointer; }
 .ch-more:hover { text-decoration: underline; }
+
+/* Pause / Resume on an adventure card (Ethan 12-21 5:32 PM): a real button, the app's own words under it */
+.adv-card .adv-state { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.adv-card .adv-state .btn { width: 100%; min-height: 40px; padding: 8px 16px; border-radius: 12px; font-weight: 700; font-size: 15px; }
+.adv-card .adv-state .btn:disabled { opacity: 0.7; cursor: progress; }
+.adv-card .adv-state-line { font-size: 13px; color: var(--quiet); text-align: center; }
+.adv-card .adv-state-note { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--quiet); text-align: center; }
+.adv-card .adv-state + .adv-map { margin-top: 10px; }

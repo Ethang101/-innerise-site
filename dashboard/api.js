@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js');
+    const { createDemoClient } = await import('./demo.js?v=adv1221');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -715,6 +715,10 @@ export const rpc = {
   join: (code_in, band, consents) => call('org_join', { code_in, band, consents }),
   myStats: () => call('my_stats_overview'),
   adventures: () => call('adventure_home'),
+  // Pause / Resume, the app's own calls (Adventures.swift): a new request id per tap. adventure_switch pauses the running trail and resumes this one in one step.
+  adventurePause: (run) => call('adventure_pause', { run, request_id: crypto.randomUUID() }),
+  adventureResume: (run) => call('adventure_resume', { run, request_id: crypto.randomUUID() }),
+  adventureSwitch: (pauseRun, resumeRun) => call('adventure_switch', { pause_run: pauseRun, resume_run: resumeRun, local_day: new Date().toLocaleDateString('en-CA'), request_id: crypto.randomUUID() }),
   // Around the World's saved start (the app's own call, contract 3.5): the person's own start point only.
   startPoint: (run) => call('adventure_start_point', { run }),
   // A Challenge's standings (the app's own call): place and total per person, or the final results.

@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1219';
-import * as API from '../dashboard/api.js?v=api1219'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1219';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1221';
+import * as API from '../dashboard/api.js?v=api1221'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1221';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
@@ -878,6 +878,37 @@ function measureText(measure, v, progress = true) {
 }
 // The app's own maps, opened on demand (Ethan 12-18 9:11 AM): nothing of the map loads until "Open map" is tapped.
 const hasMap = (r) => { const id = r.template_id || (r.template && r.template.id); return id === 'around_the_world' || !!MAP_PACKS[id]; };
+// Pause / Resume on the website (Ethan 12-21 5:32 PM), the app's own ••• choices and words (AdventuresViews.swift options()).
+// Around the World always counts, so it has neither. Resuming while another trail runs offers the app's switch.
+function advState(r, paused) {
+  const k = (S.advState || {})[r.id] || {};
+  const done = measureText(r.template.measure, Math.min(Number(r.total) || 0, Number(r.template.target) || Infinity));
+  const sw = k.switchTo ? `<div class="adv-state-note">You're on ${esc(k.switchTo.title)}. Only one trail at a time.
+      <button type="button" class="btn" data-act="adv-switch" data-run="${esc(r.id)}"${k.busy ? ' disabled' : ''}>Pause ${esc(k.switchTo.title)} and resume this one</button></div>` : '';
+  return `<div class="adv-state">
+      <button type="button" class="btn" data-act="${paused ? 'adv-resume' : 'adv-pause'}" data-run="${esc(r.id)}"${k.busy ? ' disabled' : ''}>${paused ? 'Resume Adventure' : 'Pause Adventure'}</button>
+      <span class="adv-state-line">${paused ? `Continue from ${esc(done)}.` : `Keeps your ${esc(done)} and checkpoints. Pick up where you left off.`}</span>
+      ${k.problem ? `<p class="form-error" role="alert">${esc(k.problem)}</p>` : ''}${sw}</div>`;
+}
+const ADV_REFUSAL = { trail_active: "You're already on another trail. Pause it first.", not_found: "This adventure isn't available any more.",
+  not_active: "This adventure isn't running right now.", mountain_limit: "You're already climbing 3 mountains on your own. Pause one to start another. Group climbs don't count toward the 3." };
+async function advChange(run, how) {
+  S.advState = S.advState || {}; const k = S.advState[run] = { ...(S.advState[run] || {}), busy: true, problem: null }; render();
+  try {
+    if (how === 'pause') await rpc.adventurePause(run);
+    else if (how === 'resume') await rpc.adventureResume(run);
+    else await rpc.adventureSwitch(k.switchTo.id, run);
+    S.advState[run] = {};
+    S.adventures = await rpc.adventures().then((v) => withTemplates(v || {})).catch(() => S.adventures); setWorldProgress(S.adventures.mine || []);
+  } catch (e) {
+    const d = e && e.data, a = d && d.active_run, id = a && typeof a === 'object' ? a.id : a;
+    if (e && e.code === 'trail_active' && id) {
+      const other = ((S.adventures || {}).mine || []).find((x) => String(x.id).toLowerCase() === String(id).toLowerCase());
+      S.advState[run] = { switchTo: { id, title: (a && a.title) || (other && other.template && other.template.title) || 'your other trail' } };
+    } else S.advState[run] = { problem: ADV_REFUSAL[e && e.code] || "That didn't go through. Try again in a moment." };
+  }
+  render();
+}
 function adventuresPage() {
   const head = pageHead('Virtual Adventures', 'Your adventures, with the same progress as the InneRISE app.');
   if (S.partError) return head + partError();
@@ -916,6 +947,7 @@ function adventuresPage() {
       <div class="track track-route"><span style="width:${pct.toFixed(2)}%"></span>${stops.map((x) => `<i style="left:${Math.min(100, (Number(x.at) / target) * 100).toFixed(2)}%" class="${Number(x.at) <= total ? 'hit' : ''}" title="${esc(x.name)}"></i>`).join('')}</div>
       <div class="adv-foot">${done(r) ? `Finished ${esc(onDate(r.completed_on))}`
     : next ? `<b>Next:</b> ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}` : ''}</div>
+      ${!done(r) && r.template_id !== 'around_the_world' && advTid(r) !== 'around_the_world' && rpc.adventurePause ? advState(r, paused) : ''}
       ${hasMap(r) ? `<button type="button" class="btn adv-map" data-act="open-map" data-run="${esc(r.id)}">Open map</button>` : ''}
     </article>`;
   };
@@ -1045,6 +1077,9 @@ const ACTS = {
     } finally { el.disabled = false; }
   },
   async 'ch-accept'(el) { await answerInvite(el, true); },
+  async 'adv-pause'(el) { await advChange(el.dataset.run, 'pause'); },
+  async 'adv-resume'(el) { await advChange(el.dataset.run, 'resume'); },
+  async 'adv-switch'(el) { await advChange(el.dataset.run, 'switch'); },
   async 'ch-decline'(el) { await answerInvite(el, false); },
   retry() { load(); },
   'retry-part'() { S.partError = null; render(); },

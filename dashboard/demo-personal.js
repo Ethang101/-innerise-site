@@ -17,6 +17,9 @@ export const PERSONAL_SIGNATURES = {
   my_stats_overview: { args: [], required: [] },
   adventure_home: { args: [], required: [] },
   adventure_start_point: { args: ['run'], required: ['run'] },
+  adventure_pause: { args: ['run', 'request_id'], required: ['run'] },
+  adventure_resume: { args: ['run', 'request_id'], required: ['run'] },
+  adventure_switch: { args: ['pause_run', 'resume_run', 'template', 'who', 'people', 'local_day', 'request_id'], required: ['pause_run'] },
   challenge_health_standings: { args: ['ch'], required: ['ch'] },
   challenge_past: { args: ['grp'], required: [] },
   rivalry_list: { args: [], required: [] },
@@ -221,6 +224,21 @@ export function personalFunctions(h) {
     adventure_home() {
       return { enabled: true, templates: [], mine: P().adventures, invitations: [], regions: [{ code: 'us-mi', name: 'Michigan' }], home_region: 'us-mi',
         compete: true, side_by_side: true };
+    },
+
+    adventure_pause({ run }) {
+      const r = P().adventures.find((a) => a.id === run); if (!r) return err('not_found');
+      if (r.template_id === 'around_the_world') return err('always_on');
+      r.status = 'paused'; r.my_state = 'paused'; return { ok: true };
+    },
+    adventure_resume({ run }) {
+      const r = P().adventures.find((a) => a.id === run); if (!r) return err('not_found');
+      r.status = 'active'; r.my_state = 'active'; return { ok: true };
+    },
+    adventure_switch({ pause_run, resume_run }) {
+      const a = P().adventures.find((x) => x.id === pause_run), b = P().adventures.find((x) => x.id === resume_run);
+      if (!a || !b) return err('not_found');
+      a.status = 'paused'; a.my_state = 'paused'; b.status = 'active'; b.my_state = 'active'; return { ok: true };
     },
 
     // A made-up sample start (not a real person's): the middle of Michigan's sample town.
