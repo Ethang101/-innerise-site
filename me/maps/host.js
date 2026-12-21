@@ -52,7 +52,7 @@ async function trackerProfile(pack, pr) {
   const m = pr?.route?.properties?.miles, e = pr?.route?.properties?.elevM;
   if (Array.isArray(m) && Array.isArray(e) && m.length > 1 && m.length === e.length) return { q: m.map(Number), h: e.map(Number), nps: true };
   try {   // trails whose pack has no heights: the website's own profile file (route miles, feet), when there is one
-    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221b`, import.meta.url).href);
+    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221c`, import.meta.url).href);
     if (r.ok) { const j = await r.json(); if (Array.isArray(j.q) && Array.isArray(j.ft) && j.q.length > 1) return { q: j.q.map(Number), h: j.ft.map((x) => x / 3.28084), a2n: Array.isArray(j.appToNps) && j.appToNps.length > 1 ? j.appToNps : null }; }
   } catch { /* none */ }
   return null;
@@ -108,7 +108,7 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
   };
   const draw = () => {
     const W = plot.clientWidth, H = plot.clientHeight; if (!W || !H) return;
-    const top = 30, bot = view === 'whole' ? 24 : 18, x = (mi) => (mi - lo) / (hi - lo) * W;
+    const top = 34, bot = view === 'whole' ? 26 : 24, x = (mi) => (mi - lo) / (hi - lo) * W;
     const N = 160, pts = []; let mn = Infinity, mx = -Infinity;
     for (let i = 0; i <= N; i++) { const mi = lo + (hi - lo) * i / N, h = hAt(mi); pts.push([mi, h]); if (h < mn) mn = h; if (h > mx) mx = h; }
     if (!prof || mx - mn < 1) { mn -= 1; mx += 1; }
@@ -128,7 +128,7 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
     let labels = '';
     for (const g of groups) {
       const lead = g.list.find((p) => p.me) || g.list.at(-1), n = g.list.length - 1;
-      const px = (g.x0 + g.x1) / 2, top0 = Math.min(...g.list.map((p) => y(hAt(p.miles)))) - 9, bot0 = Math.max(...g.list.map((p) => y(hAt(p.miles)))) + 9;
+      const px = (g.x0 + g.x1) / 2, top0 = Math.min(...g.list.map((p) => y(hAt(p.miles)))) - 12, bot0 = Math.max(...g.list.map((p) => y(hAt(p.miles)))) + 12;
       const text = n ? `<b>${esc(lead.label)}</b> <i>and ${n} other${n > 1 ? 's' : ''}</i>` : `<b>${esc(lead.label)}</b> <i style="color:${lead.color}">${amount(lead.raw)}</i>`;
       labels += `<span class="tt-lab" data-x="${px.toFixed(1)}" data-up="${top0.toFixed(1)}" data-down="${bot0.toFixed(1)}"${lead.me ? ' data-me="1"' : ''}>${text}</span>`;
     }
@@ -146,10 +146,15 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
     const labs = [...dots.querySelectorAll('.tt-lab')].sort((a, b) => (b.dataset.me ? 1 : 0) - (a.dataset.me ? 1 : 0));
     for (const l of labs) {
       const px = +l.dataset.x; let ok = false;
+      // the label sits clear of the trail line across its whole width (Ethan 4:16 PM: names were covering the trail)
+      const span = (a, b, f) => { let v = f === 'min' ? Infinity : -Infinity; for (const [mi, h] of pts) { const xx = x(mi); if (xx >= a - 4 && xx <= b + 4) { const yy = y(h); v = f === 'min' ? Math.min(v, yy) : Math.max(v, yy); } } return v; };
       for (const side of ['up', 'down']) {
-        l.style.top = (side === 'up' ? +l.dataset.up : +l.dataset.down) + 'px'; l.className = `tt-lab tt-${side}`;
-        const wv = l.offsetWidth; l.style.left = Math.max(0, Math.min(W - wv, px - wv / 2)) + 'px';
-        const r = l.getBoundingClientRect(); if (!hit(r)) { placed.push(r); ok = true; break; }
+        l.className = `tt-lab tt-${side}`; l.style.top = '0px';
+        const wv = l.offsetWidth, left = Math.max(0, Math.min(W - wv, px - wv / 2)); l.style.left = left + 'px';
+        const top = side === 'up' ? Math.min(+l.dataset.up, span(left, left + wv, 'min') - 7) : Math.max(+l.dataset.down, span(left, left + wv, 'max') + 7);
+        l.style.top = top + 'px';
+        const r = l.getBoundingClientRect(), box = plot.getBoundingClientRect();
+        if ((side === 'up' ? r.top >= box.top - 2 : r.bottom <= box.bottom + 2) && !hit(r)) { placed.push(r); ok = true; break; }
       }
       if (!ok) l.hidden = true;
     }
@@ -227,7 +232,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221b', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221c', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -315,7 +320,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221b', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221c', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];
@@ -348,7 +353,7 @@ export async function open(run, ctx = {}) {
         else {
           const pr = await prep;
           const p = { pack, participants: participants(run, pr?.climb), view: 'me', units: ctx.units === 'km' ? 'km' : 'mi',
-            insets: { top: 0, right: 0, bottom: pack.id === 'everest' ? 0 : (innerWidth <= 700 ? 142 : 168), left: 0 } };   // above the Trail Tracker bar
+            insets: { top: 0, right: 0, bottom: pack.id === 'everest' ? 0 : (innerWidth <= 700 ? 152 : 178), left: 0 } };   // above the Trail Tracker bar
           const reached = seenStops(run);
           if (reached > 0) p.reached = reached;
           send('show', p);
@@ -356,7 +361,7 @@ export async function open(run, ctx = {}) {
           if (pack.id !== 'everest') {
             let small = innerWidth <= 700;
             addEventListener('resize', () => { const now = innerWidth <= 700; if (now === small || frame !== myFrame) return; small = now;
-              p.insets = { ...p.insets, bottom: now ? 142 : 168 }; delete p.view; send('show', p); });
+              p.insets = { ...p.insets, bottom: now ? 152 : 178 }; delete p.view; send('show', p); });
           }
         }
       } else if (m.type === 'shown' || m.type === 'camera' || (atw && (m.type === 'firstFrame' || m.type === 'perf'))) {
