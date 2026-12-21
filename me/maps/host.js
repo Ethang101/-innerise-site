@@ -34,6 +34,37 @@ function participants(run, climb) {
   return [{ id: 'me', miles: miles(run.total), me: true }];
 }
 
+// The corner list on trail and mountain maps (Ethan 12-21 3:24 PM): each person's colour, first name and distance, the
+// leader first. Colours are the map's own (my green, everyone else their slot colour, trailmap.js OTHER_COLORS).
+const MY_COLOR = '#19F52D';
+const OTHER_COLORS = ['#FF3D7F', '#2EC5FF', '#FFB020', '#FF2E2E', '#FF6A2B', '#FFE14D', '#FF8A80', '#00E5C8'];
+function otherColor(p) {
+  if (Number.isInteger(p.slot)) return OTHER_COLORS[((p.slot % OTHER_COLORS.length) + OTHER_COLORS.length) % OTHER_COLORS.length];
+  const k = String(p.id ?? p.name ?? ''); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+  return OTHER_COLORS[h % OTHER_COLORS.length];
+}
+function board(run, ctx, climbing) {
+  const km = ctx.units === 'km', mode = run.mode;
+  const amount = (raw) => {
+    const v = Math.max(0, Number(raw) || 0);
+    if (climbing) return km ? `${Math.round(v).toLocaleString('en-US')} m` : `${Math.round(v * 3.28084).toLocaleString('en-US')} ft`;
+    const d = km ? v / 1000 : v / MI;
+    return `${d.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${km ? 'km' : 'mi'}`;
+  };
+  let rows;
+  if ((mode === 'side_by_side' || mode === 'compete') && (run.members || []).some((m) => m && typeof m.name === 'string')) {
+    rows = run.members.filter((m) => m && typeof m.name === 'string').map((m, i) => {
+      const p = { id: m.me ? 'me' : `m${i}`, name: String(m.name).split(' ')[0].slice(0, 40), slot: Number.isFinite(Number(m.slot)) ? Number(m.slot) : undefined };
+      return { name: m.me ? (p.name || 'You') : p.name, color: m.me ? MY_COLOR : otherColor(p), raw: Number(m.total) || 0, me: !!m.me };
+    });
+  } else {
+    rows = [{ name: mode === 'shared_goal' ? 'Together' : (ctx.firstName || 'You'), color: MY_COLOR, raw: Number(run.total) || 0, me: true }];
+  }
+  rows.sort((a, b) => b.raw - a.raw);
+  return `<div class="mapview-board" aria-label="Distances">${rows.map((r) =>
+    `<div class="mvb-row${r.me ? ' is-me' : ''}"><span class="mvb-dot" style="--c:${r.color}"></span><span class="mvb-name">${esc(r.name)}</span><span class="mvb-val">${amount(r.raw)}</span></div>`).join('')}</div>`;
+}
+
 // A climb (Everest): metres climbed become the route mile at that height, from the pack's own route profile.
 async function climbProfile(pack) {
   try {
@@ -68,7 +99,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=hinttop1218', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=board1221', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -169,6 +200,7 @@ export async function open(run, ctx = {}) {
   if (atw && !show) { wait.textContent = 'Your Around the World start isn\'t set yet. Set your Home Base in the InneRISE app, then open this map again.'; frame.remove(); frame = null; return; }
   await loaded;
   if (frame !== myFrame) return;
+  if (!atw) prep.then((pr) => { if (frame === myFrame && !stage.querySelector('.mapview-board')) stage.insertAdjacentHTML('beforeend', board(run, ctx, !!pr?.climb)); });
 
   // The close-up terrain, one regional part at a time, the one around this person first (the app's order), only after the
   // overview is on screen and only while the map stays open. The browser keeps parts it already downloaded.

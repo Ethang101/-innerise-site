@@ -46,3 +46,15 @@ html.mapview-open { overflow: hidden; }
 /* Trail and mountain maps: the app's own blue shows around the terrain, as on the phones, never a black void
    (Ethan 12-18: large black area on the Appalachian Trail's first view). The globe keeps its dark sky. */
 .mapview-stage.is-trail { background: linear-gradient(180deg, #2b5d78 0%, #1f4766 45%, #17324f 100%); }
+/* Each person's distance, top left of a trail or mountain map (Ethan 12-21 3:24 PM): quiet glass, information only (not a button). */
+.mapview-board { position: absolute; top: 12px; left: 12px; z-index: 1; display: grid; gap: 6px; min-width: 150px; max-width: 240px;
+  max-height: calc(100% - 24px); overflow-y: auto; scrollbar-width: none; padding: 10px 14px; border-radius: 14px;
+  background: rgba(10, 14, 22, 0.62); backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); pointer-events: auto; }
+.mapview-board::-webkit-scrollbar { display: none; }
+.mvb-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 9px; font-size: 14px; line-height: 1.25; color: rgba(236, 242, 250, 0.92); }
+.mvb-row.is-me { color: #fff; font-weight: 700; }
+.mvb-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.mvb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mvb-val { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+@media (max-width: 700px) { .mapview-board { top: 8px; left: 8px; padding: 8px 11px; gap: 5px; min-width: 130px; max-width: 200px; max-height: 40%; }
+  .mvb-row { font-size: 12.5px; gap: 7px; } }
