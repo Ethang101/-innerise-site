@@ -2,3 +2,8 @@
 # downloaded (Ethan 12-18 9:17 AM: cache previously downloaded sections).
 /me/maps/packs/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Great Wall land pieces: the globe page unpacks these itself, so they must arrive as raw bytes (no recompression).
+/me/globe/wall-land/*.hgt
+  Content-Type: application/octet-stream
+  Cache-Control: public, max-age=86400, no-transform

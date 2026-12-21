@@ -62,3 +62,14 @@ body.scened #head,body.scened #pick,body.scened #stop,body.scened #card{z-index:
 #stop .credits p:first-child{position:relative;width:max-content;cursor:pointer}#stop .credits p:first-child::after{content:"";position:absolute;inset:-7px -60px -13px -15px}
 #stop .credits p:last-child{display:none;margin-top:5px;max-height:28vh;overflow-y:auto;overscroll-behavior:contain}#stop .credits.open p:last-child{display:block}
 
+
+/* a place's card with its facts: the text scrolls inside the card, the name on top and Done below stay in view; on an upright phone the card keeps to 45% of the screen, so the place stays in the open */
+#stop:not([hidden]){display:flex;flex-direction:column;max-height:calc(100vh - 90px)}#stop>*{flex:none}
+#stop>.more{display:block;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin-top:9px}#stop>.more::-webkit-scrollbar{display:none}#stop .more p{margin:0}
+#stop .more.below{-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+#stop dl{display:grid;grid-template-columns:78px 1fr;gap:7px 10px;margin:10px 0 2px;font-size:14px;line-height:1.35}#stop dl:empty{display:none}#stop dt{color:#d4dfef}#stop dd{margin:0;color:#e6eefa}
+#stop .credits.open p:last-child{max-height:14vh}
+@media (max-width:699px) and (orientation:portrait){#stop:not([hidden]){max-height:45vh}#stop img{width:64px;height:64px}}
+#stop em{display:block}
+#stop{text-shadow:0 0 5px rgba(5,10,25,.6),0 1px 2px rgba(5,10,25,.5)}/* over ice and pale ground the glass turns light: this keeps the lettering readable */
+@media (max-height:520px) and (orientation:landscape){#stop:not([hidden]){max-height:calc(100vh - 76px)}#stop img{width:44px;height:44px}#stop dl{grid-template-columns:70px 1fr;gap:5px 8px;font-size:12.5px;margin-top:8px}body.visit #hint{left:calc(env(safe-area-inset-left,0px) + 290px)}}
