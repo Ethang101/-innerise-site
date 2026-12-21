@@ -74,7 +74,7 @@ function account() {
     const kinds = [['Steps', 'challenge-steps'], ['Distance', 'activity-walking'], ['Phone-free', 'challenge-phone-free-evenings'], ['Sleep', 'challenge-better-sleep'], ['Floors', 'challenge-floors-climbed'], ['Daily walk', 'challenge-daily-walk']];
     const names = ['Morning Movers', 'Cousins Cup', 'Book Club Steps', 'Office Friends', 'Neighborhood League', 'Sunday Walkers', 'College Roommates', 'Family Reunion Race',
       'Lunch Break Laps', 'Couch to 5K Crew', 'Lake Trail Gang', 'Snow Day Shuffle', 'Grandma\'s Step-Off', 'New Year Head Start', 'Dog Walk Club', 'Sister Showdown',
-      'Golf Buddies Walk', 'Church Group Miles', 'Brothers Bet', 'Early Birds', 'Night Owls Sleep Week', 'Holiday Cookie Burn', 'Hockey Dads', 'Book Swap Readers',
+      'Golf Buddies Walk', 'Church Group Miles', 'Brothers Bet', 'Early Birds', 'Night Owls Unplugged', 'Holiday Cookie Burn', 'Hockey Dads', 'Book Swap Readers',
       'Ski Trip Prep', 'Pickleball Pals'];
     for (let i = 0; i < 26; i++) {
       const [kind, art] = kinds[i % kinds.length], n = 3 + (i * 7) % 9, place = 1 + (i * 5) % n;
