@@ -222,7 +222,7 @@ function find() {
     <div class="hub-chips">${[['near', 'Near me'], ['ending', 'Ending soon'], ['popular', 'Most joined']].map(([k, w]) => `<button type="button" class="hub-chip${state.sort === k ? ' is-on' : ''}" data-sort="${k}">${w}</button>`).join('')}</div></div>
     <div class="hub-grid hub-grid-2">${list.map((f) => `<article class="hub-ch hub-find">${img(f.art, 'hub-ch-art')}<div class="hub-ch-main">
       <div class="hub-ch-top"><h3>${esc(f.name)}</h3></div>
-      <div class="hub-ch-sub"><span class="hub-by">${esc(f.by)}</span> · ${esc(f.near)} · ${esc(f.len)}</div>
+      <div class="hub-ch-sub"><span class="hub-by">${esc(f.by)}</span> · ${esc(f.near)} · <span class="hub-nb">${esc(f.len)}</span></div>
       <div class="hub-prize hub-find-prize">${img('result-prize', 'hub-prize-art')}${esc(f.prize)}</div>
       <div class="hub-find-foot"><span class="hub-find-meta">${fmt(f.joined)} joined · ${esc(f.ends)}</span><button type="button" class="adv-mapbtn">Join</button></div></div></article>`).join('')}</div>`;
 }
