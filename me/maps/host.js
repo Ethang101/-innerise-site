@@ -53,7 +53,7 @@ async function trackerProfile(pack, pr) {
   const m = pr?.route?.properties?.miles, e = pr?.route?.properties?.elevM;
   if (Array.isArray(m) && Array.isArray(e) && m.length > 1 && m.length === e.length) return { q: m.map(Number), h: e.map(Number), nps: true };
   try {   // trails whose pack has no heights: the website's own profile file (route miles, feet), when there is one
-    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221g`, import.meta.url).href);
+    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221h`, import.meta.url).href);
     if (r.ok) { const j = await r.json(); if (Array.isArray(j.q) && Array.isArray(j.ft) && j.q.length > 1) return { q: j.q.map(Number), h: j.ft.map((x) => x / 3.28084), a2n: Array.isArray(j.appToNps) && j.appToNps.length > 1 ? j.appToNps : null }; }
   } catch { /* none */ }
   return null;
@@ -248,7 +248,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221g', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221h', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -340,7 +340,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221g', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221h', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];
