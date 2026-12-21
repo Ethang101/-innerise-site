@@ -235,6 +235,13 @@ function render() {
   }
   const f = app.querySelector('[data-autofocus]');
   if (f && !matchMedia('(hover: none)').matches) f.focus();
+  // scrolling boards keep where you left them across redraws; the first time, your own row is in view
+  S.boardScroll = S.boardScroll || {};
+  for (const b of app.querySelectorAll('.mc-scroll[data-board]')) {
+    const id = b.dataset.board, mine = b.querySelector('.mc-row.mine');
+    b.scrollTop = id in S.boardScroll ? S.boardScroll[id] : mine ? Math.max(0, mine.offsetTop - b.offsetTop - b.clientHeight / 2 + mine.offsetHeight / 2) : 0;
+    b.addEventListener('scroll', () => { S.boardScroll[id] = b.scrollTop; }, { passive: true });
+  }
 }
 
 function view() {
@@ -338,7 +345,9 @@ function challengeCard(c) {
     const rows = st.rows;
     const lead = rows[0];
     const shown = section() === 'challenges' ? rows : rows.filter((r, i) => i < 3 || r.user_id === me);
-    board = `<div class="mc-board">${shown.map((r) => {
+    // a long board scrolls inside its card at about half the height (Ethan 12-21 5:36 PM), starting at your row
+    const scroll = section() === 'challenges' && shown.length > 6;
+    board = `<div class="mc-board${scroll ? ' mc-scroll' : ''}"${scroll ? ` data-board="${esc(c.id)}"` : ''}>${shown.map((r) => {
       const n = nameOf(r.user_id);
       const mine = r.user_id === me;
       const behind = !mine || r.place === 1 ? '' : `<span class="mc-gap">${num(lead.total - r.total)} behind ${esc(nameOf(lead.user_id))}</span>`;

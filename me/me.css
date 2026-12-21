@@ -96,7 +96,7 @@ body:has(.me-shell)::before {
 .side-link:hover { text-decoration: underline; }
 
 /* The Challenge card (the app's approved Dec 15 drawings) */
-.mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; }
+.mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; align-items: start; }   /* each card its own height (Ethan 12-21 5:36 PM) */
 .mc-card {
   border-radius: 22px; padding: 20px 20px 16px; color: #fff; position: relative;
   background: linear-gradient(180deg, rgba(111, 165, 216, 0.5), transparent 60%), linear-gradient(90deg, #232C68, #1F4A84);
@@ -454,3 +454,9 @@ a.mc-day-link:hover { text-decoration: underline; }
 .adv-card .adv-state-line { font-size: 13px; color: var(--quiet); text-align: center; }
 .adv-card .adv-state-note { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--quiet); text-align: center; }
 .adv-card .adv-state + .adv-map { margin-top: 10px; }
+
+/* a long Challenge board: about half the height, scrolling inside with a thin bar (Ethan 12-21 5:36 PM) */
+.mc-board.mc-scroll { position: relative; max-height: 760px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
+.mc-board.mc-scroll::-webkit-scrollbar { width: 6px; }
+.mc-board.mc-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); border-radius: 3px; }
+@media (max-width: 700px) { .mc-board.mc-scroll { max-height: 640px; } }
