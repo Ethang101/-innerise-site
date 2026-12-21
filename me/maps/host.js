@@ -53,7 +53,7 @@ async function trackerProfile(pack, pr) {
   const m = pr?.route?.properties?.miles, e = pr?.route?.properties?.elevM;
   if (Array.isArray(m) && Array.isArray(e) && m.length > 1 && m.length === e.length) return { q: m.map(Number), h: e.map(Number), nps: true };
   try {   // trails whose pack has no heights: the website's own profile file (route miles, feet), when there is one
-    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221i`, import.meta.url).href);
+    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221k`, import.meta.url).href);
     if (r.ok) { const j = await r.json(); if (Array.isArray(j.q) && Array.isArray(j.ft) && j.q.length > 1) return { q: j.q.map(Number), h: j.ft.map((x) => x / 3.28084), a2n: Array.isArray(j.appToNps) && j.appToNps.length > 1 ? j.appToNps : null }; }
   } catch { /* none */ }
   return null;
@@ -101,13 +101,14 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
   let view = 'all', lo = 0, hi = Math.max(end, 1), pick = null;
   const fit = () => {
     const xs = ppl.map((p) => p.miles);
-    if (view === 'whole' || !end) { lo = 0; hi = end || Math.max(...xs, 1); return; }
+    // on your own there's no one to frame, so Everyone shows the whole trail (12-21: a 2-mile window drew WHW and Everest as a few straight pieces)
+    if (view === 'whole' || !end || ppl.length < 2) { lo = 0; hi = end || Math.max(...xs, 1); return; }
     let a, b;
     if (view === 'near' && ppl.length > 1) {
       const sorted = [...ppl].sort((x, y) => x.miles - y.miles), i = sorted.indexOf(me);
       a = sorted[Math.max(0, i - 1)].miles; b = sorted[Math.min(sorted.length - 1, i + 1)].miles;
     } else { a = Math.min(...xs); b = Math.max(...xs); }
-    const span = Math.max(b - a, Math.min(end, 2)), pad = span * 0.14;
+    const span = Math.max(b - a, Math.min(end, Math.max(2, end * 0.03))), pad = span * 0.14;
     lo = Math.max(0, a - pad); hi = Math.min(end, Math.max(lo + span + 2 * pad, b + pad)); if (hi - lo < 0.5) hi = Math.min(end, lo + 0.5);
   };
   const draw = () => {
@@ -248,7 +249,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221j', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221k', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -340,7 +341,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221i', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221k', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];
