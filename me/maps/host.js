@@ -53,7 +53,7 @@ async function trackerProfile(pack, pr) {
   const m = pr?.route?.properties?.miles, e = pr?.route?.properties?.elevM;
   if (Array.isArray(m) && Array.isArray(e) && m.length > 1 && m.length === e.length) return { q: m.map(Number), h: e.map(Number), nps: true };
   try {   // trails whose pack has no heights: the website's own profile file (route miles, feet), when there is one
-    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221h`, import.meta.url).href);
+    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221i`, import.meta.url).href);
     if (r.ok) { const j = await r.json(); if (Array.isArray(j.q) && Array.isArray(j.ft) && j.q.length > 1) return { q: j.q.map(Number), h: j.ft.map((x) => x / 3.28084), a2n: Array.isArray(j.appToNps) && j.appToNps.length > 1 ? j.appToNps : null }; }
   } catch { /* none */ }
   return null;
@@ -248,7 +248,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221h', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221i', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -316,8 +316,8 @@ export async function open(run, ctx = {}) {
   const artName = run.template ? adventureArt(run.template) : null;
   const pic = artName && (atw || !['mountain-default', 'adventure-around_the_world'].includes(artName)) ? artUrl(artName) : null;
   const coarse = matchMedia('(pointer: coarse)').matches;
-  b.innerHTML = `<div class="mapview-bar">
-      <div class="mapview-title">${pic ? `<img class="mapview-pic" src="${esc(pic)}" alt="" decoding="async">` : ''}<h2>${esc(title)}</h2>${atw ? `<div class="mapview-routes" role="group" aria-label="Route">${ATW_ROUTES.map((r) =>
+  b.innerHTML = `<div class="mapview-bar${pic ? ' has-pic' : ''}">${pic ? `<img class="mapview-pic" src="${esc(pic)}" alt="" decoding="async">` : ''}
+      <div class="mapview-title"><h2>${esc(title)}</h2>${atw ? `<div class="mapview-routes" role="group" aria-label="Route">${ATW_ROUTES.map((r) =>
         `<button type="button" class="mv-chip" data-map="route:${r.id}" aria-pressed="${r.id === routeId}">${esc(r.name)}</button>`).join('')}</div>` : ''}</div>
       <div class="mapview-tools">
         ${atw ? `<div class="mv-seg" role="group" aria-label="Light">${['live', 'day', 'night'].map((p) =>
@@ -340,7 +340,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221h', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221i', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];

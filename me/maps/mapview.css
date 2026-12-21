@@ -101,5 +101,21 @@ html.mapview-open { overflow: hidden; }
 
 /* the how-to line sits inside the top bar, under the name (Ethan 4:26 PM: "it needs to go up to the top") */
 .mapview-bar .mapview-hint { flex: 1 1 100%; padding: 0; margin: -2px 0 0; }
-.mapview-pic { width: 30px; height: 30px; object-fit: contain; flex: none; margin-right: -6px; }
-@media (max-width: 700px) { .mapview-pic { width: 26px; height: 26px; } }
+/* the adventure's own picture, big: "three or four times the size… it's a website now" (Ethan 5:16 PM); name and how-to beside it */
+.mapview-bar.has-pic { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pic title tools" "pic hint hint";
+  column-gap: 16px; row-gap: 4px; align-items: center; padding: 8px 12px 8px 10px; }
+.mapview-bar.has-pic .mapview-pic { grid-area: pic; width: 96px; height: 96px; object-fit: contain; }
+.mapview-bar.has-pic .mapview-title { grid-area: title; align-self: end; }
+.mapview-bar.has-pic .mapview-tools { grid-area: tools; align-self: end; }
+.mapview-bar.has-pic .mapview-hint { grid-area: hint; align-self: start; margin: 0; }
+.mapview-bar.has-pic .mapview-title h2 { font-size: 24px; }
+.mapview.is-full .mapview-bar.has-pic { grid-template-areas: "pic title tools"; }
+.mapview.is-full .mapview-bar.has-pic .mapview-pic { width: 56px; height: 56px; }
+.mapview.is-full .mapview-bar.has-pic .mapview-title, .mapview.is-full .mapview-bar.has-pic .mapview-tools { align-self: center; }
+@media (max-width: 700px) {
+  .mapview-bar.has-pic { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pic title" "pic tools" "hint hint"; column-gap: 12px; padding: 6px 8px 8px 8px; }
+  .mapview-bar.has-pic .mapview-pic { width: 72px; height: 72px; }
+  .mapview-bar.has-pic .mapview-tools { margin-left: 0; justify-self: end; }
+  .mapview-bar.has-pic .mapview-title h2 { font-size: 19px; }
+  .mapview.is-full .mapview-bar.has-pic { grid-template-areas: "pic title" "pic tools"; }
+}
