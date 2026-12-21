@@ -49,7 +49,7 @@ html.mapview-open { overflow: hidden; }
 /* Trail Tracker (Ethan 12-21 3:37 PM, approved 3:42 PM with calm dots): a slim race bar along the bottom of trail maps, the
    globe card's glass, no border or edge lines. Your miles large at the left; the view switch is real buttons (clear glass). */
 .trail-tracker { position: absolute; z-index: 1; left: 20px; right: 20px; bottom: 18px; box-sizing: border-box;
-  height: 160px; display: flex; flex-direction: column; padding: 9px 15px 6px; border-radius: 20px; border: 0; color: #fff;
+  height: 205px; display: flex; flex-direction: column; padding: 9px 15px 6px; border-radius: 20px; border: 0; color: #fff;
   background: rgba(6, 10, 18, 0.34); -webkit-backdrop-filter: blur(9px) saturate(1.25); backdrop-filter: blur(9px) saturate(1.25);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); }   /* the globe card's glass exactly */
 .tt-head { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
@@ -68,19 +68,19 @@ html.mapview-open { overflow: hidden; }
 .tt-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; z-index: 1;
   background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent); }   /* the same soft ring as yours, in their colour (Ethan 4:16 PM) */
 .tt-dot.is-me { width: 14px; height: 14px; margin: -7px 0 0 -7px; z-index: 2;
-  background: radial-gradient(circle, #fff 0 2.6px, var(--c) 3px); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent); }
+  background: radial-gradient(circle, #fff 0 2.6px, var(--c) 3px); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 34%, transparent), 0 0 14px 3px color-mix(in srgb, var(--c) 55%, transparent); }   /* yours glows a little more (Ethan 4:25 PM) */
 .tt-dot.is-pick { box-shadow: 0 0 0 2px #fff, 0 0 0 5px rgba(255, 255, 255, 0.18); z-index: 3; }
 .tt-dot::before { content: ""; position: absolute; inset: -14px; }   /* a bigger touch area than the dot */
-.tt-lab { position: absolute; transform: translateY(-100%); white-space: nowrap; font-size: 13px; line-height: 1; color: #dbe6f5;
+.tt-lab { position: absolute; white-space: nowrap; font-size: 13px; line-height: 1; color: #dbe6f5;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); pointer-events: none; font-variant-numeric: tabular-nums; }
-.tt-lab.tt-down { transform: none; }
+.tt-stem { position: absolute; width: 1px; margin-left: -0.5px; background: color-mix(in srgb, var(--c) 55%, transparent); pointer-events: none; }
 .tt-lab[hidden] { display: none; }
 .tt-lab b { color: #fff; font-weight: 700; font-size: 14px; }
 .tt-lab i { font-style: normal; font-weight: 600; }
 .tt-stop { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 11px; color: #c9d6ea; white-space: nowrap; pointer-events: none; }
 .tt-stop::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 5px; background: rgba(255, 255, 255, 0.45); }
 .tt-more { position: absolute; right: 2px; bottom: 0; font-size: 11px; color: #c9d6ea; }
-.tt-card { position: absolute; left: 12px; bottom: calc(100% + 12px); min-width: 240px; padding: 12px 15px 11px; border-radius: 20px;
+.tt-card { position: absolute; right: 0; bottom: calc(100% + 12px); min-width: 240px; padding: 12px 15px 11px; border-radius: 20px;
   background: rgba(6, 10, 18, 0.34); -webkit-backdrop-filter: blur(9px) saturate(1.25); backdrop-filter: blur(9px) saturate(1.25); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); }
 .tt-card[hidden] { display: none; }
 .tt-card-who { display: flex; align-items: center; gap: 8px; font-size: 17px; }
@@ -90,11 +90,16 @@ html.mapview-open { overflow: hidden; }
 .tt-card-btns .mv-chip { height: 30px; font-size: 13.5px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
 .mapview.is-full .trail-tracker { bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
 @media (max-width: 700px) {
-  .trail-tracker { left: 8px; right: 8px; bottom: 8px; height: 144px; padding: 8px 10px 5px; }
+  .trail-tracker { left: 8px; right: 8px; bottom: 8px; height: 189px; padding: 8px 10px 5px; }
   .tt-mine { font-size: 19px; }
   .tt-of, .tt-next { display: none; }
   .tt-views { gap: 4px; }
   .tt-view { height: 26px; padding: 0 9px; font-size: 11.5px; }
   .tt-lab { font-size: 11px; } .tt-lab b { font-size: 11.5px; }
-  .tt-card { left: 0; right: 0; min-width: 0; }
+  .tt-card { left: auto; right: 0; min-width: 0; max-width: 100%; }
 }
+
+/* the how-to line sits inside the top bar, under the name (Ethan 4:26 PM: "it needs to go up to the top") */
+.mapview-bar .mapview-hint { flex: 1 1 100%; padding: 0; margin: -2px 0 0; }
+.mapview-pic { width: 30px; height: 30px; object-fit: contain; flex: none; margin-right: -6px; }
+@media (max-width: 700px) { .mapview-pic { width: 26px; height: 26px; } }

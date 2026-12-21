@@ -3,6 +3,7 @@
 // mountains use trailmap.html; Around the World uses explore.html (the globe). This file plays the app's part: it hands the
 // page one MessagePort ("innerise-bridge-v1") and sends the same `show` message the app sends, from the same server numbers.
 // No names other than first names, no ids, no health records cross into the page.
+import { artUrl, adventureArt } from '../art.js';
 import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js?v=maps1219';
 
 const MI = 1609.344;
@@ -52,7 +53,7 @@ async function trackerProfile(pack, pr) {
   const m = pr?.route?.properties?.miles, e = pr?.route?.properties?.elevM;
   if (Array.isArray(m) && Array.isArray(e) && m.length > 1 && m.length === e.length) return { q: m.map(Number), h: e.map(Number), nps: true };
   try {   // trails whose pack has no heights: the website's own profile file (route miles, feet), when there is one
-    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221d`, import.meta.url).href);
+    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221g`, import.meta.url).href);
     if (r.ok) { const j = await r.json(); if (Array.isArray(j.q) && Array.isArray(j.ft) && j.q.length > 1) return { q: j.q.map(Number), h: j.ft.map((x) => x / 3.28084), a2n: Array.isArray(j.appToNps) && j.appToNps.length > 1 ? j.appToNps : null }; }
   } catch { /* none */ }
   return null;
@@ -64,7 +65,10 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
   const end = target || routeEnd || 0;                      // the race's length in the map's miles (the app's target first)
   const ppl = participants(run, pr?.climb).map((p) => {
     const m = (run.members || []).filter((x) => x && typeof x.name === 'string');
-    const raw = p.id === 'group' || p.id === 'me' && !m.length ? Number(run.total) || 0 : Number((p.me ? m.find((x) => x.me) : m[Number(p.id.slice(1))])?.total) || 0;
+    let raw = p.id === 'group' || p.id === 'me' && !m.length ? Number(run.total) || 0 : Number((p.me ? m.find((x) => x.me) : m[Number(p.id.slice(1))])?.total) || 0;
+    // a climb shows the height the dot stands at: never below the route's start (Base Camp) or above its top (12-21: the header said 10,236 ft while the dot sat at Base Camp)
+    const ev = climbing ? pr?.route?.properties?.elevM : null;
+    if (ev?.length) raw = Math.min(Math.max(raw, Number(ev[0]) || 0), Number(ev.at(-1)) || raw);
     return { ...p, raw, label: p.me ? (p.id === 'group' ? 'Together' : 'You') : (p.name || 'Friend'), color: p.me ? MY_COLOR : otherColor(p) };
   });
   const me = ppl.find((p) => p.me) || ppl[0];
@@ -108,7 +112,7 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
   };
   const draw = () => {
     const W = plot.clientWidth, H = plot.clientHeight; if (!W || !H) return;
-    const top = 34, bot = view === 'whole' ? 26 : 24, x = (mi) => (mi - lo) / (hi - lo) * W;
+    const ROW = innerWidth <= 700 ? 16 : 18, top = 2 * ROW + 18, bot = view === 'whole' ? 26 : 24, P = 12, x = (mi) => P + (mi - lo) / (hi - lo) * (W - 2 * P);   // a little room at each end so an end dot is never cut in half
     const N = 160, pts = []; let mn = Infinity, mx = -Infinity;
     for (let i = 0; i <= N; i++) { const mi = lo + (hi - lo) * i / N, h = hAt(mi); pts.push([mi, h]); if (h < mn) mn = h; if (h > mx) mx = h; }
     if (!prof || mx - mn < 1) { mn -= 1; mx += 1; }
@@ -118,7 +122,7 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
     const wpath = walked.length > 1 ? walked.map(([mi, h], i) => `${i ? 'L' : 'M'}${x(mi).toFixed(1)},${y(h).toFixed(1)}`).join('') + `L${x(me.miles).toFixed(1)},${y(hAt(me.miles)).toFixed(1)}` : '';
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = `<defs><linearGradient id="ttf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-      <path d="${path}L${W},${H}L0,${H}Z" fill="url(#ttf)"/><path d="${path}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+      <path d="${path}L${x(hi).toFixed(1)},${H}L${x(lo).toFixed(1)},${H}Z" fill="url(#ttf)"/><path d="${path}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
       ${wpath ? `<path d="${wpath}" fill="none" stroke="${MY_COLOR}" stroke-width="2.2" stroke-linecap="round"/>` : ''}`;
     // dots and labels: labels alternate above and below when they would touch
     const order = [...ppl].filter((p) => p.miles >= lo - 1e-9 && p.miles <= hi + 1e-9).sort((a, b) => a.miles - b.miles);
@@ -130,7 +134,8 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
       const lead = g.list.find((p) => p.me) || g.list.at(-1), n = g.list.length - 1;
       const px = (g.x0 + g.x1) / 2, top0 = Math.min(...g.list.map((p) => y(hAt(p.miles)))) - 12, bot0 = Math.max(...g.list.map((p) => y(hAt(p.miles)))) + 12;
       const text = n ? `<b>${esc(lead.label)}</b> <i>and ${n} other${n > 1 ? 's' : ''}</i>` : `<b>${esc(lead.label)}</b> <i style="color:${lead.color}">${amount(lead.raw)}</i>`;
-      labels += `<span class="tt-lab" data-x="${px.toFixed(1)}" data-up="${top0.toFixed(1)}" data-down="${bot0.toFixed(1)}"${lead.me ? ' data-me="1"' : ''}>${text}</span>`;
+      const dy = Math.min(...g.list.map((p) => y(hAt(p.miles))));
+      labels += `<span class="tt-lab" data-x="${px.toFixed(1)}" data-dot="${dy.toFixed(1)}" style="--c:${lead.color}"${lead.me ? ' data-me="1"' : ''}>${text}</span>`;
     }
     const ticks = view === 'whole' ? (() => {   // the route's own stops along the bottom, as many as fit without touching
       let last = -1e9, out = '';
@@ -141,22 +146,28 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
       }
       return out; })() : '';
     dots.innerHTML = order.map((p) => `<button type="button" class="tt-dot${p.me ? ' is-me' : ''}${pick === p.id ? ' is-pick' : ''}" data-who="${esc(p.id)}" style="left:${x(p.miles).toFixed(1)}px;top:${y(hAt(p.miles)).toFixed(1)}px;--c:${p.color}" aria-label="${esc(p.label)}, ${amount(p.raw)}"></button>`).join('') + labels + ticks;
-    // names: above the dot when there is room, else below, else left out (the dot can still be tapped); mine first
-    const placed = [...dots.querySelectorAll('.tt-dot')].map((d) => d.getBoundingClientRect()), hit = (r) => placed.some((q) => r.left < q.right + 6 && r.right > q.left - 6 && r.top < q.bottom + 1 && r.bottom > q.top - 1);
-    const labs = [...dots.querySelectorAll('.tt-lab')].sort((a, b) => (b.dataset.me ? 1 : 0) - (a.dataset.me ? 1 : 0));
-    for (const l of labs) {
-      const px = +l.dataset.x; let ok = false;
-      // the label sits clear of the trail line across its whole width (Ethan 4:16 PM: names were covering the trail)
-      const span = (a, b, f) => { let v = f === 'min' ? Infinity : -Infinity; for (const [mi, h] of pts) { const xx = x(mi); if (xx >= a - 4 && xx <= b + 4) { const yy = y(h); v = f === 'min' ? Math.min(v, yy) : Math.max(v, yy); } } return v; };
-      for (const side of ['up', 'down']) {
-        l.className = `tt-lab tt-${side}`; l.style.top = '0px';
-        const wv = l.offsetWidth, left = Math.max(0, Math.min(W - wv, px - wv / 2)); l.style.left = left + 'px';
-        const top = side === 'up' ? Math.min(+l.dataset.up, span(left, left + wv, 'min') - 7) : Math.max(+l.dataset.down, span(left, left + wv, 'max') + 7);
-        l.style.top = top + 'px';
-        const r = l.getBoundingClientRect(), box = plot.getBoundingClientRect();
-        if ((side === 'up' ? r.top >= box.top - 2 : r.bottom <= box.bottom + 2) && !hit(r)) { placed.push(r); ok = true; break; }
+    // names: all on one row above the hills, a thin line down to each dot; a second row only where two would touch (Ethan 4:25 PM); mine placed first
+    const labs = [...dots.querySelectorAll('.tt-lab')].sort((a, b) => (b.dataset.me ? 1 : 0) - (a.dataset.me ? 1 : 0) || a.dataset.x - b.dataset.x);
+    const rows = [[], []], put = [];
+    const first = [], later = [];   // fill the first row for everyone, then the second row, so no first-row line is missed
+    for (const l of labs) { const wv = l.offsetWidth, left = Math.max(0, Math.min(W - wv, +l.dataset.x - wv / 2)); if (!rows[0].some(([b, c]) => left < c + 10 && left + wv > b - 10)) { rows[0].push([left, left + wv]); put.push({ l, r: 0, px: +l.dataset.x, left }); } else later.push(l); }
+    for (const l of later) {
+      const px = +l.dataset.x, wv = l.offsetWidth; let left = Math.max(0, Math.min(W - wv, px - wv / 2));
+      const free = (r, a) => !rows[r].some(([b, c]) => a < c + 10 && a + wv > b - 10);
+      // a second-row name must never sit across a first-row name's line: slide it aside, keeping its own line under it
+      const clear = (a) => !put.some((q) => q.r === 0 && q.px > a - 6 && q.px < a + wv + 6);
+      let r = -1;
+      for (const a of [left, ...put.filter((q) => q.r === 0).flatMap((q) => [q.px - 7 - wv, q.px + 7])]) {
+        if (a < 0 || a + wv > W || px < a + 4 || px > a + wv - 4) continue;
+        if (free(1, a) && clear(a)) { r = 1; left = a; break; }
       }
-      if (!ok) l.hidden = true;
+      if (r < 0) { l.hidden = true; continue; }
+      rows[r].push([left, left + wv]); put.push({ l, r, px, left });
+    }
+    for (const { l, r, px, left } of put) {
+      const t = 2 + r * ROW; l.style.left = left + 'px'; l.style.top = t + 'px';
+      const from = t + ROW - 3, to = +l.dataset.dot - 8;
+      if (to > from) dots.insertAdjacentHTML('beforeend', `<span class="tt-stem" style="left:${px.toFixed(1)}px;top:${from.toFixed(1)}px;height:${(to - from).toFixed(1)}px;--c:${l.style.getPropertyValue('--c')}"></span>`);
     }
     const out = ppl.length - order.length;
     if (out > 0 && view !== 'whole') dots.insertAdjacentHTML('beforeend', `<span class="tt-more">${out} more off this view</span>`);
@@ -166,8 +177,13 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
     pick = p.id; const d = p.raw - me.raw;
     const rel = p.me ? (ppl.length > 1 ? `${ordinal(1 + ppl.filter((q) => q.raw > p.raw).length)} of ${ppl.length}` : '') : d > 0 ? `${gapWords(d)} ahead of you` : d < 0 ? `${gapWords(d)} behind you` : 'Level with you';
     card.innerHTML = `<div class="tt-card-who"><span class="tt-card-dot" style="--c:${p.color}"></span><span><b>${esc(p.label)}</b> · ${amount(p.raw)}</span></div>
-      ${rel ? `<div class="tt-card-rel">${rel}</div>` : ''}<div class="tt-card-btns"><button type="button" class="mv-chip" data-tt-go="${esc(p.id)}">View on Map</button><button type="button" class="mv-chip" data-tt-close>Close</button></div>`;
+      ${rel ? `<div class="tt-card-rel">${rel}</div>` : ''}${nextOf(p)}<div class="tt-card-btns"><button type="button" class="mv-chip" data-tt-go="${esc(p.id)}">View on Map</button><button type="button" class="mv-chip" data-tt-close>Close</button></div>`;
     card.hidden = false; draw();
+  };
+  const nextOf = (p) => {   // that person's next town or stop, and how far they are from it
+    if (climbing) return '';
+    const n = (run.template?.stops || []).filter((x) => x && x.name && Number(x.at) > p.raw).sort((a, b) => a.at - b.at)[0];
+    return n ? `<div class="tt-card-rel tt-card-next">Next: ${esc(n.name)}, ${gapWords(Number(n.at) - p.raw)} away</div>` : '';
   };
   const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
   el.addEventListener('click', (e) => {
@@ -232,7 +248,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221d', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221g', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -296,8 +312,12 @@ export async function open(run, ctx = {}) {
   const b = overlay(title);
   const atw = isATW(run);
   const routeId = (() => { try { return localStorage.getItem('innerise.atw.route') || 'classic'; } catch { return 'classic'; } })();
+  // the adventure's own picture before its name, the same one as its card (Ethan 4:26 PM); none rather than another's
+  const artName = run.template ? adventureArt(run.template) : null;
+  const pic = artName && (atw || !['mountain-default', 'adventure-around_the_world'].includes(artName)) ? artUrl(artName) : null;
+  const coarse = matchMedia('(pointer: coarse)').matches;
   b.innerHTML = `<div class="mapview-bar">
-      <div class="mapview-title"><h2>${esc(title)}</h2>${atw ? `<div class="mapview-routes" role="group" aria-label="Route">${ATW_ROUTES.map((r) =>
+      <div class="mapview-title">${pic ? `<img class="mapview-pic" src="${esc(pic)}" alt="" decoding="async">` : ''}<h2>${esc(title)}</h2>${atw ? `<div class="mapview-routes" role="group" aria-label="Route">${ATW_ROUTES.map((r) =>
         `<button type="button" class="mv-chip" data-map="route:${r.id}" aria-pressed="${r.id === routeId}">${esc(r.name)}</button>`).join('')}</div>` : ''}</div>
       <div class="mapview-tools">
         ${atw ? `<div class="mv-seg" role="group" aria-label="Light">${['live', 'day', 'night'].map((p) =>
@@ -306,10 +326,10 @@ export async function open(run, ctx = {}) {
         ${atw ? '' : `<button type="button" class="mv-btn" data-map="whole" aria-label="See the whole route" title="See the whole route">${icon.whole}</button>`}
         <button type="button" class="mv-btn" data-map="full" aria-label="Full screen" title="Full screen">${icon.full}</button>
         <button type="button" class="mv-btn" data-map="close" aria-label="Close map" title="Close (Esc)">${icon.close}</button>
-      </div></div>
-    <p class="mapview-hint">${matchMedia('(pointer: coarse)').matches
+      </div>
+      <p class="mapview-hint">${coarse
       ? 'Drag to move. Pinch to zoom. <b>Turn all the way around:</b> twist two fingers. <b>Tilt:</b> slide two fingers up or down.'
-      : 'Drag to move. Scroll to zoom. <b>Turn all the way around or tilt:</b> right-click and drag with a mouse (Mac or Windows), or on a Mac trackpad hold Control and drag. Esc closes.'}</p>
+      : 'Drag to move. Scroll to zoom. <b>Turn all the way around or tilt:</b> right-click and drag with a mouse (Mac or Windows), or on a Mac trackpad hold Control and drag. Esc closes.'}</p></div>
     <div class="mapview-stage${atw ? '' : ' is-trail'}"><div class="mapview-wait" role="status">Opening the map…</div></div>`;
   b.querySelector('[data-map="close"]').focus();
 
@@ -320,7 +340,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221d', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221g', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];
@@ -333,6 +353,8 @@ export async function open(run, ctx = {}) {
   if (atw && !show) { wait.textContent = 'Your Around the World start isn\'t set yet. Set your Home Base in the InneRISE app, then open this map again.'; frame.remove(); frame = null; return; }
   await loaded;
   if (frame !== myFrame) return;
+  // a flat map can't turn or tilt: say only what works there (Ethan 4:26 PM)
+  if (!atw) prep.then((pr) => { if (pr?.man && !pr.man.elevation) { const h = b.querySelector('.mapview-hint'); if (h) h.textContent = coarse ? 'Drag to move. Pinch to zoom.' : 'Drag to move. Scroll to zoom. Esc closes.'; } });
   if (!atw) prep.then(async (pr) => {
     const prof = await trackerProfile(pack, pr);
     if (frame === myFrame && !stage.querySelector('.trail-tracker')) tracker(stage, run, ctx, pack, pr, prof, (miles, bottom) => { if (port) send('goTo', { miles, bottom }); });
@@ -353,7 +375,7 @@ export async function open(run, ctx = {}) {
         else {
           const pr = await prep;
           const p = { pack, participants: participants(run, pr?.climb), view: 'me', units: ctx.units === 'km' ? 'km' : 'mi',
-            insets: { top: 0, right: 0, bottom: innerWidth <= 700 ? 152 : 178, left: 0 } };   // above the Trail Tracker bar
+            insets: { top: 0, right: 0, bottom: innerWidth <= 700 ? 197 : 223, left: 0 } };   // above the Trail Tracker bar
           const reached = seenStops(run);
           if (reached > 0) p.reached = reached;
           send('show', p);
