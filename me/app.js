@@ -864,7 +864,8 @@ function statsPage() {
     ${S.stats && !S.partError ? `<button type="button" class="btn stat-edit" data-act="stat-edit">${editing ? 'Done' : 'Edit'}</button>` : ''}</header>`;
   if (S.partError) return head + partError();
   if (!S.stats) return head + loadingCard();
-  const stats = (S.stats.stats || []).filter((x) => x.key !== 'blood_pressure_diastolic');
+  // Only the app's 20 (records and other keys the app doesn't show stay off, as in the app).
+  const stats = (S.stats.stats || []).filter((x) => STAT_ORDER.includes(x.key));
   const on = new Set(stats.map((x) => x.key));
   const picker = editing ? `<section class="side-card stat-pick" aria-label="Choose your stats">
       <p class="stat-pick-sub">Tap the stats you want to see. Your choice is the same in the InneRISE app.</p>
@@ -1122,10 +1123,10 @@ function adventuresPage() {
     return `<div class="adv-row${isP(r) ? ' paused' : ''}">
       <div class="adv-row-top"><span class="adv-faces">${(ppl.length ? ppl : [{ me: true }]).slice(0, 5).map(face).join('')}</span>
         <span class="adv-row-who"><span>${esc(whoLine(r))}${isP(r) ? ' <span class="adv-mini-tag">PAUSED</span>' : ''}</span>${names ? `<span class="adv-row-names">${esc(names)}</span>` : ''}</span>
+        ${hasMap(r) ? `<button type="button" class="adv-mapbtn" data-act="open-map" data-run="${esc(r.id)}" aria-label="Open the map for this adventure">Map</button>` : ''}
         ${atw ? '' : `<button type="button" class="adv-more" data-act="adv-menu" data-run="${esc(r.id)}" aria-label="More for this adventure" aria-expanded="${!!k.open}">•••</button>`}</div>
       <div class="adv-row-nums"><b>${esc(measureText(t.measure, total))}</b><span class="adv-row-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span>${many && r.started_on ? `<span class="adv-row-since">since ${esc(new Date(r.started_on + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span>` : ''}</div>
       <div class="track adv-row-track"><span style="width:${pct.toFixed(2)}%"></span></div>
-      ${many && hasMap(r) ? `<button type="button" class="btn adv-map adv-row-map" data-act="open-map" data-run="${esc(r.id)}">Open map</button>` : ''}
       ${st.problem ? `<p class="form-error" role="alert">${esc(st.problem)}</p>` : ''}${st.switchTo ? advState(r, true).note : ''}${menu}${advInvitePanel(r)}</div>`;
   };
   const destCard = (rs) => {
@@ -1137,7 +1138,6 @@ function adventuresPage() {
           <div class="adv-of">${esc(measureText(t.measure, Number(t.target) || 0, false))}${rs.length > 1 ? ` · ${rs.length} adventures` : ''}</div></div></div>
       ${rs.map((r) => row(r, rs.length > 1)).join('')}
       ${next ? `<div class="adv-foot"><b>Next:</b> ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}</div>` : ''}
-      ${rs.length === 1 && hasMap(rs[0]) ? `<button type="button" class="btn adv-map" data-act="open-map" data-run="${esc(rs[0].id)}">Open map</button>` : ''}
     </article>`;
   };
   if (!mine.length) {
