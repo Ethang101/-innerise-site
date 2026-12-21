@@ -43,49 +43,125 @@ function otherColor(p) {
   const k = String(p.id ?? p.name ?? ''); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
   return OTHER_COLORS[h % OTHER_COLORS.length];
 }
-function board(run, ctx, pr) {
-  const km = ctx.units === 'km', mode = run.mode, climbing = !!pr?.climb;
-  const miles = pr?.route?.properties?.miles, elev = pr?.route?.properties?.elevM;
-  const end = Array.isArray(miles) && miles.length > 1 ? Number(miles[miles.length - 1]) : 0;
-  const num = (v, d) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const amount = (raw) => {
-    const v = Math.max(0, Number(raw) || 0);
-    if (climbing) return km ? `${num(Math.round(v), 0)} m` : `${num(Math.round(v * 3.28084), 0)} ft`;
-    return `${num(km ? v / 1000 : v / MI, 1)} ${km ? 'km' : 'mi'}`;
+// Trail Tracker (Ethan 12-21 3:37 PM, look approved 3:42 PM): a slim race bar along the bottom of every trail and mountain
+// map. The route's real ups and downs, each person's dot on that line in their map colour with first name and distance,
+// your own dot a little bigger. Views: Everyone (default), Near Me, Entire route. Drag to slide, wheel or pinch to zoom.
+// Tap a dot for that person's card; "View on Map" flies the map to them. Information plus real buttons only.
+const TT_VIEWS = [['all', 'Everyone'], ['near', 'Near Me'], ['whole', 'Entire Trail']];
+async function trackerProfile(pack, pr) {
+  const m = pr?.route?.properties?.miles, e = pr?.route?.properties?.elevM;
+  if (Array.isArray(m) && Array.isArray(e) && m.length > 1 && m.length === e.length) return { q: m.map(Number), h: e.map(Number), nps: true };
+  try {   // trails whose pack has no heights: the website's own profile file (route miles, feet), when there is one
+    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221`, import.meta.url).href);
+    if (r.ok) { const j = await r.json(); if (Array.isArray(j.q) && Array.isArray(j.ft) && j.q.length > 1) return { q: j.q.map(Number), h: j.ft.map((x) => x / 3.28084), nps: true }; }
+  } catch { /* none */ }
+  return null;
+}
+function tracker(stage, run, ctx, pack, pr, prof, goTo) {
+  const km = ctx.units === 'km', climbing = !!pr?.climb;
+  const routeEnd = Array.isArray(pr?.route?.properties?.miles) ? Number(pr.route.properties.miles.at(-1)) : 0;
+  const target = !climbing && Number(run.template?.target) > 0 ? Number(run.template.target) / MI : 0;
+  const end = target || routeEnd || 0;                      // the race's length in the map's miles (the app's target first)
+  const ppl = participants(run, pr?.climb).map((p) => {
+    const m = (run.members || []).filter((x) => x && typeof x.name === 'string');
+    const raw = p.id === 'group' || p.id === 'me' && !m.length ? Number(run.total) || 0 : Number((p.me ? m.find((x) => x.me) : m[Number(p.id.slice(1))])?.total) || 0;
+    return { ...p, raw, label: p.me ? (p.id === 'group' ? 'Together' : 'You') : (p.name || 'Friend'), color: p.me ? MY_COLOR : otherColor(p) };
+  });
+  const me = ppl.find((p) => p.me) || ppl[0];
+  const fmt = (v, d) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const amount = (raw) => climbing ? (km ? `${fmt(Math.round(raw), 0)} m` : `${fmt(Math.round(raw * 3.28084), 0)} ft`) : `${fmt(km ? raw / 1000 : raw / MI, 1)} ${km ? 'km' : 'mi'}`;
+  const gapWords = (d) => climbing ? amount(Math.abs(d)) : `${fmt(Math.abs(km ? d / 1000 : d / MI), 1)} ${km ? 'kilometres' : 'miles'}`;
+  // profile miles may be the official route's (NPS) while people are in app miles: stretch to the same length
+  const pEnd = prof ? prof.q.at(-1) : 0, k = prof && end ? pEnd / end : 1;
+  const hAt = (mi) => {
+    if (!prof) return 0; const x = mi * k, q = prof.q; if (x <= q[0]) return prof.h[0]; if (x >= q.at(-1)) return prof.h.at(-1);
+    let lo = 0, hi = q.length - 1; while (lo < hi - 1) { const c = (lo + hi) >> 1; if (q[c] <= x) lo = c; else hi = c; }
+    const f = (x - q[lo]) / (q[hi] - q[lo] || 1); return prof.h[lo] + f * (prof.h[hi] - prof.h[lo]);
   };
-  // How far along the route (0-1): trail metres become route miles; a climb's height becomes its mile on the route.
-  // The run's own target (what the app counts to, e.g. 2,198 mi on the Appalachian Trail) comes first; the drawn route's length is the fallback.
-  const target = !climbing && Number(run.template?.target) > 0 ? Number(run.template.target) : 0;
-  const frac = (raw) => {
-    if (target) return Math.max(0, Math.min(1, (Number(raw) || 0) / target));
-    if (!(end > 0)) return null;
-    const at = climbing ? pr.climb(Number(raw) || 0) : (Number(raw) || 0) / MI;
-    return Math.max(0, Math.min(1, at / end));
+  const el = document.createElement('section');
+  el.className = 'trail-tracker'; el.setAttribute('aria-label', 'Trail Tracker');
+  el.innerHTML = `<div class="tt-head"><div class="tt-views" role="group" aria-label="Trail Tracker view">${TT_VIEWS.map(([v, t]) =>
+    `<button type="button" class="tt-view" data-tt="${v}" aria-pressed="${v === 'all'}">${t === 'Entire Trail' && climbing ? 'Whole Climb' : t}</button>`).join('')}</div>
+    <em class="tt-of">${end ? `of ${climbing ? amount(Number(pr?.route?.properties?.elevM?.at(-1)) || 0) : `${fmt(km ? end * 1.609344 : end, 0)} ${km ? 'km' : 'mi'}`}` : ''}</em></div>
+    <div class="tt-plot"><svg class="tt-svg" aria-hidden="true"></svg><div class="tt-dots"></div></div><div class="tt-card" hidden></div>`;
+  stage.append(el);
+  const svg = el.querySelector('.tt-svg'), dots = el.querySelector('.tt-dots'), card = el.querySelector('.tt-card'), plot = el.querySelector('.tt-plot');
+  let view = 'all', lo = 0, hi = Math.max(end, 1), pick = null;
+  const fit = () => {
+    const xs = ppl.map((p) => p.miles);
+    if (view === 'whole' || !end) { lo = 0; hi = end || Math.max(...xs, 1); return; }
+    let a, b;
+    if (view === 'near' && ppl.length > 1) {
+      const sorted = [...ppl].sort((x, y) => x.miles - y.miles), i = sorted.indexOf(me);
+      a = sorted[Math.max(0, i - 1)].miles; b = sorted[Math.min(sorted.length - 1, i + 1)].miles;
+    } else { a = Math.min(...xs); b = Math.max(...xs); }
+    const span = Math.max(b - a, Math.min(end, 2)), pad = span * 0.14;
+    lo = Math.max(0, a - pad); hi = Math.min(end, Math.max(lo + span + 2 * pad, b + pad)); if (hi - lo < 0.5) hi = Math.min(end, lo + 0.5);
   };
-  let goal = '';
-  if (climbing && Array.isArray(elev) && elev.length) { const top = Number(elev[elev.length - 1]); goal = `of ${km ? num(Math.round(top), 0) + ' m' : num(Math.round(top * 3.28084), 0) + ' ft'}`; }
-  else if (target) goal = `of ${num(km ? target / 1000 : target / MI, 0)} ${km ? 'km' : 'mi'}`;
-  else if (end > 0) goal = `of ${num(km ? end * 1.609344 : end, 0)} ${km ? 'km' : 'mi'}`;
-  let rows;
-  if ((mode === 'side_by_side' || mode === 'compete') && (run.members || []).some((m) => m && typeof m.name === 'string')) {
-    rows = run.members.filter((m) => m && typeof m.name === 'string').map((m, i) => {
-      const p = { id: m.me ? 'me' : `m${i}`, name: String(m.name).split(' ')[0].slice(0, 40), slot: Number.isFinite(Number(m.slot)) ? Number(m.slot) : undefined };
-      return { name: m.me ? 'You' : p.name, color: m.me ? MY_COLOR : otherColor(p), raw: Number(m.total) || 0, me: !!m.me };
-    });
-  } else {
-    rows = [{ name: mode === 'shared_goal' ? 'Together' : 'You', color: MY_COLOR, raw: Number(run.total) || 0, me: true }];
-  }
-  rows.sort((a, b) => b.raw - a.raw);
-  const mine = rows.find((r) => r.me) || rows[0];
-  const stops = (run.template?.stops || []).filter((x) => x && x.name && Number.isFinite(Number(x.at))).sort((a, b) => a.at - b.at);
-  const nx = stops.find((x) => Number(x.at) > (Number(mine.raw) || 0));
-  const next = nx ? `<div class="mvb-next">Next: ${esc(nx.name)}, ${amount(Number(nx.at) - (Number(mine.raw) || 0))}</div>` : '';
-  const line = (r) => { const f = frac(r.raw); return f == null ? '' :
-    `<div class="mvb-line"><i style="--c:${r.color};width:${(f * 100).toFixed(2)}%"></i></div>`; };
-  return `<section class="mapview-board" aria-label="How far everyone has gone">
-    <div class="mvb-top"><strong>${amount(mine.raw)}</strong><em>${esc(goal)}</em></div>${next}
-    ${rows.map((r) => `<div class="mvb-row${r.me ? ' is-me' : ''}"><div class="mvb-who"><span class="mvb-dot" style="--c:${r.color}"></span><span class="mvb-name">${esc(r.name)}</span><span class="mvb-val">${amount(r.raw)}</span></div>${line(r)}</div>`).join('')}
-  </section>`;
+  const draw = () => {
+    const W = plot.clientWidth, H = plot.clientHeight; if (!W || !H) return;
+    const top = 26, bot = 22, x = (mi) => (mi - lo) / (hi - lo) * W;
+    const N = 160, pts = []; let mn = Infinity, mx = -Infinity;
+    for (let i = 0; i <= N; i++) { const mi = lo + (hi - lo) * i / N, h = hAt(mi); pts.push([mi, h]); if (h < mn) mn = h; if (h > mx) mx = h; }
+    if (!prof || mx - mn < 1) { mn -= 1; mx += 1; }
+    const y = (h) => prof ? top + (1 - (h - mn) / (mx - mn)) * (H - top - bot) : (top + H - bot) / 2;
+    const path = pts.map(([mi, h], i) => `${i ? 'L' : 'M'}${x(mi).toFixed(1)},${y(h).toFixed(1)}`).join('');
+    const walked = pts.filter(([mi]) => mi <= me.miles);
+    const wpath = walked.length > 1 ? walked.map(([mi, h], i) => `${i ? 'L' : 'M'}${x(mi).toFixed(1)},${y(h).toFixed(1)}`).join('') + `L${x(me.miles).toFixed(1)},${y(hAt(me.miles)).toFixed(1)}` : '';
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = `<defs><linearGradient id="ttf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+      <path d="${path}L${W},${H}L0,${H}Z" fill="url(#ttf)"/><path d="${path}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+      ${wpath ? `<path d="${wpath}" fill="none" stroke="${MY_COLOR}" stroke-width="2.2" stroke-linecap="round"/>` : ''}`;
+    // dots and labels: labels alternate above and below when they would touch
+    const order = [...ppl].filter((p) => p.miles >= lo - 1e-9 && p.miles <= hi + 1e-9).sort((a, b) => a.miles - b.miles);
+    const lastAt = { up: -1e9, down: -1e9 };
+    dots.innerHTML = order.map((p) => {
+      const px = x(p.miles), py = y(hAt(p.miles));
+      const w = 18 + 7.5 * (p.label.length + amount(p.raw).length);
+      let side = 'up'; if (px - lastAt.up < w) side = px - lastAt.down < w ? 'up' : 'down';
+      lastAt[side] = px;
+      const al = px < 60 ? 'left' : px > W - 60 ? 'right' : 'mid';
+      return `<button type="button" class="tt-dot${p.me ? ' is-me' : ''}${pick === p.id ? ' is-pick' : ''}" data-who="${esc(p.id)}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;--c:${p.color}" aria-label="${esc(p.label)}, ${amount(p.raw)}">
+        <span class="tt-lab tt-${side} tt-${al}"><b>${esc(p.label)}</b> ${amount(p.raw)}</span></button>`;
+    }).join('');
+    const out = ppl.length - order.length;
+    if (out > 0 && view !== 'whole') dots.insertAdjacentHTML('beforeend', `<span class="tt-more">${out} more off this view</span>`);
+  };
+  const showCard = (p) => {
+    if (!p) { card.hidden = true; pick = null; draw(); return; }
+    pick = p.id; const d = p.raw - me.raw;
+    const rel = p.me ? (ppl.length > 1 ? `${ordinal(1 + ppl.filter((q) => q.raw > p.raw).length)} of ${ppl.length}` : '') : d > 0 ? `${gapWords(d)} ahead of you` : d < 0 ? `${gapWords(d)} behind you` : 'Level with you';
+    card.innerHTML = `<div class="tt-card-who"><span class="tt-card-dot" style="--c:${p.color}"></span><span><b>${esc(p.label)}</b> · ${amount(p.raw)}</span></div>
+      ${rel ? `<div class="tt-card-rel">${rel}</div>` : ''}<div class="tt-card-btns"><button type="button" class="mv-chip" data-tt-go="${esc(p.id)}">View on Map</button><button type="button" class="mv-chip" data-tt-close>Close</button></div>`;
+    card.hidden = false; draw();
+  };
+  const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+  el.addEventListener('click', (e) => {
+    const v = e.target.closest('[data-tt]'); if (v) { view = v.dataset.tt; el.querySelectorAll('[data-tt]').forEach((b) => b.setAttribute('aria-pressed', String(b === v))); fit(); draw(); return; }
+    const g = e.target.closest('[data-tt-go]'); if (g) { const p = ppl.find((q) => q.id === g.dataset.ttGo); if (p) goTo(p.miles); return; }
+    if (e.target.closest('[data-tt-close]')) { showCard(null); return; }
+    const d = e.target.closest('.tt-dot'); if (d && !moved) { const p = ppl.find((q) => q.id === d.dataset.who); showCard(pick === p?.id ? null : p); }
+  });
+  // slide and zoom the race bar (drag, wheel, pinch); the map itself is untouched
+  const ptrs = new Map(); let moved = false, start = null;
+  const clamp = () => { const span = Math.min(hi - lo, end || hi); if (lo < 0) { lo = 0; hi = span; } if (end && hi > end) { hi = end; lo = Math.max(0, end - span); } };
+  plot.addEventListener('pointerdown', (e) => { ptrs.set(e.pointerId, e.clientX); moved = false; start = { lo, hi, xs: [...ptrs.values()] }; });
+  plot.addEventListener('pointermove', (e) => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, e.clientX); const W = plot.clientWidth, xs = [...ptrs.values()];
+    if (xs.length === 1 && start.xs.length === 1) { const dx = xs[0] - start.xs[0]; if (Math.abs(dx) > 4) moved = true; if (!moved) return; const sh = -dx / W * (start.hi - start.lo); lo = start.lo + sh; hi = start.hi + sh; }
+    else if (xs.length === 2 && start.xs.length === 2) { moved = true; const f = Math.abs(start.xs[1] - start.xs[0]) / Math.max(20, Math.abs(xs[1] - xs[0])); const c = (start.lo + start.hi) / 2, span = Math.max(0.3, Math.min(end || 1e9, (start.hi - start.lo) * f)); lo = c - span / 2; hi = c + span / 2; }
+    clamp(); draw();
+  });
+  const up = (e) => { ptrs.delete(e.pointerId); start = { lo, hi, xs: [...ptrs.values()] }; setTimeout(() => { if (!ptrs.size) moved = false; }, 0); };
+  plot.addEventListener('pointerup', up); plot.addEventListener('pointercancel', up);
+  plot.addEventListener('wheel', (e) => {
+    e.preventDefault(); const W = plot.clientWidth, r = plot.getBoundingClientRect(), at = lo + (e.clientX - r.left) / W * (hi - lo);
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { const sh = e.deltaX / W * (hi - lo); lo += sh; hi += sh; }
+    else { const f = Math.exp(e.deltaY * 0.0015), span = Math.max(0.3, Math.min(end || 1e9, (hi - lo) * f)); lo = at - (at - lo) / (hi - lo) * span; hi = lo + span; }
+    clamp(); draw();
+  }, { passive: false });
+  new ResizeObserver(draw).observe(plot);
+  fit(); draw();
 }
 
 // A climb (Everest): metres climbed become the route mile at that height, from the pack's own route profile.
@@ -122,7 +198,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=board1221c', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -210,7 +286,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=maps1219', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];
@@ -223,7 +299,10 @@ export async function open(run, ctx = {}) {
   if (atw && !show) { wait.textContent = 'Your Around the World start isn\'t set yet. Set your Home Base in the InneRISE app, then open this map again.'; frame.remove(); frame = null; return; }
   await loaded;
   if (frame !== myFrame) return;
-  if (!atw) prep.then((pr) => { if (frame === myFrame && !stage.querySelector('.mapview-board')) stage.insertAdjacentHTML('beforeend', board(run, ctx, pr)); });
+  if (!atw) prep.then(async (pr) => {
+    const prof = await trackerProfile(pack, pr);
+    if (frame === myFrame && !stage.querySelector('.trail-tracker')) tracker(stage, run, ctx, pack, pr, prof, (miles) => { if (port) send('goTo', { miles }); });
+  });
 
   // The close-up terrain, one regional part at a time, the one around this person first (the app's order), only after the
   // overview is on screen and only while the map stays open. The browser keeps parts it already downloaded.

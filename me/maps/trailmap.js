@@ -52,6 +52,8 @@ const SCHEMA = {
     meZoom: num(5, 16),   // optional: the zoom the map opens at on the participant and returns to on recenter (default ME_ZOOM)
   }, ['pack', 'participants']),
   recenter: obj({}), whole: obj({}),
+  // the website's Trail Tracker (Ethan 12-21): fly to a participant's place, in the same miles as show's participants
+  goTo: obj({ miles: num(0, 1e5) }, ['miles']),
   // a downloaded regional detail file, by its manifest.detailChunks path (only files the pack lists are accepted)
   // an optional finer height file (manifest.hiresElevation) that has just been downloaded (on, the default) or deleted (on: false)
   hiresElevation: obj({ pack: obj({ id: str(48, /^[a-z0-9][a-z0-9-]*$/) }, ['id']), path: str(120, /^hires\/[a-z0-9_-]+\.pmtiles$/), on: bool }, ['pack', 'path']),
@@ -908,6 +910,10 @@ async function handle(type, pl) {
       attribution: P.man.attribution, reached: discovered + 1 }); });
   } else if (type === 'recenter') { if (S) recenter(true); }
   else if (type === 'whole') { if (S) whole(true); }
+  else if (type === 'goTo') {
+    if (!S || !P) return; const nps = toNps(pl.miles), z = meZoomFor();
+    map.easeTo({ center: pointAt(nps), zoom: z, ...(P.dem ? { pitch: pitchFor(z), bearing: bearingAt(nps) } : {}), padding: pad(), duration: P.dem ? 1100 : 700, essential: true });
+  }
   else if (type === 'hiresElevation') {
     if (!P?.dem || pl.pack.id !== P.id || !(P.man.hiresElevation || []).some((c) => c.path === pl.path)) return;
     const on = pl.on !== false, has = P.hires.some((f) => f.path === pl.path);
