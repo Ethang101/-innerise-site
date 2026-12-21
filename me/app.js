@@ -346,7 +346,7 @@ function challengeCard(c) {
     const lead = rows[0];
     const shown = section() === 'challenges' ? rows : rows.filter((r, i) => i < 3 || r.user_id === me);
     // a long board scrolls inside its card at about half the height (Ethan 12-21 5:36 PM), starting at your row
-    const scroll = section() === 'challenges' && shown.length > 6;
+    const scroll = section() === 'challenges';   // the cap below only bites when the board is taller than it
     board = `<div class="mc-board${scroll ? ' mc-scroll' : ''}"${scroll ? ` data-board="${esc(c.id)}"` : ''}>${shown.map((r) => {
       const n = nameOf(r.user_id);
       const mine = r.user_id === me;
