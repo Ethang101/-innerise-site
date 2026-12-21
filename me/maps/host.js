@@ -52,7 +52,7 @@ async function trackerProfile(pack, pr) {
   const m = pr?.route?.properties?.miles, e = pr?.route?.properties?.elevM;
   if (Array.isArray(m) && Array.isArray(e) && m.length > 1 && m.length === e.length) return { q: m.map(Number), h: e.map(Number), nps: true };
   try {   // trails whose pack has no heights: the website's own profile file (route miles, feet), when there is one
-    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221c`, import.meta.url).href);
+    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221d`, import.meta.url).href);
     if (r.ok) { const j = await r.json(); if (Array.isArray(j.q) && Array.isArray(j.ft) && j.q.length > 1) return { q: j.q.map(Number), h: j.ft.map((x) => x / 3.28084), a2n: Array.isArray(j.appToNps) && j.appToNps.length > 1 ? j.appToNps : null }; }
   } catch { /* none */ }
   return null;
@@ -232,7 +232,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221c', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221d', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -320,7 +320,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221c', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221d', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];
@@ -335,7 +335,7 @@ export async function open(run, ctx = {}) {
   if (frame !== myFrame) return;
   if (!atw) prep.then(async (pr) => {
     const prof = await trackerProfile(pack, pr);
-    if (frame === myFrame && pack.id !== 'everest' && !stage.querySelector('.trail-tracker')) tracker(stage, run, ctx, pack, pr, prof, (miles, bottom) => { if (port) send('goTo', { miles, bottom }); });
+    if (frame === myFrame && !stage.querySelector('.trail-tracker')) tracker(stage, run, ctx, pack, pr, prof, (miles, bottom) => { if (port) send('goTo', { miles, bottom }); });
   });
 
   // The close-up terrain, one regional part at a time, the one around this person first (the app's order), only after the
@@ -353,12 +353,12 @@ export async function open(run, ctx = {}) {
         else {
           const pr = await prep;
           const p = { pack, participants: participants(run, pr?.climb), view: 'me', units: ctx.units === 'km' ? 'km' : 'mi',
-            insets: { top: 0, right: 0, bottom: pack.id === 'everest' ? 0 : (innerWidth <= 700 ? 152 : 178), left: 0 } };   // above the Trail Tracker bar
+            insets: { top: 0, right: 0, bottom: innerWidth <= 700 ? 152 : 178, left: 0 } };   // above the Trail Tracker bar
           const reached = seenStops(run);
           if (reached > 0) p.reached = reached;
           send('show', p);
           // the bar's height changes between phone and computer sizes: keep the map's scale and names above it on resize
-          if (pack.id !== 'everest') {
+          {
             let small = innerWidth <= 700;
             addEventListener('resize', () => { const now = innerWidth <= 700; if (now === small || frame !== myFrame) return; small = now;
               p.insets = { ...p.insets, bottom: now ? 152 : 178 }; delete p.view; send('show', p); });
