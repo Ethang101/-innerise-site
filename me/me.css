@@ -521,3 +521,44 @@ a.mc-day-link:hover { text-decoration: underline; }
 .stat-kind { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sky); margin-bottom: 1px; }
 .stat-kind.hue-coral { color: var(--coral); } .stat-kind.hue-mint { color: var(--g-mint); } .stat-kind.hue-gold { color: var(--gold); } .stat-kind.hue-violet { color: var(--violet); }
 .stat-tile.is-empty .stat-when { margin-top: 2px; }
+
+/* Start an adventure + invite people (Ethan 12-21 6:13 PM). Glass, no borders; chosen = lit. */
+.adv-start { padding: 18px 20px 20px; margin-bottom: 24px; }
+.adv-start-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.adv-start-head h2 { flex: 1; margin: 0; font-family: var(--display); font-size: 22px; }
+.adv-start-x { min-height: 34px; padding: 0 14px; font-size: 14px; }
+.adv-start .group-title { margin: 14px 2px 8px; font-size: 12px; }
+.adv-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.adv-pick { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border: 0; border-radius: 14px; cursor: pointer; color: #fff; font: inherit; text-align: left;
+  background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 6px rgba(0, 0, 0, 0.18); }
+.adv-pick:hover { background: rgba(255, 255, 255, 0.14); }
+.adv-pick-art { width: 52px; height: 52px; flex: none; }
+.adv-pick-art.big { width: 72px; height: 72px; }
+.adv-pick-text { display: flex; flex-direction: column; min-width: 0; }
+.adv-pick-text b, .adv-start-pick b { font-size: 15.5px; }
+.adv-pick-text small, .adv-start-pick small { font-size: 13px; color: var(--quiet); }
+.adv-start-pick { display: flex; align-items: center; gap: 14px; margin: 2px 0 14px; }
+.adv-start-pick div { display: flex; flex-direction: column; }
+.adv-ways { display: flex; flex-wrap: wrap; gap: 8px; }
+.adv-way, .adv-person { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border: 0; border-radius: 12px; cursor: pointer;
+  color: #fff; font: inherit; font-size: 14px; font-weight: 600; background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 6px rgba(0, 0, 0, 0.18); }
+.adv-way:hover, .adv-person:hover { background: rgba(255, 255, 255, 0.13); }
+.adv-way.is-on, .adv-person.is-on { background: linear-gradient(180deg, rgba(120, 170, 255, 0.42), rgba(70, 110, 220, 0.32));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 14px rgba(110, 160, 255, 0.28), 0 2px 6px rgba(0, 0, 0, 0.2); }
+.adv-person { padding-left: 6px; }
+.adv-person .adv-face { margin: 0; }
+.adv-people { display: flex; flex-wrap: wrap; gap: 8px; max-height: 220px; overflow-y: auto; padding: 2px; scrollbar-width: thin; }
+.adv-start-note { margin: 10px 2px 4px; font-size: 14px; color: var(--quiet); }
+.adv-field { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 14px; color: var(--quiet); }
+.adv-field input { flex: 1; min-height: 38px; padding: 0 12px; border: 0; border-radius: 12px; color: #fff; font: inherit;
+  background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25); }
+.adv-start-go { display: flex; width: 100%; justify-content: center; margin-top: 18px; min-height: 44px; font-size: 16px; }
+.adv-start-go:disabled { opacity: 0.55; cursor: default; }
+.adv-flash { margin: -10px 0 16px; font-weight: 600; color: var(--g-mint); }
+.adv-invite { margin-top: 10px; padding-top: 4px; }
+.adv-invite .group-title { margin: 8px 2px 8px; font-size: 12px; }
+.adv-invite-btns { display: flex; gap: 10px; align-items: center; }
+.adv-invite-btns .adv-start-go { flex: 1; margin-top: 12px; }
+.adv-invite-btns .adv-start-x { margin-top: 12px; }
+@media (max-width: 700px) { .adv-start-head h2 { font-size: 17px; white-space: nowrap; text-align: center; } .adv-field { flex-direction: column; align-items: stretch; gap: 6px; } }

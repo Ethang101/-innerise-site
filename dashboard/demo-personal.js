@@ -19,6 +19,10 @@ export const PERSONAL_SIGNATURES = {
   adventure_home: { args: [], required: [] },
   adventure_start_point: { args: ['run'], required: ['run'] },
   adventure_leave: { args: ['run'], required: ['run'] },
+  adventure_start: { args: ['template', 'who', 'people', 'local_day'], required: ['template'] },
+  adventure_start_experience: { args: ['template', 'mode', 'who', 'people', 'from_run', 'label', 'entry_until', 'late_join', 'verification', 'local_day'], required: ['template', 'mode'] },
+  adventure_start_mode: { args: ['template', 'mode', 'who', 'people', 'local_day'], required: ['template', 'mode'] },
+  adventure_invite_more: { args: ['run', 'people', 'request_id'], required: ['run', 'people'] },
   adventure_pause: { args: ['run', 'request_id'], required: ['run'] },
   adventure_resume: { args: ['run', 'request_id'], required: ['run'] },
   adventure_switch: { args: ['pause_run', 'resume_run', 'template', 'who', 'people', 'local_day', 'request_id'], required: ['pause_run'] },
@@ -41,6 +45,27 @@ const entry = (key, value, unit, d) => ({ id: `${key}${d}`, stat_key: key, value
 
 const day = (d) => new Date(Date.now() + d * DAY).toISOString().slice(0, 10);
 
+// Some of the adventures the app offers (the demo's stand-in for adventure_home's templates).
+const DEMO_TEMPLATES = [
+  { id: 'around_the_world', title: 'Around the World', measure: 'distance', target: 40075017, who: ['solo'], status: 'on', kind: 'route' },
+  { id: 'appalachian_trail', title: 'Appalachian Trail', measure: 'distance', target: 2197.4 * MI, who: ['solo', 'friends', 'family'], status: 'on', kind: 'trail',
+    modes: ['shared_goal', 'side_by_side', 'compete'] },
+  { id: 'west_highland_way', title: 'West Highland Way', measure: 'distance', target: 96 * MI, who: ['solo', 'friends'], status: 'on', kind: 'trail' },
+  { id: 'colorado_trail', title: 'Colorado Trail', measure: 'distance', target: 486 * MI, who: ['solo', 'friends', 'family'], status: 'on', kind: 'trail' },
+  { id: 'climb_everest', title: 'Mount Everest', measure: 'elevation', target: 8849, who: ['solo', 'friends'], status: 'on', kind: 'mountain',
+    modes: ['shared_goal', 'side_by_side', 'compete'] },
+  { id: 'climb_kilimanjaro', title: 'Kilimanjaro', measure: 'elevation', target: 5895, who: ['solo', 'friends'], status: 'on', kind: 'mountain' },
+];
+let demoRuns = 0;
+function demoStart(list, template, mode, who, people) {
+  const t = DEMO_TEMPLATES.find((x) => x.id === template); if (!t) return err('not_found');
+  if (mode === 'solo' && list.some((r) => r.template_id === template && !r.completed_on && r.mode === 'solo')) return err('already_on');
+  const names = ['Casey', 'Morgan', 'Taylor'];
+  list.push({ id: `n${(demoRuns += 1)}`, template_id: t.id, title: t.title, measure: t.measure, target: t.target, stops: [], status: 'active', my_state: 'active',
+    mode, who, started_on: day(0), total: 0, completed_on: null, reached: [],
+    members: [{ name: 'You', total: 0, me: true, slot: 0 }, ...(people || []).map((u, i) => ({ name: names[Number(String(u).slice(1))] || 'Friend', user_id: u, total: 0, slot: i + 1 }))] });
+  return { ok: true, run: `n${demoRuns}` };
+}
 export function seedPersonal(db, start) {
   const child = start === 'child';
   db.personal = {
@@ -237,10 +262,17 @@ export function personalFunctions(h) {
     },
 
     adventure_home() {
-      return { enabled: true, templates: [], mine: P().adventures, invitations: [], regions: [{ code: 'us-mi', name: 'Michigan' }], home_region: 'us-mi',
+      return { enabled: true, templates: DEMO_TEMPLATES, mine: P().adventures, invitations: [], regions: [{ code: 'us-mi', name: 'Michigan' }], home_region: 'us-mi',
         compete: true, side_by_side: true };
     },
 
+    adventure_start({ template, who, people }) { return demoStart(P().adventures, template, who === 'solo' ? 'solo' : 'shared_goal', who, people); },
+    adventure_start_experience({ template, mode, who, people }) { return demoStart(P().adventures, template, mode, who, people); },
+    adventure_start_mode({ template, mode, who, people }) { return demoStart(P().adventures, template, mode, who, people); },
+    adventure_invite_more({ run, people }) {
+      const r = P().adventures.find((a) => a.id === run); if (!r) return err('not_found');
+      return { ok: true, invited: (people || []).length };
+    },
     adventure_pause({ run }) {
       const r = P().adventures.find((a) => a.id === run); if (!r) return err('not_found');
       if (r.template_id === 'around_the_world') return err('always_on');

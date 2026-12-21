@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=stat1221');
+    const { createDemoClient } = await import('./demo.js?v=start1221');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -719,6 +719,15 @@ export const rpc = {
   // Pause / Resume, the app's own calls (Adventures.swift): a new request id per tap. adventure_switch pauses the running trail and resumes this one in one step.
   adventurePause: (run) => call('adventure_pause', { run, request_id: crypto.randomUUID() }),
   adventureLeave: (run) => call('adventure_leave', { run }),
+  // Start and invite, the app's own calls and fields (Adventures.swift startChecked / startExperience / startMode / inviteMore).
+  adventureStart: (template, who, people) => call('adventure_start', { template, who, people, local_day: new Date().toLocaleDateString('en-CA') }),
+  adventureStartExperience: (template, mode, who, people, label, entryUntil, lateJoin) => call('adventure_start_experience', {
+    template, mode, who, people, from_run: null, label: label || null, entry_until: entryUntil || null, late_join: lateJoin,
+    verification: 'standard', local_day: new Date().toLocaleDateString('en-CA') }),
+  adventureStartMode: (template, mode, who, people) => call('adventure_start_mode', { template, mode, who, people, local_day: new Date().toLocaleDateString('en-CA') }),
+  adventureSwitchStart: (pauseRun, template, who, people) => call('adventure_switch', { pause_run: pauseRun, template, who, people,
+    local_day: new Date().toLocaleDateString('en-CA'), request_id: crypto.randomUUID() }),
+  adventureInviteMore: (run, people) => call('adventure_invite_more', { run, people, request_id: crypto.randomUUID() }),
   adventureResume: (run) => call('adventure_resume', { run, request_id: crypto.randomUUID() }),
   adventureSwitch: (pauseRun, resumeRun) => call('adventure_switch', { pause_run: pauseRun, resume_run: resumeRun, local_day: new Date().toLocaleDateString('en-CA'), request_id: crypto.randomUUID() }),
   // Around the World's saved start (the app's own call, contract 3.5): the person's own start point only.

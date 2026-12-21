@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1221c';
-import * as API from '../dashboard/api.js?v=api1221c'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1221c';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1221d';
+import * as API from '../dashboard/api.js?v=api1221d'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1221d';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
@@ -751,7 +751,7 @@ function homePage() {
   const chSection = `<section class="home-ch" aria-labelledby="me-ch">
     <div class="sec-head"><h2 class="sec-title" id="me-ch">Challenges</h2><span class="sec-note">${challenges.length ? `${challenges.length} in all` : ''}</span></div>
     ${challenges.length ? `<div class="mc-grid">${[...running, ...invites].map(challengeCard).join('')}</div>`
-    : `<div class="mc-card empty">${art('challenge-steps', 'empty-art')}<p class="empty-title">No Challenges right now</p><p class="empty-text">Start one in the InneRISE app.</p></div>`}
+    : `<div class="mc-card empty">${art('category-personal-growth', 'empty-art')}<p class="empty-title">No Challenges right now</p><p class="empty-text">Start one in the InneRISE app.</p></div>`}
   </section>`;
 
   // Around the World globe card, next to Virtual Adventures (Ethan 12-18 2:36 PM): a big globe picture, not stretched.
@@ -764,6 +764,9 @@ function homePage() {
         <div class="globe-sub">${esc(measureText(atw.template.measure, Math.min(Number(atw.total) || 0, Number(atw.template.target) || Infinity)))}${isPaused(atw) ? ' · PAUSED' : ''}</div>
         ${nextStop(atw) ? `<div class="globe-sub">Next: ${esc(nextStop(atw).name)}</div>` : ''}
         <button type="button" class="btn globe-open" data-act="open-map" data-run="${esc(atw.id)}">Open globe</button>`
+    : S.adventures && rpc.adventureStart && S.role !== 'child' ? `<p class="globe-sub">Walk, run or ride your way around the planet, starting from home.</p>
+        ${(S.atwStart || {}).problem ? `<p class="form-error" role="alert">${esc(S.atwStart.problem)}</p>` : ''}
+        <button type="button" class="btn globe-open" data-act="atw-start"${(S.atwStart || {}).busy ? ' disabled' : ''}>${(S.atwStart || {}).busy ? 'Starting…' : 'Start Around the World'}</button>`
     : `<p class="globe-sub">${S.adventures ? 'Start Around the World in the InneRISE app to see your trip on the globe.' : 'Loading…'}</p>`}</div>
     </div></section>`;
 
@@ -776,7 +779,7 @@ function homePage() {
         <div class="track"><span style="width:${advPct(r).toFixed(2)}%"></span></div>
         <div class="adv-mini-sub">${g.length > 1 ? `${g.length} races · best ${advPct(r).toFixed(1)}%` : `${esc(measureText(r.template.measure, Math.min(Number(r.total) || 0, Number(r.template.target) || Infinity)))} · ${advPct(r).toFixed(1)}%`}</div></div></a>`;
   }).join('')
-    : `<p class="side-empty">${S.adventures ? 'Start one in the InneRISE app.' : 'Loading…'}</p>`}
+    : `<p class="side-empty">${S.adventures ? (rpc.adventureStart && S.role !== 'child' ? `<a class="side-link" href="${esc(sectionUrl('adventures'))}&start=1">Start an adventure</a>` : 'Start one in the InneRISE app.') : 'Loading…'}</p>`}
   </div></section>`;
 
   const statCard = `<section class="side-block" aria-labelledby="me-st"><div class="sec-head"><h2 class="sec-title" id="me-st">My Stats</h2><a class="side-link" href="${esc(sectionUrl('stats'))}">All</a></div><div class="side-card stat-side">
@@ -925,6 +928,107 @@ function advState(r, paused) {
 }
 const ADV_REFUSAL = { trail_active: "You're already on another trail. Pause it first.", not_found: "This adventure isn't available any more.",
   not_active: "This adventure isn't running right now.", mountain_limit: "You're already climbing 3 mountains on your own. Pause one to start another. Group climbs don't count toward the 3." };
+// Start an adventure and invite people (Ethan 12-21 6:13 PM): the app's own ways, words and calls
+// (AdventuresViews.swift AdventureStartSheet, Adventures.swift startChecked / startExperience / startMode / inviteMore).
+const ADV_GROUP_MODES = ['shared_goal', 'side_by_side', 'compete'];
+const MODE_WORD = { solo: 'Just you', shared_goal: 'Shared Goal', side_by_side: 'Side by Side', compete: 'Compete' };
+const MODE_NOTE = {
+  solo: 'Your own journey. Your activity moves you along.',
+  shared_goal: 'Everyone\'s activity adds up to one journey.',
+  side_by_side: 'Everyone accepts first. Each person\'s own activity carries their own journey, and you can cheer each other on.',
+  compete: 'A race. Each day counts from the start, so nobody starts ahead.' };
+const ADV_START_REFUSAL = { ...ADV_REFUSAL, needs_source: "Your activity can't count yet. Connect Apple Health, Garmin or Fitbit in the InneRISE app first.",
+  update_app: 'Update InneRISE to start this adventure.', already_on: "You're already on this adventure.", not_available: "That isn't available right now.",
+  child_sponsored: 'This adventure is for adults.', too_many: "That's more people than this kind of group allows.", solo: 'A Solo adventure is just you.',
+  entry_closed: 'The entry deadline for this has passed.' };
+const isClimbT = (t) => t && (t.kind === 'mountain' || t.kind === 'climbing');
+const advTemplates = () => ((S.adventures || {}).templates || []).filter((t) => t && t.id && (t.status === 'on' || t.status === 'testing' || t.status == null));
+function advWays(t) {
+  const who = Array.isArray(t.who) ? t.who : ['solo'];
+  if (!who.some((w) => w !== 'solo')) return ['solo'];
+  const home = S.adventures || {};
+  const modes = (Array.isArray(t.modes) ? t.modes : []).filter((m) => ADV_GROUP_MODES.includes(m));
+  const all = modes.length ? ['solo', ...ADV_GROUP_MODES.filter((m) => modes.includes(m))] : ['solo', 'shared_goal'];
+  return all.filter((m) => (m !== 'side_by_side' || home.side_by_side === true) && (m !== 'compete' || home.compete === true));
+}
+const myPeople = () => ((S.overview || {}).connections || []).filter((c) => c && c.status === 'accepted' && c.user_id);
+const personName = (c) => [c.first_name, c.last_name].filter(Boolean).join(' ') || c.display_name || 'Friend';
+function peoplePicker(picked, act, skip = []) {
+  const list = myPeople().filter((c) => !skip.includes(c.user_id));
+  if (!list.length) return '<p class="adv-start-note">Add Connections in the InneRISE app first, then invite them here.</p>';
+  return `<div class="adv-people">${list.map((c) => `<button type="button" class="adv-person${picked.includes(c.user_id) ? ' is-on' : ''}" data-act="${act}" data-uid="${esc(c.user_id)}" aria-pressed="${picked.includes(c.user_id)}">
+    <span class="adv-face">${initial(personName(c))}</span><span>${esc(personName(c))}</span>${picked.includes(c.user_id) ? '<b aria-hidden="true">✓</b>' : ''}</button>`).join('')}</div>`;
+}
+function advStartPanel() {
+  const k = S.advStart; if (!k) return '';
+  const mine = ((S.adventures || {}).mine || []).filter((r) => !r.completed_on && ['active', 'paused'].includes(r.status));
+  const close = '<button type="button" class="btn adv-start-x" data-act="adv-start-close">Cancel</button>';
+  if (!k.tid) {
+    const list = advTemplates().filter((t) => !(t.id === 'around_the_world' && mine.some((r) => advTid(r) === 'around_the_world')));
+    const tile = (t) => `<button type="button" class="adv-pick" data-act="adv-start-pick" data-tid="${esc(t.id)}">${art(adventureArt(t), 'adv-pick-art')}
+      <span class="adv-pick-text"><b>${esc(String(t.title).replace(/:.*$/, ''))}</b><small>${esc(measureText(t.measure, Number(t.target) || 0, false))}</small></span></button>`;
+    const groups = [['Around the World', list.filter((t) => t.id === 'around_the_world')], ['Trails and routes', list.filter((t) => t.id !== 'around_the_world' && !isClimbT(t))],
+      ['Mountains', list.filter(isClimbT)]].filter(([, l]) => l.length);
+    return `<section class="side-card adv-start"><div class="adv-start-head"><h2>Start an adventure</h2>${close}</div>
+      ${groups.length ? groups.map(([title, l]) => `<h3 class="group-title">${esc(title)}</h3><div class="adv-pick-grid">${l.map(tile).join('')}</div>`).join('')
+        : '<p class="adv-start-note">No adventures are open to start right now.</p>'}</section>`;
+  }
+  const t = advTemplates().find((x) => x.id === k.tid); if (!t) return '';
+  const ways = advWays(t); if (!ways.includes(k.mode)) k.mode = ways[0];
+  const group = k.mode !== 'solo', exp = group && !isClimbT(t);
+  const ready = !k.busy && (!group || k.people.length);
+  return `<section class="side-card adv-start"><div class="adv-start-head"><button type="button" class="btn adv-start-x" data-act="adv-start-back">Back</button><h2>Start an adventure</h2>${close}</div>
+    <div class="adv-start-pick">${art(adventureArt(t), 'adv-pick-art big')}<div><b>${esc(String(t.title).replace(/:.*$/, ''))}</b><small>${esc(measureText(t.measure, Number(t.target) || 0, false))}</small></div></div>
+    ${ways.length > 1 ? `<div class="adv-ways">${ways.map((m) => `<button type="button" class="adv-way${m === k.mode ? ' is-on' : ''}" data-act="adv-start-way" data-mode="${m}" aria-pressed="${m === k.mode}">${MODE_WORD[m]}</button>`).join('')}</div>` : ''}
+    <p class="adv-start-note">${esc(MODE_NOTE[k.mode] || '')}</p>
+    ${group ? `<h3 class="group-title">Invite</h3>${peoplePicker(k.people, 'adv-start-person')}` : ''}
+    ${exp ? `<label class="adv-field"><span>Name (optional)</span><input type="text" maxlength="40" data-adv-label value="${esc(k.label || '')}" placeholder="${esc(String(t.title).replace(/:.*$/, ''))}"></label>
+      <h3 class="group-title">People who join later</h3><div class="adv-ways">${[['from_start', 'From the start'], ['from_join', 'From the day they join']].map(([v, w]) => `<button type="button" class="adv-way${k.late === v ? ' is-on' : ''}" data-act="adv-start-late" data-v="${v}">${w}</button>`).join('')}</div>
+      ${k.mode === 'compete' ? `<h3 class="group-title">Entries close</h3><div class="adv-ways">${[[0, 'Never'], [7, '1 week'], [14, '2 weeks'], [30, '1 month']].map(([v, w]) => `<button type="button" class="adv-way${k.days === v ? ' is-on' : ''}" data-act="adv-start-days" data-v="${v}">${w}</button>`).join('')}</div>` : ''}` : ''}
+    ${k.problem ? `<p class="form-error" role="alert">${esc(k.problem)}</p>` : ''}
+    ${k.switchTo ? `<p class="adv-start-note">${esc(k.switchTo.title)} is your active trail. Pausing it keeps everything it has.</p>
+      <button type="button" class="btn adv-start-go" data-act="adv-start-switch"${k.busy ? ' disabled' : ''}>Pause ${esc(k.switchTo.title)} and start</button>`
+      : `<button type="button" class="btn adv-start-go" data-act="adv-start-go"${ready ? '' : ' disabled'}>${k.busy ? 'Starting…' : group ? 'Invite and Start' : 'Start'}</button>`}
+  </section>`;
+}
+async function advReload() {
+  S.adventures = await rpc.adventures().then((v) => withTemplates(v || {})).catch(() => S.adventures); setWorldProgress(S.adventures.mine || []);
+}
+async function advStartGo(viaSwitch) {
+  const k = S.advStart, t = advTemplates().find((x) => x.id === k.tid); if (!t) return;
+  const group = k.mode !== 'solo', kinds = (t.who || []).filter((w) => w !== 'solo'), who = group ? kinds[0] || 'team' : 'solo';
+  const people = group ? k.people : [];
+  k.busy = true; k.problem = null; render();
+  try {
+    if (viaSwitch) await rpc.adventureSwitchStart(k.switchTo.id, t.id, who, people);
+    else if (!group) await rpc.adventureStart(t.id, 'solo', []);
+    else if (!isClimbT(t)) {
+      const until = k.mode === 'compete' && k.days ? new Date(Date.now() + k.days * 864e5).toLocaleDateString('en-CA') : null;
+      await rpc.adventureStartExperience(t.id, k.mode, who, people, (k.label || '').trim(), until, k.late);
+    } else if ((t.modes || []).length) await rpc.adventureStartMode(t.id, k.mode, who, people);
+    else await rpc.adventureStart(t.id, who, people);
+    S.advStart = null; S.advFlash = `${String(t.title).replace(/:.*$/, '')} started.${group ? ' Invitations sent.' : ''}`;
+    await advReload();
+  } catch (e) {
+    const d = e && e.data, a = d && d.active_run, id = a && typeof a === 'object' ? a.id : a;
+    if (e && e.code === 'trail_active' && id && !viaSwitch) {
+      const other = ((S.adventures || {}).mine || []).find((x) => String(x.id).toLowerCase() === String(id).toLowerCase());
+      k.switchTo = { id, title: (a && a.title) || (other && other.template && other.template.title) || 'your other trail' };
+    } else k.problem = ADV_START_REFUSAL[e && e.code] || "That didn't go through. Try again in a moment.";
+    k.busy = false;
+  }
+  render();
+}
+function advInvitePanel(r) {
+  const k = S.advInvite; if (!k || k.run !== r.id) return '';
+  const skip = (r.members || []).map((m) => m && (m.user_id || m.id)).filter(Boolean);
+  if (k.sent) return `<div class="adv-invite"><p class="adv-start-note">Invitations sent.</p><button type="button" class="btn adv-start-x" data-act="adv-invite-close">Done</button></div>`;
+  return `<div class="adv-invite"><h3 class="group-title">Invite more people</h3>${peoplePicker(k.people, 'adv-invite-person', skip)}
+    ${k.problem ? `<p class="form-error" role="alert">${esc(k.problem)}</p>` : ''}
+    <div class="adv-invite-btns"><button type="button" class="btn adv-start-x" data-act="adv-invite-close">Cancel</button>
+    <button type="button" class="btn adv-start-go" data-act="adv-invite-send"${k.people.length && !k.busy ? '' : ' disabled'}>${k.busy ? 'Sending…' : 'Send invitations'}</button></div></div>`;
+}
+const toggleIn = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 async function advChange(run, how) {
   S.advState = S.advState || {}; const k = S.advState[run] = { ...(S.advState[run] || {}), busy: true, problem: null }; render();
   try {
@@ -945,7 +1049,12 @@ async function advChange(run, how) {
   render();
 }
 function adventuresPage() {
-  const head = pageHead('Virtual Adventures', 'Your adventures, with the same progress as the InneRISE app.');
+  const canStart = !!rpc.adventureStart && S.role !== 'child';
+  if (canStart && param('start') && !S.advStart && !S.advStartSeen) { S.advStartSeen = true; S.advStart = { tid: null, mode: 'solo', people: [], label: '', late: 'from_start', days: 0 }; }
+  const head = `<header class="page-head"><div class="page-head-text"><h1 class="page-title">Virtual Adventures</h1>
+    <p class="page-sub">Your adventures, with the same progress as the InneRISE app.</p></div>
+    ${S.adventures && !S.partError && canStart && !S.advStart ? '<button type="button" class="btn stat-edit" data-act="adv-start-open">Start an adventure</button>' : ''}</header>`
+    + (S.advFlash ? `<p class="adv-flash" role="status">${esc(S.advFlash)}</p>` : '') + advStartPanel();
   if (S.partError) return head + partError();
   if (!S.adventures) return head + loadingCard();
   const mine = (S.adventures.mine || []).filter((r) => r.template);
@@ -1004,6 +1113,7 @@ function adventuresPage() {
     const menu = k.open ? `<div class="adv-menu" role="menu">
         ${!atw && rpc.adventurePause ? (isP(r) ? `<button type="button" role="menuitem" data-act="adv-resume" data-run="${esc(r.id)}">Resume Adventure</button>`
           : `<button type="button" role="menuitem" data-act="adv-pause" data-run="${esc(r.id)}">Pause Adventure</button>`) : ''}
+        ${!atw && rpc.adventureInviteMore && r.mode && r.mode !== 'solo' ? `<button type="button" role="menuitem" data-act="adv-invite" data-run="${esc(r.id)}">Invite people</button>` : ''}
         ${!atw && rpc.adventureLeave ? (k.confirm ? `<div class="adv-confirm">Leave ${esc(t.title.replace(/:.*$/, ''))}? Your miles stay in My Stats.
             <span><button type="button" data-act="adv-leave-yes" data-run="${esc(r.id)}">Leave</button><button type="button" data-act="adv-menu" data-run="${esc(r.id)}">Cancel</button></span></div>`
           : `<button type="button" role="menuitem" data-act="adv-leave" data-run="${esc(r.id)}">Leave Adventure</button>`) : ''}
@@ -1016,7 +1126,7 @@ function adventuresPage() {
       <div class="adv-row-nums"><b>${esc(measureText(t.measure, total))}</b><span class="adv-row-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span>${many && r.started_on ? `<span class="adv-row-since">since ${esc(new Date(r.started_on + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span>` : ''}</div>
       <div class="track adv-row-track"><span style="width:${pct.toFixed(2)}%"></span></div>
       ${many && hasMap(r) ? `<button type="button" class="btn adv-map adv-row-map" data-act="open-map" data-run="${esc(r.id)}">Open map</button>` : ''}
-      ${st.problem ? `<p class="form-error" role="alert">${esc(st.problem)}</p>` : ''}${st.switchTo ? advState(r, true).note : ''}${menu}</div>`;
+      ${st.problem ? `<p class="form-error" role="alert">${esc(st.problem)}</p>` : ''}${st.switchTo ? advState(r, true).note : ''}${menu}${advInvitePanel(r)}</div>`;
   };
   const destCard = (rs) => {
     const t = rs[0].template, best = Math.max(...rs.map(advPct));
@@ -1032,7 +1142,7 @@ function adventuresPage() {
   };
   if (!mine.length) {
     return `${head}<section class="side-card empty-big">${art('adventure-around_the_world', 'empty-art')}<p class="empty-title">No adventures yet</p>
-      <p class="empty-text">Start one in the InneRISE app: Virtual Adventures.</p></section>`;
+      <p class="empty-text">${canStart ? 'Tap Start an adventure to begin one.' : 'Start one in the InneRISE app: Virtual Adventures.'}</p></section>`;
   }
   const filterBar = only && pick.length ? `<div class="adv-filter"><span>${esc(pick[0].template.title.replace(/:.*$/, ''))} · ${pick.length} ${pick.length === 1 ? 'race' : 'races'}</span>
     <a class="side-link" href="${esc(sectionUrl('adventures'))}">All adventures</a></div>` : '';
@@ -1160,6 +1270,31 @@ const ACTS = {
   async 'adv-pause'(el) { await advChange(el.dataset.run, 'pause'); },
   async 'adv-resume'(el) { await advChange(el.dataset.run, 'resume'); },
   async 'adv-switch'(el) { await advChange(el.dataset.run, 'switch'); },
+  'adv-start-open'() { S.advFlash = null; S.advMenu = {}; S.advStart = { tid: null, mode: 'solo', people: [], label: '', late: 'from_start', days: 0 }; render(); window.scrollTo(0, 0); },
+  'adv-start-close'() { S.advStart = null; render(); },
+  'adv-start-back'() { S.advStart = { ...S.advStart, tid: null, problem: null, switchTo: null }; render(); },
+  'adv-start-pick'(el) { S.advStart = { ...S.advStart, tid: el.dataset.tid, mode: 'solo', people: [], problem: null, switchTo: null }; render(); window.scrollTo(0, 0); },
+  'adv-start-way'(el) { S.advStart.mode = el.dataset.mode; S.advStart.problem = null; S.advStart.switchTo = null; render(); },
+  'adv-start-person'(el) { S.advStart.people = toggleIn(S.advStart.people, el.dataset.uid); render(); },
+  'adv-start-late'(el) { S.advStart.late = el.dataset.v; render(); },
+  'adv-start-days'(el) { S.advStart.days = Number(el.dataset.v); render(); },
+  async 'adv-start-go'() { await advStartGo(false); },
+  async 'adv-start-switch'() { await advStartGo(true); },
+  'adv-invite'(el) { S.advMenu = {}; S.advInvite = { run: el.dataset.run, people: [] }; render(); },
+  'adv-invite-close'() { S.advInvite = null; render(); },
+  'adv-invite-person'(el) { S.advInvite.people = toggleIn(S.advInvite.people, el.dataset.uid); render(); },
+  async 'adv-invite-send'() {
+    const k = S.advInvite; k.busy = true; k.problem = null; render();
+    try { await rpc.adventureInviteMore(k.run, k.people); k.sent = true; await advReload(); }
+    catch (e) { k.problem = ADV_START_REFUSAL[e && e.code] || "That didn't go through. Try again in a moment."; }
+    k.busy = false; render();
+  },
+  async 'atw-start'() {
+    S.atwStart = { busy: true }; render();
+    try { await rpc.adventureStart('around_the_world', 'solo', []); S.atwStart = null; await advReload(); }
+    catch (e) { S.atwStart = { problem: ADV_START_REFUSAL[e && e.code] || "That didn't go through. Try again in a moment." }; }
+    render();
+  },
   'stat-edit'() { S.statEdit = !S.statEdit; S.statProblem = null; render(); },
   async 'stat-toggle'(el) { const k = el.dataset.key; await statTrack(k, el.getAttribute('aria-pressed') !== 'true'); },
   'adv-menu'(el) { const id = el.dataset.run; S.advMenu = S.advMenu || {}; const k = S.advMenu[id] || {}; S.advMenu = { [id]: k.open && !k.confirm ? {} : { open: true } }; render(); },
@@ -1222,6 +1357,7 @@ app.addEventListener('submit', async (e) => {
     const box = app.querySelector(`[data-chat-input="${CSS.escape(id)}"]`); if (box) box.focus();
   }
 });
+app.addEventListener('input', (e) => { if (e.target.matches('[data-adv-label]') && S.advStart) S.advStart.label = e.target.value.slice(0, 40); });
 app.addEventListener('input', (e) => {
   const box = e.target.closest('[data-chat-input]'); if (!box) return;
   const k = S.chat[box.dataset.chatInput]; if (k) k.draft = box.value;
