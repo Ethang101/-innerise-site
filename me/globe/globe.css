@@ -9,7 +9,8 @@ body{background:radial-gradient(120% 70% at 50% 45%,#0a1634 0,#050a19 70%)}
 .bar{height:6px;border-radius:3px;background:#ffffff2e;margin:7px 0 6px}#next{color:#dbe6f5;font-size:14px;margin-bottom:9px}.bar i{display:block;width:20%;height:100%;border-radius:3px;background:#fff}
 .seg{display:flex;gap:6px;margin-top:7px}.seg button,#stop button{flex:1;padding:8px 2px;font:inherit;font-size:13px;color:#fff;border-radius:12px;border:1px solid #ffffff30;border-top-color:#ffffff59;background:linear-gradient(#3a5f8c,#223d66);box-shadow:0 2px 6px #0005}.seg button.on{background:linear-gradient(#83a9d6,#42699c);border-color:#ffffffa6}
 #sunrow{display:none;align-items:center;gap:10px;margin-top:9px;font-size:13px}#sun{flex:1;accent-color:#fff}body.sun #sunrow{display:flex}
-#credit{margin:8px 0 0;font-size:9.5px;line-height:1.3;color:#b9c7dd}
+#credit{display:none;margin:5px 0 0;font-size:9.5px;line-height:1.3;color:#b9c7dd;max-height:28vh;overflow-y:auto;overscroll-behavior:contain}#credit.open{display:block}
+#creditBtn{margin:8px 0 0;font-size:9.5px;line-height:1.3;color:#b9c7dd;cursor:pointer;width:max-content;position:relative}#creditBtn::after{content:"";position:absolute;inset:-7px -60px -13px -15px}
 #stop{left:14px;right:14px;margin:auto;max-width:380px;top:calc(var(--top,env(safe-area-inset-top,0px)) + 84px);padding:13px 15px;z-index:2}#stop[hidden]{display:none}#stop>div{display:flex;align-items:center;gap:13px}#stop img{width:92px;height:92px;object-fit:contain}#stop img[hidden],#stop p[hidden]{display:none}#stop b{font-size:18px;display:block}#stop span{display:block;color:#d4dfef;margin:2px 0 3px;font-size:14px}#stop em{font-style:normal;font-weight:600;font-size:14px}#stop p{margin:9px 0 0;font-size:14px;line-height:1.35;color:#e6eefa}#stop button{margin-top:11px;width:100%;padding:9px}
 @media (max-height:700px){#credit{font-size:8.5px}.seg{margin-top:5px}.seg button{padding:6px 2px}#card{padding:9px 13px 7px}}
 @media (min-width:700px){#head,#pick{right:auto;width:350px}#card{margin:0 auto}}
@@ -55,9 +56,9 @@ body.scened #head,body.scened #pick,body.scened #stop,body.scened #card{z-index:
 #hint b{color:#fff;font-weight:600}
 @media (min-width:900px) and (orientation:landscape){#hint{left:434px;right:76px;top:12px;max-width:640px}}
 
-/* the credits in a place's card, same lettering as on the start view: all of it where the card stands at the side, on phones the word Credits that opens it */
+/* the credits: only the word Credits, which opens them (Ethan 12-21 9:09 AM: the full list doesn't need to be there) */
 #stop>.credits{display:none}body.visit #stop>.credits{display:block;margin-top:8px}
 #stop .credits p{margin:0;font-size:9.5px;line-height:1.3;color:#b9c7dd}
 #stop .credits p:first-child{position:relative;width:max-content;cursor:pointer}#stop .credits p:first-child::after{content:"";position:absolute;inset:-7px -60px -13px -15px}
 #stop .credits p:last-child{display:none;margin-top:5px;max-height:28vh;overflow-y:auto;overscroll-behavior:contain}#stop .credits.open p:last-child{display:block}
-@media (min-width:900px) and (min-height:521px) and (orientation:landscape){#stop .credits p:first-child{display:none}#stop .credits p:last-child{display:block;margin-top:0}}
+

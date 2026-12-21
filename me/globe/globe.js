@@ -608,9 +608,11 @@ const menu = on => { $('#pick').hidden = !on; $('#head').setAttribute('aria-expa
 $('#sun').oninput = e => { hour = +e.target.value; document.querySelectorAll('#light button').forEach(b => b.classList.remove('on')); sun(); s.requestRender(); }; if (Q.has('sun')) document.body.classList.add('sun');
 setInterval(() => { if (mode === 'live' && hour === null) { sun(); if (scene) sceneLight(scene.q); s.requestRender(); } }, 60e3);
 const stop = $('#stop');
-// the credits while a place is open: the journey card with its credit line is away then, so the place's card carries the same text. Where there is room all of it, on phones the word Credits, which opens and closes it
+// the credits while a place is open: the journey card with its credit line is away then, so the place's card carries the same text, behind the word Credits, which opens and closes it
 const credits = document.createElement('div'); credits.className = 'credits'; credits.innerHTML = '<p role="button" tabindex="0" aria-expanded="false">Credits</p><p></p>'; credits.lastChild.textContent = $('#credit')?.textContent ?? ''; stop.append(credits);
 const openCredits = on => { credits.classList.toggle('open', on); credits.firstChild.setAttribute('aria-expanded', on); if (!on) credits.lastChild.scrollTop = 0; };
+// the start view's credits the same way: the word Credits, which opens and closes them (Ethan 12-21 9:09 AM)
+{ const c = $('#credit'), b = document.createElement('p'); if (c) { b.id = 'creditBtn'; b.textContent = 'Credits'; b.setAttribute('role', 'button'); b.tabIndex = 0; b.setAttribute('aria-expanded', 'false'); c.before(b); const t_ = () => { const on = !c.classList.contains('open'); c.classList.toggle('open', on); b.setAttribute('aria-expanded', on); if (!on) c.scrollTop = 0; }; b.onclick = t_; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t_(); } }; } }
 credits.firstChild.onclick = () => openCredits(!credits.classList.contains('open')); credits.firstChild.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCredits(!credits.classList.contains('open')); } };
 // Ethan 12-20 7:12 AM: on phones the how-to line takes too much room (pinch and drag come naturally), so it shows only with a mouse or trackpad
 if (matchMedia('(pointer: coarse)').matches) $('#hint').remove();
