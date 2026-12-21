@@ -57,19 +57,22 @@ html.mapview-open { overflow: hidden; }
 .tt-view { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
   background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 10px rgba(0, 0, 0, 0.22); white-space: nowrap; }
 .tt-view[aria-pressed="true"] { background: linear-gradient(180deg, rgba(120, 165, 255, 0.62), rgba(70, 110, 235, 0.5)); }
-.tt-of { font-style: normal; color: #c9d6ea; font-size: 13px; white-space: nowrap; }
+.tt-of, .tt-next { font-style: normal; color: #c9d6ea; font-size: 13px; white-space: nowrap; }
+.tt-next { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
 .tt-plot { position: relative; flex: 1; min-height: 0; touch-action: none; cursor: grab; }
 .tt-plot:active { cursor: grabbing; }
 .tt-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .tt-dots { position: absolute; inset: 0; }
 .tt-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
-  background: var(--c); box-shadow: 0 0 0 1.5px rgba(6, 10, 18, 0.75), 0 0 4px var(--c); }
-.tt-dot.is-me { width: 14px; height: 14px; margin: -7px 0 0 -7px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 7px var(--c); z-index: 2; }
-.tt-dot.is-pick { box-shadow: 0 0 0 2px #fff, 0 0 6px var(--c); z-index: 3; }
+  background: var(--c); box-shadow: 0 0 0 1.5px rgba(6, 10, 18, 0.6); }   /* solid, no glow (Ethan 3:42 PM) */
+.tt-dot.is-me { width: 14px; height: 14px; margin: -7px 0 0 -7px; z-index: 2;
+  background: radial-gradient(circle, #fff 0 2.6px, var(--c) 3px); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18); }
+.tt-dot.is-pick { box-shadow: 0 0 0 2px #fff; z-index: 3; }
 .tt-dot::before { content: ""; position: absolute; inset: -12px; }   /* a bigger touch area than the dot */
 .tt-lab { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; line-height: 1; color: #dbe6f5;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); pointer-events: none; font-variant-numeric: tabular-nums; }
 .tt-lab b { color: #fff; font-weight: 700; }
+.tt-lab i { font-style: normal; font-weight: 600; }
 .tt-up { bottom: calc(100% + 6px); }
 .tt-down { top: calc(100% + 6px); }
 .tt-left { left: -3px; transform: none; }
@@ -88,6 +91,7 @@ html.mapview-open { overflow: hidden; }
   .trail-tracker { left: 8px; right: 8px; bottom: 8px; height: 132px; padding: 7px 9px 5px; }
   .tt-view { height: 26px; padding: 0 10px; font-size: 12px; }
   .tt-of { font-size: 12px; }
+  .tt-next { display: none; }
   .tt-lab { font-size: 11px; }
   .tt-card { left: 4px; right: 4px; min-width: 0; }
 }

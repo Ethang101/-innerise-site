@@ -53,7 +53,7 @@ async function trackerProfile(pack, pr) {
   if (Array.isArray(m) && Array.isArray(e) && m.length > 1 && m.length === e.length) return { q: m.map(Number), h: e.map(Number), nps: true };
   try {   // trails whose pack has no heights: the website's own profile file (route miles, feet), when there is one
     const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221`, import.meta.url).href);
-    if (r.ok) { const j = await r.json(); if (Array.isArray(j.q) && Array.isArray(j.ft) && j.q.length > 1) return { q: j.q.map(Number), h: j.ft.map((x) => x / 3.28084), nps: true }; }
+    if (r.ok) { const j = await r.json(); if (Array.isArray(j.q) && Array.isArray(j.ft) && j.q.length > 1) return { q: j.q.map(Number), h: j.ft.map((x) => x / 3.28084), a2n: Array.isArray(j.appToNps) && j.appToNps.length > 1 ? j.appToNps : null }; }
   } catch { /* none */ }
   return null;
 }
@@ -73,8 +73,13 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
   const gapWords = (d) => climbing ? amount(Math.abs(d)) : `${fmt(Math.abs(km ? d / 1000 : d / MI), 1)} ${km ? 'kilometres' : 'miles'}`;
   // profile miles may be the official route's (NPS) while people are in app miles: stretch to the same length
   const pEnd = prof ? prof.q.at(-1) : 0, k = prof && end ? pEnd / end : 1;
+  const toP = (m) => {   // app miles -> profile miles, through the verified checkpoint pairs when the file has them
+    const t = prof?.a2n; if (!t) return m * k; if (m <= t[0][0]) return t[0][1];
+    for (let i = 1; i < t.length; i++) if (m <= t[i][0]) return t[i - 1][1] + (m - t[i - 1][0]) / (t[i][0] - t[i - 1][0]) * (t[i][1] - t[i - 1][1]);
+    return t.at(-1)[1] + (m - t.at(-1)[0]) * k;
+  };
   const hAt = (mi) => {
-    if (!prof) return 0; const x = mi * k, q = prof.q; if (x <= q[0]) return prof.h[0]; if (x >= q.at(-1)) return prof.h.at(-1);
+    if (!prof) return 0; const x = toP(mi), q = prof.q; if (x <= q[0]) return prof.h[0]; if (x >= q.at(-1)) return prof.h.at(-1);
     let lo = 0, hi = q.length - 1; while (lo < hi - 1) { const c = (lo + hi) >> 1; if (q[c] <= x) lo = c; else hi = c; }
     const f = (x - q[lo]) / (q[hi] - q[lo] || 1); return prof.h[lo] + f * (prof.h[hi] - prof.h[lo]);
   };
@@ -82,6 +87,8 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
   el.className = 'trail-tracker'; el.setAttribute('aria-label', 'Trail Tracker');
   el.innerHTML = `<div class="tt-head"><div class="tt-views" role="group" aria-label="Trail Tracker view">${TT_VIEWS.map(([v, t]) =>
     `<button type="button" class="tt-view" data-tt="${v}" aria-pressed="${v === 'all'}">${t === 'Entire Trail' && climbing ? 'Whole Climb' : t}</button>`).join('')}</div>
+    ${(() => { const st = (run.template?.stops || []).filter((x) => x && x.name && Number(x.at) > me.raw).sort((a, b) => a.at - b.at)[0];
+      return st ? `<em class="tt-next">Next: ${esc(st.name)}, ${amount(Number(st.at) - me.raw)}</em>` : ''; })()}
     <em class="tt-of">${end ? `of ${climbing ? amount(Number(pr?.route?.properties?.elevM?.at(-1)) || 0) : `${fmt(km ? end * 1.609344 : end, 0)} ${km ? 'km' : 'mi'}`}` : ''}</em></div>
     <div class="tt-plot"><svg class="tt-svg" aria-hidden="true"></svg><div class="tt-dots"></div></div><div class="tt-card" hidden></div>`;
   stage.append(el);
@@ -122,7 +129,7 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
       lastAt[side] = px;
       const al = px < 60 ? 'left' : px > W - 60 ? 'right' : 'mid';
       return `<button type="button" class="tt-dot${p.me ? ' is-me' : ''}${pick === p.id ? ' is-pick' : ''}" data-who="${esc(p.id)}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;--c:${p.color}" aria-label="${esc(p.label)}, ${amount(p.raw)}">
-        <span class="tt-lab tt-${side} tt-${al}"><b>${esc(p.label)}</b> ${amount(p.raw)}</span></button>`;
+        <span class="tt-lab tt-${side} tt-${al}"><b>${esc(p.label)}</b> <i style="color:${p.color}">${amount(p.raw)}</i></span></button>`;
     }).join('');
     const out = ppl.length - order.length;
     if (out > 0 && view !== 'whole') dots.insertAdjacentHTML('beforeend', `<span class="tt-more">${out} more off this view</span>`);
@@ -138,7 +145,7 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
   const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
   el.addEventListener('click', (e) => {
     const v = e.target.closest('[data-tt]'); if (v) { view = v.dataset.tt; el.querySelectorAll('[data-tt]').forEach((b) => b.setAttribute('aria-pressed', String(b === v))); fit(); draw(); return; }
-    const g = e.target.closest('[data-tt-go]'); if (g) { const p = ppl.find((q) => q.id === g.dataset.ttGo); if (p) goTo(p.miles); return; }
+    const g = e.target.closest('[data-tt-go]'); if (g) { const p = ppl.find((q) => q.id === g.dataset.ttGo); if (p) goTo(p.miles, el.offsetHeight + 24); return; }
     if (e.target.closest('[data-tt-close]')) { showCard(null); return; }
     const d = e.target.closest('.tt-dot'); if (d && !moved) { const p = ppl.find((q) => q.id === d.dataset.who); showCard(pick === p?.id ? null : p); }
   });
@@ -301,7 +308,7 @@ export async function open(run, ctx = {}) {
   if (frame !== myFrame) return;
   if (!atw) prep.then(async (pr) => {
     const prof = await trackerProfile(pack, pr);
-    if (frame === myFrame && !stage.querySelector('.trail-tracker')) tracker(stage, run, ctx, pack, pr, prof, (miles) => { if (port) send('goTo', { miles }); });
+    if (frame === myFrame && !stage.querySelector('.trail-tracker')) tracker(stage, run, ctx, pack, pr, prof, (miles, bottom) => { if (port) send('goTo', { miles, bottom }); });
   });
 
   // The close-up terrain, one regional part at a time, the one around this person first (the app's order), only after the
