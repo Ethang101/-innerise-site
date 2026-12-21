@@ -974,11 +974,11 @@ function adventuresPage() {
   const row = (r, many) => {
     const t = r.template, target = Number(t.target) || 0, total = Math.min(Number(r.total) || 0, target || Infinity), pct = advPct(r);
     const ppl = (r.members || []).filter((m) => m && m.name);
-    const names = ppl.length > 1 ? ppl.map((m) => (m.me ? 'You' : String(m.name).split(' ')[0])).join(', ') : '';
+    const firsts = ppl.map((m) => (m.me ? 'You' : String(m.name).split(' ')[0])).sort((x, y) => (x === 'You' ? -1 : y === 'You' ? 1 : 0));
+    const names = ppl.length > 1 ? firsts.slice(0, 4).join(', ') + (firsts.length > 4 ? ` +${firsts.length - 4}` : '') : '';
     const k = (S.advMenu || {})[r.id] || {};
     const tid = advTid(r), atw = tid === 'around_the_world' || !!r.completed_on;   // a finished one has only Open map
     const menu = k.open ? `<div class="adv-menu" role="menu">
-        ${hasMap(r) ? `<button type="button" role="menuitem" data-act="open-map" data-run="${esc(r.id)}">Open map</button>` : ''}
         ${!atw && rpc.adventurePause ? (isP(r) ? `<button type="button" role="menuitem" data-act="adv-resume" data-run="${esc(r.id)}">Resume Adventure</button>`
           : `<button type="button" role="menuitem" data-act="adv-pause" data-run="${esc(r.id)}">Pause Adventure</button>`) : ''}
         ${!atw && rpc.adventureLeave ? (k.confirm ? `<div class="adv-confirm">Leave ${esc(t.title.replace(/:.*$/, ''))}? Your miles stay in My Stats.
@@ -989,9 +989,10 @@ function adventuresPage() {
     return `<div class="adv-row${isP(r) ? ' paused' : ''}">
       <div class="adv-row-top"><span class="adv-faces">${(ppl.length ? ppl : [{ me: true }]).slice(0, 5).map(face).join('')}</span>
         <span class="adv-row-who"><span>${esc(whoLine(r))}${isP(r) ? ' <span class="adv-mini-tag">PAUSED</span>' : ''}</span>${names ? `<span class="adv-row-names">${esc(names)}</span>` : ''}</span>
-        <button type="button" class="adv-more" data-act="adv-menu" data-run="${esc(r.id)}" aria-label="More for this adventure" aria-expanded="${!!k.open}">•••</button></div>
+        ${atw ? '' : `<button type="button" class="adv-more" data-act="adv-menu" data-run="${esc(r.id)}" aria-label="More for this adventure" aria-expanded="${!!k.open}">•••</button>`}</div>
       <div class="adv-row-nums"><b>${esc(measureText(t.measure, total))}</b><span class="adv-row-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span>${many && r.started_on ? `<span class="adv-row-since">since ${esc(new Date(r.started_on + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span>` : ''}</div>
       <div class="track adv-row-track"><span style="width:${pct.toFixed(2)}%"></span></div>
+      ${many && hasMap(r) ? `<button type="button" class="btn adv-map adv-row-map" data-act="open-map" data-run="${esc(r.id)}">Open map</button>` : ''}
       ${st.problem ? `<p class="form-error" role="alert">${esc(st.problem)}</p>` : ''}${st.switchTo ? advState(r, true).note : ''}${menu}</div>`;
   };
   const destCard = (rs) => {
@@ -1003,7 +1004,7 @@ function adventuresPage() {
           <div class="adv-of">${esc(measureText(t.measure, Number(t.target) || 0, false))}${rs.length > 1 ? ` · ${rs.length} adventures` : ''}</div></div></div>
       ${rs.map((r) => row(r, rs.length > 1)).join('')}
       ${next ? `<div class="adv-foot"><b>Next:</b> ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}</div>` : ''}
-      ${hasMap(rs[0]) ? `<button type="button" class="btn adv-map" data-act="open-map" data-run="${esc(rs[0].id)}">Open map</button>` : ''}
+      ${rs.length === 1 && hasMap(rs[0]) ? `<button type="button" class="btn adv-map" data-act="open-map" data-run="${esc(rs[0].id)}">Open map</button>` : ''}
     </article>`;
   };
   if (!mine.length) {
@@ -1274,6 +1275,13 @@ app.addEventListener('click', (e) => {
     if (t) t.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
   });
 });
+// an open ••• menu closes on any tap outside it, or Esc (Ethan 12-21 6:10 PM)
+document.addEventListener('click', (e) => {
+  if (!S.advMenu || !Object.keys(S.advMenu).length) return;
+  if (e.target.closest('.adv-menu, .adv-more')) return;
+  S.advMenu = {}; render();
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.advMenu && Object.keys(S.advMenu).length) { S.advMenu = {}; render(); } });
 app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || !app.contains(el)) return;
