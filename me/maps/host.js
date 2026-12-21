@@ -54,13 +54,17 @@ function board(run, ctx, pr) {
     return `${num(km ? v / 1000 : v / MI, 1)} ${km ? 'km' : 'mi'}`;
   };
   // How far along the route (0-1): trail metres become route miles; a climb's height becomes its mile on the route.
+  // The run's own target (what the app counts to, e.g. 2,198 mi on the Appalachian Trail) comes first; the drawn route's length is the fallback.
+  const target = !climbing && Number(run.template?.target) > 0 ? Number(run.template.target) : 0;
   const frac = (raw) => {
+    if (target) return Math.max(0, Math.min(1, (Number(raw) || 0) / target));
     if (!(end > 0)) return null;
     const at = climbing ? pr.climb(Number(raw) || 0) : (Number(raw) || 0) / MI;
     return Math.max(0, Math.min(1, at / end));
   };
   let goal = '';
   if (climbing && Array.isArray(elev) && elev.length) { const top = Number(elev[elev.length - 1]); goal = `of ${km ? num(Math.round(top), 0) + ' m' : num(Math.round(top * 3.28084), 0) + ' ft'}`; }
+  else if (target) goal = `of ${num(km ? target / 1000 : target / MI, 0)} ${km ? 'km' : 'mi'}`;
   else if (end > 0) goal = `of ${num(km ? end * 1.609344 : end, 0)} ${km ? 'km' : 'mi'}`;
   let rows;
   if ((mode === 'side_by_side' || mode === 'compete') && (run.members || []).some((m) => m && typeof m.name === 'string')) {
@@ -73,10 +77,13 @@ function board(run, ctx, pr) {
   }
   rows.sort((a, b) => b.raw - a.raw);
   const mine = rows.find((r) => r.me) || rows[0];
+  const stops = (run.template?.stops || []).filter((x) => x && x.name && Number.isFinite(Number(x.at))).sort((a, b) => a.at - b.at);
+  const nx = stops.find((x) => Number(x.at) > (Number(mine.raw) || 0));
+  const next = nx ? `<div class="mvb-next">Next: ${esc(nx.name)}, ${amount(Number(nx.at) - (Number(mine.raw) || 0))}</div>` : '';
   const line = (r) => { const f = frac(r.raw); return f == null ? '' :
     `<div class="mvb-line"><i style="--c:${r.color};width:${(f * 100).toFixed(2)}%"></i></div>`; };
   return `<section class="mapview-board" aria-label="How far everyone has gone">
-    <div class="mvb-top"><strong>${amount(mine.raw)}</strong><em>${esc(goal)}</em></div>
+    <div class="mvb-top"><strong>${amount(mine.raw)}</strong><em>${esc(goal)}</em></div>${next}
     ${rows.map((r) => `<div class="mvb-row${r.me ? ' is-me' : ''}"><div class="mvb-who"><span class="mvb-dot" style="--c:${r.color}"></span><span class="mvb-name">${esc(r.name)}</span><span class="mvb-val">${amount(r.raw)}</span></div>${line(r)}</div>`).join('')}
   </section>`;
 }
@@ -115,7 +122,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=board1221b', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=board1221c', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {

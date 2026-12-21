@@ -50,13 +50,14 @@ html.mapview-open { overflow: hidden; }
    big number for you, "of" the whole route, and a line per person showing how far along they are. Information only, not a button. */
 .mapview-board { position: absolute; z-index: 1; right: 14px; bottom: 14px; width: 340px; box-sizing: border-box;
   max-height: calc(100% - 28px); overflow-y: auto; scrollbar-width: none; padding: 12px 15px 12px; border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.24); border-top-color: rgba(255, 255, 255, 0.4);
+  border: 0;
   background: rgba(6, 10, 18, 0.34); -webkit-backdrop-filter: blur(9px) saturate(1.25); backdrop-filter: blur(9px) saturate(1.25);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.19); color: #fff; pointer-events: auto; }
 .mapview-board::-webkit-scrollbar { display: none; }
 .mvb-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
 .mvb-top strong { font-size: 25px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .mvb-top em { font-style: normal; color: #c9d6ea; font-size: 14px; white-space: nowrap; }
+.mvb-next { color: #dbe6f5; font-size: 14px; margin: -2px 0 8px; }
 .mvb-row { padding: 5px 0 6px; }
 .mvb-who { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 9px; font-size: 14px; line-height: 1.25; color: #dbe6f5; }
 .mvb-row.is-me .mvb-who { color: #fff; font-weight: 700; }
@@ -70,8 +71,9 @@ html.mapview-open { overflow: hidden; }
   background: #fff; box-shadow: 0 0 0 2px var(--c), 0 0 8px var(--c); }
 .mapview.is-full .mapview-board { bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
 @media (max-width: 700px) {
-  .mapview-board { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 42%; padding: 9px 13px 9px; }
+  .mapview-board { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 34%; padding: 9px 13px 9px; }
   .mvb-top { margin-bottom: 5px; }
+  .mvb-next { font-size: 13px; margin-bottom: 5px; }
   .mvb-top strong { font-size: 22px; }
   .mvb-row { padding: 3px 0 4px; }
   .mvb-who { font-size: 13px; gap: 7px; }
