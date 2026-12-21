@@ -500,3 +500,24 @@ a.mc-day-link:hover { text-decoration: underline; }
 .adv-dest .adv-map { margin-top: 2px; min-height: 36px; }
 
 .adv-row .adv-row-map { margin-top: 4px; min-height: 32px; font-size: 14px; }
+
+/* My Stats: pick what you see (Ethan 12-21 6:11 PM). One tidy grid, the app's 20 stats in the Edit list. */
+.stat-edit { min-height: 36px; padding: 0 18px; font-size: 15px; align-self: center; }
+.stat-pick { padding: 18px 20px 6px; margin-bottom: 22px; }
+.stat-pick-sub { margin: 0 0 14px; font-size: 14px; color: var(--quiet); }
+.stat-pick-group .group-title { margin: 4px 2px 8px; font-size: 12px; }
+.stat-pick-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.stat-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 6px; border: 0; border-radius: 12px; cursor: pointer;
+  color: #fff; font: inherit; font-size: 14px; font-weight: 600; background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 6px rgba(0, 0, 0, 0.18); }
+.stat-chip:hover { background: rgba(255, 255, 255, 0.13); }
+.stat-chip.is-on { background: linear-gradient(180deg, rgba(120, 170, 255, 0.42), rgba(70, 110, 220, 0.32));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 14px rgba(110, 160, 255, 0.28), 0 2px 6px rgba(0, 0, 0, 0.2); }
+.stat-chip b { font-size: 13px; margin-left: 2px; }
+.stat-chip:disabled { opacity: 0.6; cursor: default; }
+.chip-art { width: 30px; height: 30px; flex: none; }
+.stat-problem { margin: 0 0 12px; color: var(--coral); font-size: 14px; }
+.stat-grid-all { align-items: stretch; }
+.stat-kind { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sky); margin-bottom: 1px; }
+.stat-kind.hue-coral { color: var(--coral); } .stat-kind.hue-mint { color: var(--g-mint); } .stat-kind.hue-gold { color: var(--gold); } .stat-kind.hue-violet { color: var(--violet); }
+.stat-tile.is-empty .stat-when { margin-top: 2px; }

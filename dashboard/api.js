@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=grp1221');
+    const { createDemoClient } = await import('./demo.js?v=stat1221');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -714,6 +714,7 @@ export const rpc = {
   invitePreview: (code_in) => call('org_invite_preview', { code_in }),
   join: (code_in, band, consents) => call('org_join', { code_in, band, consents }),
   myStats: () => call('my_stats_overview'),
+  myStatsTrack: (stat, track) => call('my_stats_track', { stat, track }),
   adventures: () => call('adventure_home'),
   // Pause / Resume, the app's own calls (Adventures.swift): a new request id per tap. adventure_switch pauses the running trail and resumes this one in one step.
   adventurePause: (run) => call('adventure_pause', { run, request_id: crypto.randomUUID() }),

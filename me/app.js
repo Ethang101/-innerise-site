@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1221b';
-import * as API from '../dashboard/api.js?v=api1221b'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1221b';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1221c';
+import * as API from '../dashboard/api.js?v=api1221c'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1221c';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
@@ -802,12 +802,12 @@ const partError = () => `<section class="glass card error-card" role="alert"><p>
 
 // My Stats: the person's own numbers, as the app keeps them (my_stats_overview). Self-reported unless the app says otherwise.
 const STAT = { weight: 'Weight', waist: 'Waist', chest: 'Chest', hips: 'Hips', arms: 'Arms', thighs: 'Thighs', body_fat: 'Body fat',
-  muscle_mass: 'Muscle mass', steps: 'Steps', distance: 'Distance', workouts: 'Workouts', active_minutes: 'Active minutes',
-  run_distance: 'Run distance', run_time: 'Run time', ride_distance: 'Ride distance', ride_time: 'Ride time',
+  muscle_mass: 'Lean mass', steps: 'Steps', distance: 'Distance', workouts: 'Workouts', active_minutes: 'Active minutes',
+  run_distance: 'Running', run_time: 'Run time', ride_distance: 'Cycling', ride_time: 'Ride time',
   record_fastest_mile: 'Fastest mile', record_fastest_5k: 'Fastest 5K', record_longest_walk: 'Longest walk', record_longest_run: 'Longest run',
   record_longest_ride: 'Longest ride', record_most_steps: 'Most steps in a day', resting_heart_rate: 'Resting heart rate',
-  blood_pressure_systolic: 'Blood pressure', blood_pressure_diastolic: 'Blood pressure (low)', sleep: 'Sleep', screen_time: 'Screen Time',
-  phone_free: 'Phone-Free Hours', reading_pages: 'Reading (pages)', reading_minutes: 'Reading (minutes)' };
+  blood_pressure_systolic: 'Blood pressure', blood_pressure_diastolic: 'Blood pressure (low)', sleep: 'Sleep', screen_time: 'Screen time',
+  phone_free: 'Phone-free hours', reading_books: 'Reading', reading_pages: 'Reading (pages)', reading_minutes: 'Reading (minutes)' };
 const STAT_GROUP = [['weight', 'Weight'], ['body_measurements', 'Body measurements'], ['body_composition', 'Body composition'], ['fitness', 'Fitness'],
   ['performance', 'Performance'], ['health', 'Health'], ['lifestyle', 'Lifestyle']];
 const UNIT = { count: '', lb: 'lb', kg: 'kg', in: 'in', cm: 'cm', '%': '%', km: 'km', mi: 'mi', m: 'm', min: 'min', h: 'hr', s: 'sec', bpm: 'bpm', mmHg: 'mmHg', pages: 'pages' };
@@ -840,34 +840,57 @@ function goalPart(x) {
 }
 const CAT_HUE = { weight: 'coral', body_measurements: 'coral', body_composition: 'coral', fitness: 'mint', performance: 'gold', health: 'sky', lifestyle: 'violet' };
 
+// The app's 20 My Stats, in the app's groups and order (MyStatsData.swift StatKind, serverKey in MyStatsSync.swift).
+const STAT_PICK = [['weight', ['weight']], ['body_measurements', ['waist', 'chest', 'hips', 'arms', 'thighs']],
+  ['body_composition', ['body_fat', 'muscle_mass']], ['fitness', ['steps', 'distance', 'workouts', 'active_minutes']],
+  ['performance', ['run_distance', 'ride_distance']], ['health', ['resting_heart_rate', 'blood_pressure_systolic', 'sleep']],
+  ['lifestyle', ['screen_time', 'phone_free', 'reading_books']]];
+const STAT_ORDER = STAT_PICK.flatMap(([, keys]) => keys);
+async function statTrack(key, on) {
+  S.statBusy = key; S.statProblem = null; render();
+  try {
+    for (const k of key === 'blood_pressure_systolic' ? [key, 'blood_pressure_diastolic'] : [key]) await rpc.myStatsTrack(k, on);
+    S.stats = (await rpc.myStats()) || S.stats;
+  } catch (e) { S.statProblem = "That didn't save. Try again in a moment."; }
+  S.statBusy = null; render();
+}
 function statsPage() {
-  const head = pageHead('My Stats', 'Your numbers, the same ones you keep in the InneRISE app. Only you see them.');
+  const editing = !!S.statEdit;
+  const head = `<header class="page-head"><div class="page-head-text"><h1 class="page-title">My Stats</h1>
+    <p class="page-sub">Your numbers, the same ones you keep in the InneRISE app. Only you see them.</p></div>
+    ${S.stats && !S.partError ? `<button type="button" class="btn stat-edit" data-act="stat-edit">${editing ? 'Done' : 'Edit'}</button>` : ''}</header>`;
   if (S.partError) return head + partError();
   if (!S.stats) return head + loadingCard();
   const stats = (S.stats.stats || []).filter((x) => x.key !== 'blood_pressure_diastolic');
+  const on = new Set(stats.map((x) => x.key));
+  const picker = editing ? `<section class="side-card stat-pick" aria-label="Choose your stats">
+      <p class="stat-pick-sub">Tap the stats you want to see. Your choice is the same in the InneRISE app.</p>
+      ${S.statProblem ? `<p class="stat-problem">${esc(S.statProblem)}</p>` : ''}
+      ${STAT_PICK.map(([cat, keys]) => `<div class="stat-pick-group"><h2 class="group-title hue-${CAT_HUE[cat] || 'sky'}">${esc((STAT_GROUP.find((g) => g[0] === cat) || [, cat])[1])}</h2>
+        <div class="stat-pick-row">${keys.map((k) => `<button type="button" class="stat-chip${on.has(k) ? ' is-on' : ''}" data-act="stat-toggle" data-key="${k}" aria-pressed="${on.has(k)}"${S.statBusy ? ' disabled' : ''}>
+          ${art(statArt(k), 'chip-art')}<span>${esc(STAT[k] || k)}</span>${on.has(k) ? '<b aria-hidden="true">✓</b>' : ''}</button>`).join('')}</div></div>`).join('')}
+    </section>` : '';
   if (!stats.length) {
-    return `${head}<section class="side-card empty-big">${art('stat-body-measurements', 'empty-art')}<p class="empty-title">No stats yet</p>
-      <p class="empty-text">Add the stats you want to follow in the InneRISE app: My Stats.</p></section>`;
+    return `${head}${picker}${editing ? '' : `<section class="side-card empty-big">${art('stat-body-measurements', 'empty-art')}<p class="empty-title">No stats yet</p>
+      <p class="empty-text">Tap Edit to choose the stats you want to follow.</p></section>`}`;
   }
   const tile = (x) => {
     const c = x.current;
     const part = goalPart(x);
+    const hue = CAT_HUE[x.category] || 'sky';
     const lines = [];
     if (x.first && c && x.first.id !== c.id) lines.push(`Started at ${amount(x.first.value, x.first.unit)} · ${onDate(x.first.measured_at)}`);
-    return `<article class="stat-tile hue-${CAT_HUE[x.category] || 'sky'}">
-      <div class="stat-top">${art(statArt(x.key), 'stat-art')}<div class="stat-name">${esc(STAT[x.key] || x.key)}</div></div>
-      <div class="stat-value">${esc(statValue(x))}</div>
-      <div class="stat-when">${c ? `Last entry ${esc(onDate(c.measured_at))}` : 'No entries yet'}</div>
-      ${part != null ? `<div class="track track-${CAT_HUE[x.category] || 'sky'}"><span style="width:${part.toFixed(1)}%"></span></div>
+    return `<article class="stat-tile hue-${hue}${c ? '' : ' is-empty'}">
+      <div class="stat-top">${art(statArt(x.key), 'stat-art')}<div><div class="stat-kind hue-${hue}">${esc((STAT_GROUP.find((g) => g[0] === x.category) || [, ''])[1])}</div><div class="stat-name">${esc(STAT[x.key] || x.key)}</div></div></div>
+      ${c ? `<div class="stat-value">${esc(statValue(x))}</div><div class="stat-when">Last entry ${esc(onDate(c.measured_at))}</div>` : '<div class="stat-when">No entries yet</div>'}
+      ${part != null ? `<div class="track track-${hue}"><span style="width:${part.toFixed(1)}%"></span></div>
         <div class="stat-goal"><span>Goal ${esc(amount(x.goal.value, x.goal.unit))}</span><b>${Math.round(part)}%</b></div>` : ''}
       ${lines.map((l) => `<div class="stat-line">${esc(l)}</div>`).join('')}
     </article>`;
   };
-  return head + '<div class="stat-groups">' + STAT_GROUP.map(([cat, title]) => {
-    const here = stats.filter((x) => x.category === cat);
-    return here.length ? `<section class="stat-group" aria-label="${esc(title)}"><h2 class="group-title hue-${CAT_HUE[cat] || 'sky'}">${esc(title)}</h2>
-      <div class="stat-grid">${here.map(tile).join('')}</div></section>` : '';
-  }).join('') + '</div>';
+  const rank = (k) => { const i = STAT_ORDER.indexOf(k); return i < 0 ? 99 : i; };
+  const sorted = [...stats].sort((p, q) => rank(p.key) - rank(q.key));
+  return head + picker + `<div class="stat-grid stat-grid-all">${sorted.map(tile).join('')}</div>`;
 }
 
 // Virtual Adventures: the person's own adventures (adventure_home's mine), progress in miles and feet.
@@ -1137,6 +1160,8 @@ const ACTS = {
   async 'adv-pause'(el) { await advChange(el.dataset.run, 'pause'); },
   async 'adv-resume'(el) { await advChange(el.dataset.run, 'resume'); },
   async 'adv-switch'(el) { await advChange(el.dataset.run, 'switch'); },
+  'stat-edit'() { S.statEdit = !S.statEdit; S.statProblem = null; render(); },
+  async 'stat-toggle'(el) { const k = el.dataset.key; await statTrack(k, el.getAttribute('aria-pressed') !== 'true'); },
   'adv-menu'(el) { const id = el.dataset.run; S.advMenu = S.advMenu || {}; const k = S.advMenu[id] || {}; S.advMenu = { [id]: k.open && !k.confirm ? {} : { open: true } }; render(); },
   'adv-leave'(el) { S.advMenu = { [el.dataset.run]: { open: true, confirm: true } }; render(); },
   async 'adv-leave-yes'(el) { S.advMenu = {}; await advChange(el.dataset.run, 'leave'); },

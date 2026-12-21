@@ -15,6 +15,7 @@ export const PERSONAL_SIGNATURES = {
   org_invite_preview: { args: ['code_in'], required: ['code_in'] },
   org_join: { args: ['code_in', 'band', 'consents'], required: ['code_in', 'band'] },
   my_stats_overview: { args: [], required: [] },
+  my_stats_track: { args: ['stat', 'track'], required: ['stat'] },
   adventure_home: { args: [], required: [] },
   adventure_start_point: { args: ['run'], required: ['run'] },
   adventure_leave: { args: ['run'], required: ['run'] },
@@ -113,6 +114,19 @@ export function personalFunctions(h) {
       };
     },
 
+    // my_stats_track: the app's follow / unfollow of one stat (MyStatsSync.swift step 2).
+    my_stats_track({ stat, track }) {
+      const CAT = { weight: 'weight', waist: 'body_measurements', chest: 'body_measurements', hips: 'body_measurements', arms: 'body_measurements',
+        thighs: 'body_measurements', body_fat: 'body_composition', muscle_mass: 'body_composition', steps: 'fitness', distance: 'fitness',
+        workouts: 'fitness', active_minutes: 'fitness', run_distance: 'performance', ride_distance: 'performance', resting_heart_rate: 'health',
+        blood_pressure_systolic: 'health', blood_pressure_diastolic: 'health', sleep: 'health', screen_time: 'lifestyle', phone_free: 'lifestyle',
+        reading_books: 'lifestyle' };
+      if (!CAT[stat]) return { error: 'unknown_stat' };
+      const list = P().stats, i = list.findIndex((x) => x.key === stat);
+      if (track === false) { if (i >= 0) list.splice(i, 1); }
+      else if (i < 0) list.push({ key: stat, category: CAT[stat], adult_only: false, current: null, first: null, entries: 0 });
+      return { ok: true };
+    },
     my_stats_overview() {
       return { honor_system: true, adult_stats_allowed: !P().child, minor: P().child, weight_by_parent: false, stats: P().stats };
     },
