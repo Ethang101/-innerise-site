@@ -65,16 +65,20 @@ function account() {
   const a = { name: ['Ethan', 'Dana', 'Chris', 'Sam', 'Jordan'][P - 1], adv: [...ADV], paused: [...PAUSED], ff: [...FF], sp: [...SPONSORED], work: [], school: [], done: [...DONE] };
   if (P === 1) a.sp = a.sp.slice(0, 1);
   if (P === 2 || P === 4 || P === 5) a.work = [...WORK];
+  if (P === 4) a.work = [...WORK, { org: 'Newberry Volunteer Fire Dept', art: 'org-location', groups: [['Whole department', [{ name: 'Fit for Duty Steps', art: 'challenge-steps', place: '5th of 31', pct: 55, left: '8 days left', who: '31 people' }]]] }];
   if (P === 3 || P === 4 || P === 5) a.school = [...SCHOOL];
   if (P === 4) a.done.push({ cat: 'workplace', name: 'Acme Hydration Week', art: 'org-department', result: 'Team 2nd of 6', when: 'Nov 20', medal: 'silver' },
     { cat: 'school', name: 'Lincoln Fall Fun Run', art: 'org-classroom', result: 'Grade 3 won', when: 'Oct 31', medal: 'gold' });
   if (P === 5) {
     a.adv = [...ADV, ...ADV_MORE];
     const kinds = [['Steps', 'challenge-steps'], ['Distance', 'activity-walking'], ['Phone-free', 'challenge-phone-free-evenings'], ['Sleep', 'challenge-better-sleep'], ['Floors', 'challenge-floors-climbed'], ['Daily walk', 'challenge-daily-walk']];
-    const names = ['Morning Movers', 'Cousins Cup', 'Book Club Steps', 'Office Friends', 'Neighborhood League', 'Sunday Walkers', 'College Roommates', 'Family Reunion Race', 'Lunch Break Laps', 'Couch to 5K Crew'];
+    const names = ['Morning Movers', 'Cousins Cup', 'Book Club Steps', 'Office Friends', 'Neighborhood League', 'Sunday Walkers', 'College Roommates', 'Family Reunion Race',
+      'Lunch Break Laps', 'Couch to 5K Crew', 'Lake Trail Gang', 'Snow Day Shuffle', 'Grandma\'s Step-Off', 'New Year Head Start', 'Dog Walk Club', 'Sister Showdown',
+      'Golf Buddies Walk', 'Church Group Miles', 'Brothers Bet', 'Early Birds', 'Night Owls Sleep Week', 'Holiday Cookie Burn', 'Hockey Dads', 'Book Swap Readers',
+      'Ski Trip Prep', 'Pickleball Pals'];
     for (let i = 0; i < 26; i++) {
       const [kind, art] = kinds[i % kinds.length], n = 3 + (i * 7) % 9, place = 1 + (i * 5) % n;
-      a.ff.push(ch({ name: `${names[i % names.length]}${i >= names.length ? ` ${Math.floor(i / names.length) + 1}` : ''}`, art, kind, who: `${i % 3 ? 'Friends' : 'Family'} · ${n}`,
+      a.ff.push(ch({ name: names[i], art, kind, who: `${i % 3 ? 'Friends' : 'Family'} · ${n}`,
         place: `${['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'][place - 1]} of ${n}`, pct: 15 + (i * 37) % 80, left: ((d) => `${d} day${d === 1 ? '' : 's'} left`)(1 + (i * 3) % 20), lead: place === 1 }));
     }
     for (let i = 0; i < 6; i++) a.sp.push({ name: ['Riverside Coffee 5K a Day', 'Lakeshore Gym Winter Climb', 'Main St Books Reading Steps', 'Harbor Bikes Ride Month', 'Pine Dental Smile Steps', 'Cedar Credit Union Walk'][i],
