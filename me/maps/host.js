@@ -352,6 +352,12 @@ export async function open(run, ctx = {}) {
           const reached = seenStops(run);
           if (reached > 0) p.reached = reached;
           send('show', p);
+          // the bar's height changes between phone and computer sizes: keep the map's scale and names above it on resize
+          if (pack.id !== 'everest') {
+            let small = innerWidth <= 700;
+            addEventListener('resize', () => { const now = innerWidth <= 700; if (now === small || frame !== myFrame) return; small = now;
+              p.insets = { ...p.insets, bottom: now ? 142 : 168 }; delete p.view; send('show', p); });
+          }
         }
       } else if (m.type === 'shown' || m.type === 'camera' || (atw && (m.type === 'firstFrame' || m.type === 'perf'))) {
         wait.hidden = true;
