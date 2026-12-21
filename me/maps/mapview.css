@@ -46,52 +46,54 @@ html.mapview-open { overflow: hidden; }
 /* Trail and mountain maps: the app's own blue shows around the terrain, as on the phones, never a black void
    (Ethan 12-18: large black area on the Appalachian Trail's first view). The globe keeps its dark sky. */
 .mapview-stage.is-trail { background: linear-gradient(180deg, #2b5d78 0%, #1f4766 45%, #17324f 100%); }
-/* Trail Tracker (Ethan 12-21 3:37 PM, approved 3:42 PM with a lighter glow on the dots): a slim race bar along the bottom of
-   trail and mountain maps, in the globe card's glass with no border. The view switch, dots and card buttons are real buttons. */
-.trail-tracker { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: 14px; max-width: 980px; margin: 0 auto; box-sizing: border-box;
-  height: 150px; display: flex; flex-direction: column; padding: 8px 12px 6px; border-radius: 20px; border: 0; color: #fff;
+/* Trail Tracker (Ethan 12-21 3:37 PM, approved 3:42 PM with calm dots): a slim race bar along the bottom of trail maps, the
+   globe card's glass, no border or edge lines. Your miles large at the left; the view switch is real buttons (clear glass). */
+.trail-tracker { position: absolute; z-index: 1; left: 20px; right: 20px; bottom: 18px; box-sizing: border-box;
+  height: 150px; display: flex; flex-direction: column; padding: 9px 15px 6px; border-radius: 20px; border: 0; color: #fff;
   background: rgba(6, 10, 18, 0.4); -webkit-backdrop-filter: blur(9px) saturate(1.25); backdrop-filter: blur(9px) saturate(1.25);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.19); }
-.tt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.tt-views { display: flex; gap: 6px; }
-.tt-view { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
-  background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 10px rgba(0, 0, 0, 0.22); white-space: nowrap; }
-.tt-view[aria-pressed="true"] { background: linear-gradient(180deg, rgba(120, 165, 255, 0.62), rgba(70, 110, 235, 0.5)); }
-.tt-of, .tt-next { font-style: normal; color: #c9d6ea; font-size: 13px; white-space: nowrap; }
-.tt-next { margin-left: auto; overflow: hidden; text-overflow: ellipsis; }
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); }
+.tt-head { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.tt-mine { font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tt-of, .tt-next { font-style: normal; color: #e2eaf4; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-views { display: flex; gap: 5px; margin-left: auto; align-self: center; flex: none; }
+.tt-view { height: 26px; padding: 0 16px; border: 0; border-radius: 13px; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  background: rgba(255, 255, 255, 0.12); white-space: nowrap; }
+.tt-view[aria-pressed="true"] { background: rgba(255, 255, 255, 0.36); }
+.tt-view:hover { background: rgba(255, 255, 255, 0.2); }
+.tt-view[aria-pressed="true"]:hover { background: rgba(255, 255, 255, 0.4); }
 .tt-plot { position: relative; flex: 1; min-height: 0; touch-action: none; cursor: grab; }
 .tt-plot:active { cursor: grabbing; }
 .tt-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .tt-dots { position: absolute; inset: 0; }
-.tt-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
-  background: var(--c); box-shadow: 0 0 0 1.5px rgba(6, 10, 18, 0.6); }   /* solid, no glow (Ethan 3:42 PM) */
+.tt-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: var(--c); z-index: 1; }
 .tt-dot.is-me { width: 14px; height: 14px; margin: -7px 0 0 -7px; z-index: 2;
   background: radial-gradient(circle, #fff 0 2.6px, var(--c) 3px); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18); }
 .tt-dot.is-pick { box-shadow: 0 0 0 2px #fff; z-index: 3; }
-.tt-dot::before { content: ""; position: absolute; inset: -12px; }   /* a bigger touch area than the dot */
-.tt-lab { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; line-height: 1; color: #dbe6f5;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); pointer-events: none; font-variant-numeric: tabular-nums; }
-.tt-lab b { color: #fff; font-weight: 700; }
+.tt-dot::before { content: ""; position: absolute; inset: -14px; }   /* a bigger touch area than the dot */
+.tt-lab { position: absolute; transform: translateY(-100%); white-space: nowrap; font-size: 13px; line-height: 1; color: #dbe6f5;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); pointer-events: none; font-variant-numeric: tabular-nums; }
+.tt-lab.tt-down { transform: none; }
+.tt-lab[hidden] { display: none; }
+.tt-lab b { color: #fff; font-weight: 700; font-size: 14px; }
 .tt-lab i { font-style: normal; font-weight: 600; }
-.tt-up { bottom: calc(100% + 6px); }
-.tt-down { top: calc(100% + 6px); }
-.tt-left { left: -3px; transform: none; }
-.tt-right { left: auto; right: -3px; transform: none; }
+.tt-stop { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 11px; color: #c9d6ea; white-space: nowrap; pointer-events: none; }
+.tt-stop::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 5px; background: rgba(255, 255, 255, 0.45); }
 .tt-more { position: absolute; right: 2px; bottom: 0; font-size: 11px; color: #c9d6ea; }
-.tt-card { position: absolute; left: 12px; bottom: calc(100% + 8px); min-width: 220px; padding: 11px 14px 10px; border-radius: 16px;
-  background: rgba(6, 10, 18, 0.55); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+.tt-card { position: absolute; left: 12px; bottom: calc(100% + 12px); min-width: 240px; padding: 12px 15px 11px; border-radius: 20px;
+  background: rgba(6, 10, 18, 0.5); -webkit-backdrop-filter: blur(9px) saturate(1.25); backdrop-filter: blur(9px) saturate(1.25); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); }
 .tt-card[hidden] { display: none; }
-.tt-card-who { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.tt-card-who { display: flex; align-items: center; gap: 8px; font-size: 17px; }
 .tt-card-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
-.tt-card-rel { margin: 4px 0 0 18px; font-size: 13.5px; color: #dbe6f5; }
+.tt-card-rel { margin: 4px 0 0 18px; font-size: 14px; font-weight: 600; color: #dbe6f5; }
 .tt-card-btns { display: flex; gap: 8px; margin-top: 10px; }
-.tt-card-btns .mv-chip { height: 30px; font-size: 13px; }
+.tt-card-btns .mv-chip { height: 30px; font-size: 13.5px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
 .mapview.is-full .trail-tracker { bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
 @media (max-width: 700px) {
-  .trail-tracker { left: 8px; right: 8px; bottom: 8px; height: 132px; padding: 7px 9px 5px; }
-  .tt-view { height: 26px; padding: 0 10px; font-size: 12px; }
-  .tt-of { font-size: 12px; }
-  .tt-next { display: none; }
-  .tt-lab { font-size: 11px; }
-  .tt-card { left: 4px; right: 4px; min-width: 0; }
+  .trail-tracker { left: 8px; right: 8px; bottom: 8px; height: 134px; padding: 8px 10px 5px; }
+  .tt-mine { font-size: 19px; }
+  .tt-of, .tt-next { display: none; }
+  .tt-views { gap: 4px; }
+  .tt-view { height: 26px; padding: 0 9px; font-size: 11.5px; }
+  .tt-lab { font-size: 11px; } .tt-lab b { font-size: 11.5px; }
+  .tt-card { left: 0; right: 0; min-width: 0; }
 }

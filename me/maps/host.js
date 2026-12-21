@@ -52,7 +52,7 @@ async function trackerProfile(pack, pr) {
   const m = pr?.route?.properties?.miles, e = pr?.route?.properties?.elevM;
   if (Array.isArray(m) && Array.isArray(e) && m.length > 1 && m.length === e.length) return { q: m.map(Number), h: e.map(Number), nps: true };
   try {   // trails whose pack has no heights: the website's own profile file (route miles, feet), when there is one
-    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221`, import.meta.url).href);
+    const r = await fetch(new URL(`profiles/${pack.id}.json?v=tt1221b`, import.meta.url).href);
     if (r.ok) { const j = await r.json(); if (Array.isArray(j.q) && Array.isArray(j.ft) && j.q.length > 1) return { q: j.q.map(Number), h: j.ft.map((x) => x / 3.28084), a2n: Array.isArray(j.appToNps) && j.appToNps.length > 1 ? j.appToNps : null }; }
   } catch { /* none */ }
   return null;
@@ -85,11 +85,12 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
   };
   const el = document.createElement('section');
   el.className = 'trail-tracker'; el.setAttribute('aria-label', 'Trail Tracker');
-  el.innerHTML = `<div class="tt-head"><div class="tt-views" role="group" aria-label="Trail Tracker view">${TT_VIEWS.map(([v, t]) =>
-    `<button type="button" class="tt-view" data-tt="${v}" aria-pressed="${v === 'all'}">${t === 'Entire Trail' && climbing ? 'Whole Climb' : t}</button>`).join('')}</div>
-    ${(() => { const st = (run.template?.stops || []).filter((x) => x && x.name && Number(x.at) > me.raw).sort((a, b) => a.at - b.at)[0];
-      return st ? `<em class="tt-next">Next: ${esc(st.name)}, ${amount(Number(st.at) - me.raw)}</em>` : ''; })()}
-    <em class="tt-of">${end ? `of ${climbing ? amount(Number(pr?.route?.properties?.elevM?.at(-1)) || 0) : `${fmt(km ? end * 1.609344 : end, 0)} ${km ? 'km' : 'mi'}`}` : ''}</em></div>
+  const st = climbing ? null : (run.template?.stops || []).filter((x) => x && x.name && Number(x.at) > me.raw).sort((a, b) => a.at - b.at)[0];
+  const ofTxt = end ? `of ${climbing ? amount(Number(pr?.route?.properties?.elevM?.at(-1)) || 0) : `${fmt(km ? end * 1.609344 : end, 0)} ${km ? 'km' : 'mi'}`}` : '';
+  el.innerHTML = `<div class="tt-head"><strong class="tt-mine">${amount(me.raw)}</strong><em class="tt-of">${ofTxt}</em>
+    ${st ? `<em class="tt-next">Next: ${esc(st.name)}, ${amount(Number(st.at) - me.raw)}</em>` : ''}
+    <div class="tt-views" role="group" aria-label="Trail Tracker view">${TT_VIEWS.map(([v, t]) =>
+    `<button type="button" class="tt-view" data-tt="${v}" aria-pressed="${v === 'all'}">${t === 'Entire Trail' && climbing ? 'Whole Climb' : t}</button>`).join('')}</div></div>
     <div class="tt-plot"><svg class="tt-svg" aria-hidden="true"></svg><div class="tt-dots"></div></div><div class="tt-card" hidden></div>`;
   stage.append(el);
   const svg = el.querySelector('.tt-svg'), dots = el.querySelector('.tt-dots'), card = el.querySelector('.tt-card'), plot = el.querySelector('.tt-plot');
@@ -107,7 +108,7 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
   };
   const draw = () => {
     const W = plot.clientWidth, H = plot.clientHeight; if (!W || !H) return;
-    const top = 26, bot = 22, x = (mi) => (mi - lo) / (hi - lo) * W;
+    const top = 30, bot = view === 'whole' ? 24 : 18, x = (mi) => (mi - lo) / (hi - lo) * W;
     const N = 160, pts = []; let mn = Infinity, mx = -Infinity;
     for (let i = 0; i <= N; i++) { const mi = lo + (hi - lo) * i / N, h = hAt(mi); pts.push([mi, h]); if (h < mn) mn = h; if (h > mx) mx = h; }
     if (!prof || mx - mn < 1) { mn -= 1; mx += 1; }
@@ -121,16 +122,37 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
       ${wpath ? `<path d="${wpath}" fill="none" stroke="${MY_COLOR}" stroke-width="2.2" stroke-linecap="round"/>` : ''}`;
     // dots and labels: labels alternate above and below when they would touch
     const order = [...ppl].filter((p) => p.miles >= lo - 1e-9 && p.miles <= hi + 1e-9).sort((a, b) => a.miles - b.miles);
-    const lastAt = { up: -1e9, down: -1e9 };
-    dots.innerHTML = order.map((p) => {
-      const px = x(p.miles), py = y(hAt(p.miles));
-      const w = 18 + 7.5 * (p.label.length + amount(p.raw).length);
-      let side = 'up'; if (px - lastAt.up < w) side = px - lastAt.down < w ? 'up' : 'down';
-      lastAt[side] = px;
-      const al = px < 60 ? 'left' : px > W - 60 ? 'right' : 'mid';
-      return `<button type="button" class="tt-dot${p.me ? ' is-me' : ''}${pick === p.id ? ' is-pick' : ''}" data-who="${esc(p.id)}" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;--c:${p.color}" aria-label="${esc(p.label)}, ${amount(p.raw)}">
-        <span class="tt-lab tt-${side} tt-${al}"><b>${esc(p.label)}</b> <i style="color:${p.color}">${amount(p.raw)}</i></span></button>`;
-    }).join('');
+    // people too close together to name one by one share one name: "You and 3 others" (or the first name and others)
+    const groups = [];
+    for (const p of order) { const px = x(p.miles), g = groups.at(-1); if (g && px - g.x1 < 14) { g.list.push(p); g.x1 = px; } else groups.push({ list: [p], x0: px, x1: px }); }
+    let labels = '';
+    for (const g of groups) {
+      const lead = g.list.find((p) => p.me) || g.list.at(-1), n = g.list.length - 1;
+      const px = (g.x0 + g.x1) / 2, top0 = Math.min(...g.list.map((p) => y(hAt(p.miles)))) - 9, bot0 = Math.max(...g.list.map((p) => y(hAt(p.miles)))) + 9;
+      const text = n ? `<b>${esc(lead.label)}</b> <i>and ${n} other${n > 1 ? 's' : ''}</i>` : `<b>${esc(lead.label)}</b> <i style="color:${lead.color}">${amount(lead.raw)}</i>`;
+      labels += `<span class="tt-lab" data-x="${px.toFixed(1)}" data-up="${top0.toFixed(1)}" data-down="${bot0.toFixed(1)}"${lead.me ? ' data-me="1"' : ''}>${text}</span>`;
+    }
+    const ticks = view === 'whole' ? (() => {   // the route's own stops along the bottom, as many as fit without touching
+      let last = -1e9, out = '';
+      for (const s0 of [...(run.template?.stops || [])].filter((q) => q && q.name && Number(q.at) > 0).sort((a, b) => a.at - b.at)) {
+        const mi = climbing ? null : Number(s0.at) / MI; if (mi == null || mi > hi) continue;
+        const px = x(mi), w = 14 + 6.2 * String(s0.name).length; if (px - w / 2 < Math.max(0, last + 10) || px + w / 2 > W) continue;
+        last = px + w / 2; out += `<span class="tt-stop" style="left:${px.toFixed(1)}px">${esc(s0.name)}</span>`;
+      }
+      return out; })() : '';
+    dots.innerHTML = order.map((p) => `<button type="button" class="tt-dot${p.me ? ' is-me' : ''}${pick === p.id ? ' is-pick' : ''}" data-who="${esc(p.id)}" style="left:${x(p.miles).toFixed(1)}px;top:${y(hAt(p.miles)).toFixed(1)}px;--c:${p.color}" aria-label="${esc(p.label)}, ${amount(p.raw)}"></button>`).join('') + labels + ticks;
+    // names: above the dot when there is room, else below, else left out (the dot can still be tapped); mine first
+    const placed = [...dots.querySelectorAll('.tt-dot')].map((d) => d.getBoundingClientRect()), hit = (r) => placed.some((q) => r.left < q.right + 6 && r.right > q.left - 6 && r.top < q.bottom + 1 && r.bottom > q.top - 1);
+    const labs = [...dots.querySelectorAll('.tt-lab')].sort((a, b) => (b.dataset.me ? 1 : 0) - (a.dataset.me ? 1 : 0));
+    for (const l of labs) {
+      const px = +l.dataset.x; let ok = false;
+      for (const side of ['up', 'down']) {
+        l.style.top = (side === 'up' ? +l.dataset.up : +l.dataset.down) + 'px'; l.className = `tt-lab tt-${side}`;
+        const wv = l.offsetWidth; l.style.left = Math.max(0, Math.min(W - wv, px - wv / 2)) + 'px';
+        const r = l.getBoundingClientRect(); if (!hit(r)) { placed.push(r); ok = true; break; }
+      }
+      if (!ok) l.hidden = true;
+    }
     const out = ppl.length - order.length;
     if (out > 0 && view !== 'whole') dots.insertAdjacentHTML('beforeend', `<span class="tt-more">${out} more off this view</span>`);
   };
@@ -205,7 +227,7 @@ function seenStops(run, set) {
 function overlay(title) {
   if (!document.querySelector('link[data-mapview]')) {
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221', import.meta.url).href; l.dataset.mapview = '';
+    l.rel = 'stylesheet'; l.href = new URL('mapview.css?v=tt1221b', import.meta.url).href; l.dataset.mapview = '';
     document.head.append(l);
   }
   if (!box) {
@@ -293,7 +315,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=tt1221b', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];
@@ -308,7 +330,7 @@ export async function open(run, ctx = {}) {
   if (frame !== myFrame) return;
   if (!atw) prep.then(async (pr) => {
     const prof = await trackerProfile(pack, pr);
-    if (frame === myFrame && !stage.querySelector('.trail-tracker')) tracker(stage, run, ctx, pack, pr, prof, (miles, bottom) => { if (port) send('goTo', { miles, bottom }); });
+    if (frame === myFrame && pack.id !== 'everest' && !stage.querySelector('.trail-tracker')) tracker(stage, run, ctx, pack, pr, prof, (miles, bottom) => { if (port) send('goTo', { miles, bottom }); });
   });
 
   // The close-up terrain, one regional part at a time, the one around this person first (the app's order), only after the
@@ -326,7 +348,7 @@ export async function open(run, ctx = {}) {
         else {
           const pr = await prep;
           const p = { pack, participants: participants(run, pr?.climb), view: 'me', units: ctx.units === 'km' ? 'km' : 'mi',
-            insets: { top: 0, right: 0, bottom: 0, left: 0 } };
+            insets: { top: 0, right: 0, bottom: pack.id === 'everest' ? 0 : (innerWidth <= 700 ? 142 : 168), left: 0 } };   // above the Trail Tracker bar
           const reached = seenStops(run);
           if (reached > 0) p.reached = reached;
           send('show', p);
