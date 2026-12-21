@@ -891,13 +891,14 @@ const hasMap = (r) => { const id = r.template_id || (r.template && r.template.id
 // Around the World always counts, so it has neither. Resuming while another trail runs offers the app's switch.
 function advState(r, paused) {
   const k = (S.advState || {})[r.id] || {};
-  const done = measureText(r.template.measure, Math.min(Number(r.total) || 0, Number(r.template.target) || Infinity));
   const sw = k.switchTo ? `<div class="adv-state-note">You're on ${esc(k.switchTo.title)}. Only one trail at a time.
-      <button type="button" class="btn" data-act="adv-switch" data-run="${esc(r.id)}"${k.busy ? ' disabled' : ''}>Pause ${esc(k.switchTo.title)} and resume this one</button></div>` : '';
-  return `<div class="adv-state">
-      <button type="button" class="btn" data-act="${paused ? 'adv-resume' : 'adv-pause'}" data-run="${esc(r.id)}"${k.busy ? ' disabled' : ''}>${paused ? 'Resume Adventure' : 'Pause Adventure'}</button>
-      <span class="adv-state-line">${paused ? `Continue from ${esc(done)}.` : `Keeps your ${esc(done)} and checkpoints. Pick up where you left off.`}</span>
-      ${k.problem ? `<p class="form-error" role="alert">${esc(k.problem)}</p>` : ''}${sw}</div>`;
+      <button type="button" class="adv-switch" data-act="adv-switch" data-run="${esc(r.id)}"${k.busy ? ' disabled' : ''}>Pause ${esc(k.switchTo.title)} and resume this one</button></div>` : '';
+  const sym = paused ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8z" fill="currentColor"/></svg>'
+    : '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3.2" width="2.6" height="9.6" rx=".8" fill="currentColor"/><rect x="9.4" y="3.2" width="2.6" height="9.6" rx=".8" fill="currentColor"/></svg>';
+  // a small round symbol in the card's corner (Ethan 12-21 5:45 PM: no big button)
+  const btn = `<button type="button" class="adv-pp" data-act="${paused ? 'adv-resume' : 'adv-pause'}" data-run="${esc(r.id)}"${k.busy ? ' disabled' : ''}
+      aria-label="${paused ? 'Resume Adventure' : 'Pause Adventure'}" title="${paused ? 'Resume Adventure' : 'Pause Adventure'}">${sym}</button>`;
+  return { btn, note: `${k.problem ? `<p class="form-error adv-state-note" role="alert">${esc(k.problem)}</p>` : ''}${sw}` };
 }
 const ADV_REFUSAL = { trail_active: "You're already on another trail. Pause it first.", not_found: "This adventure isn't available any more.",
   not_active: "This adventure isn't running right now.", mountain_limit: "You're already climbing 3 mountains on your own. Pause one to start another. Group climbs don't count toward the 3." };
@@ -946,7 +947,9 @@ function adventuresPage() {
     const next = nextStop(r);
     const paused = r.my_state === 'paused' || r.status === 'paused';
     const stops = (t.stops || []).filter((x) => Number(x.at) > 0);
-    return `<article class="adv-card${done(r) ? ' done' : ''}">
+    // only a paused one gets the small ▶ (Ethan 12-21 5:45 PM: no pause any more, several trails can run at once)
+    const st = paused && !done(r) && r.template_id !== 'around_the_world' && advTid(r) !== 'around_the_world' && rpc.adventurePause ? advState(r, paused) : null;
+    return `<article class="adv-card${done(r) ? ' done' : ''}">${st ? st.btn : ''}
       <div class="adv-top">${progressRing(pct, adventureArt(t), 118)}
         <div class="adv-head"><h3 class="adv-title">${esc(t.title)}</h3>
           <div class="adv-who">${esc(whoLine(r))}</div>
@@ -956,7 +959,7 @@ function adventuresPage() {
       <div class="track track-route"><span style="width:${pct.toFixed(2)}%"></span>${stops.map((x) => `<i style="left:${Math.min(100, (Number(x.at) / target) * 100).toFixed(2)}%" class="${Number(x.at) <= total ? 'hit' : ''}" title="${esc(x.name)}"></i>`).join('')}</div>
       <div class="adv-foot">${done(r) ? `Finished ${esc(onDate(r.completed_on))}`
     : next ? `<b>Next:</b> ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}` : ''}</div>
-      ${!done(r) && r.template_id !== 'around_the_world' && advTid(r) !== 'around_the_world' && rpc.adventurePause ? advState(r, paused) : ''}
+      ${st ? st.note : ''}
       ${hasMap(r) ? `<button type="button" class="btn adv-map" data-act="open-map" data-run="${esc(r.id)}">Open map</button>` : ''}
     </article>`;
   };

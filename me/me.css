@@ -447,16 +447,12 @@ a.mc-day-link:hover { text-decoration: underline; }
 .ch-more { appearance: none; background: none; border: 0; padding: 10px 16px 8px 58px; font: inherit; font-size: 14px; font-weight: 600; color: #9FD8FF; cursor: pointer; }
 .ch-more:hover { text-decoration: underline; }
 
-/* Pause / Resume on an adventure card (Ethan 12-21 5:32 PM): a real button, the app's own words under it */
-.adv-card .adv-state { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
-.adv-card .adv-state .btn { width: 100%; min-height: 40px; padding: 8px 16px; border-radius: 12px; font-weight: 700; font-size: 15px; }
-.adv-card .adv-state .btn:disabled { opacity: 0.7; cursor: progress; }
-.adv-card .adv-state-line { font-size: 13px; color: var(--quiet); text-align: center; }
-.adv-card .adv-state-note { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--quiet); text-align: center; }
-.adv-card .adv-state + .adv-map { margin-top: 10px; }
-
-/* a long Challenge board: about half the height, scrolling inside with a thin bar (Ethan 12-21 5:36 PM) */
-.mc-board.mc-scroll { position: relative; max-height: 620px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }
-.mc-board.mc-scroll::-webkit-scrollbar { width: 6px; }
-.mc-board.mc-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); border-radius: 3px; }
-@media (max-width: 700px) { .mc-board.mc-scroll { max-height: 560px; } }
+/* Pause / Resume on an adventure card (Ethan 12-21 5:32 PM; 5:45 PM: a small symbol in the corner, no big button) */
+.adv-card { position: relative; }
+.adv-card .adv-pp { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; padding: 0;
+  border: 0; cursor: pointer; color: rgba(255, 255, 255, 0.9); background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.adv-card .adv-pp svg { width: 13px; height: 13px; }
+.adv-card .adv-pp:hover { background: rgba(255, 255, 255, 0.2); }
+.adv-card .adv-pp:disabled { opacity: 0.6; cursor: progress; }
+.adv-card .adv-state-note { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--quiet); text-align: center; }
+.adv-card .adv-switch { border: 0; background: none; color: #8FB4FF; font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
