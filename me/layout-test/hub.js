@@ -43,7 +43,7 @@ const FIND = [
   { name: 'Newberry Country Club Kilimanjaro Climb', art: 'mountain-kilimanjaro', by: 'Newberry Country Club', len: '19,341 ft', prize: '1 free round of golf', joined: 88, ends: 'Join by Jan 3', near: 'Newberry, MI' },
   { name: 'Lakeshore Gym West Highland Way', art: 'adventure-west_highland_way', by: 'Lakeshore Gym', len: '96 mi', prize: '1 month free', joined: 156, ends: 'Join by Jan 10', near: 'Marquette, MI' },
   { name: 'Harbor Bikes Great Divide Ride', art: 'adventure-great_divide_trail', by: 'Harbor Bikes', len: '2,700 mi', prize: 'Free tune-up', joined: 47, ends: 'Join by Feb 1', near: 'Munising, MI' },
-  { name: 'Cedar Credit Union Tour du Mont Blanc', art: 'adventure-tour_du_mont_blanc', by: 'Cedar Credit Union', len: '106 mi', prize: '$25 deposit', joined: 301, ends: 'Join by Dec 31', near: 'Upper Peninsula' },
+  { name: 'Cedar Credit Union Tour du Mont Blanc', art: 'adventure-tour_du_mont_blanc', by: 'Cedar Credit Union', len: '106 mi', prize: '$25 account bonus', joined: 301, ends: 'Join by Dec 31', near: 'Upper Peninsula' },
   { name: 'Main St Books Inca Trail', art: 'adventure-inca_trail', by: 'Main St Books', len: '26 mi', prize: '$15 off', joined: 62, ends: 'Join by Jan 8', near: 'Newberry, MI' },
 ];
 const WORK = [
@@ -91,7 +91,7 @@ function account() {
     }
     for (let i = 0; i < 6; i++) a.sp.push({ name: ['Riverside Coffee 5K a Day', 'Lakeshore Gym Winter Climb', 'Main St Books Reading Steps', 'Harbor Bikes Ride Month', 'Pine Dental Smile Steps', 'Cedar Credit Union Walk'][i],
       art: ['partners-store', 'challenge-floors-climbed', 'book-ereader', 'activity-cycling', 'partners-offer', 'activity-walking'][i], by: ['Riverside Coffee', 'Lakeshore Gym', 'Main St Books', 'Harbor Bikes', 'Pine Dental', 'Cedar Credit Union'][i],
-      prize: ['Free coffee for a week', '1 month free', '$15 off', 'Free tune-up', 'Free whitening', '$25 deposit'][i], pct: 20 + i * 11, left: `${2 + i * 3} days left`, entries: `${40 + i * 23} people` });
+      prize: ['Free coffee for a week', '1 month free', '$15 off', 'Free tune-up', 'Free whitening', '$25 account bonus'][i], pct: 20 + i * 11, left: `${2 + i * 3} days left`, entries: `${40 + i * 23} people` });
     a.work = [...WORK, { org: 'Newberry Volunteer Fire Dept', art: 'org-location', groups: [['Whole department', [{ name: 'Fit for Duty Steps', art: 'challenge-steps', place: '5th of 31', pct: 55, left: '8 days left', who: '31 people' }]]] }];
     a.done = [...DONE, ...DONE.map((d) => ({ ...d, when: d.when.replace('Nov', 'Sep').replace('Dec', 'Oct').replace('Oct 28', 'Aug 30') }))];
   }
@@ -224,7 +224,7 @@ function find() {
       <div class="hub-ch-top"><h3>${esc(f.name)}</h3></div>
       <div class="hub-ch-sub"><span class="hub-by">${esc(f.by)}</span> · ${esc(f.near)} · ${esc(f.len)}</div>
       <div class="hub-prize hub-find-prize">${img('result-prize', 'hub-prize-art')}${esc(f.prize)}</div>
-      <div class="hub-find-meta">${fmt(f.joined)} joined · ${esc(f.ends)}</div><button type="button" class="btn hub-join">Join</button></div></article>`).join('')}</div>`;
+      <div class="hub-find-foot"><span class="hub-find-meta">${fmt(f.joined)} joined · ${esc(f.ends)}</span><button type="button" class="adv-mapbtn">Join</button></div></div></article>`).join('')}</div>`;
 }
 const PAGES = { find, overview, adventures, friends, sponsored, workplace: () => orgPage(A.work), school: () => orgPage(A.school), completed };
 const PERSONA = ['Regular personal account', 'Workplace member', 'School parent', 'Workplace and school', 'Busy account: 40+ challenges'];
