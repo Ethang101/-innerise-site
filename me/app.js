@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1221';
-import * as API from '../dashboard/api.js?v=api1221'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1221';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1221b';
+import * as API from '../dashboard/api.js?v=api1221b'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1221b';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
@@ -905,7 +905,9 @@ const ADV_REFUSAL = { trail_active: "You're already on another trail. Pause it f
 async function advChange(run, how) {
   S.advState = S.advState || {}; const k = S.advState[run] = { ...(S.advState[run] || {}), busy: true, problem: null }; render();
   try {
-    if (how === 'pause') await rpc.adventurePause(run);
+    S.advMenu = {};
+    if (how === 'leave') await rpc.adventureLeave(run);
+    else if (how === 'pause') await rpc.adventurePause(run);
     else if (how === 'resume') await rpc.adventureResume(run);
     else await rpc.adventureSwitch(k.switchTo.id, run);
     S.advState[run] = {};
@@ -947,9 +949,8 @@ function adventuresPage() {
     const next = nextStop(r);
     const paused = r.my_state === 'paused' || r.status === 'paused';
     const stops = (t.stops || []).filter((x) => Number(x.at) > 0);
-    // only a paused one gets the small ▶ (Ethan 12-21 5:45 PM: no pause any more, several trails can run at once)
-    const st = paused && !done(r) && r.template_id !== 'around_the_world' && advTid(r) !== 'around_the_world' && rpc.adventurePause ? advState(r, paused) : null;
-    return `<article class="adv-card${done(r) ? ' done' : ''}">${st ? st.btn : ''}
+    const st = null;
+    return `<article class="adv-card${done(r) ? ' done' : ''}">
       <div class="adv-top">${progressRing(pct, adventureArt(t), 118)}
         <div class="adv-head"><h3 class="adv-title">${esc(t.title)}</h3>
           <div class="adv-who">${esc(whoLine(r))}</div>
@@ -963,6 +964,48 @@ function adventuresPage() {
       ${hasMap(r) ? `<button type="button" class="btn adv-map" data-act="open-map" data-run="${esc(r.id)}">Open map</button>` : ''}
     </article>`;
   };
+  // One card per destination (Ethan 12-21 5:58 PM): each adventure stays its own row with its own people, progress and •••.
+  const byDest = (list) => { const m = new Map(); for (const r of list) { const k = advTid(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return [...m.values()]; };
+  const isP = (r) => r.my_state === 'paused' || r.status === 'paused';
+  const active = byDest(going.filter((r) => !isP(r))), pausedG = byDest(going.filter(isP));
+  const face = (m) => m.me && S.photo ? `<span class="adv-face"><img src="${esc(S.photo)}" alt=""></span>`
+    : m.avatar_url || m.photo_url ? `<span class="adv-face"><img src="${esc(m.avatar_url || m.photo_url)}" alt=""></span>`
+    : `<span class="adv-face">${initial(m.me ? 'You' : m.name || '?')}</span>`;
+  const row = (r, many) => {
+    const t = r.template, target = Number(t.target) || 0, total = Math.min(Number(r.total) || 0, target || Infinity), pct = advPct(r);
+    const ppl = (r.members || []).filter((m) => m && m.name);
+    const names = ppl.length > 1 ? ppl.map((m) => (m.me ? 'You' : String(m.name).split(' ')[0])).join(', ') : '';
+    const k = (S.advMenu || {})[r.id] || {};
+    const tid = advTid(r), atw = tid === 'around_the_world';
+    const menu = k.open ? `<div class="adv-menu" role="menu">
+        ${hasMap(r) ? `<button type="button" role="menuitem" data-act="open-map" data-run="${esc(r.id)}">Open map</button>` : ''}
+        ${!atw && rpc.adventurePause ? (isP(r) ? `<button type="button" role="menuitem" data-act="adv-resume" data-run="${esc(r.id)}">Resume Adventure</button>`
+          : `<button type="button" role="menuitem" data-act="adv-pause" data-run="${esc(r.id)}">Pause Adventure</button>`) : ''}
+        ${!atw && rpc.adventureLeave ? (k.confirm ? `<div class="adv-confirm">Leave ${esc(t.title.replace(/:.*$/, ''))}? Your progress on it ends.
+            <span><button type="button" data-act="adv-leave-yes" data-run="${esc(r.id)}">Leave</button><button type="button" data-act="adv-menu" data-run="${esc(r.id)}">Cancel</button></span></div>`
+          : `<button type="button" role="menuitem" data-act="adv-leave" data-run="${esc(r.id)}">Leave Adventure</button>`) : ''}
+      </div>` : '';
+    const st = (S.advState || {})[r.id] || {};
+    return `<div class="adv-row${isP(r) ? ' paused' : ''}">
+      <div class="adv-row-top"><span class="adv-faces">${(ppl.length ? ppl : [{ me: true }]).slice(0, 5).map(face).join('')}</span>
+        <span class="adv-row-who">${esc(whoLine(r))}${names ? `<span class="adv-row-names">${esc(names)}</span>` : ''}</span>
+        <button type="button" class="adv-more" data-act="adv-menu" data-run="${esc(r.id)}" aria-label="More for this adventure" aria-expanded="${!!k.open}">•••</button></div>
+      <div class="adv-row-nums"><b>${esc(measureText(t.measure, total))}</b><span class="adv-row-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span>${many && r.started_on ? `<span class="adv-row-since">since ${esc(new Date(r.started_on + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span>` : ''}</div>
+      <div class="track adv-row-track"><span style="width:${pct.toFixed(2)}%"></span></div>
+      ${st.problem ? `<p class="form-error" role="alert">${esc(st.problem)}</p>` : ''}${st.switchTo ? advState(r, true).note : ''}${menu}</div>`;
+  };
+  const destCard = (rs) => {
+    const t = rs[0].template, best = Math.max(...rs.map(advPct));
+    const next = rs.length === 1 ? nextStop(rs[0]) : null, total = Math.min(Number(rs[0].total) || 0, Number(t.target) || Infinity);
+    return `<article class="adv-card adv-dest">
+      <div class="adv-top">${progressRing(best, adventureArt(t), 76)}
+        <div class="adv-head"><h3 class="adv-title">${esc(t.title.replace(/:.*$/, ''))}</h3>
+          <div class="adv-of">${esc(measureText(t.measure, Number(t.target) || 0, false))}${rs.length > 1 ? ` · ${rs.length} adventures` : ''}</div></div></div>
+      ${rs.map((r) => row(r, rs.length > 1)).join('')}
+      ${next ? `<div class="adv-foot"><b>Next:</b> ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}</div>` : ''}
+      ${hasMap(rs[0]) ? `<button type="button" class="btn adv-map" data-act="open-map" data-run="${esc(rs[0].id)}">Open map</button>` : ''}
+    </article>`;
+  };
   if (!mine.length) {
     return `${head}<section class="side-card empty-big">${art('adventure-around_the_world', 'empty-art')}<p class="empty-title">No adventures yet</p>
       <p class="empty-text">Start one in the InneRISE app: Virtual Adventures.</p></section>`;
@@ -970,7 +1013,8 @@ function adventuresPage() {
   const filterBar = only && pick.length ? `<div class="adv-filter"><span>${esc(pick[0].template.title.replace(/:.*$/, ''))} · ${pick.length} ${pick.length === 1 ? 'race' : 'races'}</span>
     <a class="side-link" href="${esc(sectionUrl('adventures'))}">All adventures</a></div>` : '';
   return `${head}${filterBar}
-    ${going.length ? `<h2 class="group-title hue-sky">In progress</h2><div class="adv-grid">${going.map(card).join('')}</div>` : ''}
+    ${active.length ? `<h2 class="group-title hue-sky">In progress</h2><div class="adv-grid adv-grid-c">${active.map(destCard).join('')}</div>` : ''}
+    ${pausedG.length ? `<h2 class="group-title">Paused</h2><div class="adv-grid adv-grid-c">${pausedG.map(destCard).join('')}</div>` : ''}
     ${finished.length ? `<h2 class="group-title hue-mint">Completed</h2><div class="adv-grid">${finished.map(card).join('')}</div>` : ''}`;
 }
 
@@ -1092,6 +1136,9 @@ const ACTS = {
   async 'adv-pause'(el) { await advChange(el.dataset.run, 'pause'); },
   async 'adv-resume'(el) { await advChange(el.dataset.run, 'resume'); },
   async 'adv-switch'(el) { await advChange(el.dataset.run, 'switch'); },
+  'adv-menu'(el) { const id = el.dataset.run; S.advMenu = S.advMenu || {}; const k = S.advMenu[id] || {}; S.advMenu = { [id]: k.open && !k.confirm ? {} : { open: true } }; render(); },
+  'adv-leave'(el) { S.advMenu = { [el.dataset.run]: { open: true, confirm: true } }; render(); },
+  async 'adv-leave-yes'(el) { S.advMenu = {}; await advChange(el.dataset.run, 'leave'); },
   async 'ch-decline'(el) { await answerInvite(el, false); },
   retry() { load(); },
   'retry-part'() { S.partError = null; render(); },

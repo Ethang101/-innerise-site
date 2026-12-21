@@ -17,6 +17,7 @@ export const PERSONAL_SIGNATURES = {
   my_stats_overview: { args: [], required: [] },
   adventure_home: { args: [], required: [] },
   adventure_start_point: { args: ['run'], required: ['run'] },
+  adventure_leave: { args: ['run'], required: ['run'] },
   adventure_pause: { args: ['run', 'request_id'], required: ['run'] },
   adventure_resume: { args: ['run', 'request_id'], required: ['run'] },
   adventure_switch: { args: ['pause_run', 'resume_run', 'template', 'who', 'people', 'local_day', 'request_id'], required: ['pause_run'] },
@@ -230,6 +231,10 @@ export function personalFunctions(h) {
       const r = P().adventures.find((a) => a.id === run); if (!r) return err('not_found');
       if (r.template_id === 'around_the_world') return err('always_on');
       r.status = 'paused'; r.my_state = 'paused'; return { ok: true };
+    },
+    adventure_leave({ run }) {
+      const i = P().adventures.findIndex((a) => a.id === run); if (i < 0) return err('not_found');
+      P().adventures.splice(i, 1); return { ok: true };
     },
     adventure_resume({ run }) {
       const r = P().adventures.find((a) => a.id === run); if (!r) return err('not_found');

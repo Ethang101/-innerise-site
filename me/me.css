@@ -462,3 +462,37 @@ a.mc-day-link:hover { text-decoration: underline; }
 .mc-board.mc-scroll::-webkit-scrollbar { width: 6px; }
 .mc-board.mc-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); border-radius: 3px; }
 @media (max-width: 700px) { .mc-board.mc-scroll { max-height: 560px; } }
+
+/* Adventures, one card per destination (Ethan 12-21 5:58 PM): compact, a slim row per adventure with its people and ••• */
+.adv-grid-c { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.adv-dest { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.adv-dest .adv-top { gap: 14px; }
+.adv-dest .adv-title { font-family: inherit; font-size: 19px; }
+.adv-dest .adv-of { font-size: 13px; }
+.adv-row { position: relative; padding: 10px 0 2px; border-top: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; gap: 6px; }
+.adv-row-top { display: flex; align-items: center; gap: 10px; }
+.adv-faces { display: flex; flex: none; }
+.adv-face { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 12px; font-weight: 700; color: #fff;
+  background: linear-gradient(180deg, #5B7BD5, #3A57A8); box-shadow: 0 0 0 2px rgba(30, 45, 80, 0.9); }
+.adv-face + .adv-face { margin-left: -7px; }
+.adv-face img { width: 100%; height: 100%; object-fit: cover; }
+.adv-row-who { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; display: flex; flex-direction: column; }
+.adv-row-names { font-size: 12.5px; font-weight: 400; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adv-more { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; color: #fff; font-size: 13px; letter-spacing: 1px;
+  background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+.adv-more:hover, .adv-more[aria-expanded="true"] { background: rgba(255, 255, 255, 0.2); }
+.adv-row-nums { display: flex; align-items: baseline; gap: 10px; font-size: 14px; }
+.adv-row-nums b { font-family: var(--display); font-weight: 800; font-size: 20px; }
+.adv-row-pct { font-weight: 700; color: var(--g-mint); }
+.adv-row-since { margin-left: auto; font-size: 12.5px; color: var(--quiet); }
+.adv-row-track { height: 6px; }
+.adv-row.paused .adv-row-track span { opacity: 0.5; }
+.adv-menu { position: absolute; right: 0; top: 40px; z-index: 5; min-width: 200px; display: flex; flex-direction: column; padding: 6px; border-radius: 14px;
+  background: rgba(24, 34, 60, 0.96); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.adv-menu button { text-align: left; border: 0; background: none; color: #fff; font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 9px; cursor: pointer; }
+.adv-menu button:hover { background: rgba(255, 255, 255, 0.1); }
+.adv-confirm { padding: 8px 12px; font-size: 13.5px; color: var(--quiet); display: flex; flex-direction: column; gap: 6px; }
+.adv-confirm span { display: flex; gap: 6px; }
+.adv-confirm span button { flex: 1; text-align: center; background: rgba(255, 255, 255, 0.1); }
+.adv-dest .adv-foot { font-size: 13px; }
+.adv-dest .adv-map { margin-top: 2px; min-height: 36px; }
