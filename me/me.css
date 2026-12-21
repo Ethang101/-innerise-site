@@ -464,7 +464,9 @@ a.mc-day-link:hover { text-decoration: underline; }
 @media (max-width: 700px) { .mc-board.mc-scroll { max-height: 560px; } }
 
 /* Adventures, one card per destination (Ethan 12-21 5:58 PM): compact, a slim row per adventure with its people and ••• */
-.adv-grid-c { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.adv-grid-c { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }   /* two columns (Ethan 5:58 PM) */
+@media (max-width: 900px) { .adv-grid-c { grid-template-columns: 1fr; } }
+.adv-row .adv-mini-tag { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--quiet); margin-left: 6px; }
 .adv-dest { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
 .adv-dest .adv-top { gap: 14px; }
 .adv-dest .adv-title { font-family: inherit; font-size: 19px; }

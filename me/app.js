@@ -976,19 +976,19 @@ function adventuresPage() {
     const ppl = (r.members || []).filter((m) => m && m.name);
     const names = ppl.length > 1 ? ppl.map((m) => (m.me ? 'You' : String(m.name).split(' ')[0])).join(', ') : '';
     const k = (S.advMenu || {})[r.id] || {};
-    const tid = advTid(r), atw = tid === 'around_the_world';
+    const tid = advTid(r), atw = tid === 'around_the_world' || !!r.completed_on;   // a finished one has only Open map
     const menu = k.open ? `<div class="adv-menu" role="menu">
         ${hasMap(r) ? `<button type="button" role="menuitem" data-act="open-map" data-run="${esc(r.id)}">Open map</button>` : ''}
         ${!atw && rpc.adventurePause ? (isP(r) ? `<button type="button" role="menuitem" data-act="adv-resume" data-run="${esc(r.id)}">Resume Adventure</button>`
           : `<button type="button" role="menuitem" data-act="adv-pause" data-run="${esc(r.id)}">Pause Adventure</button>`) : ''}
-        ${!atw && rpc.adventureLeave ? (k.confirm ? `<div class="adv-confirm">Leave ${esc(t.title.replace(/:.*$/, ''))}? Your progress on it ends.
+        ${!atw && rpc.adventureLeave ? (k.confirm ? `<div class="adv-confirm">Leave ${esc(t.title.replace(/:.*$/, ''))}? Your miles stay in My Stats.
             <span><button type="button" data-act="adv-leave-yes" data-run="${esc(r.id)}">Leave</button><button type="button" data-act="adv-menu" data-run="${esc(r.id)}">Cancel</button></span></div>`
           : `<button type="button" role="menuitem" data-act="adv-leave" data-run="${esc(r.id)}">Leave Adventure</button>`) : ''}
       </div>` : '';
     const st = (S.advState || {})[r.id] || {};
     return `<div class="adv-row${isP(r) ? ' paused' : ''}">
       <div class="adv-row-top"><span class="adv-faces">${(ppl.length ? ppl : [{ me: true }]).slice(0, 5).map(face).join('')}</span>
-        <span class="adv-row-who">${esc(whoLine(r))}${names ? `<span class="adv-row-names">${esc(names)}</span>` : ''}</span>
+        <span class="adv-row-who"><span>${esc(whoLine(r))}${isP(r) ? ' <span class="adv-mini-tag">PAUSED</span>' : ''}</span>${names ? `<span class="adv-row-names">${esc(names)}</span>` : ''}</span>
         <button type="button" class="adv-more" data-act="adv-menu" data-run="${esc(r.id)}" aria-label="More for this adventure" aria-expanded="${!!k.open}">•••</button></div>
       <div class="adv-row-nums"><b>${esc(measureText(t.measure, total))}</b><span class="adv-row-pct">${pct >= 99.95 ? '100' : pct.toFixed(1)}%</span>${many && r.started_on ? `<span class="adv-row-since">since ${esc(new Date(r.started_on + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span>` : ''}</div>
       <div class="track adv-row-track"><span style="width:${pct.toFixed(2)}%"></span></div>
@@ -1015,7 +1015,7 @@ function adventuresPage() {
   return `${head}${filterBar}
     ${active.length ? `<h2 class="group-title hue-sky">In progress</h2><div class="adv-grid adv-grid-c">${active.map(destCard).join('')}</div>` : ''}
     ${pausedG.length ? `<h2 class="group-title">Paused</h2><div class="adv-grid adv-grid-c">${pausedG.map(destCard).join('')}</div>` : ''}
-    ${finished.length ? `<h2 class="group-title hue-mint">Completed</h2><div class="adv-grid">${finished.map(card).join('')}</div>` : ''}`;
+    ${finished.length ? `<h2 class="group-title hue-mint">Completed</h2><div class="adv-grid adv-grid-c">${byDest(finished).map(destCard).join('')}</div>` : ''}`;
 }
 
 function joinPage() {
