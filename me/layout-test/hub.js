@@ -38,6 +38,14 @@ const SPONSORED = [
   { name: 'Woodland Grill 100-Mile December', art: 'partners-offer', by: 'Woodland Grill', prize: 'Free dinner for two', pct: 44, left: '10 days left', entries: '312 people' },
   { name: 'Newberry Country Club Winter Walk', art: 'activity-golf', by: 'Newberry Country Club', prize: '1 free round of golf', pct: 63, left: '3 weeks left', entries: '88 people' },
 ];
+const FIND = [
+  { name: 'Woodland Grill Camino Walk', art: 'adventure-camino_de_santiago', by: 'Woodland Grill', len: '500 mi', prize: 'Free dinner for two at the finish', joined: 214, ends: 'Join by Jan 15', near: 'Newberry, MI' },
+  { name: 'Newberry Country Club Kilimanjaro Climb', art: 'mountain-kilimanjaro', by: 'Newberry Country Club', len: '19,341 ft', prize: '1 free round of golf', joined: 88, ends: 'Join by Jan 3', near: 'Newberry, MI' },
+  { name: 'Lakeshore Gym West Highland Way', art: 'adventure-west_highland_way', by: 'Lakeshore Gym', len: '96 mi', prize: '1 month free', joined: 156, ends: 'Join by Jan 10', near: 'Marquette, MI' },
+  { name: 'Harbor Bikes Great Divide Ride', art: 'adventure-great_divide_trail', by: 'Harbor Bikes', len: '2,700 mi', prize: 'Free tune-up', joined: 47, ends: 'Join by Feb 1', near: 'Munising, MI' },
+  { name: 'Cedar Credit Union Tour du Mont Blanc', art: 'adventure-tour_du_mont_blanc', by: 'Cedar Credit Union', len: '106 mi', prize: '$25 deposit', joined: 301, ends: 'Join by Dec 31', near: 'Upper Peninsula' },
+  { name: 'Main St Books Inca Trail', art: 'adventure-inca_trail', by: 'Main St Books', len: '26 mi', prize: '$15 off', joined: 62, ends: 'Join by Jan 8', near: 'Newberry, MI' },
+];
 const WORK = [
   { org: 'Acme Manufacturing', art: 'org-department', groups: [
     ['Company-wide', [{ name: 'Acme Move Month', art: 'challenge-steps', place: '41st of 380', pct: 52, left: '9 days left', who: '380 people' }]],
@@ -100,7 +108,7 @@ const count = {
 const TABS = [['overview', 'Overview', 'nav-goals'], ['adventures', 'My Adventures', 'adventure-around_the_world'], ['friends', 'Friends & Family', 'people-contacts'],
   ['sponsored', 'Sponsored', 'partners-offer'], ['workplace', 'Workplace', 'org-department'], ['school', 'School', 'org-classroom'], ['completed', 'Completed', 'result-prize']]
   .filter(([k]) => k === 'overview' || k === 'completed' || count[k] > 0);
-if (!TABS.some(([k]) => k === tab)) tab = 'overview';
+if (tab !== 'find' && !TABS.some(([k]) => k === tab)) tab = 'overview';
 
 // ---------- pieces ----------
 const ring = (pct, pic, size) => {
@@ -207,14 +215,25 @@ function completed() {
     <div class="side-card hub-rows">${list.map((d) => `<div class="hub-row">${img(d.art, 'hub-row-art')}<div class="hub-row-name"><b>${esc(d.name)}</b><small>${esc(cats.find(([k]) => k === d.cat)?.[1] || '')}</small></div>
       <span class="hub-row-place ${d.medal ? `hub-${d.medal}` : ''}">${d.medal ? img('result-leader', 'hub-medal') : ''}${esc(d.result)}</span><span class="hub-left">${esc(d.when)}</span></div>`).join('')}</div>`;
 }
-const PAGES = { overview, adventures, friends, sponsored, workplace: () => orgPage(A.work), school: () => orgPage(A.school), completed };
+function find() {
+  const s = state.search.toLowerCase(), list = FIND.filter((f) => !s || (f.name + f.by).toLowerCase().includes(s));
+  return `<p class="hub-hello">Adventures local businesses are sponsoring, open for anyone to join. Finish to earn the prize.</p>
+    <div class="hub-tools"><input type="search" class="hub-search" data-search placeholder="Search adventures or businesses" value="${esc(state.search)}">
+    <div class="hub-chips">${[['near', 'Near me'], ['ending', 'Ending soon'], ['popular', 'Most joined']].map(([k, w]) => `<button type="button" class="hub-chip${state.sort === k ? ' is-on' : ''}" data-sort="${k}">${w}</button>`).join('')}</div></div>
+    <div class="hub-grid hub-grid-2">${list.map((f) => `<article class="hub-ch hub-find">${img(f.art, 'hub-ch-art')}<div class="hub-ch-main">
+      <div class="hub-ch-top"><h3>${esc(f.name)}</h3></div>
+      <div class="hub-ch-sub"><span class="hub-by">${esc(f.by)}</span> · ${esc(f.near)} · ${esc(f.len)}</div>
+      <div class="hub-prize hub-find-prize">${img('result-prize', 'hub-prize-art')}${esc(f.prize)}</div>
+      <div class="hub-find-meta">${fmt(f.joined)} joined · ${esc(f.ends)}</div><button type="button" class="btn hub-join">Join</button></div></article>`).join('')}</div>`;
+}
+const PAGES = { find, overview, adventures, friends, sponsored, workplace: () => orgPage(A.work), school: () => orgPage(A.school), completed };
 const PERSONA = ['Regular personal account', 'Workplace member', 'School parent', 'Workplace and school', 'Busy account: 40+ challenges'];
 
 function render() {
-  const t = TABS.find(([k]) => k === tab);
+  const t = tab === 'find' ? ['find', 'Find an adventure'] : TABS.find(([k]) => k === tab);
   document.getElementById('app').innerHTML = `<div class="me-shell hub-shell"><div class="hub-wrap">
     <div class="hub-test">TEST LAYOUT · SAMPLE DATA · NOT LIVE <span>${[1, 2, 3, 4, 5].map((n) => `<a href="?p=${n}&tab=${tab}" class="${n === P ? 'is-on' : ''}">${n}. ${esc(PERSONA[n - 1])}</a>`).join('')}</span></div>
-    <header class="page-head"><div class="page-head-text"><h1 class="page-title">My Challenges &amp; Adventures</h1></div><button type="button" class="btn stat-edit">Start something</button></header>
+    <header class="page-head"><div class="page-head-text"><h1 class="page-title">My Challenges &amp; Adventures</h1></div><div class="hub-actions"><button type="button" class="btn stat-edit${tab === 'find' ? ' is-on' : ''}" data-tab="find">Find an adventure</button><button type="button" class="btn stat-edit">Start something</button></div></header>
     <div class="hub-body"><nav class="hub-nav" aria-label="Sections">${TABS.map(([k, w, art]) => `<button type="button" class="hub-nav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hub-nav-art')}<span>${esc(w)}</span>${k !== 'overview' ? `<small>${count[k]}</small>` : ''}</button>`).join('')}</nav>
     <main class="hub-main"><h2 class="hub-h2">${esc(t[1])}</h2>${PAGES[tab]()}</main></div></div></div>`;
 }
