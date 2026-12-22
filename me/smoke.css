@@ -1,0 +1,13 @@
+/* 12-22 9:03 AM (Ethan): cards were getting lighter and lighter over the photos. Smoked glass: dark, neutral, still see-through,
+   so every word reads easily on any background. Loaded last so it wins over the older frosted and navy glass. */
+:root { --smoke: linear-gradient(180deg, rgba(30, 32, 36, .66), rgba(16, 18, 22, .74)); --smoke-hover: linear-gradient(180deg, rgba(42, 44, 48, .7), rgba(22, 24, 28, .78)); }
+.hub-shell { --navy: rgba(18, 20, 24, .7); }
+.glass, .company-card, .hero-card, .side-card, .stat-tile, .adv-card, .mc-card, .mc-card.invited, .away-tile, .feature, .stat,
+.list.inset, .setup-card, .pi-card, .card, .globe-card,
+.hub-nav, .hub-tile, .hub-ch, .hub-rows, .hub-shell .adv-card, .hx-mnav, .ff-card, button.ff-tile, .done-sum > div,
+.hub-shell .side-card.cf-form, .hub-shell .side-card.cf-notice {
+  background: var(--smoke) !important;
+  backdrop-filter: blur(24px) saturate(1.1) !important; -webkit-backdrop-filter: blur(24px) saturate(1.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 12px 32px rgba(0, 0, 0, .32) !important;
+}
+.hub-tile:hover, button.ff-tile:hover, .hub-ch-click:hover { background: var(--smoke-hover) !important; }
