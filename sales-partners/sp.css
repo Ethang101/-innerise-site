@@ -168,3 +168,28 @@ table.t td small { display: block; color: rgba(255, 255, 255, .6); font-size: 12
   .li .btn { width: 100%; }
   table.t.stack td.hide-s { display: none; }
 }
+
+/* 12-22 11:3x AM: website rules: no orange/brown/mint fills, nothing square, labels plain text, phone tabs all visible */
+.demo-bar { position: sticky; top: 8px; max-width: 900px; margin: 8px auto 0; border-radius: 14px; background: rgba(20, 32, 52, .72); color: rgba(255, 255, 255, .9); font-weight: 500; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 6px 18px rgba(0, 0, 0, .25); }
+.btn-go { background: linear-gradient(180deg, rgba(110, 150, 255, .9), rgba(70, 100, 220, .85)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 16px rgba(20, 30, 90, .35); }
+.btn-go:hover { background: linear-gradient(180deg, rgba(126, 164, 255, .95), rgba(84, 114, 232, .9)); }
+.chk input { accent-color: #6e96ff; }
+.pill-tabs button { background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+.pill-tabs button.on { background: linear-gradient(180deg, rgba(110, 150, 255, .75), rgba(70, 100, 220, .6)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 14px rgba(110, 150, 255, .35); }
+.warn { background: rgba(255, 255, 255, .09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+.warn b:first-child { color: #ffd27a; }
+.flash { background: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); color: #7ee8a6; }
+.track { gap: 4px 0; }
+.track span, .track span.on { padding: 0; border-radius: 0; background: none; }
+.track span + span::before { content: '›'; margin: 0 10px; color: rgba(255, 255, 255, .35); font-weight: 400; }
+.track span.on { color: #fff; }
+.bars div { border-radius: 6px; }
+@media (max-width: 900px) {
+  .side nav { flex-wrap: wrap; overflow: visible; }
+  .side nav a { padding: 8px 10px; font-size: 14px; }
+}
+@media (max-width: 600px) {
+  .top nav { flex-wrap: nowrap; gap: 2px; justify-content: space-between; }
+  .top nav a { padding: 7px 8px; font-size: 13px; white-space: nowrap; }
+  .demo-bar { margin: 8px 10px 0; font-size: 12px; }
+}
