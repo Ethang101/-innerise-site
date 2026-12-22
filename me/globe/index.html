@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data: https://kwutqztnpweecycahxon.supabase.co wss://kwutqztnpweecycahxon.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob:">
-<title>Around the World · InneRISE</title><link rel="stylesheet" href="globe.css?v=ctry1222"><link rel="stylesheet" href="site.css?v=back1221">
+<title>Around the World · InneRISE</title><link rel="stylesheet" href="globe.css?v=nm1222"><link rel="stylesheet" href="site.css?v=back1221">
 </head><body>
 <div id="earth"></div>
 <a class="glass" id="back" href="../?section=adventures" aria-label="Back" title="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
@@ -30,7 +30,7 @@ const GLOBE_BACK = '../' + (location.search.includes('demo') ? '?demo' : '');   
 const globeRace = window.GLOBE_RACE_LOADER || (async () => { const r = await fetch('/api/globe-race', { credentials: 'same-origin' }); if (r.status === 404) return null; if (!r.ok) throw new Error('race ' + r.status); return r.json(); });
 window.GLOBE_3D = true; window.GLOBE_WAIT = true;
 </script>
-<script src="globe.js?v=st1222i"></script>
+<script src="globe.js?v=nm1222"></script>
 <script>
 const say = t => { const e = document.getElementById('say'); e.hidden = !t; e.textContent = t || ''; };
 document.getElementById('back').href = GLOBE_BACK;
