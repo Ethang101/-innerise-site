@@ -686,6 +686,13 @@ export const rpc = {
   myProfile: () => call('my_profile'),
   // The personal Challenges page (the app's calls): past Challenges, Rivalry History, What's at Stake owed and won, answering an invitation.
   challengePast: () => call('challenge_past', {}),
+  // Final scores and the Challenge's own rules for finished Challenges (rows participants may read); null where the client can't.
+  pastResults: async (ids) => {
+    if (!client || typeof client.from !== 'function' || !ids.length) return null;
+    const [r, c] = await Promise.all([client.from('challenge_results').select('challenge_id,user_id,place,score').in('challenge_id', ids),
+      client.from('challenges').select('id,measure,starts_on,ends_on').in('id', ids)]);
+    return { results: r && !r.error ? r.data || [] : [], challenges: c && !c.error ? c.data || [] : [] };
+  },
   rivalryList: () => call('rivalry_list'),
   wonOwed: () => call('challenge_won_owed', {}),
   // Smack Talk, a friend Challenge's chat (083, the app's ChallengeChat.swift): same calls and argument names.

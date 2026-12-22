@@ -330,3 +330,45 @@ a.hub-tile * { text-decoration: none; }
 @media (max-width: 900px) { .adv-boxes { grid-template-columns: 1fr; } }
 @media (max-width: 520px) { .adv-box .adv-pick-grid { grid-template-columns: 1fr; } }
 .adv-box { max-height: 560px; overflow-y: auto; }
+.hub-sec-sub { color: var(--quiet, #CBD9F2); font-size: 13.5px; font-weight: 600; }
+.hub-month { margin: 14px 0 8px; font-size: 15px; color: #fff; font-weight: 700; }
+.hub-done-sec .hub-month:first-of-type { margin-top: 0; }
+/* Completed (Ethan 12-21 8:50 PM spec) */
+.done-sum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.done-sum > div { padding: 10px 14px; border-radius: 16px; background: var(--navy); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.done-sum small { display: block; font-size: 13px; color: var(--quiet); font-weight: 600; }
+.done-sum b { font-size: 24px; color: #fff; }
+.done-filters { display: flex; flex-direction: column; gap: 0; margin-bottom: 6px; }
+.done-filters .hub-chips { margin-bottom: 8px; }
+.done-month { margin-bottom: 12px; }
+.done-month > summary { cursor: pointer; list-style: none; color: var(--quiet); font-size: 15px; padding: 8px 2px; }
+.done-month > summary b { color: #fff; font-size: 17px; }
+.done-month > summary::before { content: '▸ '; color: var(--quiet); }
+.done-month[open] > summary::before { content: '▾ '; }
+.done-table { padding: 6px 12px !important; }
+.done-table table { width: 100%; border-collapse: collapse; }
+.done-table th { text-align: left; font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--quiet); font-weight: 700; padding: 8px 8px; }
+.done-table td { padding: 10px 8px; border-top: 1px solid rgba(255,255,255,.08); color: #fff; font-size: 15px; vertical-align: middle; }
+.done-row { cursor: pointer; }
+.done-row:hover td { background: rgba(255,255,255,.04); }
+.done-name { display: flex; align-items: center; gap: 12px; }
+.done-name span { display: flex; flex-direction: column; }
+.done-name small { color: var(--quiet); font-size: 13px; }
+.done-mine { font-weight: 700; white-space: nowrap; }
+.done-place { white-space: nowrap; font-weight: 600; }
+.done-medal { font-size: 20px; margin-right: 6px; vertical-align: -2px; }
+.done-when { color: var(--quiet); white-space: nowrap; }
+.done-more td { border-top: 0; padding-top: 0; }
+.done-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 6px 4px 14px 60px; }
+.done-detail h4 { margin: 0 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #CFE0FF; }
+.done-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.done-board li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(255,255,255,.05); }
+.done-board li.is-me { background: rgba(53,196,141,.18); }
+.done-board em { font-style: normal; font-weight: 700; }
+.done-rematch { display: inline-flex; align-items: center; text-decoration: none; margin-top: 6px; }
+@media (max-width: 700px) {
+  .done-sum { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .done-sum > div { padding: 8px; } .done-sum b { font-size: 18px; } .done-sum small { font-size: 11px; }
+  .done-table th:nth-child(4), .done-table td:nth-child(4) { display: none; }
+  .done-table td { font-size: 14px; padding: 8px 4px; } .done-name { gap: 8px; } .done-name .hub-row-art { width: 34px; height: 34px; }
+  .done-detail { grid-template-columns: 1fr; padding-left: 4px; }
+}
