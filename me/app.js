@@ -1933,7 +1933,7 @@ function joinPage() {
 // Connections (Ethan 12-22 9:54 AM: "what we're missing is connections in the website app"): the app's Connections here.
 // Find people by first name, @username or InneRISE code, answer requests, see who you're connected with. The app's own
 // calls and rules (ConnectAPI.swift, FindPeopleSearch.swift): nothing is shared until they accept.
-const cnS = () => (S.cn = S.cn || { q: '', found: null, busy: false, problem: null, note: {}, filter: '', removing: null, photos: {} });
+const cnS = () => (S.cn = S.cn || { q: '', found: null, busy: false, problem: null, note: {}, filter: '', removing: null, photos: {}, resent: {} });
 // An InneRISE code as the app reads it (InneRISECode.clean): 8 capitals and numbers, 0 read as O and 1 as I.
 function cnCode(raw) {
   const t = String(raw || '').trim();
@@ -2041,7 +2041,8 @@ function connectionsPage() {
     : '<p class="cn-msg">No connections yet. Find people above, or give someone your InneRISE code.</p>'}
   </section>`;
   const sentCard = sent.length ? `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('message-email', 'cc-h-art')}Requests you sent</h3>
-    <div class="cc-list cn-list cn-scroll">${sent.map((c) => cnPersonRow({ ...c, line: 'Waiting for them to accept' }, '<span class="cn-tag">Requested</span>')).join('')}</div></section>` : '';
+    <div class="cc-list cn-list cn-scroll">${sent.map((c) => cnPersonRow({ ...c, line: k.resent[c.user_id] ? 'Sent again just now' : 'Waiting for them to accept' },
+      `${note(c.user_id)}<button type="button" class="btn btn-sm" data-act="cn-resend" data-id="${esc(c.id)}" data-user="${esc(c.user_id)}"${k.busyId === c.user_id ? ' disabled' : ''}>${k.busyId === c.user_id ? 'Sending…' : 'Resend'}</button>`)).join('')}</div></section>` : '';
   return `${pageHead('Connections', 'The people you do Challenges and adventures with.')}
     ${askingCard}<div class="acct-grid cn-grid">${find}${code}</div><div class="acct-grid cn-grid cn-lower">${listCard}<div>${sentCard}</div></div>`;
 }
@@ -2202,6 +2203,17 @@ const ACTS = {
   },
   async 'cn-accept'(el) { await cnAnswer(el, true); },
   async 'cn-decline'(el) { await cnAnswer(el, false); },
+  // Resend (Ethan 12-22 10:37 AM): the app's own calls, no new server part: the waiting request is withdrawn and sent
+  // fresh, so they get a new "wants to connect" in the app. Once per person per visit, so nobody gets a pile of them.
+  async 'cn-resend'(el) {
+    const k = cnS(), conn = el.dataset.id, who = el.dataset.user, R = API.rpc || {};
+    if (k.resent[who]) { k.note[who] = 'Already sent again. Give them a little time.'; render(); return; }
+    if (typeof R.meConnectRemove !== 'function' || typeof R.meConnectInvite !== 'function') { k.note[who] = 'Refresh the page to resend.'; render(); return; }
+    k.busyId = who; delete k.note[who]; render();
+    try { await R.meConnectRemove(conn); await R.meConnectInvite(who); k.resent[who] = true; }
+    catch (e) { k.note[who] = CN_REFUSED[e && e.code] || (e && e.code === 'rate_limited' ? "You've sent a lot today. Try again tomorrow." : "Couldn't resend. Try again."); }
+    k.busyId = null; await cnReload();
+  },
   'cn-remove'(el) { cnS().removing = el.dataset.id; render(); },
   'cn-remove-no'() { cnS().removing = null; render(); },
   async 'cn-remove-yes'(el) {
