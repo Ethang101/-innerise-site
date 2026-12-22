@@ -1,6 +1,7 @@
 // Authorized Sales Partner Program: TEST VERSION with made-up data (Ethan 12-22 11:14 AM).
 // Nothing here talks to a server: no real payments, no tax numbers, no binding rates, no billing.
 import { DEMO, connect, auth, rpc } from '../dashboard/api.js?v=api1222f';
+import '../dashboard/world.js'; // the same picture behind the page as My dashboard (12-22 1:17 PM)
 import { PRODUCTS, DEMO_AGREEMENT, STATUSES, VENDORS, APPLICATIONS, DISPUTES, PAYOUT_QUEUE, AUDIT, RESOURCES } from './sp-data.js?v=sp1222c';
 
 const app = document.getElementById('app');
@@ -153,19 +154,32 @@ function signin() {
 
 // ---------- Vendor dashboard ----------
 const VNAV = [['overview', '🏠', 'Overview'], ['leads', '🎯', 'My Leads'], ['customers', '🏢', 'My Customers'], ['commissions', '💵', 'Commissions & Payments'], ['resources', '🧰', 'Sales Resources'], ['settings', '⚙️', 'Account Settings']];
-// One left column for the whole program: two buttons, each opening its parts underneath (Ethan 12-22 11:37 AM).
+// Inside My dashboard (Ethan 12-22 1:17 PM): the same left column as /me, not a site of its own. Sales Partners is open there
+// with its parts underneath, like Challenges & Adventures, and every other button goes straight back to the dashboard.
+const ART = (n) => `<img class="art nav-art" src="../assets/app-art/${n}.webp" alt="" loading="lazy" decoding="async">`;
+const ME_NAV = [['home', 'Home', 'activity-today'], ['challenges', 'Challenges & Adventures', 'challenge-steps'], ['stats', 'My Stats', 'stat-body-measurements'],
+  ['connections', 'Connections', 'grid-connections'], ['join', 'Join an Organization', 'org-location'], ['partners', 'Sales Partners', 'grid-partners'], ['account', 'Settings', 'settings-gear']];
+const meUrl = (id) => (id === 'home' ? '../me/' : `../me/?section=${id}`) ;
 function side(kind, page) {
-  const sub = (list, base) => `<div class="subnav">${list.map(([id, e, n]) => `<a href="#/${base}/${id}"${id === page ? ' class="on"' : ''}><span aria-hidden="true">${e}</span>${esc(n)}</a>`).join('')}</div>`;
-  return `<aside class="glass side"><div class="who"><b>Sales Partner Program</b><small>InneRISE only · test version</small></div>
-  <nav><a class="grp${kind === 'admin' ? ' on' : ''}" href="#/admin/invitations"><span aria-hidden="true">🛠️</span>Run the program</a>${kind === 'admin' ? sub(ANAV, 'admin') : ''}
-  <a class="grp${kind === 'v' ? ' on' : ''}" href="#/v/overview"><span aria-hidden="true">🤝</span>What a partner sees</a>${kind === 'v' ? sub(VNAV, 'v') : ''}</nav>
-  <div class="switch"><a href="../me/">← My dashboard</a></div></aside>`;
+  const sub = [...ANAV.map(([id, e, n]) => [`#/admin/${id}`, e, n, kind === 'admin' && id === page]), ['#/v/overview', '🤝', 'What a partner sees', kind === 'v']];
+  const subHtml = `<div class="nav-sub">${sub.map(([h, e, n, on]) => `<a class="nav-sub-link${on ? ' is-on' : ''}" href="${h}"${on ? ' aria-current="true"' : ''}><span class="nav-sub-emo" aria-hidden="true">${e}</span><span>${esc(n)}</span></a>`).join('')}</div>`;
+  return `<aside class="sidebar" id="sidebar" aria-label="Main"><div class="side-brand"><div class="side-brand-row"><span class="wordmark wordmark-md" aria-label="InneRISE"><span class="w-inne">Inne</span><span class="w-rise">RISE</span></span><button class="icon-btn nav-close" data-act="nav-close" aria-label="Close menu">✕</button></div></div>
+  <nav class="nav" aria-label="Personal dashboard">${ME_NAV.map(([id, label, pic]) => id === 'partners'
+    ? `<a class="nav-link active" href="#/admin/invitations" aria-current="page">${ART(pic)}<span>${esc(label)}</span></a>${subHtml}`
+    : `<a class="nav-link" href="${meUrl(id)}">${ART(pic)}<span>${esc(label)}</span></a>`).join('')}</nav></aside>`;
+}
+function meShell(kind, page, body) {
+  return `<div class="shell me-shell sp-in-me${S.navOpen ? ' nav-open' : ''}">
+  <header class="topbar"><button class="icon-btn" data-act="nav-toggle" aria-label="Open menu">☰</button><a class="topbar-brand" href="../me/"><span class="wordmark" aria-label="InneRISE"><span class="w-inne">Inne</span><span class="w-rise">RISE</span></span><span class="for-biz">Personal</span></a></header>
+  ${side(kind, page)}<div class="scrim" data-act="nav-close"></div>
+  <main class="main" id="main"><div class="content sp-content"><p class="sp-test">Test version with sample data. Nothing here is live, no payments are made, and the commission rates shown are an example only, not approved.</p>
+  ${S.flash ? `<div class="flash">${esc(S.flash)}</div>` : ''}${body}</div></main></div>`;
 }
 function vshell(page, body) {
   const v = VENDORS[S.vendor];
-  return `${top('signin')}<main><div class="dash">${side('v', page)}
-  <div><p class="example">Example partner: <b>${esc(v.name)}</b> · ${esc(v.id)} · ${esc(v.person)} · <a href="#/v/${page}?vendor=${S.vendor === 'new' ? 'established' : 'new'}">${S.vendor === 'new' ? 'Show an established partner' : 'Show a newly approved partner'}</a></p>
-  ${S.flash ? `<div class="flash">${esc(S.flash)}</div>` : ''}${body}</div></div></main>`;
+  return meShell('v', page, `<div class="pill-tabs sp-vtabs">${VNAV.map(([id, e, n]) => `<a href="#/v/${id}" class="${id === page ? 'on' : ''}"><span aria-hidden="true">${e}</span> ${esc(n)}</a>`).join('')}</div>
+  <p class="example">Example partner: <b>${esc(v.name)}</b> · ${esc(v.id)} · ${esc(v.person)} · <a href="#/v/${page}?vendor=${S.vendor === 'new' ? 'established' : 'new'}">${S.vendor === 'new' ? 'Show an established partner' : 'Show a newly approved partner'}</a></p>
+  ${body}`);
 }
 const stageClass = (s) => (/Won|Protected|Approved|Paid/.test(s) ? 'st-green' : /Negotiat|Proposal|Pending|Waiting/.test(s) ? 'st-gold' : /Lost|Expired|Claimed|Declined|Suspended|Adjust|Cancel/.test(s) ? 'st-red' : 'st-blue');
 function leadsOf(v) { return [...S.newLeads.filter((l) => l.vendor === S.vendor), ...v.leads]; }
@@ -209,7 +223,7 @@ function vLeads() {
   return vshell('leads', `<div class="page-h"><div><h1>My Leads</h1><p>Register a company to protect it while you work it. Protection lasts ${DEMO_AGREEMENT.leadDays} days and renews when you log activity.</p></div><a class="btn btn-go" href="#/v/leads/new">Register a new lead</a></div>
   <div class="glass card"><div class="filters"><input class="in" data-in="leadQ" type="search" placeholder="Search companies or contacts" value="${esc(S.leadQ)}">
   <div class="pill-tabs">${stages.map((s) => `<button data-act="stage" data-v="${esc(s)}" class="${S.leadStage === s ? 'on' : ''}">${s === 'all' ? 'All' : esc(s)}</button>`).join('')}</div></div>
-  <div class="tbl"><table class="t stack"><thead><tr><th>Company</th><th>Stage</th><th class="hide-s">Products</th><th class="n">Est. value</th><th>Follow up</th><th>Protection</th></tr></thead><tbody>
+  <div class="tbl"><table class="t sstack"><thead><tr><th>Company</th><th>Stage</th><th class="hide-s">Products</th><th class="n">Est. value</th><th>Follow up</th><th>Protection</th></tr></thead><tbody>
   ${rows.map((l) => `<tr><td><b>${esc(l.company)}</b><small>${esc(l.contact)} · ${l.employees.toLocaleString()} employees${l.rep ? ` · ${esc(l.rep)}` : ''}</small></td><td class="st ${stageClass(l.stage)}">${esc(l.stage)}</td>
   <td class="hide-s">${l.products.map(prod).map(esc).join('<br>')}</td><td class="n">${money(l.value)}</td><td>${date(l.follow) || '—'}</td>
   <td><span class="st ${stageClass(l.approval)}">${esc(l.approval)}</span><small>${l.expires ? `Until ${date(l.expires)}` : ''}</small></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No leads match.</td></tr>'}
@@ -236,7 +250,7 @@ function vLeadNew() {
 function vCustomers() {
   const v = VENDORS[S.vendor];
   return vshell('customers', `<div class="page-h"><div><h1>My Customers</h1><p>Corporate accounts credited to you. InneRISE holds the contract and the billing.</p></div></div>
-  <div class="glass card">${v.customers.length ? `<div class="tbl"><table class="t stack"><thead><tr><th>Customer</th><th class="hide-s">Package</th><th class="n">Employees</th><th>Contract</th><th class="n">Value / year</th><th>Renewal</th><th>Commission</th></tr></thead><tbody>
+  <div class="glass card">${v.customers.length ? `<div class="tbl"><table class="t sstack"><thead><tr><th>Customer</th><th class="hide-s">Package</th><th class="n">Employees</th><th>Contract</th><th class="n">Value / year</th><th>Renewal</th><th>Commission</th></tr></thead><tbody>
   ${v.customers.map((c) => { const r = DEMO_AGREEMENT.rules.find((x) => x.product === c.product); const pct = r ? r.years[Math.min(c.year, r.years.length) - 1] : 0;
     return `<tr><td><b>${esc(c.company)}</b><small>${esc(c.rep)}</small></td><td class="hide-s">${esc(prod(c.product))}</td><td class="n">${c.seats.toLocaleString()}</td><td>${date(c.start)}<small>to ${date(c.end)}</small></td><td class="n">${money(c.value)}</td>
     <td class="st ${stageClass(c.renewal)}">${esc(c.renewal)}</td><td>${/Cancel/.test(c.renewal) ? '<span class="st st-grey">None after cancellation</span>' : `Year ${c.year}: ${pct}%<small>Example rate</small>`}</td></tr>`; }).join('')}
@@ -250,7 +264,7 @@ function vCommissions() {
   return vshell('commissions', `<div class="page-h"><div><h1>Commissions & Payments</h1><p>Every commission line, from the customer's payment to your payout.</p></div><button class="btn" data-act="statement">Download statement</button></div>
   <div class="glass card" style="margin-bottom:14px"><h2>Your agreement</h2><p>${esc(ag.label)}: Year 1 ${ag.rules[0].years[0]}%, year 2 ${ag.rules[0].years[1]}%, year 3 and after ${ag.rules[0].years[2]}% of what the customer pays.</p>
   <p class="note">Paid: ${esc(ag.payoutSchedule)}. Minimum payout ${money(ag.minPayout)}. A refund or cancellation within ${ag.clawbackDays} days of a payment takes that commission back.</p></div>
-  <div class="glass card" style="margin-bottom:14px"><h2>Commission transactions</h2>${v.commissions.length ? `<div class="tbl"><table class="t stack"><thead><tr><th>Date</th><th>Customer</th><th class="hide-s">What happened</th><th class="n hide-s">Customer paid</th><th class="hide-s">Rate</th><th class="n">Commission</th><th>Status</th></tr></thead><tbody>
+  <div class="glass card" style="margin-bottom:14px"><h2>Commission transactions</h2>${v.commissions.length ? `<div class="tbl"><table class="t sstack"><thead><tr><th>Date</th><th>Customer</th><th class="hide-s">What happened</th><th class="n hide-s">Customer paid</th><th class="hide-s">Rate</th><th class="n">Commission</th><th>Status</th></tr></thead><tbody>
   ${v.commissions.map((c) => `<tr><td>${date(c.date)}<small>${esc(c.id)}</small></td><td><b>${esc(c.company)}</b></td><td class="hide-s">${esc(c.what)}</td><td class="n hide-s">${money(c.base, true)}</td><td class="hide-s">${esc(c.rate)}</td><td class="n"><b>${money(c.amount, true)}</b></td><td><span class="st ${stageClass(c.state)}">${esc(c.state)}</span><small>${esc(c.why)}</small></td></tr>`).join('')}
   </tbody></table></div>` : '<p class="empty">No commissions yet.</p>'}</div>
   <div class="two"><div class="glass card"><h2>Payment history</h2>${v.payments.length ? `<div class="list">${v.payments.map((p) => `<div class="li"><span class="em">🏦</span><div><b>${money(p.amount, true)} · ${date(p.date)}</b><small>${p.items} commissions · ${esc(p.method)}</small></div><button class="btn btn-sm" data-act="statement">${esc(p.statement)}</button></div>`).join('')}</div>` : '<p class="empty">No payments yet.</p>'}</div>
@@ -284,8 +298,7 @@ function vSettings() {
 // ---------- InneRISE admin ----------
 const ANAV = [['invitations', '✉️', 'Invitations'], ['applications', '📥', 'Applications'], ['vendors', '🪪', 'Partners'], ['leads', '⚖️', 'Leads & disputes'], ['payouts', '💵', 'Commission payouts'], ['agreements', '📑', 'Agreements'], ['audit', '🕘', 'Audit history']];
 function ashell(page, body) {
-  return `${top('admin')}<main><div class="dash">${side('admin', page)}
-  <div>${S.flash ? `<div class="flash">${esc(S.flash)}</div>` : ''}${body}</div></div></main>`;
+  return meShell('admin', page, body);
 }
 function aApplications() {
   const tabs = STATUSES;
@@ -308,7 +321,7 @@ function aInvitations() {
     <label class="f">Type<select class="in" name="type"><option>Independent partner</option><option>InneRISE team member</option></select></label>
     <label class="f">Region<input class="in" name="region" value="Texas"></label>
     <div class="full ctas"><button class="btn btn-go" type="submit">Create invitation link</button></div></form></div>
-  <div class="glass card"><h2>Sent</h2><div class="tbl"><table class="t stack"><thead><tr><th>Person</th><th>Invitation link</th><th>Sent</th><th>Status</th></tr></thead><tbody>
+  <div class="glass card"><h2>Sent</h2><div class="tbl"><table class="t sstack"><thead><tr><th>Person</th><th>Invitation link</th><th>Sent</th><th>Status</th></tr></thead><tbody>
   ${S.invites.map((i) => `<tr><td><b>${esc(i.name)}</b><small>${esc(i.email)}${i.type ? ` · ${esc(i.type)}` : ''}</small></td><td><span class="copy">innerise.app/sales-partners/#/?invite=${esc(i.code)}</span></td><td>${date(i.sent)}</td><td class="st ${i.state === 'Applied' ? 'st-green' : 'st-gold'}">${esc(i.state)}</td></tr>`).join('')}
   </tbody></table></div><p class="note" style="margin-top:10px">Each link works once, for that person, and expires after 30 days.</p></div>`);
 }
@@ -323,7 +336,7 @@ function aVendors() {
     ['IR-T-0002', 'InneRISE team · Sam Whitaker', 'Approved', 1, 1, 4100],
   ];
   return ashell('vendors', `<div class="page-h"><div><h1>Partners</h1><p>Independent partners (IR-V) and your own sales team (IR-T), tracked the same way. Search by name or ID.</p></div><button class="btn" data-act="statement">Export report</button></div>
-  <div class="glass card"><div class="filters"><input class="in" type="search" placeholder="Name or Vendor ID"></div><div class="tbl"><table class="t stack"><thead><tr><th>ID</th><th>Partner</th><th>Status</th><th class="n">Customers</th><th class="n">Reps</th><th class="n">Commission 2026</th><th></th></tr></thead><tbody>
+  <div class="glass card"><div class="filters"><input class="in" type="search" placeholder="Name or Vendor ID"></div><div class="tbl"><table class="t sstack"><thead><tr><th>ID</th><th>Partner</th><th>Status</th><th class="n">Customers</th><th class="n">Reps</th><th class="n">Commission 2026</th><th></th></tr></thead><tbody>
   ${rows.map(([id, n, st, c, r, m]) => `<tr><td><b>${id}</b><small>${id.startsWith('IR-T') ? 'InneRISE team' : 'Independent partner'}</small></td><td>${esc(n)}</td><td class="st ${stageClass(st)}">${st}</td><td class="n">${c}</td><td class="n">${r}</td><td class="n">${money(m)}</td><td><a class="btn btn-sm" href="#/v/overview?vendor=${id === 'IR-V-000214' ? 'new' : 'established'}">Open</a></td></tr>`).join('')}
   </tbody></table></div></div>`);
 }
@@ -336,7 +349,7 @@ function aLeads() {
 }
 function aPayouts() {
   return ashell('payouts', `<div class="page-h"><div><h1>Commission payouts</h1><p>January 15 run. Only commissions on money customers have actually paid.</p></div><button class="btn" data-act="statement">Export</button></div>
-  <div class="glass card" style="margin-bottom:14px"><div class="tbl"><table class="t stack"><thead><tr><th>Partner</th><th class="n">Lines</th><th class="n">Amount</th><th>Check</th><th></th></tr></thead><tbody>
+  <div class="glass card" style="margin-bottom:14px"><div class="tbl"><table class="t sstack"><thead><tr><th>Partner</th><th class="n">Lines</th><th class="n">Amount</th><th>Check</th><th></th></tr></thead><tbody>
   ${PAYOUT_QUEUE.map((p, i) => `<tr><td><b>${esc(p.vendor)}</b></td><td class="n">${p.items}</td><td class="n">${money(p.amount, true)}</td><td>${esc(p.check)}</td><td>${p.amount ? `<button class="btn btn-sm${i === 0 ? ' btn-go' : ''}" data-act="payout">Approve</button>` : ''}</td></tr>`).join('')}
   </tbody></table></div><p class="note" style="margin-top:10px">Test version: approving does nothing. Real payouts would go through the payout provider after your approval.</p></div>
   <div class="glass card"><h2>Refunds and adjustments to review</h2><div class="list"><div class="li"><span class="em">↩️</span><div><b>Oakmont Hotels · refund of 1 month</b><small>Takes back $1,320.00 from IR-V-000127 (already applied)</small></div></div><div class="li"><span class="em">➕</span><div><b>Oakmont Hotels · 40 seats added</b><small>$240.00 commission on the upgrade, approved</small></div></div></div></div>`);
@@ -382,6 +395,8 @@ window.addEventListener('hashchange', () => { S.flash = ''; route(); window.scro
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
+  if (a === 'nav-toggle') { S.navOpen = !S.navOpen; route(); return; }
+  if (a === 'nav-close') { S.navOpen = false; route(); return; }
   if (a === 'stage') { S.leadStage = b.dataset.v; route(); }
   else if (a === 'apptab') { S.appTab = b.dataset.v; route(); }
   else if (a === 'app') {

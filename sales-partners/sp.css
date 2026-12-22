@@ -15,15 +15,15 @@ p { margin: 0; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 12px 32px rgba(0, 0, 0, .32); border-radius: 22px; }
 
 .demo-bar { position: sticky; top: 0; z-index: 20; text-align: center; font-size: 13px; padding: 7px 12px; background: rgba(255, 196, 90, .92); color: #2a1c00; font-weight: 600; }
-.top { display: flex; align-items: center; gap: 18px; max-width: 1240px; margin: 0 auto; padding: 18px 24px; }
-.logo { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 19px; }
-.logo img { width: 32px; height: 32px; border-radius: 9px; }
-.logo b { color: #5ff0dd; }
-.logo small { font-weight: 500; color: rgba(255, 255, 255, .7); font-size: 14px; margin-left: 4px; }
-.top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
-.top nav a { color: rgba(255, 255, 255, .85); padding: 8px 12px; border-radius: 10px; font-weight: 500; }
-.top nav a.on, .top nav a:hover { background: rgba(255, 255, 255, .1); text-decoration: none; color: #fff; }
-main { max-width: 1240px; margin: 0 auto; padding: 0 24px 80px; }
+header.top { display: flex; align-items: center; gap: 18px; max-width: 1240px; margin: 0 auto; padding: 18px 24px; }
+header.top .logo { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 19px; }
+header.top .logo img { width: 32px; height: 32px; border-radius: 9px; }
+header.top .logo b { color: #5ff0dd; }
+header.top .logo small { font-weight: 500; color: rgba(255, 255, 255, .7); font-size: 14px; margin-left: 4px; }
+header.top nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+header.top nav a { color: rgba(255, 255, 255, .85); padding: 8px 12px; border-radius: 10px; font-weight: 500; }
+header.top nav a.on, header.top nav a:hover { background: rgba(255, 255, 255, .1); text-decoration: none; color: #fff; }
+header.top ~ main { max-width: 1240px; margin: 0 auto; padding: 0 24px 80px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 14px; font: inherit; font-weight: 600; color: #fff; cursor: pointer; text-decoration: none !important;
   background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .08)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 6px 16px rgba(0, 0, 0, .25); }
@@ -121,8 +121,8 @@ table.t td small { display: block; color: rgba(255, 255, 255, .6); font-size: 12
 .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .filters .in { width: auto; min-width: 220px; }
 .pill-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.pill-tabs button { border: 0; font: inherit; color: rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .07); padding: 8px 14px; border-radius: 11px; cursor: pointer; font-weight: 500; }
-.pill-tabs button.on { background: linear-gradient(180deg, rgba(255, 158, 80, .5), rgba(232, 108, 40, .4)); color: #fff; font-weight: 700; }
+.pill-tabs button, .sp-vtabs a { border: 0; font: inherit; color: rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .07); padding: 8px 14px; border-radius: 11px; cursor: pointer; font-weight: 500; }
+.pill-tabs button.on, .sp-vtabs a.on { background: linear-gradient(180deg, rgba(255, 158, 80, .5), rgba(232, 108, 40, .4)); color: #fff; font-weight: 700; }
 .flash { padding: 14px 18px; border-radius: 14px; background: rgba(126, 232, 166, .18); margin-bottom: 14px; font-weight: 600; }
 .warn { padding: 14px 18px; border-radius: 14px; background: rgba(255, 196, 90, .16); margin-bottom: 14px; }
 .empty { padding: 26px; text-align: center; color: rgba(255, 255, 255, .75); }
@@ -150,23 +150,23 @@ table.t td small { display: block; color: rgba(255, 255, 255, .6); font-size: 12
   .pick { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  main, .top { padding-left: 14px; padding-right: 14px; }
-  .top nav { margin-left: 0; width: 100%; }
-  .top { flex-wrap: wrap; gap: 8px; }
+  header.top ~ main, header.top { padding-left: 14px; padding-right: 14px; }
+  header.top nav { margin-left: 0; width: 100%; }
+  header.top { flex-wrap: wrap; gap: 8px; }
   .form { grid-template-columns: 1fr; }
   .steps { grid-template-columns: 1fr; }
   .section { padding: 20px; }
-  table.t.stack thead { display: none; }
-  table.t.stack, table.t.stack tbody { display: block; }
-  table.t.stack tr { display: block; padding: 12px 2px; border-top: 1px solid rgba(255, 255, 255, .08); }
-  table.t.stack tr:first-child { border-top: 0; }
-  table.t.stack td { display: block; border: 0; padding: 2px 0; text-align: left !important; }
+  table.t.sstack thead { display: none; }
+  table.t.sstack, table.t.sstack tbody { display: block; }
+  table.t.sstack tr { display: block; padding: 12px 2px; border-top: 1px solid rgba(255, 255, 255, .08); }
+  table.t.sstack tr:first-child { border-top: 0; }
+  table.t.sstack td { display: block; border: 0; padding: 2px 0; text-align: left !important; }
   .page-h .btn { width: 100%; }
   .kpi b { font-size: 22px; }
   .idrow { gap: 12px; }
   .li { flex-wrap: wrap; }
   .li .btn { width: 100%; }
-  table.t.stack td.hide-s { display: none; }
+  table.t.sstack td.hide-s { display: none; }
 }
 
 /* 12-22 11:3x AM: website rules: no orange/brown/mint fills, nothing square, labels plain text, phone tabs all visible */
@@ -174,8 +174,8 @@ table.t td small { display: block; color: rgba(255, 255, 255, .6); font-size: 12
 .btn-go { background: linear-gradient(180deg, rgba(110, 150, 255, .9), rgba(70, 100, 220, .85)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 16px rgba(20, 30, 90, .35); }
 .btn-go:hover { background: linear-gradient(180deg, rgba(126, 164, 255, .95), rgba(84, 114, 232, .9)); }
 .chk input { accent-color: #6e96ff; }
-.pill-tabs button { background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
-.pill-tabs button.on { background: linear-gradient(180deg, rgba(110, 150, 255, .75), rgba(70, 100, 220, .6)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 14px rgba(110, 150, 255, .35); }
+.pill-tabs button, .sp-vtabs a { background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .05)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+.pill-tabs button.on, .sp-vtabs a.on { background: linear-gradient(180deg, rgba(110, 150, 255, .75), rgba(70, 100, 220, .6)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 14px rgba(110, 150, 255, .35); }
 .warn { background: rgba(255, 255, 255, .09); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
 .warn b:first-child { color: #ffd27a; }
 .flash { background: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); color: #7ee8a6; }
@@ -189,8 +189,8 @@ table.t td small { display: block; color: rgba(255, 255, 255, .6); font-size: 12
   .side nav a { padding: 8px 10px; font-size: 14px; }
 }
 @media (max-width: 600px) {
-  .top nav { flex-wrap: nowrap; gap: 2px; justify-content: space-between; }
-  .top nav a { padding: 7px 8px; font-size: 13px; white-space: nowrap; }
+  header.top nav { flex-wrap: nowrap; gap: 2px; justify-content: space-between; }
+  header.top nav a { padding: 7px 8px; font-size: 13px; white-space: nowrap; }
   .demo-bar { margin: 8px 10px 0; font-size: 12px; }
 }
 
@@ -204,3 +204,11 @@ table.t td small { display: block; color: rgba(255, 255, 255, .6); font-size: 12
 @media (max-width: 900px) { .side .who { display: block; } .side .switch { display: grid; } .side .subnav { grid-column: 1 / -1; } }
 @media (max-width: 600px) { .side nav { grid-template-columns: 1fr; } .side .subnav { grid-template-columns: 1fr 1fr; margin-left: 0; padding-left: 0; } }
 @media (max-width: 600px) { .side .subnav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .side .subnav a { white-space: normal; min-width: 0; } }
+
+/* 12-22 1:17 PM (Ethan): inside My dashboard, same left column as /me; no floating bars of its own. */
+.sp-in-me .sp-content { max-width: 1100px; }
+.sp-in-me .nav-sub-emo { width: 24px; text-align: center; font-size: 17px; flex: none; }
+.sp-test { font-size: 12.5px; color: rgba(255, 255, 255, .62); margin: 0 0 14px; }
+.sp-vtabs { margin-bottom: 12px; flex-wrap: wrap; }
+.sp-vtabs a { color: #fff; text-decoration: none; }
+body:has(header.top) nav.top { display: none; }
