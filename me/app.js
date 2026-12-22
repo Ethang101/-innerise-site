@@ -1998,7 +1998,7 @@ const ACTS = {
     }
     el.disabled = true;
     try {
-      const maps = await import('./maps/host.js?v=zo1222c');
+      const maps = await import('./maps/host.js?v=zo1222d');
       const home = S.adventures || {};
       const code = typeof home.home_region === 'string' ? home.home_region : null;
       const region = code ? (home.regions || []).find((g) => g && g.code === code) || { code } : null;

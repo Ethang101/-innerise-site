@@ -908,6 +908,8 @@ async function handle(type, pl) {
       // Pinch zooms around the point between the fingers.
       if (cam3d) { map.dragRotate.enable(); map.touchZoomRotate.enable(); map.touchZoomRotate.enableRotation(); map.touchPitch.enable(); map.scrollZoom.enable(); }
       else { map.dragRotate.disable(); map.touchZoomRotate.enable(); map.touchZoomRotate.disableRotation(); map.touchPitch.disable(); map.scrollZoom.enable(); }
+      // 12-22: one mouse-wheel tick moved only ~0.085 of a zoom level, so zooming out to a whole long trail took 60 ticks; about 3x faster now
+      map.scrollZoom.setWheelZoomRate(1 / 150); map.scrollZoom.setZoomRate(1 / 40);
     }
     update();
     if (fresh) {
