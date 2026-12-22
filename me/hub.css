@@ -161,7 +161,8 @@ a.hub-tile * { text-decoration: none; }
 @media (max-width: 860px) { .hub-rows.hub-done .hub-row, .hub-rows.hub-done .hub-row:has(.hub-medal) { grid-template-columns: 32px minmax(0, 1fr) auto; } }
 /* 12-21 8:24 PM: sections live in the left column; content gets the full width */
 .hub-body { grid-template-columns: 1fr; }
-.nav-sub { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 22px; padding-left: 12px; }
+.nav-sub { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; padding-left: 0; }
+.nav-sub-link { padding-left: 12px !important; }
 .nav-sub-link { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; color: #E9F1FF; text-decoration: none; font-size: 14.5px; font-weight: 600; }
 .nav-sub-link small { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--quiet, #CBD9F2); }
 .nav-sub-link:hover { background: rgba(255,255,255,.07); }

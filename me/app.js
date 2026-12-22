@@ -1263,7 +1263,7 @@ function hubCreate() {
 // The four parts sit in the left column under Challenges & Adventures (Ethan 12-21 8:24 PM).
 function hubSubNav() {
   const tab = param('ch') ? 'friends' : hubTab(), d = hubData();
-  return `<div class="nav-sub">${HUB_TABS.map(([k, w, pic]) => `<a class="nav-sub-link${k === tab ? ' is-on' : ''}" href="${esc(hubUrl(k))}"${k === tab ? ' aria-current="true"' : ''}>${hubArt(pic, 'nav-sub-art')}<span>${esc(w)}</span>${k !== 'overview' ? `<small>${d.count[k]}</small>` : ''}</a>`).join('')}</div>`;
+  return `<div class="nav-sub">${HUB_TABS.filter(([k]) => k !== 'overview').map(([k, w, pic]) => `<a class="nav-sub-link${k === tab ? ' is-on' : ''}" href="${esc(hubUrl(k))}"${k === tab ? ' aria-current="true"' : ''}>${hubArt(pic, 'nav-sub-art')}<span>${esc(w)}</span>${k !== 'overview' ? `<small>${d.count[k]}</small>` : ''}</a>`).join('')}</div>`;
 }
 function hubPage() {
   const chId = param('ch');
@@ -1278,7 +1278,7 @@ function hubPage() {
   return `<div class="hub-shell"><header class="page-head hub-head"><div class="page-head-text"><h1 class="page-title">Challenges &amp; Adventures</h1></div>
       <div class="hub-acts"><a class="btn stat-edit${tab === 'find' ? ' is-on' : ''}" href="${esc(hubUrl('find'))}">Find an adventure</a><a class="btn stat-edit${tab === 'create' ? ' is-on' : ''}" href="${esc(hubUrl('create'))}">Create a Challenge</a></div></header>
     ${S.note ? `<p class="form-error" role="alert">${esc(S.note)}</p>` : ''}
-    <div class="hub-body"><div class="hx-mnav" style="--m:4">${HUB_TABS.map(navBtn('hx-mnav')).join('')}</div>
+    <div class="hub-body"><div class="hx-mnav" style="--m:3">${HUB_TABS.filter(([k]) => k !== 'overview').map(navBtn('hx-mnav')).join('')}</div>
       <div class="hub-main"><h2 class="hub-h2">${esc(t[1])}</h2>${body}</div></div></div>`;
 }
 
