@@ -894,7 +894,7 @@ async function handle(type, pl) {
       const b = P.terrain.h.bounds; townKey = null; // the map stops well past the land so the whole trail fits when zoomed out; closer in, nearTrail keeps the screen on the land
       // (Ethan 12-22 6:38 AM: no dragging off into stretched edge colours; 8:17 AM: zoom out to the whole trail)
       const mx = 8, my = 10;   // wide enough to zoom out to the whole trail (Ethan 12-22 8:17 AM); nearTrail keeps you by the trail
-      map.setMaxBounds(P.man.continuous ? [[b[0], b[1]], [b[2], b[3]]] : [[b[0] - mx, b[1] - my], [b[2] + mx, b[3] + my]]);
+      map.setMaxBounds(P.man.continuous ? [[b[0], b[1]], [b[2], b[3]]] : P.id === 'appalachian-trail' ? [[b[0] - mx, b[1] - my], [b[2] + mx, b[3] + my]] : null);   // strips: no box (it stopped zooming out on long, thin trails); nearTrail keeps you by the trail
       // 3D packs set their own camera (tilt, closest zoom); every other pack keeps zoom 13 and a flat, overhead view.
       const cam3d = P.dem ? (P.man.camera || {}) : null;
       map.setMaxPitch(cam3d ? Math.max(cam3d.pitch ?? 20, cam3d.maxPitch ?? 60) : 0);
