@@ -262,7 +262,7 @@ function view() {
     return shell('home', childPage());
   }
   const s = section();
-  document.title = `${{ home: 'My InneRISE', challenges: 'Challenges & Adventures', stats: 'My Stats', adventures: 'Challenges & Adventures', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
+  document.title = `${{ home: 'My InneRISE', challenges: 'Challenges & Adventures', stats: 'My Stats', adventures: 'Challenges & Adventures', connections: 'Connections', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
   const page = { join: joinPage, account: accountPage, connections: connectionsPage, stats: statsPage, adventures: hubPage, challenges: hubPage }[s] || homePage;
   return shell(s === 'adventures' ? 'challenges' : s, page());
 }
