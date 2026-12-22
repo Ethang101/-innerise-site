@@ -234,8 +234,8 @@ function withinArea(center, zoom, pd) {   // the whole screen inside the drawn a
   return X === x && Y === y ? center : fromXY(X, Y);
 }
 // Strip maps (every trail but the Appalachian Trail): the land is a band along the trail, so the middle of the screen stays
-// within about 40% of a screen of the trail line; you can't end up looking at a screen of plain blue (Ethan 12-22).
-function nearTrail(center, zoom) { return holdNear(center, 0.4 * Math.min(innerWidth, innerHeight) / (512 * 2 ** zoom)); }
+// within about a quarter of a screen of the trail line; you can't end up looking at a screen of plain blue (Ethan 12-22).
+function nearTrail(center, zoom) { return holdNear(center, 0.25 * Math.min(innerWidth, innerHeight) / (512 * 2 ** zoom)); }
 function withinDetail(center, zoom, pd) { return holdNear(center, detailReach(zoom, center.lat, pd) / (40075016.686 * Math.cos(center.lat * Math.PI / 180))); }
 function holdNear(center, lim) {
   if (routeXY?.id !== P.id) { const a = P.route.coords.map((c) => mxy(c[0], c[1])); routeXY = { id: P.id, a }; }
