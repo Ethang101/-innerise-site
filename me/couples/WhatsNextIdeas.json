@@ -1,0 +1,5985 @@
+{
+"version": 2,
+"ideas": [
+{
+"id": "easygoing-dessert-crawl",
+"mood": "easygoing",
+"name": "Dessert Crawl",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Get one dessert at three different places and pick a favorite together."
+},
+{
+"id": "easygoing-bookstore-pick",
+"mood": "easygoing",
+"name": "Bookstore Pick",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Each choose a book you think the other would enjoy. Swap them at the register."
+},
+{
+"id": "easygoing-coffee-then-get-lost",
+"mood": "easygoing",
+"name": "Coffee, Then Get Lost",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Get two coffees to go and walk until they're empty, never turning the same way twice."
+},
+{
+"id": "easygoing-park-bench-people-watching",
+"mood": "easygoing",
+"name": "Park Bench People-Watching",
+"time": "30 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Find a bench with a view and invent backstories for everyone who walks by."
+},
+{
+"id": "easygoing-record-store-browse",
+"mood": "easygoing",
+"name": "Record Store Browse",
+"time": "1 hr",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Flip through a record store. Each pick one album cover you'd hang on a wall."
+},
+{
+"id": "easygoing-sunset-spot",
+"mood": "easygoing",
+"name": "Sunset Spot",
+"time": "30 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Check today's sunset time and get somewhere with a clear view of it."
+},
+{
+"id": "easygoing-pancakes-for-dinner",
+"mood": "easygoing",
+"name": "Pancakes for Dinner",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Make pancakes for dinner. Each person invents one topping combination."
+},
+{
+"id": "easygoing-farmers-market-wander",
+"mood": "easygoing",
+"name": "Farmers Market Wander",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Walk the market and buy one thing that looks too good to pass up."
+},
+{
+"id": "easygoing-card-game-at-a-caf",
+"mood": "easygoing",
+"name": "Card Game at a Café",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Bring a deck of cards to a café and learn a game neither of you knows."
+},
+{
+"id": "easygoing-ice-cream-in-a-coat",
+"mood": "easygoing",
+"name": "Ice Cream in a Coat",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Get ice cream on the coldest night you can and walk the long way back."
+},
+{
+"id": "easygoing-nightcap-on-the-couch",
+"mood": "easygoing",
+"name": "Nightcap on the Couch",
+"time": "30 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "One small drink each, lights low, and one question: \"Best part of today?\""
+},
+{
+"id": "easygoing-hot-drink-tour",
+"mood": "easygoing",
+"name": "Hot Drink Tour",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Try two cafés in one hour. Order the house special at each."
+},
+{
+"id": "easygoing-tea-tasting-at-home",
+"mood": "easygoing",
+"name": "Tea Tasting at Home",
+"time": "30 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Brew three different teas and decide which fits tonight best."
+},
+{
+"id": "easygoing-puzzle-and-music",
+"mood": "easygoing",
+"name": "Puzzle and Music",
+"time": "1 hr",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Put on an album start to finish and work on a puzzle until it ends."
+},
+{
+"id": "easygoing-botanical-stroll",
+"mood": "easygoing",
+"name": "Botanical Stroll",
+"time": "1 hr",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Walk through a garden or greenhouse. Each pick your favorite plant."
+},
+{
+"id": "easygoing-two-questions-before-bed",
+"mood": "easygoing",
+"name": "Two Questions Before Bed",
+"time": "10 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Each ask one question you've never asked before. Answer honestly, then lights out."
+},
+{
+"id": "easygoing-after-dinner-espresso",
+"mood": "easygoing",
+"name": "After-Dinner Espresso",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Skip dessert at the restaurant and walk to a café for espresso and one shared pastry."
+},
+{
+"id": "easygoing-window-shopping",
+"mood": "easygoing",
+"name": "Window Shopping",
+"time": "1 hr",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Walk the best shopping street and pick one thing each you'd buy if money were no object."
+},
+{
+"id": "easygoing-one-album-lights-off",
+"mood": "easygoing",
+"name": "One Album, Lights Off",
+"time": "45 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Play one album start to finish with the lights off and listen without talking. Talk after."
+},
+{
+"id": "easygoing-hotel-bar-hour",
+"mood": "easygoing",
+"name": "Hotel Bar Hour",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Have one drink at a hotel bar you've never been in. Guess where the other guests are from."
+},
+{
+"id": "easygoing-bakery-breakfast",
+"mood": "easygoing",
+"name": "Bakery Breakfast",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go to a bakery and split two things you've never tried."
+},
+{
+"id": "easygoing-lakefront-or-riverwalk",
+"mood": "easygoing",
+"name": "Lakefront or Riverwalk",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Walk along the nearest water and find a spot to sit for ten minutes."
+},
+{
+"id": "easygoing-board-game-caf",
+"mood": "easygoing",
+"name": "Board Game Café",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go to a board game café and let the staff pick a game for you."
+},
+{
+"id": "easygoing-soup-night",
+"mood": "easygoing",
+"name": "Soup Night",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Make a big pot of soup together and eat it with good bread."
+},
+{
+"id": "easygoing-late-night-bookstore",
+"mood": "easygoing",
+"name": "Late-Night Bookstore",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a bookstore open late. Each read the first page of a novel out loud to the other."
+},
+{
+"id": "easygoing-neighborhood-lights",
+"mood": "easygoing",
+"name": "Neighborhood Lights",
+"time": "30 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Walk the neighborhood after dark and look at the lights, porches and windows."
+},
+{
+"id": "easygoing-city-lights",
+"mood": "easygoing",
+"name": "City Lights",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a rooftop or high spot in the evening and watch the city lights come on."
+},
+{
+"id": "easygoing-breakfast-for-dinner-out",
+"mood": "easygoing",
+"name": "Breakfast for Dinner Out",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a diner and order breakfast for dinner."
+},
+{
+"id": "easygoing-read-side-by-side",
+"mood": "easygoing",
+"name": "Read Side by Side",
+"time": "1 hr",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Read your own books side by side for an hour, then share the best line."
+},
+{
+"id": "easygoing-tidepool-or-creek-walk",
+"mood": "easygoing",
+"name": "Tidepool or Creek Walk",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Walk along a creek, pond or shore and see what lives there."
+},
+{
+"id": "easygoing-local-bookshop-event",
+"mood": "easygoing",
+"name": "Local Bookshop Event",
+"time": "1 hr",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a reading, signing or talk at a local bookshop tonight."
+},
+{
+"id": "easygoing-sandwich-swap-picnic",
+"mood": "easygoing",
+"name": "Sandwich Swap Picnic",
+"time": "1 hr",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Each order a sandwich for the other without asking. Eat them in the nearest park."
+},
+{
+"id": "easygoing-caf-crossword",
+"mood": "easygoing",
+"name": "Café Crossword",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Get a newspaper crossword and finish it together over coffee."
+},
+{
+"id": "easygoing-cozy-night-in",
+"mood": "easygoing",
+"name": "Cozy Night In",
+"time": "evening",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Blankets, candles, hot drinks and one long conversation with no screens."
+},
+{
+"id": "easygoing-candle-shop",
+"mood": "easygoing",
+"name": "Candle Shop",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a candle or soap shop and find the scent that smells most like a season."
+},
+{
+"id": "easygoing-fresh-flowers",
+"mood": "easygoing",
+"name": "Fresh Flowers",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Buy a small bunch of flowers together and find the right glass for them."
+},
+{
+"id": "easygoing-two-blankets-one-balcony",
+"mood": "easygoing",
+"name": "Two Blankets, One Balcony",
+"time": "30 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Take tea or wine outside after dark and stay until you get cold."
+},
+{
+"id": "easygoing-cheese-counter",
+"mood": "easygoing",
+"name": "Cheese Counter",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Ask a cheesemonger for the three best cheeses tonight, then make a tiny board at home."
+},
+{
+"id": "easygoing-dessert-wine",
+"mood": "easygoing",
+"name": "Dessert Wine",
+"time": "30 min",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Order one dessert wine or digestif you've never tried and share it slowly."
+},
+{
+"id": "easygoing-make-pizza",
+"mood": "easygoing",
+"name": "Make Pizza",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Make pizza from scratch. Each designs half."
+},
+{
+"id": "easygoing-gelato-comparison",
+"mood": "easygoing",
+"name": "Gelato Comparison",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Each get two small scoops of different flavors and trade tastes."
+},
+{
+"id": "easygoing-pottery-painting",
+"mood": "easygoing",
+"name": "Pottery Painting",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Paint a mug or plate at a paint-your-own pottery studio."
+},
+{
+"id": "easygoing-quiet-museum-hour",
+"mood": "easygoing",
+"name": "Quiet Museum Hour",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit one room of a museum and stay in it for the whole hour."
+},
+{
+"id": "easygoing-hammock-hour",
+"mood": "easygoing",
+"name": "Hammock Hour",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Find a hammock or grassy spot and do nothing for an hour."
+},
+{
+"id": "easygoing-food-hall-sampler",
+"mood": "easygoing",
+"name": "Food Hall Sampler",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a food hall and share small plates from three counters."
+},
+{
+"id": "easygoing-late-taco-truck",
+"mood": "easygoing",
+"name": "Late Taco Truck",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find the busiest taco truck after 9 PM and order whatever the line is ordering."
+},
+{
+"id": "easygoing-porch-talk",
+"mood": "easygoing",
+"name": "Porch Talk",
+"time": "30 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Sit outside with something warm to drink and talk until it's dark."
+},
+{
+"id": "easygoing-walk-to-somewhere-for-breakfast",
+"mood": "easygoing",
+"name": "Walk to Somewhere for Breakfast",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Walk, don't drive, to breakfast. Pick a place at least a mile away."
+},
+{
+"id": "easygoing-free-concert",
+"mood": "easygoing",
+"name": "Free Concert",
+"time": "evening",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a free concert, choir or recital happening tonight."
+},
+{
+"id": "easygoing-holiday-market",
+"mood": "easygoing",
+"name": "Holiday Market",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a seasonal or holiday market and share one treat."
+},
+{
+"id": "easygoing-make-hot-cocoa-from-scratch",
+"mood": "easygoing",
+"name": "Make Hot Cocoa From Scratch",
+"time": "30 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Make real hot cocoa from chocolate, not a packet. Top it ambitiously."
+},
+{
+"id": "easygoing-story-behind-the-song",
+"mood": "easygoing",
+"name": "Story Behind the Song",
+"time": "30 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Each play one song and tell the story of where you first heard it."
+},
+{
+"id": "easygoing-coffee-tasting-flight",
+"mood": "easygoing",
+"name": "Coffee Tasting Flight",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Order a tasting flight at a coffee roaster."
+},
+{
+"id": "easygoing-puzzle-caf",
+"mood": "easygoing",
+"name": "Puzzle Café",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a café with puzzles or games and pick one off the shelf."
+},
+{
+"id": "easygoing-late-cinema",
+"mood": "easygoing",
+"name": "Late Cinema",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Catch the last showing at an independent cinema. Sit in the back row."
+},
+{
+"id": "easygoing-tea-house",
+"mood": "easygoing",
+"name": "Tea House",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a tea house and let the staff recommend for you both."
+},
+{
+"id": "easygoing-bonfire-at-the-beach",
+"mood": "easygoing",
+"name": "Bonfire at the Beach",
+"time": "evening",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Find a public fire ring and spend the evening by it."
+},
+{
+"id": "easygoing-photo-booth",
+"mood": "easygoing",
+"name": "Photo Booth",
+"time": "15 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a photo booth and take one strip."
+},
+{
+"id": "easygoing-evening-ferry",
+"mood": "easygoing",
+"name": "Evening Ferry",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Ride a ferry, tram or water taxi just for the view after dark, then ride back."
+},
+{
+"id": "easygoing-candle-and-conversation",
+"mood": "easygoing",
+"name": "Candle and Conversation",
+"time": "1 hr",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "One candle, no screens and a list of five questions you each wrote in advance."
+},
+{
+"id": "easygoing-slow-brunch",
+"mood": "easygoing",
+"name": "Slow Brunch",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go to brunch and order one more coffee than you need."
+},
+{
+"id": "easygoing-gelato-walk",
+"mood": "easygoing",
+"name": "Gelato Walk",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Get gelato after dinner and walk the prettiest street in town."
+},
+{
+"id": "easygoing-wine-shop-pick",
+"mood": "easygoing",
+"name": "Wine Shop Pick",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Ask the wine shop for one bottle under $20 they love. Open it tonight."
+},
+{
+"id": "easygoing-bath-and-a-book",
+"mood": "easygoing",
+"name": "Bath and a Book",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "One takes a long bath while the other reads out loud from a chair nearby. Switch next time. Only if you are both comfortable."
+},
+{
+"id": "easygoing-aquarium-visit",
+"mood": "easygoing",
+"name": "Aquarium Visit",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit an aquarium and find the strangest creature there."
+},
+{
+"id": "easygoing-cheese-and-crackers-picnic",
+"mood": "easygoing",
+"name": "Cheese and Crackers Picnic",
+"time": "1 hr",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Pick three cheeses you've never tried and make a little board."
+},
+{
+"id": "easygoing-satellite-spotting",
+"mood": "easygoing",
+"name": "Satellite Spotting",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Lie on the grass after dark and count shooting stars and satellites. Highest count picks the next date."
+},
+{
+"id": "easygoing-piano-bar",
+"mood": "easygoing",
+"name": "Piano Bar",
+"time": "1-2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a piano bar and sit near the piano. Sing along if you know the words."
+},
+{
+"id": "easygoing-easy-bike-loop",
+"mood": "easygoing",
+"name": "Easy Bike Loop",
+"time": "1 hr",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Rent city bikes and ride a flat, easy loop."
+},
+{
+"id": "easygoing-watch-the-rain",
+"mood": "easygoing",
+"name": "Watch the Rain",
+"time": "30 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "If it's raining, sit by a window or under cover and just watch it."
+},
+{
+"id": "easygoing-counter-tapas",
+"mood": "easygoing",
+"name": "Counter Tapas",
+"time": "45 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Make three tiny plates from whatever's in the fridge and eat them standing at the counter."
+},
+{
+"id": "easygoing-spice-shop",
+"mood": "easygoing",
+"name": "Spice Shop",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a spice shop. Smell everything and buy one to cook with tonight."
+},
+{
+"id": "easygoing-twilight-market",
+"mood": "easygoing",
+"name": "Twilight Market",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go to an evening market and share one plate from each end."
+},
+{
+"id": "easygoing-moonrise",
+"mood": "easygoing",
+"name": "Moonrise",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Look up tonight's moonrise and be somewhere with a clear view when it happens."
+},
+{
+"id": "easygoing-sofa-travel-night",
+"mood": "easygoing",
+"name": "Sofa Travel Night",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Pick a city neither of you has been to. Order its food and watch a walking video of its streets."
+},
+{
+"id": "easygoing-late-comedy-set",
+"mood": "easygoing",
+"name": "Late Comedy Set",
+"time": "1-2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Catch the late set at a comedy club. Pick the line you'll quote all week."
+},
+{
+"id": "easygoing-smallest-wine-bar",
+"mood": "easygoing",
+"name": "Smallest Wine Bar",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find the smallest wine bar nearby and ask for \"something interesting.\""
+},
+{
+"id": "easygoing-old-movie-theater",
+"mood": "easygoing",
+"name": "Old Movie Theater",
+"time": "evening",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "See whatever's playing at an old or independent theater."
+},
+{
+"id": "easygoing-dumpling-night",
+"mood": "easygoing",
+"name": "Dumpling Night",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Order dumplings from a place neither of you has tried."
+},
+{
+"id": "easygoing-hot-tub-hour",
+"mood": "easygoing",
+"name": "Hot Tub Hour",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Find a hot tub or spa pool open in the evening. Bring a robe and something to drink after."
+},
+{
+"id": "easygoing-wildflower-walk",
+"mood": "easygoing",
+"name": "Wildflower Walk",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Walk a meadow or trail and name the flowers with a guide book."
+},
+{
+"id": "easygoing-craft-fair",
+"mood": "easygoing",
+"name": "Craft Fair",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a local craft fair and each find a favorite maker."
+},
+{
+"id": "easygoing-last-light-walk",
+"mood": "easygoing",
+"name": "Last Light Walk",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Leave right after dinner and walk west, toward the last of the light."
+},
+{
+"id": "easygoing-fire-and-stories",
+"mood": "easygoing",
+"name": "Fire and Stories",
+"time": "1 hr",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Sit by any fire, a fireplace, fire pit or a few candles, and each tell a story the other hasn't heard."
+},
+{
+"id": "easygoing-lighthouse-or-landmark",
+"mood": "easygoing",
+"name": "Lighthouse or Landmark",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Visit the nearest lighthouse, monument or local landmark."
+},
+{
+"id": "easygoing-cozy-caf-reading",
+"mood": "easygoing",
+"name": "Cozy Café Reading",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Bring books to a cozy café and read with a pastry each."
+},
+{
+"id": "easygoing-foot-soak-and-an-album",
+"mood": "easygoing",
+"name": "Foot Soak and an Album",
+"time": "1 hr",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Fill two tubs with warm water, put on a calm album and soak your feet until it ends."
+},
+{
+"id": "easygoing-cocktail-book-roulette",
+"mood": "easygoing",
+"name": "Cocktail Book Roulette",
+"time": "30 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Open a cocktail book to a random page and make whatever it lands on, or the closest you can."
+},
+{
+"id": "easygoing-comfortable-takeout",
+"mood": "easygoing",
+"name": "Comfortable Takeout",
+"time": "1-2 hrs",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Order from the place you've both been meaning to try. Eat it in comfortable clothes on the floor."
+},
+{
+"id": "easygoing-record-roulette",
+"mood": "easygoing",
+"name": "Record Roulette",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Each buy one record or CD for under $3 based only on the cover. Listen to both tonight."
+},
+{
+"id": "easygoing-pie-shop",
+"mood": "easygoing",
+"name": "Pie Shop",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a pie shop and split two slices."
+},
+{
+"id": "easygoing-weekend-market-breakfast",
+"mood": "easygoing",
+"name": "Weekend Market Breakfast",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Eat breakfast from the food stalls at a weekend market."
+},
+{
+"id": "easygoing-observatory-night",
+"mood": "easygoing",
+"name": "Observatory Night",
+"time": "1-2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Many observatories and astronomy clubs open their telescopes to the public. Go look at one planet."
+},
+{
+"id": "easygoing-concert-from-the-lawn",
+"mood": "easygoing",
+"name": "Concert From the Lawn",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Bring a blanket to an outdoor concert and listen from the lawn."
+},
+{
+"id": "easygoing-bread-and-butter-tasting",
+"mood": "easygoing",
+"name": "Bread and Butter Tasting",
+"time": "30 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Buy two good breads and two butters. Taste every combination."
+},
+{
+"id": "easygoing-local-brewery-or-cider-house",
+"mood": "easygoing",
+"name": "Local Brewery or Cider House",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a local brewery, cidery or soda maker and share a sampler."
+},
+{
+"id": "easygoing-evening-swim",
+"mood": "easygoing",
+"name": "Evening Swim",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go for an easy evening swim at a public pool."
+},
+{
+"id": "easygoing-sketch-the-view",
+"mood": "easygoing",
+"name": "Sketch the View",
+"time": "30 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Sit somewhere with a view and each sketch it in five minutes."
+},
+{
+"id": "easygoing-bedtime-reading",
+"mood": "easygoing",
+"name": "Bedtime Reading",
+"time": "15 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Each read the other one short story or poem before sleep."
+},
+{
+"id": "easygoing-window-seat-train-ride",
+"mood": "easygoing",
+"name": "Window Seat Train Ride",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Take a short train or tram ride just to look out the window, then ride back."
+},
+{
+"id": "playful-ten-dollar-hunt",
+"mood": "playful",
+"name": "Ten-Dollar Hunt",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Split up in one store for ten minutes. Each find the best thing you can for $10, then reveal."
+},
+{
+"id": "playful-two-word-story",
+"mood": "playful",
+"name": "Two-Word Story",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "On the walk, tell a story together, two words each, no stopping."
+},
+{
+"id": "playful-arcade-hour",
+"mood": "playful",
+"name": "Arcade Hour",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go to an arcade with a set number of tokens. Pool your tickets for one prize."
+},
+{
+"id": "playful-worst-movie-night",
+"mood": "playful",
+"name": "Worst Movie Night",
+"time": "evening",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Find the worst-rated movie you can and watch it with full commentary."
+},
+{
+"id": "playful-thrift-store-outfit-swap",
+"mood": "playful",
+"name": "Thrift Store Outfit Swap",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Each pick a $10 outfit for the other at a thrift store. Wear one piece out."
+},
+{
+"id": "playful-two-truths-and-a-lie",
+"mood": "playful",
+"name": "Two Truths and a Lie",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Each tell two true things and one invented thing about yourself. Whoever guesses right picks the next drink."
+},
+{
+"id": "playful-grown-up-would-you-rather",
+"mood": "playful",
+"name": "Grown-Up Would You Rather",
+"time": "20 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Trade \"would you rather\" questions about travel, food and tonight. No easy answers allowed."
+},
+{
+"id": "playful-the-wager",
+"mood": "playful",
+"name": "The Wager",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Before dinner, each bet on something that will happen tonight. The winner chooses dessert."
+},
+{
+"id": "playful-bowling-styles",
+"mood": "playful",
+"name": "Bowling Styles",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go bowling. Each frame, the other chooses your throwing style."
+},
+{
+"id": "playful-silly-photo-walk",
+"mood": "playful",
+"name": "Silly Photo Walk",
+"time": "30 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Take photos of faces you see in ordinary things: outlets, cars, buildings."
+},
+{
+"id": "playful-nature-documentary",
+"mood": "playful",
+"name": "Nature Documentary",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Sit by a café window and narrate the people outside in hushed nature-documentary voices."
+},
+{
+"id": "playful-blind-wine-bet",
+"mood": "playful",
+"name": "Blind Wine Bet",
+"time": "30 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "One pours two glasses without labels. The other guesses which one costs more. Swap."
+},
+{
+"id": "playful-three-game-tournament",
+"mood": "playful",
+"name": "Three-Game Tournament",
+"time": "1 hr",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Play three quick games. Loser of each picks the next game."
+},
+{
+"id": "playful-novelist-and-fan",
+"mood": "playful",
+"name": "Novelist and Fan",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "At a bar, one plays a famous novelist and the other an adoring fan. Switch after one drink."
+},
+{
+"id": "playful-guess-the-price",
+"mood": "playful",
+"name": "Guess the Price",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "In a store, take turns guessing prices. Closest guess picks the snack."
+},
+{
+"id": "playful-spy-mission",
+"mood": "playful",
+"name": "Spy Mission",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Each give the other a secret mission for the night, like getting the server to say \"magnificent.\" Report at the end."
+},
+{
+"id": "playful-mini-golf-trick-shots",
+"mood": "playful",
+"name": "Mini Golf Trick Shots",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Play mini golf with one rule: every putt needs a trick shot attempt first."
+},
+{
+"id": "playful-shuffle-dance",
+"mood": "playful",
+"name": "Shuffle Dance",
+"time": "15 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Put all your music on shuffle and dance to the next five songs, whatever they are."
+},
+{
+"id": "playful-pool-hall",
+"mood": "playful",
+"name": "Pool Hall",
+"time": "1-2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Play pool at a bar. The loser of each game owes one specific compliment."
+},
+{
+"id": "playful-pun-battle",
+"mood": "playful",
+"name": "Pun Battle",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Pick a topic. Trade puns until someone runs out."
+},
+{
+"id": "playful-chopsticks-everything",
+"mood": "playful",
+"name": "Chopsticks Everything",
+"time": "1 hr",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Eat dinner, including dessert, using only chopsticks."
+},
+{
+"id": "playful-darts-and-a-drink",
+"mood": "playful",
+"name": "Darts and a Drink",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Play darts at a pub. Every bullseye earns one question the other can answer or pass."
+},
+{
+"id": "playful-foosball-or-air-hockey",
+"mood": "playful",
+"name": "Foosball or Air Hockey",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a foosball, pool or air hockey table and play best of five."
+},
+{
+"id": "playful-menu-roulette",
+"mood": "playful",
+"name": "Menu Roulette",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "At a restaurant neither of you knows, close your eyes and point at the menu. That's your order."
+},
+{
+"id": "playful-card-shark",
+"mood": "playful",
+"name": "Card Shark",
+"time": "1 hr",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Learn gin rummy, poker or cribbage properly and play for favors instead of money."
+},
+{
+"id": "playful-story-from-a-photo",
+"mood": "playful",
+"name": "Story From a Photo",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Pick a random photo on a wall or menu and invent the story behind it."
+},
+{
+"id": "playful-bad-poetry-reading",
+"mood": "playful",
+"name": "Bad Poetry Reading",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Each write a dramatically bad poem about the snack you're eating. Perform it."
+},
+{
+"id": "playful-movie-line-duel",
+"mood": "playful",
+"name": "Movie Line Duel",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Take turns quoting movie lines while the other names the film. Three misses ends the round."
+},
+{
+"id": "playful-go-kart-lap",
+"mood": "playful",
+"name": "Go-Kart Lap",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Race go-karts for one session. Wave at each other every lap."
+},
+{
+"id": "playful-guess-my-order",
+"mood": "playful",
+"name": "Guess My Order",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Each secretly write what the other will order, then compare. The wrong guesser buys dessert."
+},
+{
+"id": "playful-character-voice-order",
+"mood": "playful",
+"name": "Character Voice Order",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Order your food in an invented movie character voice. Stay in character for one minute."
+},
+{
+"id": "playful-two-minute-debates",
+"mood": "playful",
+"name": "Two-Minute Debates",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Argue silly things with total conviction: is a hot dog a sandwich, is cereal soup. Switch sides halfway."
+},
+{
+"id": "playful-pinball-bar",
+"mood": "playful",
+"name": "Pinball Bar",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a pinball bar or arcade and play every machine once."
+},
+{
+"id": "playful-make-a-music-video",
+"mood": "playful",
+"name": "Make a Music Video",
+"time": "30 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Film a 30-second music video for a song you both like. Keep it just for you two."
+},
+{
+"id": "playful-hidden-notes",
+"mood": "playful",
+"name": "Hidden Notes",
+"time": "evening",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Each hide a note somewhere the other will find it tonight. First to find theirs wins."
+},
+{
+"id": "playful-laser-tag",
+"mood": "playful",
+"name": "Laser Tag",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Play a round of laser tag, on the same team."
+},
+{
+"id": "playful-secret-word",
+"mood": "playful",
+"name": "Secret Word",
+"time": "evening",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Each pick a secret word the other tries to slip into conversation with someone else tonight."
+},
+{
+"id": "playful-who-can-find-it",
+"mood": "playful",
+"name": "Who Can Find It",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "At a market, each get a list of three odd things to find. First to finish picks dessert."
+},
+{
+"id": "playful-mixology-showdown",
+"mood": "playful",
+"name": "Mixology Showdown",
+"time": "45 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Each make the other a drink from what's in the kitchen. Judge on name, taste and presentation."
+},
+{
+"id": "playful-shuffleboard-bar",
+"mood": "playful",
+"name": "Shuffleboard Bar",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a bar with shuffleboard or bocce. Best of three, and the winner names the prize."
+},
+{
+"id": "playful-rewrite-the-ending",
+"mood": "playful",
+"name": "Rewrite the Ending",
+"time": "20 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "After a movie or show, each pitch a better ending in one minute."
+},
+{
+"id": "playful-five-word-reviews",
+"mood": "playful",
+"name": "Five-Word Reviews",
+"time": "10 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Review everything tonight, the food, the music, the bartender's shoes, in exactly five words."
+},
+{
+"id": "playful-lip-sync-battle",
+"mood": "playful",
+"name": "Lip-Sync Battle",
+"time": "15 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Each pick a song and lip-sync it with full drama."
+},
+{
+"id": "playful-coin-toss-dinner",
+"mood": "playful",
+"name": "Coin Toss Dinner",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Flip a coin for each part of the evening: restaurant, dessert, walk direction."
+},
+{
+"id": "playful-napkin-pictionary",
+"mood": "playful",
+"name": "Napkin Pictionary",
+"time": "30 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Play Pictionary on napkins. Only draw things that happened today."
+},
+{
+"id": "playful-ping-pong-rally",
+"mood": "playful",
+"name": "Ping-Pong Rally",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a ping-pong table and try to get a rally to 50."
+},
+{
+"id": "playful-name-that-tune",
+"mood": "playful",
+"name": "Name That Tune",
+"time": "1 hr",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "At any bar with music, first to name each song scores a point. Keep score on a napkin."
+},
+{
+"id": "playful-crossword-race",
+"mood": "playful",
+"name": "Crossword Race",
+"time": "30 min",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Each take the same crossword. First to finish wins, but then has to help the other."
+},
+{
+"id": "playful-roller-skating",
+"mood": "playful",
+"name": "Roller Skating",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go roller skating or ice skating. Holding the wall is allowed."
+},
+{
+"id": "playful-charades-in-public",
+"mood": "playful",
+"name": "Charades in Public",
+"time": "15 min",
+"budget": "free",
+"setting": "out",
+"firstDate": false,
+"idea": "Play quiet charades while waiting in line."
+},
+{
+"id": "playful-invent-a-holiday",
+"mood": "playful",
+"name": "Invent a Holiday",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Invent a holiday for today. Decide its food, song and one tradition. Celebrate it."
+},
+{
+"id": "playful-comic-shop-browse",
+"mood": "playful",
+"name": "Comic Shop Browse",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a comic or game shop and each pick a cover that represents the other."
+},
+{
+"id": "playful-sketch-duel",
+"mood": "playful",
+"name": "Sketch Duel",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Pick one object on the table. Each sketch it in two minutes and ask a stranger to judge."
+},
+{
+"id": "playful-how-they-met",
+"mood": "playful",
+"name": "How They Met",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Pick a couple across the room and invent how they met. Make it wildly dramatic."
+},
+{
+"id": "playful-fondue-rules",
+"mood": "playful",
+"name": "Fondue Rules",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Share fondue. Drop your bread in the pot and you owe the other a compliment."
+},
+{
+"id": "playful-reverse-dinner",
+"mood": "playful",
+"name": "Reverse Dinner",
+"time": "1 hr",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Order or cook dessert first, dinner second."
+},
+{
+"id": "playful-bar-mini-golf",
+"mood": "playful",
+"name": "Bar Mini Golf",
+"time": "1-2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Play a bar-style mini golf course. The loser of each hole picks the next song."
+},
+{
+"id": "playful-thrift-store-book-covers",
+"mood": "playful",
+"name": "Thrift Store Book Covers",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Find the most dramatic book cover in a thrift store and read the first line out loud."
+},
+{
+"id": "playful-cooking-with-rules",
+"mood": "playful",
+"name": "Cooking With Rules",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Cook dinner with one silly rule: one hand each, or no talking, or only five ingredients."
+},
+{
+"id": "playful-photo-scavenger-hunt",
+"mood": "playful",
+"name": "Photo Scavenger Hunt",
+"time": "1 hr",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Each list five photos to take tonight: a red door, a dog in a sweater, a stranger's thumbs-up. First to finish wins."
+},
+{
+"id": "playful-arcade-claw-machine",
+"mood": "playful",
+"name": "Arcade Claw Machine",
+"time": "15 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Each get three tries at a claw machine. Any prize goes to the other."
+},
+{
+"id": "playful-bad-movie-bingo",
+"mood": "playful",
+"name": "Bad Movie Bingo",
+"time": "2 hrs",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Pick a famously bad movie and make bingo cards of clichés. First bingo picks the next movie."
+},
+{
+"id": "playful-pottery-wheel-try",
+"mood": "playful",
+"name": "Pottery Wheel Try",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Take a drop-in pottery wheel session and make the wobbliest bowl."
+},
+{
+"id": "playful-hot-takes",
+"mood": "playful",
+"name": "Hot Takes",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Share your strongest harmless opinion, about pineapple, socks or breakfast. Defend it to the end."
+},
+{
+"id": "playful-retro-video-game-night",
+"mood": "playful",
+"name": "Retro Video Game Night",
+"time": "1 hr",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Play a classic video game together, two players."
+},
+{
+"id": "playful-guess-the-order",
+"mood": "playful",
+"name": "Guess the Order",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "At a café, guess what each person in line will order. Score a point for every hit."
+},
+{
+"id": "playful-dance-machine",
+"mood": "playful",
+"name": "Dance Machine",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a dance game at an arcade and play one round. No practice allowed."
+},
+{
+"id": "playful-three-ingredient-cook-off",
+"mood": "playful",
+"name": "Three-Ingredient Cook-Off",
+"time": "45 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Each make the best late-night snack you can with three ingredients. Judge each other."
+},
+{
+"id": "playful-haiku-hunt",
+"mood": "playful",
+"name": "Haiku Hunt",
+"time": "30 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Walk and each write three haiku about what you see."
+},
+{
+"id": "playful-rock-paper-scissors-night",
+"mood": "playful",
+"name": "Rock, Paper, Scissors Night",
+"time": "evening",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Settle every decision tonight, where to go, what to order, who tips, with rock, paper, scissors."
+},
+{
+"id": "playful-name-the-song",
+"mood": "playful",
+"name": "Name the Song",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Hum songs for each other to guess."
+},
+{
+"id": "playful-impressions",
+"mood": "playful",
+"name": "Impressions",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each do your best impression of the other ordering coffee. Be kind, be accurate."
+},
+{
+"id": "playful-bar-games",
+"mood": "playful",
+"name": "Bar Games",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a bar with games: giant Jenga, Connect Four, cornhole. Play three, and the loser of each buys snacks."
+},
+{
+"id": "playful-speed-questions",
+"mood": "playful",
+"name": "Speed Questions",
+"time": "10 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Set a two-minute timer and fire quick questions at each other. No thinking allowed."
+},
+{
+"id": "playful-bad-dance-party",
+"mood": "playful",
+"name": "Bad Dance Party",
+"time": "15 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Put on three songs and dance as badly as possible."
+},
+{
+"id": "playful-phones-down-bet",
+"mood": "playful",
+"name": "Phones Down Bet",
+"time": "evening",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Phones go face down at dinner. First to check theirs pays for dessert."
+},
+{
+"id": "playful-guess-the-year",
+"mood": "playful",
+"name": "Guess the Year",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Play songs and guess the year each came out."
+},
+{
+"id": "playful-silly-superlatives",
+"mood": "playful",
+"name": "Silly Superlatives",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Give each other awards for the night: Best Laugh, Best Order, Best Walker."
+},
+{
+"id": "playful-indoor-picnic-game-night",
+"mood": "playful",
+"name": "Indoor Picnic Game Night",
+"time": "evening",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Picnic blanket on the floor, snacks, and two-player games."
+},
+{
+"id": "playful-wrong-answers-only",
+"mood": "playful",
+"name": "Wrong Answers Only",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Ask each other simple questions. Only wrong, ridiculous answers allowed."
+},
+{
+"id": "playful-night-bike-ride",
+"mood": "playful",
+"name": "Night Bike Ride",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Rent bikes with lights and ride slowly through downtown after dark."
+},
+{
+"id": "playful-board-game-store",
+"mood": "playful",
+"name": "Board Game Store",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a game store and learn the rules of one demo game."
+},
+{
+"id": "playful-one-joke-each",
+"mood": "playful",
+"name": "One Joke Each",
+"time": "20 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Write one joke each about tonight. Deliver it with a dramatic pause."
+},
+{
+"id": "playful-how-well-can-you-guess",
+"mood": "playful",
+"name": "How Well Can You Guess",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Each write five questions about yourself and see how many the other can guess right."
+},
+{
+"id": "playful-penny-arcade-fortune",
+"mood": "playful",
+"name": "Penny Arcade Fortune",
+"time": "15 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a fortune machine or penny press and get one each."
+},
+{
+"id": "playful-best-cocktail-name",
+"mood": "playful",
+"name": "Best Cocktail Name",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "At a cocktail bar, each order the drink with the best name. Swap sips and award points."
+},
+{
+"id": "playful-candid-photo-duel",
+"mood": "playful",
+"name": "Candid Photo Duel",
+"time": "evening",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "All evening, try to take a candid photo of the other without getting caught. They try to do the same."
+},
+{
+"id": "playful-food-truck-roulette",
+"mood": "playful",
+"name": "Food Truck Roulette",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Close your eyes and point at a food truck. That's dinner."
+},
+{
+"id": "playful-game-show-host",
+"mood": "playful",
+"name": "Game Show Host",
+"time": "20 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Host a two-question game show for each other. The prize: control of the remote."
+},
+{
+"id": "playful-mystery-flavor",
+"mood": "playful",
+"name": "Mystery Flavor",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "At an ice cream shop, each order a flavor for the other without telling them. They have to guess it."
+},
+{
+"id": "playful-roller-disco",
+"mood": "playful",
+"name": "Roller Disco",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go to a roller disco night and dress for it. Holding hands for balance is allowed."
+},
+{
+"id": "playful-ten-questions-walk",
+"mood": "playful",
+"name": "Ten Questions Walk",
+"time": "30 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "One thinks of something. The other has ten yes-or-no questions to guess it."
+},
+{
+"id": "playful-window-display-judge",
+"mood": "playful",
+"name": "Window Display Judge",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Walk a shopping street and judge the shop windows like a design show."
+},
+{
+"id": "playful-secret-ingredient-dinner",
+"mood": "playful",
+"name": "Secret Ingredient Dinner",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Each pick one secret ingredient for the other. Both have to appear in dinner."
+},
+{
+"id": "playful-museum-caption-writers",
+"mood": "playful",
+"name": "Museum Caption Writers",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "In one museum room, whisper your own made-up captions for every painting."
+},
+{
+"id": "flirty-compliment-swap",
+"mood": "flirty",
+"name": "Compliment Swap",
+"time": "10 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Trade three compliments each: one sweet, one specific, and one that makes them blush."
+},
+{
+"id": "flirty-one-dessert-two-spoons",
+"mood": "flirty",
+"name": "One Dessert, Two Spoons",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Order one dessert you've never tried and share it. Whoever gets the last bite owes the other a compliment."
+},
+{
+"id": "flirty-the-long-look",
+"mood": "flirty",
+"name": "The Long Look",
+"time": "5 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Hold eye contact for one full minute without talking. Whoever laughs first picks the next drink."
+},
+{
+"id": "flirty-flirt-by-text-same-table",
+"mood": "flirty",
+"name": "Flirt by Text, Same Table",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Sit across from each other and only flirt by text for ten minutes. Faces must stay perfectly straight."
+},
+{
+"id": "flirty-rooftop-nightcap",
+"mood": "flirty",
+"name": "Rooftop Nightcap",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find the highest bar or terrace in town and have one drink with a view."
+},
+{
+"id": "flirty-hotel-lobby-martini",
+"mood": "flirty",
+"name": "Hotel Lobby Martini",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Dress up and have one drink in the nicest hotel lobby nearby, like you're in town for one night only."
+},
+{
+"id": "flirty-late-night-diner",
+"mood": "flirty",
+"name": "Late-Night Diner",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go out after 10 PM for milkshakes and fries. Sit on the same side of the booth."
+},
+{
+"id": "flirty-swap-seats",
+"mood": "flirty",
+"name": "Swap Seats",
+"time": "evening",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "At dinner, sit next to each other instead of across. Notice how different the conversation feels."
+},
+{
+"id": "flirty-midnight-dance",
+"mood": "flirty",
+"name": "Midnight Dance",
+"time": "15 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Turn off the lights, put on one slow song, and dance in the kitchen. Nobody leads."
+},
+{
+"id": "flirty-bookstore-flirt",
+"mood": "flirty",
+"name": "Bookstore Flirt",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Split up in a bookstore. Each pick a book and hand it over open to one line that says what you're thinking."
+},
+{
+"id": "flirty-the-perfect-drink",
+"mood": "flirty",
+"name": "The Perfect Drink",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Each order a drink for the other at a cocktail bar without asking. Explain your choice in one sentence."
+},
+{
+"id": "flirty-flirty-questions",
+"mood": "flirty",
+"name": "Flirty Questions",
+"time": "30 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Take turns asking: \"What did you notice about me first?\" \"What's something I do that you like?\" \"What would you do if we had tonight free?\""
+},
+{
+"id": "flirty-dress-code",
+"mood": "flirty",
+"name": "Dress Code",
+"time": "evening",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "One person picks the other's outfit for the night. The other picks the place."
+},
+{
+"id": "flirty-playlist-for-tonight",
+"mood": "flirty",
+"name": "Playlist for Tonight",
+"time": "20 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Each add three songs to a shared playlist that say something you won't say out loud. Listen together later."
+},
+{
+"id": "flirty-cheek-to-cheek-photo",
+"mood": "flirty",
+"name": "Cheek-to-Cheek Photo",
+"time": "5 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Ask a stranger to take one photo of you two. Pose like it's going on a magazine cover."
+},
+{
+"id": "flirty-wine-bar-blind-taste",
+"mood": "flirty",
+"name": "Wine Bar Blind Taste",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Order two glasses without looking at the menu. Guess which is which, and whoever's closer picks dessert."
+},
+{
+"id": "flirty-rain-walk",
+"mood": "flirty",
+"name": "Rain Walk",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Next time it rains lightly, walk anyway with one umbrella between you. Kiss under it."
+},
+{
+"id": "flirty-jazz-club",
+"mood": "flirty",
+"name": "Jazz Club",
+"time": "2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find live jazz or a piano bar. Sit close to the band and order something you can't pronounce."
+},
+{
+"id": "flirty-candlelit-card-game",
+"mood": "flirty",
+"name": "Candlelit Card Game",
+"time": "1 hr",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Turn off every light but candles and play a card game. Winner of each round asks one question."
+},
+{
+"id": "flirty-moonlight-picnic",
+"mood": "flirty",
+"name": "Moonlight Picnic",
+"time": "1-2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Pack a blanket, something sparkling and one dessert. Find a spot outside after dark."
+},
+{
+"id": "flirty-drive-in-night",
+"mood": "flirty",
+"name": "Drive-In Night",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go to a drive-in or a late movie. Share one popcorn and one blanket."
+},
+{
+"id": "flirty-hand-written-invitation",
+"mood": "flirty",
+"name": "Hand-Written Invitation",
+"time": "10 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Hand the other person a written invitation for a date this week. Time, place, dress code, and one hint."
+},
+{
+"id": "flirty-slow-dance-request",
+"mood": "flirty",
+"name": "Slow-Dance Request",
+"time": "5 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Wherever there's music tonight, ask for one slow dance, even if nobody else is dancing."
+},
+{
+"id": "flirty-compliment-in-public",
+"mood": "flirty",
+"name": "Compliment in Public",
+"time": "5 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Tell a server or bartender one thing you love about the other person, loud enough for them to hear."
+},
+{
+"id": "flirty-speakeasy-hunt",
+"mood": "flirty",
+"name": "Speakeasy Hunt",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a hidden bar in your city. The password, the door, the dim light: all part of it."
+},
+{
+"id": "flirty-mirror-game",
+"mood": "flirty",
+"name": "Mirror Game",
+"time": "10 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Stand face to face. One moves slowly, the other mirrors. Switch after two minutes. Try not to laugh."
+},
+{
+"id": "flirty-champagne-on-a-tuesday",
+"mood": "flirty",
+"name": "Champagne on a Tuesday",
+"time": "30 min",
+"budget": "medium",
+"setting": "home",
+"firstDate": false,
+"idea": "Open something sparkling on the most ordinary night of the week. Toast to nothing in particular."
+},
+{
+"id": "flirty-old-school-phone-call",
+"mood": "flirty",
+"name": "Old-School Phone Call",
+"time": "30 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Call each other tonight instead of texting, even if you're in the same building. Stay on until one of you hangs up first."
+},
+{
+"id": "flirty-tango-lesson",
+"mood": "flirty",
+"name": "Tango Lesson",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Take a drop-in tango or salsa class. Enjoy the dramatic parts."
+},
+{
+"id": "flirty-wear-their-favorite",
+"mood": "flirty",
+"name": "Wear Their Favorite",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Wear the thing you know the other person likes on you. Don't mention it."
+},
+{
+"id": "flirty-room-service-night",
+"mood": "flirty",
+"name": "Room-Service Night",
+"time": "evening",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a hotel room in your own city for one night and order room service."
+},
+{
+"id": "flirty-the-two-word-text",
+"mood": "flirty",
+"name": "The Two-Word Text",
+"time": "1 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Send a text with only two words that will make them smile. Nothing else."
+},
+{
+"id": "flirty-firepit-night",
+"mood": "flirty",
+"name": "Firepit Night",
+"time": "1-2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a firepit, at a bar, beach or campground. One blanket, two drinks, and no phones."
+},
+{
+"id": "flirty-masquerade-mood",
+"mood": "flirty",
+"name": "Masquerade Mood",
+"time": "evening",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Find any event where masks or costumes fit. Arrive in character and stay that way for an hour."
+},
+{
+"id": "flirty-late-check-out",
+"mood": "flirty",
+"name": "Late Check-Out",
+"time": "morning",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Declare a \"late check-out\" morning: phones away, breakfast in bed, no plans before noon."
+},
+{
+"id": "flirty-bubble-bath-for-one",
+"mood": "flirty",
+"name": "Bubble Bath for One",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Run a bath for the other person, with candles, music and their favorite drink. Then leave them to enjoy it."
+},
+{
+"id": "flirty-massage-trade",
+"mood": "flirty",
+"name": "Massage Trade",
+"time": "30 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Trade ten-minute shoulder or hand massages, only if you both want to. Rate each other's technique."
+},
+{
+"id": "flirty-pick-up-line-duel",
+"mood": "flirty",
+"name": "Pick-Up Line Duel",
+"time": "10 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Take turns delivering your cheesiest pick-up lines. The one who keeps a straight face longest wins."
+},
+{
+"id": "flirty-overdressed-errand",
+"mood": "flirty",
+"name": "Overdressed Errand",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Dress up in your best clothes for a trip to the grocery store. Act like it's completely normal."
+},
+{
+"id": "flirty-velvet-rope-night",
+"mood": "flirty",
+"name": "Velvet Rope Night",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a cozy corner, private booth or reserved table somewhere special. Arrive dressed for it."
+},
+{
+"id": "flirty-shared-headphones",
+"mood": "flirty",
+"name": "Shared Headphones",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Share one pair of earbuds on a walk or train ride. Take turns picking songs, no skipping."
+},
+{
+"id": "flirty-the-unexpected-kiss",
+"mood": "flirty",
+"name": "The Unexpected Kiss",
+"time": "1 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Somewhere unexpected but appropriate, give a quick kiss for no reason, only if you both want to."
+},
+{
+"id": "flirty-hidden-note",
+"mood": "flirty",
+"name": "Hidden Note",
+"time": "5 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Hide a short flirty note where they'll find it later: a coat pocket, a wallet, a book."
+},
+{
+"id": "flirty-ferris-wheel-at-night",
+"mood": "flirty",
+"name": "Ferris Wheel at Night",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Ride a Ferris wheel or observation deck after dark. Save the kiss for the very top."
+},
+{
+"id": "flirty-polaroid-night",
+"mood": "flirty",
+"name": "Polaroid Night",
+"time": "evening",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Bring an instant camera. Take exactly five photos all night, and give each other the best one."
+},
+{
+"id": "flirty-saved-for-later",
+"mood": "flirty",
+"name": "Saved for Later",
+"time": "5 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Tell the other person one thing you're looking forward to doing with them. Be specific. Don't explain."
+},
+{
+"id": "flirty-lingering-goodnight",
+"mood": "flirty",
+"name": "Lingering Goodnight",
+"time": "10 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "End the night with a goodnight that takes ten minutes longer than it needs to."
+},
+{
+"id": "flirty-under-the-table",
+"mood": "flirty",
+"name": "Under the Table",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Fancy dinner, straight faces, and nobody else at the table knows what's going on under it."
+},
+{
+"id": "flirty-the-text-youd-never-say-out-loud",
+"mood": "flirty",
+"name": "The Text You'd Never Say Out Loud",
+"time": "5 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Send it in the middle of their day. Then act completely normal when you see them."
+},
+{
+"id": "flirty-wear-it-under",
+"mood": "flirty",
+"name": "Wear It Under",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Wear something daring under ordinary clothes. They only find out when you decide."
+},
+{
+"id": "flirty-text-like-we-just-met",
+"mood": "flirty",
+"name": "Text Like We Just Met",
+"time": "all day",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Flirt by text all day as if you just got their number. Meet that night like it's the first date."
+},
+{
+"id": "flirty-mirror-message",
+"mood": "flirty",
+"name": "Mirror Message",
+"time": "5 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Write what you're thinking about tonight on the bathroom mirror. Let them find it."
+},
+{
+"id": "flirty-kiss-at-every-red-light",
+"mood": "flirty",
+"name": "Kiss at Every Red Light",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": false,
+"idea": "On a night drive, the passenger collects one kiss at every red light. Only when the car is fully stopped."
+},
+{
+"id": "flirty-back-row-late-show",
+"mood": "flirty",
+"name": "Back Row, Late Show",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "The back row of the latest, emptiest movie in town. One popcorn. See how much of the film you actually watch."
+},
+{
+"id": "flirty-texts-from-the-other-room",
+"mood": "flirty",
+"name": "Texts From the Other Room",
+"time": "20 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Sit in different rooms and flirt only by text until one of you gives in and walks over."
+},
+{
+"id": "flirty-photo-booth-four-frames",
+"mood": "flirty",
+"name": "Photo Booth, Four Frames",
+"time": "15 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a photo booth. Frame one: polite. Frame four: not so polite."
+},
+{
+"id": "flirty-whisper-the-order",
+"mood": "flirty",
+"name": "Whisper the Order",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "At the bar, whisper what you'd like in their ear, then let them order it for you."
+},
+{
+"id": "flirty-trivia-with-stakes",
+"mood": "flirty",
+"name": "Trivia With Stakes",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Play bar trivia as a team of two. Every wrong answer costs a kiss."
+},
+{
+"id": "flirty-dance-floor-rule",
+"mood": "flirty",
+"name": "Dance Floor Rule",
+"time": "evening",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a dance floor. Tonight's rule: slow songs only, and only with each other."
+},
+{
+"id": "flirty-one-question-two-glasses",
+"mood": "flirty",
+"name": "One Question, Two Glasses",
+"time": "1 hr",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Pour two glasses. Each ask the question you've wanted to ask but thought was too forward."
+},
+{
+"id": "flirty-room-number",
+"mood": "flirty",
+"name": "Room Number",
+"time": "2 hrs",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "At a hotel bar, slide a napkin across with a room number on it. You booked it this morning."
+},
+{
+"id": "flirty-couch-rules",
+"mood": "flirty",
+"name": "Couch Rules",
+"time": "evening",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Flip a coin for the movie. The loser sits wherever the winner points."
+},
+{
+"id": "romantic-open-when-letters",
+"mood": "romantic",
+"name": "Open-When Letters",
+"time": "30 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each write two short letters labeled \"Open when...\" and seal them. Decide together when each gets opened."
+},
+{
+"id": "romantic-picnic-in-an-unlikely-place",
+"mood": "romantic",
+"name": "Picnic in an Unlikely Place",
+"time": "1 hr",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Spread a blanket somewhere nobody picnics: a rooftop, a museum lawn, a parking garage at sunset."
+},
+{
+"id": "romantic-candles-only-dinner",
+"mood": "romantic",
+"name": "Candles Only Dinner",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Cook and eat with every overhead light off. Candles, string lights and the stove light only."
+},
+{
+"id": "romantic-flower-market-secret",
+"mood": "romantic",
+"name": "Flower Market Secret",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "At a flower stand, each pick one stem for the other. Explain your choice only at the end of the night."
+},
+{
+"id": "romantic-bath-for-two",
+"mood": "romantic",
+"name": "Bath for Two",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Candles, music, something to sip and a full bath. Only if you both want to."
+},
+{
+"id": "romantic-rowboat-at-sunset",
+"mood": "romantic",
+"name": "Rowboat at Sunset",
+"time": "1 hr",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Rent a rowboat or pedal boat and be on the water when the sun goes down."
+},
+{
+"id": "romantic-love-letter-to-tonight",
+"mood": "romantic",
+"name": "Love Letter to Tonight",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Before bed, each write three lines about the best moment of tonight. Swap them in the morning."
+},
+{
+"id": "romantic-slow-dinner-four-courses",
+"mood": "romantic",
+"name": "Slow Dinner, Four Courses",
+"time": "2 hrs",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Order or cook four small courses and take a short walk between two of them."
+},
+{
+"id": "romantic-dinner-under-fairy-lights",
+"mood": "romantic",
+"name": "Dinner Under Fairy Lights",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "String lights across the balcony or living room and eat dinner under them."
+},
+{
+"id": "romantic-slow-dance-bar",
+"mood": "romantic",
+"name": "Slow-Dance Bar",
+"time": "2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a place with a live band that plays slow songs. Dance to at least three."
+},
+{
+"id": "romantic-wine-country-hour",
+"mood": "romantic",
+"name": "Wine Country Hour",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a winery or tasting room and pick the bottle that tastes like today."
+},
+{
+"id": "romantic-cabin-weekend",
+"mood": "romantic",
+"name": "Cabin Weekend",
+"time": "weekend",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Book a cabin with no plans except cooking, a fire and a long walk."
+},
+{
+"id": "romantic-museum-after-dark",
+"mood": "romantic",
+"name": "Museum After Dark",
+"time": "2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Go to a museum's late-night opening. Find the most romantic piece in the building and stand in front of it together."
+},
+{
+"id": "romantic-blanket-cinema",
+"mood": "romantic",
+"name": "Blanket Cinema",
+"time": "2 hrs",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Pillows on the floor, one blanket and a classic romance film neither of you has seen."
+},
+{
+"id": "romantic-scenic-overlook-at-night",
+"mood": "romantic",
+"name": "Scenic Overlook at Night",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Drive up to a lookout and watch the city lights for a while."
+},
+{
+"id": "romantic-couples-massage",
+"mood": "romantic",
+"name": "Couples Massage",
+"time": "2 hrs",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a side-by-side massage at a spa."
+},
+{
+"id": "romantic-sunset-ferry",
+"mood": "romantic",
+"name": "Sunset Ferry",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Take a ferry ride at sunset there and back, just for the view."
+},
+{
+"id": "romantic-garden-after-dark",
+"mood": "romantic",
+"name": "Garden After Dark",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Visit a garden or park with night lighting and walk it slowly, hand in hand if you both want to."
+},
+{
+"id": "romantic-string-quartet",
+"mood": "romantic",
+"name": "String Quartet",
+"time": "evening",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a string quartet or classical recital tonight."
+},
+{
+"id": "romantic-walk-without-a-plan",
+"mood": "romantic",
+"name": "Walk Without a Plan",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "After dinner, walk with no destination for half an hour. Turn wherever looks prettiest."
+},
+{
+"id": "romantic-hot-springs",
+"mood": "romantic",
+"name": "Hot Springs",
+"time": "half day",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Spend an afternoon at hot springs or a thermal spa."
+},
+{
+"id": "romantic-horse-drawn-carriage",
+"mood": "romantic",
+"name": "Horse-Drawn Carriage",
+"time": "30 min",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Take a horse-drawn carriage or rickshaw ride through the old part of town."
+},
+{
+"id": "romantic-fireworks-night",
+"mood": "romantic",
+"name": "Fireworks Night",
+"time": "evening",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Find a fireworks show or a lit-up festival tonight."
+},
+{
+"id": "romantic-dance-at-a-wedding-band-night",
+"mood": "romantic",
+"name": "Dance at a Wedding Band Night",
+"time": "evening",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a live band playing dance music and dance to at least three songs."
+},
+{
+"id": "romantic-sunset-sail",
+"mood": "romantic",
+"name": "Sunset Sail",
+"time": "2 hrs",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a sunset sail or harbor cruise. Bring a sweater and one toast."
+},
+{
+"id": "romantic-letter-read-in-bed",
+"mood": "romantic",
+"name": "Letter, Read in Bed",
+"time": "30 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Write them a love letter and read it to them in bed by candlelight."
+},
+{
+"id": "romantic-sunrise-somewhere-high",
+"mood": "romantic",
+"name": "Sunrise Somewhere High",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Up at 5 with a blanket and a thermos. Watch it from a rooftop or a hill."
+},
+{
+"id": "romantic-wake-them-up-right",
+"mood": "romantic",
+"name": "Wake Them Up Right",
+"time": "15 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Before their alarm: coffee how they like it, one good song, and a kiss."
+},
+{
+"id": "romantic-candle-path",
+"mood": "romantic",
+"name": "Candle Path",
+"time": "20 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "A trail of candles or petals from the front door to wherever you're waiting."
+},
+{
+"id": "romantic-slow-dance-under-the-stars",
+"mood": "romantic",
+"name": "Slow Dance Under the Stars",
+"time": "20 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Take a speaker outside on a clear night. Three slow songs, nothing else."
+},
+{
+"id": "romantic-bed-by-the-fire",
+"mood": "romantic",
+"name": "Bed by the Fire",
+"time": "evening",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Drag every blanket and pillow in front of the fire, real or on the TV. Sleep there."
+},
+{
+"id": "romantic-letter-in-their-bag",
+"mood": "romantic",
+"name": "Letter in Their Bag",
+"time": "10 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Write a letter they'll find when you're apart. Make it one they'll keep."
+},
+{
+"id": "romantic-champagne-at-sunset",
+"mood": "romantic",
+"name": "Champagne at Sunset",
+"time": "1 hr",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Bring two real glasses and something sparkling to the best sunset spot you know."
+},
+{
+"id": "romantic-room-with-a-fireplace",
+"mood": "romantic",
+"name": "Room With a Fireplace",
+"time": "overnight",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a room with a fireplace. Light it and have dinner brought up."
+},
+{
+"id": "romantic-wine-under-the-stars",
+"mood": "romantic",
+"name": "Wine Under the Stars",
+"time": "1 hr",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "A blanket, two glasses, one bottle and a sky with no city lights."
+},
+{
+"id": "romantic-hand-in-hand",
+"mood": "romantic",
+"name": "Hand in Hand",
+"time": "1 hr",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Spend one whole outing without letting go of each other's hand, if you both want to."
+},
+{
+"id": "romantic-flowers-for-no-reason",
+"mood": "romantic",
+"name": "Flowers for No Reason",
+"time": "10 min",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Not for a birthday, not for sorry. Just because it's Tuesday."
+},
+{
+"id": "romantic-their-perfect-day",
+"mood": "romantic",
+"name": "Their Perfect Day",
+"time": "day",
+"budget": "medium",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Ask what their perfect ordinary day looks like. Then give it to them, start to finish."
+},
+{
+"id": "romantic-one-love-album-lights-off",
+"mood": "romantic",
+"name": "One Love Album, Lights Off",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Pick one great love album, turn every light off and play it start to finish lying side by side."
+},
+{
+"id": "romantic-plant-something-together",
+"mood": "romantic",
+"name": "Plant Something Together",
+"time": "30 min",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Plant one tree, rosebush or herb together and name it after tonight."
+},
+{
+"id": "romantic-cook-side-by-side",
+"mood": "romantic",
+"name": "Cook Side by Side",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Cook one dish neither of you has made before, a glass in one hand, music up."
+},
+{
+"id": "romantic-the-corner-table",
+"mood": "romantic",
+"name": "The Corner Table",
+"time": "2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Book a small candlelit restaurant and ask for the quietest corner table."
+},
+{
+"id": "romantic-our-story-playlist",
+"mood": "romantic",
+"name": "Our Story Playlist",
+"time": "30 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Build a playlist of your story so far, one song for every chapter. Play it on the next long drive."
+},
+{
+"id": "romantic-dance-at-golden-hour",
+"mood": "romantic",
+"name": "Dance at Golden Hour",
+"time": "15 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Find an empty spot at golden hour and dance one song with the sun going down behind you."
+},
+{
+"id": "romantic-first-snow",
+"mood": "romantic",
+"name": "First Snow",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "First snow of the year: go out in it together, catch a few flakes, come back to something hot."
+},
+{
+"id": "romantic-our-song",
+"mood": "romantic",
+"name": "Our Song",
+"time": "20 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Choose the song that will be yours. Dance to it the first time on purpose."
+},
+{
+"id": "romantic-table-serenade",
+"mood": "romantic",
+"name": "Table Serenade",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Ask the restaurant's musician to play their favorite song at your table."
+},
+{
+"id": "romantic-walk-through-our-story",
+"mood": "romantic",
+"name": "Walk Through Our Story",
+"time": "1 hr",
+"budget": "free",
+"setting": "out",
+"firstDate": false,
+"idea": "Walk past the places that matter in your story so far and tell the best thing that happened at each."
+},
+{
+"id": "romantic-five-languages",
+"mood": "romantic",
+"name": "Five Languages",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Learn to say \"I'm glad I'm here with you\" in five languages. Use one tonight."
+},
+{
+"id": "romantic-garden-of-candles",
+"mood": "romantic",
+"name": "Garden of Candles",
+"time": "30 min",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Fill the balcony or yard with candles and lanterns. Bring them out only when it's all lit."
+},
+{
+"id": "romantic-rain-on-the-roof",
+"mood": "romantic",
+"name": "Rain on the Roof",
+"time": "1 hr",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Next rainy night, open a window, turn everything off and listen to it together under one blanket."
+},
+{
+"id": "romantic-the-weekend-promise",
+"mood": "romantic",
+"name": "The Weekend Promise",
+"time": "5 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Promise them one full weekend day for just the two of you. Put it on the calendar right now."
+},
+{
+"id": "romantic-the-night-we-met",
+"mood": "romantic",
+"name": "The Night We Met",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Recreate your first date, including what you wore if you remember."
+},
+{
+"id": "romantic-midnight-slow-dance",
+"mood": "romantic",
+"name": "Midnight Slow Dance",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Turn down the lights, put on your favorite song and dance together."
+},
+{
+"id": "romantic-a-room-for-two",
+"mood": "romantic",
+"name": "A Room for Two",
+"time": "overnight",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a spontaneous overnight getaway, even in your own city."
+},
+{
+"id": "romantic-the-perfect-kiss",
+"mood": "romantic",
+"name": "The Perfect Kiss",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Spend a moment together recreating the kind of kiss you see in movies."
+},
+{
+"id": "romantic-meet-me-at-sunset",
+"mood": "romantic",
+"name": "Meet Me at Sunset",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Arrange a surprise meeting somewhere beautiful just before sunset."
+},
+{
+"id": "romantic-what-i-never-told-you",
+"mood": "romantic",
+"name": "What I Never Told You",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Share something wonderful you noticed early in your relationship but never said."
+},
+{
+"id": "romantic-champagne-under-the-stars",
+"mood": "romantic",
+"name": "Champagne Under the Stars",
+"time": "15 min",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Find a quiet spot, bring a blanket and toast to your future together."
+},
+{
+"id": "romantic-fall-for-me-again",
+"mood": "romantic",
+"name": "Fall for Me Again",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Describe what would make you fall for each other if you met tonight."
+},
+{
+"id": "romantic-one-more-song",
+"mood": "romantic",
+"name": "One More Song",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Pick three songs that remind you of your relationship and slow dance to them."
+},
+{
+"id": "romantic-a-date-worth-dressing-up-for",
+"mood": "romantic",
+"name": "A Date Worth Dressing Up For",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Get dressed like you're attending a special occasion, simply because you're together."
+},
+{
+"id": "romantic-until-sunrise",
+"mood": "romantic",
+"name": "Until Sunrise",
+"time": "evening",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Spend a late night talking, laughing and reconnecting without your phones."
+},
+{
+"id": "romantic-your-favorite-version-of-me",
+"mood": "romantic",
+"name": "Your Favorite Version of Me",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Describe your favorite memories of each other, then create another one together."
+},
+{
+"id": "romantic-paris-for-a-night",
+"mood": "romantic",
+"name": "Paris for a Night",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a French restaurant, share a dessert and pretend you've escaped to Paris."
+},
+{
+"id": "romantic-the-balcony-date",
+"mood": "romantic",
+"name": "The Balcony Date",
+"time": "evening",
+"budget": "medium",
+"setting": "home",
+"firstDate": false,
+"idea": "Create a private evening with music, drinks and conversation beneath the open sky."
+},
+{
+"id": "romantic-dinner-by-the-water",
+"mood": "romantic",
+"name": "Dinner by the Water",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a waterfront restaurant and request a table with a beautiful view."
+},
+{
+"id": "romantic-a-night-in-tuscany",
+"mood": "romantic",
+"name": "A Night in Tuscany",
+"time": "evening",
+"budget": "medium",
+"setting": "home",
+"firstDate": false,
+"idea": "Open a favorite bottle, prepare an Italian dinner and spend the evening together."
+},
+{
+"id": "romantic-love-at-first-sight",
+"mood": "romantic",
+"name": "Love at First Sight",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Tell each other exactly what went through your mind the first time you met."
+},
+{
+"id": "romantic-roses-and-reservations",
+"mood": "romantic",
+"name": "Roses and Reservations",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Surprise your partner with flowers and a reservation somewhere special."
+},
+{
+"id": "romantic-the-love-letter-exchange",
+"mood": "romantic",
+"name": "The Love Letter Exchange",
+"time": "evening",
+"budget": "medium",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Write each other a heartfelt letter. Read them together over a candlelit dinner."
+},
+{
+"id": "romantic-breakfast-in-bed",
+"mood": "romantic",
+"name": "Breakfast in Bed",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Surprise your partner with their favorite breakfast and nowhere else to be."
+},
+{
+"id": "romantic-our-own-little-world",
+"mood": "romantic",
+"name": "Our Own Little World",
+"time": "evening",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Create an evening at home with candlelight, music and absolutely no interruptions."
+},
+{
+"id": "romantic-the-midnight-picnic",
+"mood": "romantic",
+"name": "The Midnight Picnic",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Bring a blanket, something delicious and a favorite drink to a safe, quiet spot beneath the stars."
+},
+{
+"id": "romantic-remember-when",
+"mood": "romantic",
+"name": "Remember When",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Return to a place that holds a special memory for both of you."
+},
+{
+"id": "romantic-the-surprise-bouquet",
+"mood": "romantic",
+"name": "The Surprise Bouquet",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Choose flowers that remind you of your partner and deliver them personally."
+},
+{
+"id": "romantic-a-table-for-two",
+"mood": "romantic",
+"name": "A Table for Two",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Reserve the most romantic table you can find and make the evening entirely about each other."
+},
+{
+"id": "romantic-the-sunrise-escape",
+"mood": "romantic",
+"name": "The Sunrise Escape",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Wake up early, grab coffee and watch the world come alive together."
+},
+{
+"id": "romantic-kiss-in-the-rain",
+"mood": "romantic",
+"name": "Kiss in the Rain",
+"time": "15 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "If the weather is safe, step outside together and enjoy your own romantic movie moment."
+},
+{
+"id": "romantic-the-last-dance",
+"mood": "romantic",
+"name": "The Last Dance",
+"time": "evening",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Play one beautiful song before bed and end the evening dancing together."
+},
+{
+"id": "romantic-our-perfect-weekend",
+"mood": "romantic",
+"name": "Our Perfect Weekend",
+"time": "weekend",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Over drinks, design your dream weekend together. Pick a date and make it happen."
+},
+{
+"id": "romantic-the-anniversary-of-nothing",
+"mood": "romantic",
+"name": "The Anniversary of Nothing",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Celebrate your relationship tonight for absolutely no other reason."
+},
+{
+"id": "romantic-a-walk-through-the-lights",
+"mood": "romantic",
+"name": "A Walk Through the Lights",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Explore a beautifully lit city street together after dark, stopping wherever the mood takes you."
+},
+{
+"id": "romantic-the-romantic-reunion",
+"mood": "romantic",
+"name": "The Romantic Reunion",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Spend part of the day apart, then reunite somewhere special as if you've been missing each other for weeks."
+},
+{
+"id": "romantic-dinner-with-a-view",
+"mood": "romantic",
+"name": "Dinner With a View",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a rooftop restaurant and enjoy the skyline as daylight turns into night."
+},
+{
+"id": "romantic-the-song-that-says-it-all",
+"mood": "romantic",
+"name": "The Song That Says It All",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each chooses a song that expresses how you feel about the other. Listen together."
+},
+{
+"id": "romantic-a-toast-to-us",
+"mood": "romantic",
+"name": "A Toast to Us",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Pour something special and take turns toasting the moments that brought you together."
+},
+{
+"id": "romantic-the-fireside-escape",
+"mood": "romantic",
+"name": "The Fireside Escape",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Find a cozy fireplace, settle in beside each other and forget about the outside world."
+},
+{
+"id": "romantic-somewhere-beautiful",
+"mood": "romantic",
+"name": "Somewhere Beautiful",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Drive somewhere with an extraordinary view and enjoy the moment together."
+},
+{
+"id": "romantic-the-secret-love-note",
+"mood": "romantic",
+"name": "The Secret Love Note",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Hide a meaningful note somewhere your partner will discover it unexpectedly."
+},
+{
+"id": "romantic-a-little-luxury",
+"mood": "romantic",
+"name": "A Little Luxury",
+"time": "evening",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Treat yourselves to an elegant lounge, a beautiful dessert or a special experience you rarely indulge in."
+},
+{
+"id": "romantic-the-hotel-breakfast",
+"mood": "romantic",
+"name": "The Hotel Breakfast",
+"time": "overnight",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Spend a night away and order breakfast together without rushing to leave."
+},
+{
+"id": "romantic-the-moonlight-walk",
+"mood": "romantic",
+"name": "The Moonlight Walk",
+"time": "evening",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Take an evening walk somewhere safe, quiet and beautiful, hand in hand."
+},
+{
+"id": "romantic-our-favorite-things",
+"mood": "romantic",
+"name": "Our Favorite Things",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Build an evening around each other's favorite food, drink, music and romantic setting."
+},
+{
+"id": "romantic-a-moment-worth-keeping",
+"mood": "romantic",
+"name": "A Moment Worth Keeping",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Create a romantic moment together and take one photograph to remember it forever."
+},
+{
+"id": "romantic-the-candlelit-escape",
+"mood": "romantic",
+"name": "The Candlelit Escape",
+"time": "evening",
+"budget": "medium",
+"setting": "home",
+"firstDate": false,
+"idea": "Turn your home into an intimate restaurant with music, candles and a beautifully set table."
+},
+{
+"id": "romantic-a-thousand-little-reasons",
+"mood": "romantic",
+"name": "A Thousand Little Reasons",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Take turns sharing the small, unexpected things you love about each other."
+},
+{
+"id": "romantic-dinner-on-the-terrace",
+"mood": "romantic",
+"name": "Dinner on the Terrace",
+"time": "evening",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Find an outdoor table somewhere beautiful and enjoy a long, unhurried evening."
+},
+{
+"id": "romantic-under-a-shared-blanket",
+"mood": "romantic",
+"name": "Under a Shared Blanket",
+"time": "evening",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Find a beautiful place to sit together under a blanket and watch the evening unfold."
+},
+{
+"id": "romantic-your-dream-date",
+"mood": "romantic",
+"name": "Your Dream Date",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each describes a perfect romantic date. Choose elements from both and make one happen."
+},
+{
+"id": "romantic-one-evening-in-venice",
+"mood": "romantic",
+"name": "One Evening in Venice",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Find somewhere with beautiful waterfront views, Italian food and an atmosphere worth lingering in."
+},
+{
+"id": "romantic-the-love-story",
+"mood": "romantic",
+"name": "The Love Story",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Tell the story of your relationship from your own perspective. Discover the moments you remember differently."
+},
+{
+"id": "romantic-a-night-of-firsts",
+"mood": "romantic",
+"name": "A Night of Firsts",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Visit somewhere neither of you has been and create a new romantic tradition together."
+},
+{
+"id": "romantic-the-romantic-road",
+"mood": "romantic",
+"name": "The Romantic Road",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Take a scenic drive with your favorite songs and stop somewhere beautiful for dinner."
+},
+{
+"id": "romantic-the-golden-hour",
+"mood": "romantic",
+"name": "The Golden Hour",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Dress up, go somewhere picturesque and enjoy the last golden light of the day together."
+},
+{
+"id": "romantic-the-midnight-dessert",
+"mood": "romantic",
+"name": "The Midnight Dessert",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Go out late just to share an incredible dessert and enjoy each other's company."
+},
+{
+"id": "romantic-the-secret-reservation",
+"mood": "romantic",
+"name": "The Secret Reservation",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Book somewhere your partner has always wanted to go without revealing the destination."
+},
+{
+"id": "romantic-tomorrow-looks-beautiful",
+"mood": "romantic",
+"name": "Tomorrow Looks Beautiful",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Spend an evening imagining the experiences you want to share over the next five years."
+},
+{
+"id": "romantic-our-second-honeymoon",
+"mood": "romantic",
+"name": "Our Second Honeymoon",
+"time": "overnight",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Plan a miniature honeymoon together, even if it's just one night close to home."
+},
+{
+"id": "romantic-the-slow-morning",
+"mood": "romantic",
+"name": "The Slow Morning",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Stay in bed a little longer, order breakfast and give yourselves an entire morning together."
+},
+{
+"id": "romantic-a-night-to-remember",
+"mood": "romantic",
+"name": "A Night to Remember",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Dress beautifully, go somewhere extraordinary and create an evening worthy of a special anniversary."
+},
+{
+"id": "romantic-just-you-and-me",
+"mood": "romantic",
+"name": "Just You and Me",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Turn off the outside world for an evening. No phones, no obligations, just the two of you."
+},
+{
+"id": "adventurous-find-a-constellation",
+"mood": "adventurous",
+"name": "Find a Constellation",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Drive away from city lights and find one constellation together."
+},
+{
+"id": "adventurous-last-stop",
+"mood": "adventurous",
+"name": "Last Stop",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Ride a bus or train line to its last stop and find something to eat there."
+},
+{
+"id": "adventurous-night-hike-with-headlamps",
+"mood": "adventurous",
+"name": "Night Hike With Headlamps",
+"time": "2 hrs",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Hike a well-known, easy trail after dark with headlamps. Stop and listen for one full minute."
+},
+{
+"id": "adventurous-sunrise-chase",
+"mood": "adventurous",
+"name": "Sunrise Chase",
+"time": "2 hrs",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Pick a spot east-facing and new to both of you. Be there before the sky turns orange."
+},
+{
+"id": "adventurous-map-pin-roulette",
+"mood": "adventurous",
+"name": "Map Pin Roulette",
+"time": "half day",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Drop a pin on a map within one hour of here without looking. Go there."
+},
+{
+"id": "adventurous-kayak-at-golden-hour",
+"mood": "adventurous",
+"name": "Kayak at Golden Hour",
+"time": "2 hrs",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Rent a kayak or canoe late in the day and paddle into the sunset."
+},
+{
+"id": "adventurous-hidden-waterfall",
+"mood": "adventurous",
+"name": "Hidden Waterfall",
+"time": "half day",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Find the nearest waterfall neither of you has seen and hike to it."
+},
+{
+"id": "adventurous-street-food-safari",
+"mood": "adventurous",
+"name": "Street Food Safari",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Pick one street or neighborhood and eat one bite from every food spot on it."
+},
+{
+"id": "adventurous-tandem-bike",
+"mood": "adventurous",
+"name": "Tandem Bike",
+"time": "1 hr",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Rent a tandem bike. Taking turns steering is mandatory."
+},
+{
+"id": "adventurous-snowshoe-under-stars",
+"mood": "adventurous",
+"name": "Snowshoe Under Stars",
+"time": "2 hrs",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "On a snowy night, snowshoe a lit trail or open field."
+},
+{
+"id": "adventurous-ferry-to-anywhere",
+"mood": "adventurous",
+"name": "Ferry to Anywhere",
+"time": "half day",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Take the next ferry or water taxi leaving and explore wherever it lands."
+},
+{
+"id": "adventurous-ropes-course",
+"mood": "adventurous",
+"name": "Ropes Course",
+"time": "2 hrs",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Try a treetop ropes course together."
+},
+{
+"id": "adventurous-mystery-exit",
+"mood": "adventurous",
+"name": "Mystery Exit",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Get on the highway and take an exit chosen by a coin flip. Explore the first town."
+},
+{
+"id": "adventurous-paddleboard",
+"mood": "adventurous",
+"name": "Paddleboard",
+"time": "1 hr",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Rent paddleboards and try to stand up at the same time."
+},
+{
+"id": "adventurous-ice-skating-outdoors",
+"mood": "adventurous",
+"name": "Ice Skating Outdoors",
+"time": "1 hr",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Skate on an outdoor rink or frozen pond that's been cleared for skating."
+},
+{
+"id": "adventurous-hike-to-a-fire-tower",
+"mood": "adventurous",
+"name": "Hike to a Fire Tower",
+"time": "half day",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Hike to an old fire tower or lookout and climb it."
+},
+{
+"id": "adventurous-shipwreck-or-history-dive",
+"mood": "adventurous",
+"name": "Shipwreck or History Dive",
+"time": "half day",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Book a snorkel or glass-bottom boat trip over a wreck or reef."
+},
+{
+"id": "adventurous-swim-in-a-lake",
+"mood": "adventurous",
+"name": "Swim in a Lake",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Swim in a lake or river spot that's safe and new to you both."
+},
+{
+"id": "adventurous-sand-dunes",
+"mood": "adventurous",
+"name": "Sand Dunes",
+"time": "half day",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Find dunes and run down the biggest one."
+},
+{
+"id": "adventurous-mountain-bike-trail",
+"mood": "adventurous",
+"name": "Mountain Bike Trail",
+"time": "2 hrs",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Rent mountain bikes and ride a beginner trail."
+},
+{
+"id": "adventurous-cross-country-ski",
+"mood": "adventurous",
+"name": "Cross-Country Ski",
+"time": "2 hrs",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Rent cross-country skis and glide a groomed trail."
+},
+{
+"id": "adventurous-star-party",
+"mood": "adventurous",
+"name": "Star Party",
+"time": "2 hrs",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Find a local astronomy club's public viewing night."
+},
+{
+"id": "adventurous-canyon-or-gorge-walk",
+"mood": "adventurous",
+"name": "Canyon or Gorge Walk",
+"time": "half day",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Walk the rim or floor of a gorge, canyon or ravine nearby."
+},
+{
+"id": "adventurous-overnight-camping",
+"mood": "adventurous",
+"name": "Overnight Camping",
+"time": "weekend",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Camp one night somewhere new. Cook one meal on a fire."
+},
+{
+"id": "adventurous-tide-pools",
+"mood": "adventurous",
+"name": "Tide Pools",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Go at low tide and find a starfish, crab or anemone."
+},
+{
+"id": "adventurous-tall-ship-sail",
+"mood": "adventurous",
+"name": "Tall Ship Sail",
+"time": "2 hrs",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Book a sail on a tall ship or schooner."
+},
+{
+"id": "adventurous-spelunking-lite",
+"mood": "adventurous",
+"name": "Spelunking Lite",
+"time": "half day",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Take a guided wild cave tour with helmets and lights."
+},
+{
+"id": "adventurous-rock-scramble",
+"mood": "adventurous",
+"name": "Rock Scramble",
+"time": "2 hrs",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Find a safe boulder field or rocky ridge and scramble to the best viewpoint."
+},
+{
+"id": "adventurous-ice-cave-or-frozen-falls",
+"mood": "adventurous",
+"name": "Ice Cave or Frozen Falls",
+"time": "half day",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "In deep winter, hike to frozen falls or an ice formation."
+},
+{
+"id": "adventurous-moonrise-watch",
+"mood": "adventurous",
+"name": "Moonrise Watch",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Look up tonight's moonrise and be facing east when it appears."
+},
+{
+"id": "adventurous-run-a-trail-together",
+"mood": "adventurous",
+"name": "Run a Trail Together",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Run or jog a trail neither of you knows. Walk the hills."
+},
+{
+"id": "adventurous-canoe-overnight",
+"mood": "adventurous",
+"name": "Canoe Overnight",
+"time": "weekend",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Paddle to a campsite only reachable by water."
+},
+{
+"id": "adventurous-wildflower-superbloom",
+"mood": "adventurous",
+"name": "Wildflower Superbloom",
+"time": "half day",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Look up where wildflowers are blooming this week and go."
+},
+{
+"id": "adventurous-climb-a-hill-at-night",
+"mood": "adventurous",
+"name": "Climb a Hill at Night",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Walk up a safe hill in the dark and look back at the lights."
+},
+{
+"id": "adventurous-waterfall-swim",
+"mood": "adventurous",
+"name": "Waterfall Swim",
+"time": "half day",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Find a safe swimming hole under a waterfall."
+},
+{
+"id": "adventurous-rail-bike",
+"mood": "adventurous",
+"name": "Rail Bike",
+"time": "2 hrs",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Pedal a rail bike along old tracks."
+},
+{
+"id": "adventurous-sledding-hill",
+"mood": "adventurous",
+"name": "Sledding Hill",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Find the best sledding hill in town and go down it ten times."
+},
+{
+"id": "adventurous-dog-sledding",
+"mood": "adventurous",
+"name": "Dog Sledding",
+"time": "half day",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Book a dog sledding ride if you're somewhere snowy."
+},
+{
+"id": "adventurous-mystery-trailhead",
+"mood": "adventurous",
+"name": "Mystery Trailhead",
+"time": "half day",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Pick a trailhead by spinning a pen on a map. Hike the first mile and decide."
+},
+{
+"id": "adventurous-coastal-or-lakeshore-drive",
+"mood": "adventurous",
+"name": "Coastal or Lakeshore Drive",
+"time": "half day",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Drive the shore with stops at every beach access."
+},
+{
+"id": "adventurous-storm-watching",
+"mood": "adventurous",
+"name": "Storm Watching",
+"time": "1 hr",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Watch a thunderstorm from somewhere safe and covered with a good view."
+},
+{
+"id": "adventurous-surprise-train-stop",
+"mood": "adventurous",
+"name": "Surprise Train Stop",
+"time": "half day",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Take a regional train and get off at the stop with the best name."
+},
+{
+"id": "adventurous-night-kayak-glow-tour",
+"mood": "adventurous",
+"name": "Night Kayak Glow Tour",
+"time": "2 hrs",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Book a night kayak tour with lit-up boats or glowing water."
+},
+{
+"id": "adventurous-wild-swim-sunrise",
+"mood": "adventurous",
+"name": "Wild Swim Sunrise",
+"time": "1 hr",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Take a quick, safe sunrise swim somewhere supervised or well-known."
+},
+{
+"id": "adventurous-hike-to-lunch",
+"mood": "adventurous",
+"name": "Hike to Lunch",
+"time": "half day",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Hike to a spot with a view and eat a lunch you packed together."
+},
+{
+"id": "adventurous-the-mystery-road-trip",
+"mood": "adventurous",
+"name": "The Mystery Road Trip",
+"time": "overnight",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Pack an overnight bag, pick a direction and discover somewhere new together."
+},
+{
+"id": "adventurous-catch-the-next-flight",
+"mood": "adventurous",
+"name": "Catch the Next Flight",
+"time": "weekend",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Find an affordable last-minute flight to somewhere neither of you has visited. Make a weekend of it."
+},
+{
+"id": "adventurous-dinner-across-the-border",
+"mood": "adventurous",
+"name": "Dinner Across the Border",
+"time": "evening",
+"budget": "medium",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "If you're near another country and have the required documents, cross the border for an unexpected dinner date."
+},
+{
+"id": "adventurous-the-convertible-escape",
+"mood": "adventurous",
+"name": "The Convertible Escape",
+"time": "half day",
+"budget": "medium",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Rent a convertible, create a killer playlist and spend the day exploring scenic roads."
+},
+{
+"id": "adventurous-high-above-the-city",
+"mood": "adventurous",
+"name": "High Above the City",
+"time": "half day",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Take a helicopter sightseeing flight and experience the city from a completely different perspective."
+},
+{
+"id": "adventurous-sunset-sailing",
+"mood": "adventurous",
+"name": "Sunset Sailing",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Book a sailing experience and watch the sun disappear over the water together."
+},
+{
+"id": "adventurous-race-me",
+"mood": "adventurous",
+"name": "Race Me",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Head to a go-kart track and compete for bragging rights and an agreed-upon prize."
+},
+{
+"id": "adventurous-the-secret-city",
+"mood": "adventurous",
+"name": "The Secret City",
+"time": "evening",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Pick a city neither of you knows well and spend the evening discovering its best hidden spots."
+},
+{
+"id": "adventurous-the-midnight-drive",
+"mood": "adventurous",
+"name": "The Midnight Drive",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Grab late-night coffee, choose a scenic route and enjoy an unplanned drive together."
+},
+{
+"id": "adventurous-the-mountain-escape",
+"mood": "adventurous",
+"name": "The Mountain Escape",
+"time": "overnight",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Find a mountain resort, book a room and disappear into the scenery for a night."
+},
+{
+"id": "adventurous-the-island-adventure",
+"mood": "adventurous",
+"name": "The Island Adventure",
+"time": "day",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Catch a ferry to an island and spend the day exploring without a packed itinerary."
+},
+{
+"id": "adventurous-snowmobile-escape",
+"mood": "adventurous",
+"name": "Snowmobile Escape",
+"time": "half day",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Rent snowmobiles or book a guided ride and discover a beautiful winter landscape together."
+},
+{
+"id": "adventurous-above-the-clouds",
+"mood": "adventurous",
+"name": "Above the Clouds",
+"time": "half day",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Book a hot-air balloon ride and watch the world wake up beneath you."
+},
+{
+"id": "adventurous-the-wild-water-date",
+"mood": "adventurous",
+"name": "The Wild Water Date",
+"time": "half day",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Book a guided whitewater rafting adventure and take on the rapids together."
+},
+{
+"id": "adventurous-chase-the-northern-lights",
+"mood": "adventurous",
+"name": "Chase the Northern Lights",
+"time": "evening",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Check the forecast, find a dark-sky location and head out together in search of the aurora."
+},
+{
+"id": "adventurous-the-secret-speakeasy",
+"mood": "adventurous",
+"name": "The Secret Speakeasy",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a hidden cocktail lounge and discover its entrance together."
+},
+{
+"id": "adventurous-first-class-for-a-night",
+"mood": "adventurous",
+"name": "First-Class for a Night",
+"time": "evening",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Dress up and treat yourselves to an unusually luxurious experience somewhere new."
+},
+{
+"id": "adventurous-the-overnight-surprise",
+"mood": "adventurous",
+"name": "The Overnight Surprise",
+"time": "overnight",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "One person chooses the destination. The other doesn't find out until you arrive."
+},
+{
+"id": "adventurous-the-great-escape",
+"mood": "adventurous",
+"name": "The Great Escape",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Book an immersive escape room and see how well you handle pressure together."
+},
+{
+"id": "adventurous-the-track-experience",
+"mood": "adventurous",
+"name": "The Track Experience",
+"time": "1-2 hrs",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Book a supervised performance-driving experience and discover your competitive sides."
+},
+{
+"id": "adventurous-ride-into-the-sunset",
+"mood": "adventurous",
+"name": "Ride Into the Sunset",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Book a guided horseback ride through beautiful countryside or along the beach."
+},
+{
+"id": "adventurous-the-concert-gamble",
+"mood": "adventurous",
+"name": "The Concert Gamble",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a live concert happening tonight featuring an artist neither of you knows. Go together."
+},
+{
+"id": "adventurous-the-rooftop-crawl",
+"mood": "adventurous",
+"name": "The Rooftop Crawl",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Discover three rooftop lounges in one evening and find your favorite view of the city."
+},
+{
+"id": "adventurous-race-the-sunset",
+"mood": "adventurous",
+"name": "Race the Sunset",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Choose a spectacular sunset destination and get there in time to watch it together, without rushing on the road."
+},
+{
+"id": "adventurous-the-yacht-date",
+"mood": "adventurous",
+"name": "The Yacht Date",
+"time": "half day",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Book a private or small-group boat charter and spend an afternoon out on the water."
+},
+{
+"id": "adventurous-a-night-in-another-city",
+"mood": "adventurous",
+"name": "A Night in Another City",
+"time": "overnight",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Choose a nearby city, book a hotel and leave your usual routine behind for the evening."
+},
+{
+"id": "adventurous-zip-into-adventure",
+"mood": "adventurous",
+"name": "Zip Into Adventure",
+"time": "half day",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Book a professionally operated zip-line experience and take the leap together."
+},
+{
+"id": "adventurous-the-ski-getaway",
+"mood": "adventurous",
+"name": "The Ski Getaway",
+"time": "overnight",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Head to a ski resort for an afternoon on the slopes followed by an après-ski date."
+},
+{
+"id": "adventurous-dancing-in-a-new-city",
+"mood": "adventurous",
+"name": "Dancing in a New City",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "out",
+"firstDate": true,
+"idea": "Travel somewhere new and discover a live music or dance venue after dark."
+},
+{
+"id": "adventurous-the-mystery-tickets",
+"mood": "adventurous",
+"name": "The Mystery Tickets",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "One person buys tickets to an event without revealing what it is until you arrive."
+},
+{
+"id": "adventurous-a-cabin-in-the-middle-of-nowhere",
+"mood": "adventurous",
+"name": "A Cabin in the Middle of Nowhere",
+"time": "overnight",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Book a secluded cabin and spend a night completely disconnected from everyday life."
+},
+{
+"id": "adventurous-the-open-water-escape",
+"mood": "adventurous",
+"name": "The Open-Water Escape",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Rent a boat with appropriate safety equipment or hire a captain and explore somewhere beautiful."
+},
+{
+"id": "adventurous-explore-beneath-the-surface",
+"mood": "adventurous",
+"name": "Explore Beneath the Surface",
+"time": "half day",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Book a beginner-friendly snorkeling or guided diving experience."
+},
+{
+"id": "adventurous-the-desert-escape",
+"mood": "adventurous",
+"name": "The Desert Escape",
+"time": "half day",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Explore a spectacular desert landscape with a qualified guide and finish with dinner beneath the stars."
+},
+{
+"id": "adventurous-the-luxury-train-date",
+"mood": "adventurous",
+"name": "The Luxury Train Date",
+"time": "day",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a scenic train experience with beautiful views and comfortable seats together."
+},
+{
+"id": "adventurous-the-hidden-beach",
+"mood": "adventurous",
+"name": "The Hidden Beach",
+"time": "half day",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Find a lesser-known accessible beach and spend an afternoon escaping the crowds."
+},
+{
+"id": "adventurous-the-front-row-gamble",
+"mood": "adventurous",
+"name": "The Front-Row Gamble",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find last-minute tickets to a sporting event, concert or comedy show and make a night of it."
+},
+{
+"id": "adventurous-conquer-the-climb",
+"mood": "adventurous",
+"name": "Conquer the Climb",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Try a supervised climbing experience and encourage each other to reach the top."
+},
+{
+"id": "adventurous-a-night-at-the-races",
+"mood": "adventurous",
+"name": "A Night at the Races",
+"time": "evening",
+"budget": "medium",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Attend a motorsport event and enjoy the excitement, atmosphere and competition together."
+},
+{
+"id": "adventurous-paddle-into-paradise",
+"mood": "adventurous",
+"name": "Paddle Into Paradise",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Rent kayaks with safety equipment and explore a stunning coastline or quiet lake together."
+},
+{
+"id": "adventurous-the-surprise-festival",
+"mood": "adventurous",
+"name": "The Surprise Festival",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a live music or cultural festival happening nearby and head out without overplanning."
+},
+{
+"id": "adventurous-the-weekend-challenge",
+"mood": "adventurous",
+"name": "The Weekend Challenge",
+"time": "weekend",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each picks a surprise experience for the other. Complete both over one unforgettable weekend."
+},
+{
+"id": "adventurous-follow-the-music",
+"mood": "adventurous",
+"name": "Follow the Music",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Walk through a lively entertainment district and follow the sound of whichever live band catches your attention."
+},
+{
+"id": "adventurous-the-snowy-hideaway",
+"mood": "adventurous",
+"name": "The Snowy Hideaway",
+"time": "overnight",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Book a winter getaway with outdoor adventures, a fireplace and a romantic evening waiting afterward."
+},
+{
+"id": "adventurous-behind-the-waterfall",
+"mood": "adventurous",
+"name": "Behind the Waterfall",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Find an officially accessible waterfall trail and experience the power of nature together."
+},
+{
+"id": "adventurous-the-unexpected-upgrade",
+"mood": "adventurous",
+"name": "The Unexpected Upgrade",
+"time": "half day",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Turn an ordinary afternoon into something extraordinary with a spontaneous experience neither of you expected."
+},
+{
+"id": "adventurous-the-ocean-escape",
+"mood": "adventurous",
+"name": "The Ocean Escape",
+"time": "overnight",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Take a spontaneous coastal getaway and spend the evening dining beside the water."
+},
+{
+"id": "adventurous-discover-the-underground",
+"mood": "adventurous",
+"name": "Discover the Underground",
+"time": "half day",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Explore a spectacular cave system on a professionally guided adventure."
+},
+{
+"id": "adventurous-the-wildest-roller-coaster",
+"mood": "adventurous",
+"name": "The Wildest Roller Coaster",
+"time": "half day",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Head to an amusement park and ride the most exciting attraction you're both comfortable trying."
+},
+{
+"id": "adventurous-the-scenic-flight",
+"mood": "adventurous",
+"name": "The Scenic Flight",
+"time": "half day",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Book a sightseeing flight over mountains, lakes or a city skyline."
+},
+{
+"id": "adventurous-the-two-day-escape",
+"mood": "adventurous",
+"name": "The Two-Day Escape",
+"time": "weekend",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Pack only what you need, choose somewhere exciting and disappear from your normal routine for 48 hours."
+},
+{
+"id": "adventurous-the-secret-beach-dinner",
+"mood": "adventurous",
+"name": "The Secret Beach Dinner",
+"time": "evening",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Arrange a waterfront dinner somewhere neither of you has visited. Reveal the destination at the last moment."
+},
+{
+"id": "adventurous-the-adventure-spa",
+"mood": "adventurous",
+"name": "The Adventure Spa",
+"time": "half day",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Spend the day doing something exhilarating, then unwind together at a beautiful spa."
+},
+{
+"id": "adventurous-the-midnight-skyline",
+"mood": "adventurous",
+"name": "The Midnight Skyline",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Discover the best late-night city views, finishing at a lounge overlooking the lights."
+},
+{
+"id": "adventurous-the-supercar-experience",
+"mood": "adventurous",
+"name": "The Supercar Experience",
+"time": "1-2 hrs",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Book a professionally supervised exotic-car driving or passenger experience together."
+},
+{
+"id": "adventurous-the-surprise-comedy-night",
+"mood": "adventurous",
+"name": "The Surprise Comedy Night",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Find a late-night comedy show and spend the evening laughing together."
+},
+{
+"id": "adventurous-the-off-road-escape",
+"mood": "adventurous",
+"name": "The Off-Road Escape",
+"time": "half day",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": true,
+"idea": "Book a guided off-road vehicle experience through dramatic scenery."
+},
+{
+"id": "adventurous-from-slopes-to-champagne",
+"mood": "adventurous",
+"name": "From Slopes to Champagne",
+"time": "day",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Spend the day skiing or snowboarding, then dress up for an elegant evening."
+},
+{
+"id": "adventurous-the-destination-roulette",
+"mood": "adventurous",
+"name": "The Destination Roulette",
+"time": "overnight",
+"budget": "splurge",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each selects three realistic getaway destinations. Randomly choose one and start the adventure."
+},
+{
+"id": "adventurous-the-bucket-list-date",
+"mood": "adventurous",
+"name": "The Bucket List Date",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": true,
+"idea": "Each names an experience you've always wanted to have. Choose one you both want and make it happen."
+},
+{
+"id": "bolder-dance-class-youd-never-pick",
+"mood": "bolder",
+"name": "Dance Class You'd Never Pick",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "Try a class that's a little outside your comfort: burlesque-inspired fitness, heels, pole basics or hip-hop. Only if you both want to."
+},
+{
+"id": "bolder-cabaret-night",
+"mood": "bolder",
+"name": "Cabaret Night",
+"time": "2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "See a cabaret, burlesque or drag show. Sit closer to the front than you normally would."
+},
+{
+"id": "bolder-overnight-somewhere-random",
+"mood": "bolder",
+"name": "Overnight Somewhere Random",
+"time": "overnight",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Book the most unusual stay within two hours: treehouse, lighthouse, train car, boat. Go this weekend."
+},
+{
+"id": "bolder-sleep-under-the-stars",
+"mood": "bolder",
+"name": "Sleep Under the Stars",
+"time": "overnight",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Sleep outside one night, on a balcony, backyard or campsite. Bring the good pillows."
+},
+{
+"id": "bolder-pole-or-aerial-taster",
+"mood": "bolder",
+"name": "Pole or Aerial Taster",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Try a beginner pole, silks or aerial class together. Laughing is encouraged. Only if you both want to."
+},
+{
+"id": "bolder-tattoo-shop-flash",
+"mood": "bolder",
+"name": "Tattoo Shop Flash",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": false,
+"idea": "Browse a tattoo shop's flash art and each pick the design you'd get \"if you had to.\" No commitment required."
+},
+{
+"id": "bolder-life-drawing-class",
+"mood": "bolder",
+"name": "Life Drawing Class",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Take a life drawing class together. Compare sketches over a drink afterward."
+},
+{
+"id": "bolder-couples-photo-shoot",
+"mood": "bolder",
+"name": "Couples Photo Shoot",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a mini photo shoot with a professional and let them direct you. Try the poses you both like."
+},
+{
+"id": "bolder-tango-night",
+"mood": "bolder",
+"name": "Tango Night",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Go to a tango milonga as beginners. Ask for a beginner lesson first, then stay for the dancing."
+},
+{
+"id": "bolder-two-strangers-train-ride",
+"mood": "bolder",
+"name": "Two Strangers Train Ride",
+"time": "1-2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Board a train separately and \"meet\" halfway. Get off together at a stop neither of you knows."
+},
+{
+"id": "bolder-blindfold-drive",
+"mood": "bolder",
+"name": "Blindfold Drive",
+"time": "2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Blindfold them, drive to a surprise you planned, and take it off only when you park."
+},
+{
+"id": "bolder-run-away-for-a-day",
+"mood": "bolder",
+"name": "Run Away for a Day",
+"time": "day",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Pack one bag, take the first train or bus out of town, and be home by midnight. Or don't."
+},
+{
+"id": "bolder-love-scavenger-hunt",
+"mood": "bolder",
+"name": "Love Scavenger Hunt",
+"time": "2 hrs",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Leave clues that lead through places from your story. The last clue is you, waiting."
+},
+{
+"id": "bolder-swap-your-first-date",
+"mood": "bolder",
+"name": "Swap Your First Date",
+"time": "evening",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Recreate your first date with each of you playing the other. Lines, order, nerves and all."
+},
+{
+"id": "bolder-the-room-key",
+"mood": "bolder",
+"name": "The Room Key",
+"time": "evening",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a room and hand them the key in an envelope with only a time written on it."
+},
+{
+"id": "bolder-slow-dance-on-the-sidewalk",
+"mood": "bolder",
+"name": "Slow Dance on the Sidewalk",
+"time": "15 min",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Tip a street musician for a love song and dance to it right there."
+},
+{
+"id": "bolder-promises-on-a-rooftop",
+"mood": "bolder",
+"name": "Promises on a Rooftop",
+"time": "30 min",
+"budget": "free",
+"setting": "out",
+"firstDate": false,
+"idea": "Each write a few promises for the year ahead and read them to each other somewhere high."
+},
+{
+"id": "bolder-say-the-unsaid",
+"mood": "bolder",
+"name": "Say the Unsaid",
+"time": "30 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each say three things you've thought about the other but never said out loud."
+},
+{
+"id": "bolder-the-date-you-never-asked-for",
+"mood": "bolder",
+"name": "The Date You Never Asked For",
+"time": "30 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each describe the date you've secretly wanted. The other plans it within a month."
+},
+{
+"id": "bolder-for-their-eyes-only",
+"mood": "bolder",
+"name": "For Their Eyes Only",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Each pick something the other would never buy for themselves, to wear later for you only."
+},
+{
+"id": "bolder-teach-me-with-your-hands",
+"mood": "bolder",
+"name": "Teach Me With Your Hands",
+"time": "1 hr",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each teach the other something hands-on you're good at, your hands over theirs."
+},
+{
+"id": "bolder-hotel-ten-minutes-away",
+"mood": "bolder",
+"name": "Hotel, Ten Minutes Away",
+"time": "overnight",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a room in your own city. No luggage, no plan, Do Not Disturb on the door."
+},
+{
+"id": "bolder-the-wish-jar",
+"mood": "bolder",
+"name": "The Wish Jar",
+"time": "1 hr",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Each write five things you'd love from the other tonight, from sweet to daring. Draw three. Either of you can trade one."
+},
+{
+"id": "bolder-dress-code-underneath",
+"mood": "bolder",
+"name": "Dress Code: Underneath",
+"time": "evening",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Pick what they wear tonight, top to bottom, including what's underneath."
+},
+{
+"id": "bolder-blindfold-tasting",
+"mood": "bolder",
+"name": "Blindfold Tasting",
+"time": "45 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "One of you is blindfolded while the other feeds them five bites, slowly. Guess each one, then switch."
+},
+{
+"id": "bolder-private-pool-after-dark",
+"mood": "bolder",
+"name": "Private Pool, After Dark",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "A private hot tub or pool at night. Swimsuits optional."
+},
+{
+"id": "bolder-silk-and-lace",
+"mood": "bolder",
+"name": "Silk and Lace",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Shop together for something silky for each other. The reveal waits until tonight."
+},
+{
+"id": "bolder-massage-your-directions",
+"mood": "bolder",
+"name": "Massage, Your Directions",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Candles and oil, twenty minutes each. The one receiving gives directions out loud."
+},
+{
+"id": "bolder-fondue-no-forks",
+"mood": "bolder",
+"name": "Fondue, No Forks",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Melt chocolate, cut up fruit and skip the forks. Feed each other."
+},
+{
+"id": "bolder-hot-springs-after-dark",
+"mood": "bolder",
+"name": "Hot Springs After Dark",
+"time": "2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Find hot springs or an outdoor spa open after dark. Soak until the stars come out."
+},
+{
+"id": "bolder-sleeper-cabin-for-two",
+"mood": "bolder",
+"name": "Sleeper Cabin for Two",
+"time": "overnight",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a sleeper cabin for two and wake up somewhere else."
+},
+{
+"id": "bolder-burlesque-for-two",
+"mood": "bolder",
+"name": "Burlesque for Two",
+"time": "2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Take a beginner burlesque class together. A private encore at home is up to you."
+},
+{
+"id": "bolder-phones-in-the-freezer",
+"mood": "bolder",
+"name": "Phones in the Freezer",
+"time": "evening",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Both phones go in the freezer at 7. Whatever happens next gets all your attention."
+},
+{
+"id": "bolder-write-it-on-their-skin",
+"mood": "bolder",
+"name": "Write It on Their Skin",
+"time": "10 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "With a washable marker, write one word on the other where only they'll see it. Then swap."
+},
+{
+"id": "bolder-lesson-then-the-dance-floor",
+"mood": "bolder",
+"name": "Lesson, Then the Dance Floor",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": true,
+"idea": "A one-hour salsa or bachata lesson, then stay for the social and dance only with each other."
+},
+{
+"id": "bolder-leave-before-dessert",
+"mood": "bolder",
+"name": "Leave Before Dessert",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Order dessert to go, pay early, and use your secret signal. Eat it somewhere else."
+},
+{
+"id": "bolder-blackout-night",
+"mood": "bolder",
+"name": "Blackout Night",
+"time": "evening",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Every light off from sunset to bed. Candles only, no screens, no plans."
+},
+{
+"id": "bolder-the-secret-day-off",
+"mood": "bolder",
+"name": "The Secret Day Off",
+"time": "day",
+"budget": "medium",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Take the same weekday off without telling anyone. Spend it however you want."
+},
+{
+"id": "bolder-lamplight-portraits",
+"mood": "bolder",
+"name": "Lamplight Portraits",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Take portraits of each other by a single lamp. Keep them for the two of you only."
+},
+{
+"id": "bolder-rent-something-fast",
+"mood": "bolder",
+"name": "Rent Something Fast",
+"time": "day",
+"budget": "splurge",
+"setting": "out",
+"firstDate": false,
+"idea": "Rent something fast or vintage for a day and take the long way to dinner."
+},
+{
+"id": "bolder-moonlight-hike-one-headlamp",
+"mood": "bolder",
+"name": "Moonlight Hike, One Headlamp",
+"time": "2 hrs",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Hike an easy trail you already know by moonlight. One headlamp, so stay close."
+},
+{
+"id": "bolder-paint-with-your-hands",
+"mood": "bolder",
+"name": "Paint With Your Hands",
+"time": "1 hr",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Body-safe paint, an old sheet and one canvas. Make one painting together using only your hands."
+},
+{
+"id": "bolder-private-serenade",
+"mood": "bolder",
+"name": "Private Serenade",
+"time": "5 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Sing them one love song at home, eye contact the whole way through. Talent optional."
+},
+{
+"id": "bolder-cancel-something",
+"mood": "bolder",
+"name": "Cancel Something",
+"time": "evening",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Cancel one plan this weekend, together, and spend that time on each other instead."
+},
+{
+"id": "bolder-the-five-minute-kiss",
+"mood": "bolder",
+"name": "The Five-Minute Kiss",
+"time": "5 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Set a timer for five minutes. Just kissing: no phones, no talking. Only if you both want to."
+},
+{
+"id": "bolder-boat-for-two",
+"mood": "bolder",
+"name": "Boat for Two",
+"time": "2 hrs",
+"budget": "medium",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Rent a small boat, stop in the middle of the lake, and stay as long as you like."
+},
+{
+"id": "bolder-the-getaway-bag",
+"mood": "bolder",
+"name": "The Getaway Bag",
+"time": "5 min",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Pack an overnight bag for them without saying where you're going. Leave it by the door."
+},
+{
+"id": "bolder-cabin-with-a-hot-tub",
+"mood": "bolder",
+"name": "Cabin With a Hot Tub",
+"time": "weekend",
+"budget": "splurge",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Rent a cabin with a hot tub for the weekend. Snow outside is a bonus."
+},
+{
+"id": "bolder-movie-kiss",
+"mood": "bolder",
+"name": "Movie Kiss",
+"time": "10 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each pick a famous movie kiss. Recreate both, scene and lines included."
+},
+{
+"id": "bolder-one-wheel-two-people",
+"mood": "bolder",
+"name": "One Wheel, Two People",
+"time": "2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Take a pottery wheel class and share one wheel."
+},
+{
+"id": "bolder-a-night-in-another-decade",
+"mood": "bolder",
+"name": "A Night in Another Decade",
+"time": "evening",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Dress in the style of one decade and go somewhere that fits it. Stay in character all night."
+},
+{
+"id": "bolder-sunset-on-the-hood",
+"mood": "bolder",
+"name": "Sunset on the Hood",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": true,
+"idea": "Drive somewhere high, sit on the hood and toast the sunset. Sparkling juice for whoever's driving."
+},
+{
+"id": "bolder-eight-counts",
+"mood": "bolder",
+"name": "Eight Counts",
+"time": "1 hr",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Push the furniture back, put on a bachata or tango video and learn eight counts together, close."
+},
+{
+"id": "bolder-sleepover-at-home",
+"mood": "bolder",
+"name": "Sleepover at Home",
+"time": "evening",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Blanket fort, takeout, no phones, and stay up past two like it's a sleepover."
+},
+{
+"id": "bolder-hammock-for-two",
+"mood": "bolder",
+"name": "Hammock for Two",
+"time": "1 hr",
+"budget": "low",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "String up one hammock somewhere with a view. Both of you, one hammock."
+},
+{
+"id": "bolder-jump-in",
+"mood": "bolder",
+"name": "Jump In",
+"time": "15 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Next warm day, jump into a lake or the ocean together, clothes and all."
+},
+{
+"id": "bolder-sauna-then-snow",
+"mood": "bolder",
+"name": "Sauna, Then Snow",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Find a sauna somewhere cold. Run out into the snow together, then straight back in."
+},
+{
+"id": "bolder-lights-of-the-city-late",
+"mood": "bolder",
+"name": "Lights of the City, Late",
+"time": "1 hr",
+"budget": "free",
+"setting": "out",
+"firstDate": false,
+"idea": "At midnight, find the highest place you can stand in your city and kiss with all of it below you."
+},
+{
+"id": "bolder-bring-a-change-of-clothes",
+"mood": "bolder",
+"name": "Bring a Change of Clothes",
+"time": "day",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Each bring a change of clothes and an overnight bag to work. Meet after and don't go home."
+},
+{
+"id": "bolder-invite-only",
+"mood": "bolder",
+"name": "Invite Only",
+"time": "10 min",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Mail them a printed invitation to a private party for two at your place. Dress code: your call."
+},
+{
+"id": "bolder-never-told-you",
+"mood": "bolder",
+"name": "Never Told You",
+"time": "30 min",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "One candle. Each finish the sentence \"I've never told you that I...\" with something sweet or surprising."
+},
+{
+"id": "bolder-midnight-dip",
+"mood": "bolder",
+"name": "Midnight Dip",
+"time": "30 min",
+"budget": "free",
+"setting": "outdoors",
+"firstDate": false,
+"idea": "Find a safe lake, pool or beach that's open late. Swim at midnight, then share one towel."
+},
+{
+"id": "bolder-separate-taxis",
+"mood": "bolder",
+"name": "Separate Taxis",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Leave the party in separate cars and flirt by text the whole ride home, as if you just met there."
+},
+{
+"id": "bolder-masked-dinner",
+"mood": "bolder",
+"name": "Masked Dinner",
+"time": "evening",
+"budget": "low",
+"setting": "home",
+"firstDate": false,
+"idea": "Two masquerade masks and dinner at home by candlelight. Nobody takes theirs off until dessert."
+},
+{
+"id": "bolder-meet-me-as-a-stranger",
+"mood": "bolder",
+"name": "Meet Me as a Stranger",
+"time": "1-2 hrs",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Arrive separately at a cocktail bar and try picking each other up as if you've never met."
+},
+{
+"id": "bolder-the-daring-question",
+"mood": "bolder",
+"name": "The Daring Question",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each gets to ask one question you've always wanted to ask the other."
+},
+{
+"id": "bolder-kiss-me-somewhere-new",
+"mood": "bolder",
+"name": "Kiss Me Somewhere New",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Find an unexpected, romantic spot to share a kiss."
+},
+{
+"id": "bolder-dress-to-distract",
+"mood": "bolder",
+"name": "Dress to Distract",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Pick each other's outfits for a night out. Choose something irresistible."
+},
+{
+"id": "bolder-the-silent-flirt",
+"mood": "bolder",
+"name": "The Silent Flirt",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Spend ten minutes flirting using nothing but eye contact and body language."
+},
+{
+"id": "bolder-make-me-blush",
+"mood": "bolder",
+"name": "Make Me Blush",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Take turns whispering something designed to make the other blush."
+},
+{
+"id": "bolder-dance-where-we-stand",
+"mood": "bolder",
+"name": "Dance Where We Stand",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Pick a song and dance together somewhere unexpected."
+},
+{
+"id": "bolder-the-hotel-bar-rendezvous",
+"mood": "bolder",
+"name": "The Hotel Bar Rendezvous",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Dress up, meet at a beautiful hotel bar and pretend you're on a secret getaway."
+},
+{
+"id": "bolder-three-dares",
+"mood": "bolder",
+"name": "Three Dares",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each writes three playful dares. Your partner chooses one to complete or passes."
+},
+{
+"id": "bolder-surprise-me-tonight",
+"mood": "bolder",
+"name": "Surprise Me Tonight",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "One person plans the evening. The other gets only a dress code and a time."
+},
+{
+"id": "bolder-the-first-move",
+"mood": "bolder",
+"name": "The First Move",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Recreate the excitement of making the first move on each other."
+},
+{
+"id": "bolder-double-or-nothing",
+"mood": "bolder",
+"name": "Double or Nothing",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Make a playful wager with a flirtatious reward you both agree on."
+},
+{
+"id": "bolder-bet-you-wont",
+"mood": "bolder",
+"name": "Bet You Won't",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Challenge each other to a daring but mutually agreeable request."
+},
+{
+"id": "bolder-make-me-want-you",
+"mood": "bolder",
+"name": "Make Me Want You",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Spend the evening trying to win each other's attention all over again."
+},
+{
+"id": "bolder-the-almost-kiss",
+"mood": "bolder",
+"name": "The Almost Kiss",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Enjoy the anticipation of flirting before you both decide to kiss."
+},
+{
+"id": "bolder-after-dark",
+"mood": "bolder",
+"name": "After Dark",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Get dressed up after 10 p.m. and find somewhere with an irresistible atmosphere."
+},
+{
+"id": "bolder-your-move",
+"mood": "bolder",
+"name": "Your Move",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Take turns making a romantic move the other person isn't expecting."
+},
+{
+"id": "bolder-the-secret-invitation",
+"mood": "bolder",
+"name": "The Secret Invitation",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Slip your partner a note with a time, a meeting place and no other explanation."
+},
+{
+"id": "bolder-dangerously-dressed",
+"mood": "bolder",
+"name": "Dangerously Dressed",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Wear something that makes you feel exceptionally attractive. Go somewhere worthy of it."
+},
+{
+"id": "bolder-temptation-tonight",
+"mood": "bolder",
+"name": "Temptation Tonight",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each secretly plans one irresistible surprise for the other."
+},
+{
+"id": "bolder-the-chemistry-test",
+"mood": "bolder",
+"name": "The Chemistry Test",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Take turns finishing the sentence, “I find you irresistible when…”"
+},
+{
+"id": "bolder-no-ordinary-goodnight",
+"mood": "bolder",
+"name": "No Ordinary Goodnight",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Make the end of tonight more romantic and memorable than the date itself."
+},
+{
+"id": "bolder-truth-or-kiss",
+"mood": "bolder",
+"name": "Truth or Kiss",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Take turns asking daring questions. Choose to answer, share a kiss or pass."
+},
+{
+"id": "bolder-the-private-dance-floor",
+"mood": "bolder",
+"name": "The Private Dance Floor",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "home",
+"firstDate": false,
+"idea": "Create your own intimate dance floor at home. Take turns choosing the music."
+},
+{
+"id": "bolder-seduce-me-with-words",
+"mood": "bolder",
+"name": "Seduce Me With Words",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each gets one minute to make the other blush using nothing but words."
+},
+{
+"id": "bolder-the-secret-admirer",
+"mood": "bolder",
+"name": "The Secret Admirer",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Leave mysterious romantic messages for each other throughout the evening."
+},
+{
+"id": "bolder-steal-me-away",
+"mood": "bolder",
+"name": "Steal Me Away",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Surprise your partner with an escape from your normal routine for an evening together."
+},
+{
+"id": "bolder-reservation-for-trouble",
+"mood": "bolder",
+"name": "Reservation for Trouble",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Book a table somewhere glamorous and spend the evening being shamelessly flirtatious with each other."
+},
+{
+"id": "bolder-the-look-across-the-room",
+"mood": "bolder",
+"name": "The Look Across the Room",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Find each other across a crowded room and communicate your attraction without saying a word."
+},
+{
+"id": "bolder-no-small-talk",
+"mood": "bolder",
+"name": "No Small Talk",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Skip the ordinary conversation tonight. Ask each other only intriguing, personal or flirtatious questions."
+},
+{
+"id": "bolder-the-backseat-date",
+"mood": "bolder",
+"name": "The Backseat Date",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Find a beautiful, safe place to park, put on music and enjoy a little old-fashioned romance."
+},
+{
+"id": "bolder-tell-me-your-type",
+"mood": "bolder",
+"name": "Tell Me Your Type",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Describe your ideal date and see how closely the person beside you fits the description."
+},
+{
+"id": "bolder-dancing-after-midnight",
+"mood": "bolder",
+"name": "Dancing After Midnight",
+"time": "evening",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Find somewhere with late-night music and dance like the night is just beginning."
+},
+{
+"id": "bolder-the-mystery-outfit",
+"mood": "bolder",
+"name": "The Mystery Outfit",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Choose an outfit you think your partner will love. Keep it a surprise until the date begins."
+},
+{
+"id": "bolder-kiss-and-tell",
+"mood": "bolder",
+"name": "Kiss and Tell",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Share your favorite memory of kissing each other and create a new one."
+},
+{
+"id": "bolder-the-cocktail-napkin",
+"mood": "bolder",
+"name": "The Cocktail Napkin",
+"time": "1 hr",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Write a flirtatious invitation on a cocktail napkin and slide it across the table."
+},
+{
+"id": "bolder-one-night-two-strangers",
+"mood": "bolder",
+"name": "One Night, Two Strangers",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Invent playful alter egos and get to know each other all over again."
+},
+{
+"id": "bolder-the-confidence-challenge",
+"mood": "bolder",
+"name": "The Confidence Challenge",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each reveals something you find attractive about yourself and something irresistible about the other."
+},
+{
+"id": "bolder-whisper-only",
+"mood": "bolder",
+"name": "Whisper Only",
+"time": "30 min",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "During one round of drinks or dessert, all conversation must be whispered."
+},
+{
+"id": "bolder-the-romantic-gamble",
+"mood": "bolder",
+"name": "The Romantic Gamble",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each proposes a mystery date. Flip a coin to decide which adventure happens tonight."
+},
+{
+"id": "bolder-meet-me-upstairs",
+"mood": "bolder",
+"name": "Meet Me Upstairs",
+"time": "1 hr",
+"budget": "medium",
+"setting": "out",
+"firstDate": false,
+"idea": "Arrange a surprise rooftop rendezvous with a beautiful view and a favorite drink."
+},
+{
+"id": "bolder-the-unfinished-sentence",
+"mood": "bolder",
+"name": "The Unfinished Sentence",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Take turns completing flirtatious sentences you create for each other."
+},
+{
+"id": "bolder-the-daring-dance",
+"mood": "bolder",
+"name": "The Daring Dance",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Choose a sultry song and invite your partner to dance somewhere private."
+},
+{
+"id": "bolder-steal-the-spotlight",
+"mood": "bolder",
+"name": "Steal the Spotlight",
+"time": "1-2 hrs",
+"budget": "low",
+"setting": "out",
+"firstDate": false,
+"idea": "Sing or dedicate a romantic song to your partner at karaoke, if you're both comfortable."
+},
+{
+"id": "bolder-the-second-first-kiss",
+"mood": "bolder",
+"name": "The Second First Kiss",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Recreate the anticipation of your first kiss, wherever you are tonight."
+},
+{
+"id": "bolder-the-mystery-message",
+"mood": "bolder",
+"name": "The Mystery Message",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Send three intriguing clues leading to an unexpected date destination."
+},
+{
+"id": "bolder-your-favorite-temptation",
+"mood": "bolder",
+"name": "Your Favorite Temptation",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each chooses one indulgence the other finds impossible to resist. Enjoy them together."
+},
+{
+"id": "bolder-the-date-with-no-rules",
+"mood": "bolder",
+"name": "The Date With No Rules",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Forget your usual date-night routine. Take turns choosing unexpected stops throughout the evening."
+},
+{
+"id": "bolder-what-would-you-dare",
+"mood": "bolder",
+"name": "What Would You Dare?",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each names something romantic or adventurous you'd love to try together. Pick one you both want."
+},
+{
+"id": "bolder-make-tonight-legendary",
+"mood": "bolder",
+"name": "Make Tonight Legendary",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Plan an evening that you'll still be talking about a year from now."
+},
+{
+"id": "bolder-the-midnight-invitation",
+"mood": "bolder",
+"name": "The Midnight Invitation",
+"time": "1 hr",
+"budget": "low",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Surprise your partner with an invitation to a late-night dessert, dance or romantic walk."
+},
+{
+"id": "bolder-the-chemistry-countdown",
+"mood": "bolder",
+"name": "The Chemistry Countdown",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Give each other five minutes to come up with the most irresistible date idea."
+},
+{
+"id": "bolder-the-red-envelope",
+"mood": "bolder",
+"name": "The Red Envelope",
+"time": "15 min",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each hides a flirtatious invitation inside an envelope for the other to discover."
+},
+{
+"id": "bolder-completely-unexpected",
+"mood": "bolder",
+"name": "Completely Unexpected",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Each plans one romantic gesture the other would never see coming."
+},
+{
+"id": "bolder-catch-me-looking",
+"mood": "bolder",
+"name": "Catch Me Looking",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Spend your date noticing the little things that make you attracted to each other. Say them aloud."
+},
+{
+"id": "bolder-the-secret-signal",
+"mood": "bolder",
+"name": "The Secret Signal",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Invent a private flirtatious signal that only the two of you understand. Use it throughout your date."
+},
+{
+"id": "bolder-a-little-competition",
+"mood": "bolder",
+"name": "A Little Competition",
+"time": "1-2 hrs",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Compete at something fun. Before starting, agree on a romantic reward for the winner."
+},
+{
+"id": "bolder-the-unplanned-kiss",
+"mood": "bolder",
+"name": "The Unplanned Kiss",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Let the evening unfold naturally and find a perfect moment for a mutually wanted kiss."
+},
+{
+"id": "bolder-take-the-lead",
+"mood": "bolder",
+"name": "Take the Lead",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "One person plans the first half of the evening. The other takes over for the second."
+},
+{
+"id": "bolder-tonight-we-escape",
+"mood": "bolder",
+"name": "Tonight, We Escape",
+"time": "evening",
+"budget": "free",
+"setting": "anywhere",
+"firstDate": false,
+"idea": "Dress up, leave your everyday surroundings behind and spend an evening being entirely about each other."
+}
+]
+}
