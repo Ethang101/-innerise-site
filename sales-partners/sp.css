@@ -193,3 +193,14 @@ table.t td small { display: block; color: rgba(255, 255, 255, .6); font-size: 12
   .top nav a { padding: 7px 8px; font-size: 13px; white-space: nowrap; }
   .demo-bar { margin: 8px 10px 0; font-size: 12px; }
 }
+
+/* 12-22 11:37 AM: one left column, two buttons with their parts underneath (like Challenges & Adventures) */
+.side nav a.grp { font-weight: 700; color: #fff; }
+.side .subnav { display: grid; gap: 2px; margin: 2px 0 8px 16px; padding-left: 10px; }
+.side .subnav a { font-size: 14px; padding: 8px 10px; }
+.side .switch a { color: rgba(255, 255, 255, .85); }
+.example { margin: 0 0 12px; color: rgba(255, 255, 255, .75); font-size: 14px; }
+.example b { color: #fff; }
+@media (max-width: 900px) { .side .who { display: block; } .side .switch { display: grid; } .side .subnav { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .side nav { grid-template-columns: 1fr; } .side .subnav { grid-template-columns: 1fr 1fr; margin-left: 0; padding-left: 0; } }
+@media (max-width: 600px) { .side .subnav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .side .subnav a { white-space: normal; min-width: 0; } }

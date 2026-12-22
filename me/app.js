@@ -300,6 +300,8 @@ function shell(here, content) {
   const child = S.role === 'child';
   const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['challenges', 'trophy', 'Challenges & Adventures', 'challenge-steps'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'], ['connections', 'people', 'Connections', 'grid-connections'],
     ['join', 'ticket', 'Join an Organization', 'org-location'], ['account', 'gear', 'Settings', 'settings-gear']];
+  // Sales Partner Program: InneRISE staff only for now, its own page (Ethan 12-22 11:24 AM + 11:37 AM).
+  if (!child && S.staff === true) nav.splice(nav.length - 1, 0, ['partners', 'people', 'Sales Partners', 'grid-partners']);
   const who = { email: S.user ? S.user.email : '', name: firstName(), photo: S.photo, orgs: runs(), staff: S.staff, child, here: here === 'home' ? 'me' : here, icon };
   const menu = accountMenu(who);
   const switcher = dashSwitcher(who);
@@ -317,7 +319,7 @@ function shell(here, content) {
         ${demoTag()}
       </div>
       ${switcher ? `<div class="side-org">${switcher}</div>` : ''}
-      <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label, pic]) => `<a class="nav-link${id === here ? ' active' : ''}" href="${esc(sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${art(pic, 'nav-art') || ring(ic, 'sm')}<span>${esc(label)}</span></a>${id === 'challenges' && here === 'challenges' ? hubSubNav() : ''}`).join('')}</nav>
+      <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label, pic]) => `<a class="nav-link${id === here ? ' active' : ''}" href="${esc(id === 'partners' ? '../sales-partners/#/admin/invitations' : sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${art(pic, 'nav-art') || ring(ic, 'sm')}<span>${esc(label)}</span></a>${id === 'challenges' && here === 'challenges' ? hubSubNav() : ''}`).join('')}</nav>
       ${child ? `<div class="side-foot">${menu}</div>` : ''}
     </aside>
     <div class="scrim" data-act="nav-close"></div>

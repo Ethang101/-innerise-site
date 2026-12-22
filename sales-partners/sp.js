@@ -153,13 +153,19 @@ function signin() {
 
 // ---------- Vendor dashboard ----------
 const VNAV = [['overview', '🏠', 'Overview'], ['leads', '🎯', 'My Leads'], ['customers', '🏢', 'My Customers'], ['commissions', '💵', 'Commissions & Payments'], ['resources', '🧰', 'Sales Resources'], ['settings', '⚙️', 'Account Settings']];
+// One left column for the whole program: two buttons, each opening its parts underneath (Ethan 12-22 11:37 AM).
+function side(kind, page) {
+  const sub = (list, base) => `<div class="subnav">${list.map(([id, e, n]) => `<a href="#/${base}/${id}"${id === page ? ' class="on"' : ''}><span aria-hidden="true">${e}</span>${esc(n)}</a>`).join('')}</div>`;
+  return `<aside class="glass side"><div class="who"><b>Sales Partner Program</b><small>InneRISE only · test version</small></div>
+  <nav><a class="grp${kind === 'admin' ? ' on' : ''}" href="#/admin/invitations"><span aria-hidden="true">🛠️</span>Run the program</a>${kind === 'admin' ? sub(ANAV, 'admin') : ''}
+  <a class="grp${kind === 'v' ? ' on' : ''}" href="#/v/overview"><span aria-hidden="true">🤝</span>What a partner sees</a>${kind === 'v' ? sub(VNAV, 'v') : ''}</nav>
+  <div class="switch"><a href="../me/">← My dashboard</a></div></aside>`;
+}
 function vshell(page, body) {
   const v = VENDORS[S.vendor];
-  return `${top('signin')}<main><div class="dash">
-  <aside class="glass side"><div class="who"><b>${esc(v.name)}</b><small>${esc(v.id)} · ${esc(v.person)}</small></div>
-  <nav>${VNAV.map(([id, e, n]) => `<a href="#/v/${id}"${id === page ? ' class="on"' : ''}><span aria-hidden="true">${e}</span>${esc(n)}</a>`).join('')}</nav>
-  <div class="switch"><span class="note">Test version: switch example</span><a href="#/v/${page}?vendor=${S.vendor === 'new' ? 'established' : 'new'}">${S.vendor === 'new' ? 'Established partner' : 'Newly approved partner'}</a></div></aside>
-  <div>${S.flash ? `<div class="flash">${esc(S.flash)}</div>` : ''}${body}</div></div></main>`;
+  return `${top('signin')}<main><div class="dash">${side('v', page)}
+  <div><p class="example">Example partner: <b>${esc(v.name)}</b> · ${esc(v.id)} · ${esc(v.person)} · <a href="#/v/${page}?vendor=${S.vendor === 'new' ? 'established' : 'new'}">${S.vendor === 'new' ? 'Show an established partner' : 'Show a newly approved partner'}</a></p>
+  ${S.flash ? `<div class="flash">${esc(S.flash)}</div>` : ''}${body}</div></div></main>`;
 }
 const stageClass = (s) => (/Won|Protected|Approved|Paid/.test(s) ? 'st-green' : /Negotiat|Proposal|Pending|Waiting/.test(s) ? 'st-gold' : /Lost|Expired|Claimed|Declined|Suspended|Adjust|Cancel/.test(s) ? 'st-red' : 'st-blue');
 function leadsOf(v) { return [...S.newLeads.filter((l) => l.vendor === S.vendor), ...v.leads]; }
@@ -278,8 +284,7 @@ function vSettings() {
 // ---------- InneRISE admin ----------
 const ANAV = [['invitations', '✉️', 'Invitations'], ['applications', '📥', 'Applications'], ['vendors', '🪪', 'Partners'], ['leads', '⚖️', 'Leads & disputes'], ['payouts', '💵', 'Commission payouts'], ['agreements', '📑', 'Agreements'], ['audit', '🕘', 'Audit history']];
 function ashell(page, body) {
-  return `${top('admin')}<main><div class="dash"><aside class="glass side"><div class="who"><b>InneRISE Admin</b><small>Sales Partner Program</small></div>
-  <nav>${ANAV.map(([id, e, n]) => `<a href="#/admin/${id}"${id === page ? ' class="on"' : ''}><span aria-hidden="true">${e}</span>${esc(n)}</a>`).join('')}</nav></aside>
+  return `${top('admin')}<main><div class="dash">${side('admin', page)}
   <div>${S.flash ? `<div class="flash">${esc(S.flash)}</div>` : ''}${body}</div></div></main>`;
 }
 function aApplications() {
