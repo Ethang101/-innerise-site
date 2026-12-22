@@ -126,7 +126,7 @@ function advCard(d) {
   const best = Math.max(...d.rows.map((r) => (r.done / d.target) * 100));
   const next = d.rows.length === 1 ? d.stops.find(([at]) => at > d.rows[0].done) : null;
   return `<article class="adv-card adv-dest hub-dest">
-    <div class="adv-top">${ring(best, d.art, 92)}<div class="adv-head"><h3 class="adv-title">${esc(d.dest)}</h3>
+    <div class="adv-top">${img(d.art, 'hub-dest-art')}<div class="adv-head"><h3 class="adv-title">${esc(d.dest)}</h3>
       <div class="adv-of">${esc(d.len)}${d.rows.length > 1 ? ` · ${d.rows.length} adventures` : ''}</div></div></div>
     ${d.rows.map((r) => {
       const pct = (r.done / d.target) * 100;
@@ -234,7 +234,7 @@ function render() {
   document.getElementById('app').innerHTML = `<div class="me-shell hub-shell"><div class="hub-wrap">
     <div class="hub-test">TEST LAYOUT · SAMPLE DATA · NOT LIVE <span>${[1, 2, 3, 4, 5].map((n) => `<a href="?p=${n}&tab=${tab}" class="${n === P ? 'is-on' : ''}">${n}. ${esc(PERSONA[n - 1])}</a>`).join('')}</span></div>
     <header class="page-head"><div class="page-head-text"><h1 class="page-title">My Challenges &amp; Adventures</h1></div><div class="hub-actions"><button type="button" class="btn stat-edit${tab === 'find' ? ' is-on' : ''}" data-tab="find">Find an adventure</button><button type="button" class="btn stat-edit">Create a Challenge</button></div></header>
-    <div class="hub-body"><div class="hx-mnav" style="--m:${TABS.length <= 5 ? TABS.length : Math.ceil(TABS.length / 2)}">${TABS.map(([k, w, art]) => `<button type="button" class="hx-mnav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hx-mnav-art')}<span>${esc(w.replace('Friends & Family', 'Friends').replace('My Adventures', 'Adventures'))}</span></button>`).join('')}</div><nav class="hub-nav" aria-label="Sections">${TABS.map(([k, w, art]) => `<button type="button" class="hub-nav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hub-nav-art')}<span>${esc(w)}</span>${k !== 'overview' ? `<small>${count[k]}</small>` : ''}</button>`).join('')}</nav>
+    <div class="hub-body"><div class="hx-mnav" style="--m:${TABS.length <= 4 ? TABS.length : Math.ceil(TABS.length / 2)}">${TABS.map(([k, w, art]) => `<button type="button" class="hx-mnav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hx-mnav-art')}<span>${esc(w.replace('Friends & Family', 'Friends').replace('My Adventures', 'Adventures'))}</span></button>`).join('')}</div><nav class="hub-nav" aria-label="Sections">${TABS.map(([k, w, art]) => `<button type="button" class="hub-nav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hub-nav-art')}<span>${esc(w)}</span>${k !== 'overview' ? `<small>${count[k]}</small>` : ''}</button>`).join('')}</nav>
     <main class="hub-main"><h2 class="hub-h2">${esc(t[1])}</h2>${PAGES[tab]()}</main></div></div></div>`;
 }
 document.addEventListener('click', (e) => {

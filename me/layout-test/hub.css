@@ -175,3 +175,4 @@
 .hub-find .hub-find-foot { margin-top: auto; }
 .hub-shell .pring-track { fill: none; }
 @media (max-width: 860px) { .hx-mnav { grid-template-columns: repeat(var(--m, 4), minmax(0, 1fr)); } }
+.hub-dest-art { width: 92px; height: 92px; object-fit: contain; flex: none; filter: drop-shadow(0 10px 16px rgba(0,0,0,.4)); }
