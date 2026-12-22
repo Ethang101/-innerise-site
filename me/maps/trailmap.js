@@ -361,9 +361,12 @@ function addLayers() {
   const st = P.man.style || {};
   // Every flat trail draws the Appalachian Trail's line: same white, same widths. That trail runs over dark forest; on pale
   // ground the line was lost, so the others' thin edge is darker (Ethan 12-16 3:43 PM). The Appalachian Trail keeps its own.
+  // Every trail but the Appalachian Trail itself gets the bold line: on the Pacific Crest Trail the thin one was a hairline
+  // you could barely find (Ethan 12-22 12:05 AM). The Appalachian Trail keeps its own line exactly.
+  const bold = P.id !== 'appalachian-trail';
   const edge = P.dem || P.id === 'appalachian-trail' ? 'rgba(14,18,22,0.18)' : 'rgba(12,34,24,0.62)';
-  map.addLayer({ id: 'todo-case', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': st.todoCase ?? edge, 'line-width': st.todo ? w3(1.6, 2.6, 4.2) : w(1.1, 1.8, 2.6) } });
-  map.addLayer({ id: 'todo', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': st.todo ?? 'rgba(236,238,240,0.55)', 'line-width': st.todo ? w3(0.9, 1.6, 2.6) : w(0.5, 0.9, 1.4) } });
+  map.addLayer({ id: 'todo-case', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': st.todoCase ?? edge, 'line-width': st.todo || bold ? w3(1.6, 2.6, 4.2) : w(1.1, 1.8, 2.6) } });
+  map.addLayer({ id: 'todo', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': st.todo ?? (bold ? 'rgba(244,246,248,0.95)' : 'rgba(236,238,240,0.55)'), 'line-width': st.todo || bold ? w3(0.9, 1.6, 2.6) : w(0.5, 0.9, 1.4) } });
   map.addSource('done', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0.4, lineMetrics: false });
   map.addLayer({ id: 'done-glow', type: 'line', source: 'done', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#39FF14', 'line-opacity': 0.5, 'line-width': w3(3.5, 6, 10), 'line-blur': w3(2.5, 4, 6) } });
   map.addLayer({ id: 'done', type: 'line', source: 'done', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#19F52D', 'line-width': w3(1.5, 2.4, 3.6) } });
