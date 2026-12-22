@@ -262,3 +262,15 @@ html body .link-btn.feature-alt:not(.signin-split *), html body .link-btn:not(.s
 .inv-pager .btn[disabled] { opacity: .4; pointer-events: none; }
 @media (max-width: 700px) { .inv-table th:nth-child(6), .inv-table td:nth-child(6), .inv-table th:nth-child(7), .inv-table td:nth-child(7) { display: none; } }
 @media (max-width: 700px) { .inv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; } .inv-tiles .stat { padding: 14px !important; } .inv-tiles .stat-num { font-size: 26px !important; } }
+/* Coloured buttons are see-through glass like every other button, keeping their colour as a tint (Ethan 12-22 3:10 PM). */
+.btn-primary:not(.signin-split *), .feature-go, .setup-row .btn, .pi-btn, .shell .company-actions .btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 55%), rgba(255, 150, 55, 0.58) !important;
+  color: #FFFFFF !important; border: 1px solid rgba(255, 196, 140, 0.6) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 8px 20px rgba(0, 0, 0, 0.22) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.btn-primary:not(.signin-split *):hover, .feature-go:hover, .setup-row .btn:hover, .pi-btn:hover, .shell .company-actions .btn:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 55%), rgba(255, 150, 55, 0.7) !important;
+}
+.btn-primary:not(.signin-split *) .i, .feature-go .i, .setup-row .btn .i, .pi-btn .i { color: #FFFFFF !important; }
