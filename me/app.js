@@ -2033,7 +2033,7 @@ function connectionsPage() {
   const shown = f ? people.filter((c) => `${c.first_name || ''} ${c.my_label || ''}`.toLowerCase().includes(f)) : people;
   const listCard = `<section class="side-card cc-card"><div class="acct-head"><h3 class="cc-h">${hubArt('grid-connections', 'cc-h-art')}Your connections${people.length ? ` · ${people.length}` : ''}</h3></div>
     ${people.length > 8 ? `<label class="cn-filter"><span class="sr-only">Search your connections</span><input type="search" data-cn-filter value="${esc(k.filter)}" placeholder="Search ${people.length} connections" autocomplete="off"></label>` : ''}
-    ${people.length ? `<div class="cc-list cn-list">${shown.map((c) => cnPersonRow({ ...c, line: c.my_label || '', plain: true }, k.removing === c.id
+    ${people.length ? `<div class="cc-list cn-list cn-scroll cn-scroll-tall">${shown.map((c) => cnPersonRow({ ...c, line: c.my_label || '', plain: true }, k.removing === c.id
       ? `<span class="cn-btns"><span class="cn-ask">Remove ${esc(c.first_name || 'them')}?</span><button type="button" class="btn btn-sm" data-act="cn-remove-yes" data-id="${esc(c.id)}">Remove</button>
         <button type="button" class="btn btn-sm" data-act="cn-remove-no">Keep</button></span>`
       : `${note(c.id)}<button type="button" class="icon-btn cn-more" data-act="cn-remove" data-id="${esc(c.id)}" aria-label="More for ${esc(c.first_name || 'this person')}">${icon('more')}</button>`)).join('')}</div>

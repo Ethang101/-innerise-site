@@ -624,3 +624,9 @@ button.ff-back { all: unset; cursor: pointer; font-size: 15px; font-weight: 600;
 .cn-more { border: 0 !important; border-radius: 10px; }
 /* Requests you sent: right column, about half height, scrolls (Ethan 12-22 10:10 AM). */
 .cn-scroll { max-height: 236px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+/* Your connections: about half the height with a scroll bar you can always see (Ethan 12-22 10:29 AM). */
+.cn-scroll-tall { max-height: 560px; }
+.cn-scroll { overflow-y: scroll; padding-right: 8px; scrollbar-width: auto; scrollbar-color: auto; }
+.cn-scroll::-webkit-scrollbar { width: 8px; }
+.cn-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,.06); border-radius: 8px; }
+.cn-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.38); border-radius: 8px; }
