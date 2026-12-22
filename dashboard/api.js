@@ -691,6 +691,8 @@ export const rpc = {
   meChallengeCreate: (body) => call('challenge_create', body),
   meChallengeCreateHealth: (body) => call('challenge_create_health', body),
   meChallengeCreateReading: (body) => call('challenge_create_reading', body),
+  // What's at Stake ideas for me and the people I'm inviting (the app's stake_library_list).
+  meStakeLibrary: (body) => call('stake_library_list', body),
   // Final scores and the Challenge's own rules for finished Challenges (rows participants may read); null where the client can't.
   pastResults: async (ids) => {
     if (!client || typeof client.from !== 'function' || !ids.length) return null;

@@ -6,13 +6,14 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1222b';
-import * as API from '../dashboard/api.js?v=api1222b'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222b';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1222c';
+import * as API from '../dashboard/api.js?v=api1222c'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222c';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
-import { art, challengeArt, adventureArt, statArt } from './art.js?v=cc1222';
-import { LIBRARY } from './challenge-library.js?v=cc1222';
+import { art, challengeArt, adventureArt, statArt } from './art.js?v=ww1222';
+import { LIBRARY } from './challenge-library.js?v=ww1222';
+import { STAKES as STAKE_LIB, COLLECTIONS as STAKE_COLS } from './stakes-library.js?v=sk1222';
 import { PACKS as MAP_PACKS } from './maps/adventure-data.js?v=maps1219';
 
 const app = document.getElementById('app');
@@ -1347,7 +1348,9 @@ const CC_POPULAR = ['screen-time', 'slow-mornings', 'book', 'move-every-day'];
 const CC_PHONE_READING = new Set(['book', 'reading-challenge', 'book-club']);
 const ccBadge = (c) => c.k === 'book' ? (CC_PHONE_READING.has(c.id) ? ['Phone verified', 'challenge-book'] : ['Photo-checked', 'challenge-book']) : c.k === 'self' ? ['You confirm each day', 'badge-you-check-in']
   : c.k === 'st' || c.k === 'app' ? ['Automatic · Screen Time', 'badge-screen-time'] : c.k === 'scale' ? ['Automatic · smart scale', 'badge-apple-health']
-    : c.dev ? [`Automatic · ${c.dev}`, 'badge-apple-health'] : ['Automatic · Apple Health', 'badge-apple-health'];
+    : c.ww ? [`Works with ${ccOr(c.ww)}`, 'badge-apple-health'] : c.dev ? [`Automatic · ${c.dev}`, 'badge-apple-health'] : ['Automatic · Apple Health', 'badge-apple-health'];
+// "Garmin or Fitbit", "Apple Watch, Garmin or Fitbit" (the app's orList).
+const ccOr = (n) => n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} or ${n[n.length - 1]}`;
 // Only on a phone: picking the learning app (Screen Time) and the smart scale's weights, which never leave the phone.
 const ccPhoneOnly = (c) => c.k === 'app' || c.k === 'scale';
 // The four races where the creator picks how to win, with the app's goal steppers (US units: miles).
@@ -1361,6 +1364,45 @@ const CC_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Fr
 const CC_PRIZES = ['Dinner of their choice', 'Movie night pick', 'Breakfast in bed', 'Bragging rights for a week'];
 const CC_CONS = ['Buy the coffee', 'Do the dishes', 'Cook Sunday dinner', 'Take out the trash for a week'];
 const ccFind = (id) => LIBRARY.find((c) => c.id === id);
+// By device (Ethan 2026-12-21 11:42 PM): what each device counts, from the app's "Works with" lists; then what needs no device.
+const ccWorks = (d) => (c) => (c.ww || []).includes(d);
+const CC_DEVICES = [['iPhone', 'badge-apple-health', ccWorks('iPhone')], ['Apple Watch', 'device-apple-watch', ccWorks('Apple Watch')],
+  ['Garmin', 'device-garmin', ccWorks('Garmin')], ['Fitbit', 'device-fitbit', ccWorks('Fitbit')], ['Oura', 'device-oura', ccWorks('Oura')],
+  ['Smart scale', 'device-smart-scale', (c) => c.k === 'scale'],
+  ['Screen Time on your phone', 'badge-screen-time', (c) => c.k === 'st' || c.k === 'app' || (c.k === 'book' && CC_PHONE_READING.has(c.id))],
+  ['No device needed', 'badge-you-check-in', (c) => c.k === 'self' || (c.k === 'book' && !CC_PHONE_READING.has(c.id))]];
+// What's at Stake ideas, as the app: the server's library for me and the people I'm inviting (stake_library_list), else the
+// approved library shipped with the site. Tapping one fills Winner gets, Loser has to, or both.
+let stakeLib = null, stakeAsked = '';
+function ccStakeLib(k) {
+  const key = k.people.slice().sort().join(',');
+  if (stakeAsked !== key && API.rpc && API.rpc.meStakeLibrary) {
+    stakeAsked = key;
+    API.rpc.meStakeLibrary(k.people.length ? { people: k.people } : {}).then((j) => {
+      if (!j || j.error || !Array.isArray(j.stakes) || !j.stakes.length) return;
+      const ids = new Set();
+      const stakes = j.stakes.map((x) => { ids.add(String(x.id)); return { id: String(x.id), side: x.side, n: x.name, r: x.reward || null, c: x.consequence || null, max: x.max_people || 99, fits: x.fits || [] }; });
+      const cols = (j.collections || []).map((c) => ({ key: c.key, name: c.name, blurb: c.blurb || '', ids: (c.stake_ids || []).map(String).filter((i) => ids.has(i)) })).filter((c) => c.ids.length);
+      stakeLib = { stakes, cols }; render();
+    }).catch(() => {});
+  }
+  return stakeLib || { stakes: STAKE_LIB.filter((x) => x.age < 18 || true), cols: STAKE_COLS };
+}
+function ccIdeas(k, team) {
+  if (team) return '';
+  const lib = ccStakeLib(k), n = k.people.length + 1;
+  const col = lib.cols.find((c) => c.key === k.sCol);
+  let list = lib.stakes.filter((x) => x.max >= n && (k.sSide === 'prize' ? x.r : k.sSide === 'cons' ? x.c : true));
+  if (col) { const ord = new Map(col.ids.map((id, i) => [id, i])); list = list.filter((x) => ord.has(x.id)).sort((a, b) => ord.get(a.id) - ord.get(b.id)); }
+  const shown = list.slice(0, k.sMore ? list.length : 12);
+  const chip = (v, l, on, key) => `<button type="button" class="cc-chip${on ? ' is-on' : ''}" data-act="cc-set" data-k="${key}" data-v="${esc(v)}">${esc(l)}</button>`;
+  return `<div class="cc-ideas"><div class="cc-ideas-head"><span>Ideas</span><span class="cc-p">${list.length} ${list.length === 1 ? 'idea' : 'ideas'}</span></div>
+    <div class="cc-chips">${chip('', 'All', !k.sSide, 'sSide')}${chip('prize', 'Winner gets', k.sSide === 'prize', 'sSide')}${chip('cons', 'Loser has to', k.sSide === 'cons', 'sSide')}</div>
+    <div class="cc-chips">${chip('', 'All ideas', !col, 'sCol')}${lib.cols.map((c) => chip(c.key, c.name, col && col.key === c.key, 'sCol')).join('')}</div>
+    ${col && col.blurb ? `<p class="cc-p">${esc(col.blurb)}</p>` : ''}
+    <div class="cc-idea-list">${shown.map((x) => `<button type="button" class="cc-idea" data-act="cc-idea" data-id="${esc(x.id)}"><strong>${esc(x.n)}</strong>${x.r ? `<span>Winner gets: ${esc(x.r)}</span>` : ''}${x.c ? `<span>Loser has to: ${esc(x.c)}</span>` : ''}</button>`).join('')}</div>
+    ${list.length > shown.length ? `<button type="button" class="cc-chip cc-more" data-act="cc-set" data-k="sMore" data-v="1">Show all ${list.length}</button>` : ''}</div>`;
+}
 const ccState = () => (S.cc ||= { view: 'cat', q: '', f: 'all' });
 function ccPick(id) {
   const c = ccFind(id); if (!c) return;
@@ -1381,12 +1423,13 @@ function ccLibrary(k) {
   const pass = (c) => (!q || `${c.t} ${c.s}`.toLowerCase().includes(q))
     && (k.f === 'all' || (k.f === 'auto' && c.k !== 'self' && (c.k !== 'book' || CC_PHONE_READING.has(c.id))) || (k.f === 'self' && (c.k === 'self' || (c.k === 'book' && !CC_PHONE_READING.has(c.id)))) || (k.f === 'people' && (c.wp || !c.solo)) || (k.f === 'solo' && c.solo));
   const list = LIBRARY.filter(pass);
-  const secs = k.view === 'act' ? CC_ACTS.map(([id, w, pic]) => [w, pic, list.filter((c) => c.a === id)])
+  const secs = k.view === 'dev' ? CC_DEVICES.map(([w, pic, has]) => [w, pic, list.filter(has)])
+    : k.view === 'act' ? CC_ACTS.map(([id, w, pic]) => [w, pic, list.filter((c) => c.a === id)])
     : CC_GROUPS.map(([id, w]) => [w, CC_GROUP_ART[id], list.filter((c) => c.g === id)]);
   const chip = (id, w) => `<button type="button" class="cc-chip${k.f === id ? ' is-on' : ''}" data-act="cc-f" data-f="${id}">${w}</button>`;
   return `<section class="side-card cc-card">
-      <div class="cc-lib-head"><div class="cc-title">${hubArt('nav-challenge-library', 'cc-head-art')}<div><h3>Challenge Library</h3><p>Every Challenge, by category or activity.</p></div></div>
-        <div class="cc-seg"><button type="button" class="${k.view === 'cat' ? 'is-on' : ''}" data-act="cc-view" data-v="cat">By category</button><button type="button" class="${k.view === 'act' ? 'is-on' : ''}" data-act="cc-view" data-v="act">By activity</button></div></div>
+      <div class="cc-lib-head"><div class="cc-title">${hubArt('nav-challenge-library', 'cc-head-art')}<div><h3>Challenge Library</h3><p>Every Challenge, by category, activity or device.</p></div></div>
+        <div class="cc-seg"><button type="button" class="${k.view === 'cat' ? 'is-on' : ''}" data-act="cc-view" data-v="cat">By category</button><button type="button" class="${k.view === 'act' ? 'is-on' : ''}" data-act="cc-view" data-v="act">By activity</button><button type="button" class="${k.view === 'dev' ? 'is-on' : ''}" data-act="cc-view" data-v="dev">By device</button></div></div>
       <input class="cf-in cc-search" type="search" placeholder="Search ${LIBRARY.length} Challenges" value="${esc(k.q || '')}" data-cc-q aria-label="Search Challenges">
       <div class="cc-chips">${chip('all', 'All Challenges')}${chip('auto', 'Counted automatically')}${chip('self', 'You confirm')}${chip('people', 'With people')}${chip('solo', 'On my own')}</div>
       ${secs.filter(([, , l]) => l.length).map(([w, pic, l]) => `<div class="cc-sec"><h4>${hubArt(pic, 'cc-sec-art')}${esc(w)}<span>${l.length}</span></h4><div class="cc-list">${l.map(ccRow).join('')}</div></div>`).join('')
@@ -1450,11 +1493,12 @@ function ccSetup(k, c) {
   if (k.together) {
     const team = c.hs === 'team';
     cards.push(field('At stake · optional', `<div class="cc-stake"><label>${hubArt('result-prize', 'cc-stake-art')}<span>${team ? 'Everyone gets' : 'Winner gets'}</span><input class="cf-in" maxlength="80" value="${esc(k.prize)}" data-cc-in="prize" placeholder="e.g. Dinner of their choice"></label>
-      ${team ? '' : `<div class="cc-chips">${CC_PRIZES.map((p) => `<button type="button" class="cc-chip" data-act="cc-set" data-k="prize" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>`}
       <label>${hubArt('result-consequence', 'cc-stake-art')}<span>${team ? 'Everyone has to' : 'Loser has to'}</span><input class="cf-in" maxlength="80" value="${esc(k.cons)}" data-cc-in="cons" placeholder="e.g. Do the dishes"></label>
-      ${team ? '' : `<div class="cc-chips">${CC_CONS.map((p) => `<button type="button" class="cc-chip" data-act="cc-set" data-k="cons" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>`}</div>`, 'Everyone sees it and has to accept it.'));
+      ${ccIdeas(k, team)}</div>`, 'Everyone sees it and has to accept it.'));
     const people = ((S.overview || {}).connections || []).filter((x) => x.status === 'accepted');
-    cards.push(field('Invite people', people.length ? `<div class="cc-people">${people.map((p) => `<button type="button" class="cc-person${k.people.includes(p.user_id) ? ' is-on' : ''}" data-act="cc-person" data-id="${esc(p.user_id)}"><span class="cc-face">${esc(String(p.first_name || '?').slice(0, 1))}</span>${esc(p.first_name || 'Someone')}</button>`).join('')}</div>`
+    const firsts = people.map((p) => p.first_name || 'Someone');
+    const pName = (p, i) => (firsts.filter((x) => x === firsts[i]).length > 1 && p.last_name ? `${firsts[i]} ${String(p.last_name).charAt(0)}.` : firsts[i]);
+    cards.push(field('Invite people', people.length ? `<div class="cc-people">${people.map((p, i) => `<button type="button" class="cc-person${k.people.includes(p.user_id) ? ' is-on' : ''}" data-act="cc-person" data-id="${esc(p.user_id)}"><span class="cc-pn"><strong>${esc(pName(p, i))}</strong>${p.my_label ? `<small>${esc(p.my_label)}</small>` : ''}</span><span class="cc-check" aria-hidden="true">${k.people.includes(p.user_id) ? '✓' : ''}</span></button>`).join('')}</div>`
       : '<p class="cc-p">Your Connections show here. Add people in the InneRISE app.</p>', 'It starts today. Anyone who accepts later joins from that day, starting at 0 points.'));
   }
   const [b, bArt] = ccBadge(c);
@@ -1727,7 +1771,13 @@ const ACTS = {
   'cc-again'() { S.cc = null; render(); },
   'cc-view'(el) { ccState().view = el.dataset.v; render(); },
   'cc-f'(el) { ccState().f = el.dataset.f; render(); },
-  'cc-set'(el) { const k = ccState(), f = el.dataset.k, v = el.dataset.v; k[f] = f === 'together' ? v === 'true' : /^(preset|wd)$/.test(f) ? Number(v) : v; k.err = ''; render(); },
+  'cc-set'(el) { const k = ccState(), f = el.dataset.k, v = el.dataset.v; k[f] = f === 'together' ? v === 'true' : /^(preset|wd)$/.test(f) ? Number(v) : f === 'sMore' ? true : v; if (f === 'sCol' || f === 'sSide') k.sMore = false; k.err = ''; render(); },
+  'cc-idea'(el) {
+    const k = ccState(), x = ccStakeLib(k).stakes.find((y) => y.id === el.dataset.id); if (!x) return;
+    if (x.r && k.sSide !== 'cons') k.prize = x.r.slice(0, 80);
+    if (x.c && k.sSide !== 'prize') k.cons = x.c.slice(0, 80);
+    k.err = ''; render();
+  },
   'cc-person'(el) { const k = ccState(), id = el.dataset.id; k.people = k.people.includes(id) ? k.people.filter((x) => x !== id) : [...k.people, id]; k.err = ''; render(); },
   'cc-create'() { ccCreate(); },
   'hub-example'() { S.hubExample = 'This is an example to show the layout. Signing up from here is coming soon.'; render(); },
