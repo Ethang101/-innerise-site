@@ -19,8 +19,8 @@ export const PACKS = {
   john_muir_trail: { id: 'john-muir-trail', version: 3 },
   // Uploaded and checked 12-19 (Production template ids).
   camino_de_santiago: { id: 'camino-frances', version: 2 },
-  pacific_crest_trail: { id: 'pacific-crest-trail', version: 2 },
-  continental_divide_trail: { id: 'continental-divide-trail', version: 2 },
+  pacific_crest_trail: { id: 'pacific-crest-trail', version: 3 },
+  continental_divide_trail: { id: 'continental-divide-trail', version: 3 },
   climb_fuji: { id: 'mount-fuji', version: 6 },
   climb_mount_rainier: { id: 'mount-rainier', version: 7 },
   climb_mount_whitney: { id: 'mount-whitney', version: 3 },
