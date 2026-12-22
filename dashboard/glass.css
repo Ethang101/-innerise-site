@@ -233,3 +233,5 @@ html body .link-btn.feature-alt:not(.signin-split *), html body .link-btn:not(.s
   .company-card + .setup-card, .company-card + .pending-card { margin-top: 18px; }
 }
 @media (max-width:900px){nav.top:not(.at-top){left:16px;right:16px}}
+/* Every size: the company card and the card under it never touch (Ethan 12-22 3:06 PM), the same gap as the other cards. */
+.company-card + .setup-card, .company-card + .pending-card, .company-card + .glass, .company-card + section, .company-card + div:not(.section-label) { margin-top: 18px; }

@@ -73,3 +73,5 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(40, 70, 180, 0.32);
 }
 .reg-solo .kind-opt input:focus-visible + .kind-card { outline: 2px solid rgba(255, 255, 255, 0.8); }
+/* Three cards: the last one spans the row, so nothing sits lopsided (Ethan 12-22). */
+.reg-cats > .reg-cat:last-child:nth-child(odd) { grid-column: 1 / -1; }

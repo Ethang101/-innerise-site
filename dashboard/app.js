@@ -1225,19 +1225,24 @@ const GOOGLE_G = '<svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><pa
 const CATS = {
   sponsor: { title: 'Business & Sponsorships', blurb: 'Promote your business, sponsor challenges and offer rewards.', art: 'partners-store' },
   workplace: { title: 'Workplace & Employees', blurb: 'Improve employee wellness, focus and team engagement.', art: 'org-department' },
-  school: { title: 'Schools & Districts', blurb: 'Support student wellness, focus and schoolwide challenges.', art: 'org-school-district' },
+  school: { title: 'Schools & Education', blurb: 'Schools, districts, trade schools, colleges and universities.', art: 'org-school-district' },
   college: { title: 'Colleges & Universities', blurb: 'Engage students, faculty and campus communities.', art: 'org-college' },
 };
-const CAT_ORDER = ['sponsor', 'workplace', 'school', 'college'];
+// One education card with the full list of school types underneath (Ethan 12-22 3:07 PM). Each type maps onto the
+// server's existing kinds: K-12 types -> school, district -> district, after-high-school types -> college.
+const CAT_ORDER = ['sponsor', 'workplace', 'school'];
+const SCHOOL_TYPES = [['school', 'Public school (K-12)'], ['private', 'Private school'], ['charter', 'Charter school'], ['district', 'School district'],
+  ['trade', 'Trade or technical school'], ['community', 'Community college'], ['college', 'College'], ['university', 'University']];
+const K12 = ['school', 'private', 'charter'];
 const REG_STEPS = ['What brings you', 'Your details', 'Confirm', 'Your setup', 'Get started'];
 const catsFor = (p) => (p === 'partner' ? ['sponsor'] : p === 'business' ? ['workplace'] : ['school', 'district', 'education'].includes(p) ? ['school']
-  : p === 'college' ? ['college'] : []);
+  : p === 'college' ? ['school'] : []);
 // The organization's own kind comes from its main category; the others are switched on by InneRISE as extra programs
 // (068's offers_workplace and offers_challenges), so one organization never needs a second account.
 function primaryKind(cats, size) {
   if (cats.includes('sponsor')) return 'partner';
   if (cats.includes('workplace')) return 'business';
-  if (cats.includes('school')) return size === 'district' ? 'district' : 'school';
+  if (cats.includes('school') || cats.includes('college')) return size === 'district' ? 'district' : K12.includes(size || 'school') ? 'school' : 'college';
   return 'college';
 }
 const extraCats = (r) => (r.cats || []).slice(1);
@@ -1310,14 +1315,14 @@ function registerPage() {
     </main>${siteFoot()}</div>`;
 }
 
-// Step 1: large picture cards; pick one or more.
+// Step 1: large picture cards; pick ONE (Ethan 12-22 3:07 PM: picking several set up several kinds at once).
 function regCats(r) {
-  const cats = r.cats || [];
+  const cats = (r.cats || []).slice(0, 1);
   return `<form data-form="reg-cats" class="stack" novalidate>
     <h2 class="card-title">What brings you to InneRISE?</h2>
-    <p class="muted">Pick everything that fits. One account covers them all, like a business that sponsors public challenges and also runs its own team's.</p>
+    <p class="muted">Pick the one that fits. You can add another organization later from your account menu.</p>
     <div class="reg-cats">${CAT_ORDER.map((c) => `<label class="reg-cat">
-      <input type="checkbox" name="cat" value="${c}"${cats.includes(c) ? ' checked' : ''} data-change="reg-cat">
+      <input type="radio" name="cat" value="${c}"${cats.includes(c) ? ' checked' : ''} data-change="reg-cat">
       <span class="reg-cat-card"><img src="../assets/app-art/${CATS[c].art}.webp" alt="" width="72" height="72">
         <span class="reg-cat-text"><strong>${esc(CATS[c].title)}</strong><small>${esc(CATS[c].blurb)}</small></span>
         <span class="reg-cat-tick" aria-hidden="true">${icon('check')}</span></span></label>`).join('')}</div>
@@ -1338,8 +1343,8 @@ function regDetails(r, kind, w) {
   const country = d.country || LOCAL_COUNTRY;
   return `<form data-form="reg-details" data-keep="regd" class="stack" novalidate>
     <h2 class="card-title">${esc(w.Org)} details</h2>
-    ${edu && !made ? `<fieldset class="kind-choice"><legend class="field-label">Are you registering</legend>
-      <div class="kind-options">${[['school', 'One school'], ['district', 'A district with several schools']].map(([v, t]) => `<label class="kind-opt">
+    ${edu && !made ? `<fieldset class="kind-choice"><legend class="field-label">What kind of school</legend>
+      <div class="kind-options kind-options-wide">${SCHOOL_TYPES.map(([v, t]) => `<label class="kind-opt">
         <input type="radio" name="size" value="${v}"${size === v ? ' checked' : ''} data-change="reg-size"><span class="kind-card"><span class="kind-text"><strong>${t}</strong></span></span></label>`).join('')}</div></fieldset>` : ''}
     <div class="form-grid">
       <label class="field span-2"><span class="field-label">${esc(w.Org)} name</span>
@@ -7348,7 +7353,7 @@ const forms = {
   'reg-cats'(form) {
     const r = S.registering;
     const cats = CAT_ORDER.filter((c) => form.querySelector(`input[name="cat"][value="${c}"]`).checked);
-    if (!cats.length) return setError(form, 'Pick at least one, so we only ask what you need.');
+    if (!cats.length) return setError(form, 'Pick one, so we only ask what you need.');
     setReg({ ...r, cats, step: 2 });
   },
   async 'reg-details'(form) {
