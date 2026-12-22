@@ -494,3 +494,38 @@ button.acct-row { font: inherit; color: #fff; text-align: left; border: 0; curso
 .hub-board-gap { color: rgba(255, 255, 255, .62); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hub-board-amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 600px) { .hub-board-gap { display: none; } .hub-board-row { grid-template-columns: 46px 1fr auto; } }
+
+/* 12-22: Friends & Family like the app's Challenges page: two tiles on top, Rivalry History and What's at Stake on their own pages */
+.ff-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 4px 0 22px; }
+button.ff-tile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; padding: 18px 20px; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .06)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 26px rgba(0, 0, 0, .25);
+  backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); }
+button.ff-tile:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .19), rgba(255, 255, 255, .09)); }
+.ff-tile-art { width: 54px; height: 54px; object-fit: contain; margin-bottom: 4px; }
+.ff-tile b { font-size: 19px; font-weight: 700; color: #fff; }
+.ff-tile span { font-size: 14px; color: rgba(255, 255, 255, .72); }
+button.ff-back { all: unset; cursor: pointer; font-size: 15px; font-weight: 600; color: #8FD3FF; margin: 2px 0 10px; display: inline-block; }
+.ff-lead { margin: -4px 0 12px; color: rgba(255, 255, 255, .78); }
+.ff-card { border-radius: 22px; padding: 6px 0; max-width: 760px; background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 10px 26px rgba(0, 0, 0, .22); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); }
+.ff-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 20px; }
+.ff-row + .ff-row { border-top: 1px solid rgba(255, 255, 255, .08); }
+.ff-art { width: 40px; height: 40px; object-fit: contain; }
+.ff-text { display: grid; gap: 3px; min-width: 0; }
+.ff-text b { font-size: 16px; font-weight: 600; color: #fff; }
+.ff-text span { font-size: 13px; color: rgba(255, 255, 255, .68); }
+.ff-rec { font-size: 20px; font-weight: 700; color: #5FE0D0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ff-state { font-size: 13px; font-weight: 600; color: #FFD27A; }
+.ff-state.done { color: #7FE3B0; }
+@media (max-width: 600px) { .ff-tiles { grid-template-columns: 1fr 1fr; gap: 10px; } button.ff-tile { padding: 14px; } .ff-tile b { font-size: 16px; } .ff-tile span { font-size: 12.5px; } .ff-row { padding: 11px 14px; gap: 12px; } }
+/* example Challenge pages (Workplace, School, Sponsored) */
+.hub-ch-click { cursor: pointer; }
+.hub-ch-click:hover { filter: brightness(1.08); }
+.hub-sample-page { padding: 20px 22px; margin-bottom: 22px; }
+.hub-sample-head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.hub-sample-art { width: 64px; height: 64px; object-fit: contain; }
+.hub-sample-head h2 { margin: 0; font-size: 24px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hub-sample-head p { margin: 4px 0 0; color: rgba(255, 255, 255, .72); }
+.hub-sample-page .hub-board { margin-top: 14px; }
+.hub-board-all { padding: 4px 20px; }
+.hub-board-row.mine > b { color: #8FD3FF; }

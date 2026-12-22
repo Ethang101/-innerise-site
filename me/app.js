@@ -1184,19 +1184,34 @@ function hubFriends(d) {
   const h = S.past || {}, wait = !S.past ? '<p class="ch-wait">Loading…</p>' : '';
   const owed = (h.owed || []).filter((x) => x && x.stake).sort((x, y) => (x.done_at ? 1 : 0) - (y.done_at ? 1 : 0));
   const rivals = (h.rivals || []).filter((r) => r && r.user_id);
-  return `${d.invites.length ? hubSec('Invitations', `<div class="mc-grid">${d.invites.map(challengeCard).join('')}</div>`) : ''}
-    ${hubSec('Going now', (d.running.length > 6 ? `<div class="hub-tools"><input type="search" class="hub-search" data-hub-search placeholder="Search ${d.running.length}" value="${esc(S.hubSearch || '')}"></div>` : '')
-      + (list.length ? `<div class="hub-grid">${list.map(hubCh).join('')}</div>` : `<p class="hub-empty">${d.running.length ? 'Nothing matches.' : 'No Challenges going right now. Start one in the InneRISE app.'}</p>`))}
-    ${hubSec("What's at Stake", wait || (owed.length ? `<div class="glass card ch-list">${owed.slice(0, S.allStakes ? 999 : 8).map((x) => `<div class="ch-row">${art('rewards-my-rewards', 'ch-art')}
-      <div class="ch-text"><div class="ch-name">${esc(x.stake)}</div><div class="ch-sub">${esc([stakeWho(x), x.title].filter(Boolean).join(' · '))}</div></div>
-      <span class="ch-state${x.done_at ? ' done' : ''}">${x.done_at ? 'Done' : 'Open'}</span></div>`).join('')}${owed.length > 8 && !S.allStakes ? `<button type="button" class="ch-more" data-act="stakes-all">Show all ${owed.length}</button>` : ''}</div>`
-      : '<p class="hub-empty">Nothing owed or won yet.</p>'))}
-    ${hubSec('Rivalry History', wait || (rivals.length ? `<div class="glass card ch-list">${rivals.map((r) => {
-      const st = r.streak && r.streak.count ? (r.streak.who === 'me' ? `You've won ${r.streak.count} in a row` : `${esc(r.name)} has won ${r.streak.count} in a row`) : '';
-      return `<div class="ch-row"><span class="face">${initial(r.name)}</span>
-        <div class="ch-text"><div class="ch-name">You vs ${esc(r.name || 'Someone')}</div><div class="ch-sub">${esc(`${r.together || 0} together`)}${st ? ` · ${st}` : ''}</div></div>
-        <div class="ch-score"><b>${num(r.my_wins || 0)}</b><span>–</span><b>${num(r.their_wins || 0)}</b>${r.ties ? `<small>${num(r.ties)} tied</small>` : ''}</div></div>`;
-    }).join('')}</div>` : '<p class="hub-empty">Finish a Challenge with someone and your record shows here.</p>'))}`;
+  const back = `<button type="button" class="ff-back" data-act="ff-view" data-v="">‹ Friends &amp; Family</button>`;
+  // Rivalry History, as the app's page: each person with the rivalry picture, how long and the streak, the record in teal
+  if (S.ffView === 'rivals') {
+    return `${back}${hubSec('Rivalry History', `<p class="ff-lead">Your rivalries, records and championships.</p>` + (wait || (rivals.length ? `<div class="ff-card">${rivals.map((r) => {
+      const st = r.streak && r.streak.count >= 2 ? (r.streak.who === 'me' ? `You've won ${r.streak.count} in a row` : `${r.name} has won ${r.streak.count} in a row`) : '';
+      const lead = (r.my_wins || 0) > (r.their_wins || 0) ? 'You lead' : (r.my_wins || 0) < (r.their_wins || 0) ? `${r.name} leads` : 'All square';
+      return `<div class="ff-row">${hubArt('rivalry-record', 'ff-art')}<div class="ff-text"><b>${esc(r.name || 'Someone')}</b>
+        <span>${esc([`${num(r.together || 0)} together`, st || lead].filter(Boolean).join(' · '))}</span></div>
+        <span class="ff-rec">${num(r.my_wins || 0)}–${num(r.their_wins || 0)}${r.ties ? `–${num(r.ties)}` : ''}</span></div>`;
+    }).join('')}</div>` : '<p class="hub-empty">Finish a Challenge with someone and your rivalry starts here.</p>')))}`;
+  }
+  // What's at Stake, as the app: What I've Won and What I Owe, each on its own
+  if (S.ffView === 'stakes') {
+    const mine = (x) => /^You won|owes$/.test(stakeWho(x));
+    const row = (x) => `<div class="ff-row">${hubArt('rewards-my-rewards', 'ff-art')}<div class="ff-text"><b>${esc(x.stake)}</b>
+      <span>${esc([stakeWho(x), x.title].filter(Boolean).join(' · '))}</span></div><span class="ff-state${x.done_at ? ' done' : ''}">${x.done_at ? 'Done' : 'Open'}</span></div>`;
+    const won = owed.filter(mine), owe = owed.filter((x) => !mine(x));
+    return `${back}${wait || (owed.length ? `${won.length ? hubSec("What I've Won", `<div class="ff-card">${won.map(row).join('')}</div>`) : ''}
+      ${owe.length ? hubSec('What I Owe', `<div class="ff-card">${owe.map(row).join('')}</div>`) : ''}` : hubSec("What's at Stake", '<p class="hub-empty">Nothing owed or won yet.</p>'))}`;
+  }
+  // The page itself, as the app's Challenges page: the two tiles on top, then every Challenge with 1st, 2nd and 3rd
+  const open = owed.filter((x) => !x.done_at).length;
+  const tile = (v, pic, t, sub) => `<button type="button" class="ff-tile" data-act="ff-view" data-v="${v}">${hubArt(pic, 'ff-tile-art')}<b>${esc(t)}</b><span>${esc(sub)}</span></button>`;
+  return `<div class="ff-tiles">${tile('rivals', 'grid-rivalry-history', 'Rivalry History', rivals.length ? `${rivals.length} rivals · your records and championships` : 'Your records and championships')}
+      ${tile('stakes', 'rewards-my-rewards', "What's at Stake", owed.length ? `${open} open · what you've won and what's owed` : "What you've won and what's owed")}</div>
+    ${d.invites.length ? hubSec('Invitations', `<div class="mc-grid">${d.invites.map(challengeCard).join('')}</div>`) : ''}
+    ${hubSec('Active Challenges', (d.running.length > 6 ? `<div class="hub-tools"><input type="search" class="hub-search" data-hub-search placeholder="Search ${d.running.length}" value="${esc(S.hubSearch || '')}"></div>` : '')
+      + (list.length ? `<div class="hub-grid">${list.map(hubCh).join('')}</div>` : `<p class="hub-empty">${d.running.length ? 'Nothing matches.' : 'No Challenges going right now. Start one with Create a Challenge.'}</p>`))}`;
 }
 // Completed, sorted into the same parts as everything else (Ethan 12-21 8:50 PM: not one big blob).
 const pastArt = (title) => { const t = String(title || '').toLowerCase();
@@ -1288,11 +1303,38 @@ const HUB_SCHOOL = { org: 'Lincoln Elementary', sub: 'Newberry Public Schools ·
   ['Grade 3', [{ name: 'Grade 3 Steps Relay', art: 'org-grade', place: "Mrs. Lee's class: 1st of 4", pct: 76, left: '4 days left', who: '4 classrooms' }]],
   ["Mrs. Lee's classroom", [{ name: 'Screen-Free Weekends', art: 'challenge-phone-free-evenings', place: 'Class goal 68%', pct: 68, left: '2 weekends left', who: '24 students' }]],
 ] };
+const hubSampleFind = (name) => [...HUB_WORK.groups, ...HUB_SCHOOL.groups].flatMap((g) => g[1]).concat(HUB_SP.map((x) => ({ ...x, place: x.who }))).find((c) => c.name === name);
 const hubN = (o) => o.groups.reduce((m, g) => m + g[1].length, 0);
 const hubBar = (pct, cls = '') => `<div class="track ${cls}"><span style="width:${Math.max(1, Math.min(100, pct)).toFixed(1)}%"></span></div>`;
 const hubFmt = (n) => Number(n).toLocaleString('en-US');
+// Example Challenges open their own page: how it works, 1st, 2nd and 3rd with the laurels, you, and everyone in it (Ethan 12-22 8:12 AM)
+const SAMPLE_PEOPLE = ['Jordan M', 'Casey R', 'Taylor B', 'Morgan K', 'Riley S', 'Avery D', 'Jamie L', 'Quinn P', 'Drew H', 'Reese W', 'Parker G', 'Skyler T', 'Rowan F', 'Emerson C', 'Hayden V', 'Logan A', 'Sage N', 'Cameron J', 'Blake O', 'Finley E', 'Kendall Y', 'Peyton U'];
+const SAMPLE_TEAMS = { 'Plant vs Plant Steps': ['Holland plant', 'Grand Rapids plant', 'Lansing plant', 'Kalamazoo plant'],
+  'District Reading Month': ['Washington', 'Roosevelt', 'Lincoln', 'Jefferson', 'Madison', 'Monroe', 'Adams'],
+  'Grade 3 Steps Relay': ["Mrs. Lee's class", "Mr. Ortiz's class", "Ms. Patel's class", "Mr. Brooks's class"] };
+const SAMPLE_UNIT = { 'District Reading Month': 'minutes read', 'Engineering Stair Climb': 'floors', 'Screen-Free Weekends': 'hours screen-free' };
+function sampleBoard(c) {
+  const teams = SAMPLE_TEAMS[c.name], unit = SAMPLE_UNIT[c.name] || 'steps', n = teams ? teams.length : Math.min(SAMPLE_PEOPLE.length + 1, parseInt(c.who, 10) || 10);
+  const myPlace = teams ? (parseInt((/(\d+)(st|nd|rd|th) of/.exec(c.place) || [])[1], 10) || 2) : Math.min(n, parseInt(c.place, 10) || 3);
+  const base = unit === 'steps' ? 92000 : unit === 'floors' ? 410 : unit === 'minutes read' ? 5200 : 40;
+  const rows = Array.from({ length: n }, (_, i) => ({ place: i + 1, total: Math.round(base * (1 - i * (0.55 / n))) }));
+  let k = 0; rows.forEach((r) => { r.you = r.place === myPlace; r.name = teams ? teams[r.place - 1] : r.you ? 'You' : SAMPLE_PEOPLE[k++ % SAMPLE_PEOPLE.length]; });
+  if (teams) rows.forEach((r) => { if (r.you) r.name += ' (yours)'; });
+  return { rows, unit, teams: !!teams };
+}
+function hubSamplePage(c) {
+  const b = sampleBoard(c), lead = b.rows[0], top = b.rows.slice(0, 3), mine = b.rows.find((r) => r.you);
+  const row = (r) => `<div class="hub-board-row${r.you ? ' mine' : ''}">${place(r.place)}<b>${esc(r.name)}</b><span class="hub-board-gap">${r === lead ? 'Leader' : `${num(lead.total - r.total)} behind`}</span><span class="hub-board-amt">${num(r.total)} ${esc(b.unit)}</span></div>`;
+  const shown = [...top, ...(mine && !top.includes(mine) ? [mine] : [])];
+  return `<button type="button" class="ff-back" data-act="hub-sample" data-v="">‹ Back</button>
+    <section class="ff-card hub-sample-page"><div class="hub-sample-head">${hubArt(c.art, 'hub-sample-art')}<div><h2>${esc(c.name)}${EX}</h2>
+      <p>${esc([c.left, c.who].filter(Boolean).join(' · '))}</p></div></div>
+      ${hubBar(c.pct)}<div class="hub-ch-foot"><span>${esc(c.place || '')}</span><b>${c.pct}%</b></div>
+      <div class="hub-board">${shown.map(row).join('')}</div></section>
+    ${hubSec(b.teams ? `All ${b.rows.length}` : `Everyone in it · ${b.rows.length}${parseInt(c.who, 10) > b.rows.length ? ` of ${c.who}` : ''}`, `<div class="ff-card"><div class="hub-board hub-board-all">${b.rows.map(row).join('')}</div></div>`)}`;
+}
 function hubSample(c, sub) {
-  return `<article class="hub-ch">${hubArt(c.art, 'hub-ch-art')}<div class="hub-ch-main">
+  return `<article class="hub-ch hub-ch-click" data-act="hub-sample" data-v="${esc(c.name)}" role="button" tabindex="0">${hubArt(c.art, 'hub-ch-art')}<div class="hub-ch-main">
     <div class="hub-ch-top"><h3>${esc(c.name)}${EX}</h3><span class="hub-left">${esc(c.left)}</span></div>
     <div class="hub-ch-sub">${sub}</div>${hubBar(c.pct)}<div class="hub-ch-foot"><span>${esc(c.place || '')}</span><b>${c.pct}%</b></div></div></article>`;
 }
@@ -1671,6 +1713,7 @@ function hubPage() {
   const canStart = !!rpc.adventureStart && S.role !== 'child';
   const t = [...HUB_TABS, ...HUB_PAGES].find(([k]) => k === tab);
   const body = tab === 'adventures' ? adventuresPage(true) : tab === 'friends' ? hubFriends(d) : tab === 'completed' ? hubCompleted(d)
+    : S.hubSample && S.hubSampleTab === tab && ['sponsored', 'workplace', 'school'].includes(tab) && hubSampleFind(S.hubSample) ? hubSamplePage(hubSampleFind(S.hubSample))
     : tab === 'sponsored' ? hubSponsored() : tab === 'workplace' ? hubOrg(HUB_WORK) : tab === 'school' ? hubOrg(HUB_SCHOOL)
     : tab === 'find' ? hubFind() : tab === 'create' ? hubCreate() : hubOverview(d);
   const navBtn = (cls) => ([k, w, pic]) => `<a class="${cls}-btn${k === tab ? ' is-on' : ''}" href="${esc(hubUrl(k))}"${k === tab ? ' aria-current="page"' : ''}>${hubArt(pic, `${cls}-art`)}<span>${esc(cls === 'hx-mnav' ? w.replace('Friends & Family', 'Friends').replace('My Adventures', 'Adventures') : w)}</span>${cls === 'hub-nav' && k !== 'overview' ? `<small>${d.count[k]}</small>` : ''}</a>`;
@@ -1869,6 +1912,8 @@ function accountPage() {
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
   'stakes-all'() { S.allStakes = true; render(); },
+  'hub-sample'(el) { S.hubSample = el.dataset.v || null; S.hubSampleTab = hubTab(); render(); scrollTo(0, 0); },
+  'ff-view'(el) { S.ffView = el.dataset.v || null; render(); scrollTo(0, 0); },
   'hub-filter'(el) { S.hubFilter = el.dataset.f; render(); },
   'done-f'(el) { (S.doneF || (S.doneF = { cat: 'all', res: 'all', year: 'all' }))[el.dataset.k] = el.dataset.f; render(); },
   'done-open'(el) { const o = S.doneOpen || (S.doneOpen = {}); o[el.dataset.f] = !o[el.dataset.f]; render(); },
