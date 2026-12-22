@@ -1313,6 +1313,7 @@ const SAMPLE_TEAMS = { 'Plant vs Plant Steps': ['Holland plant', 'Grand Rapids p
   'District Reading Month': ['Washington', 'Roosevelt', 'Lincoln', 'Jefferson', 'Madison', 'Monroe', 'Adams'],
   'Grade 3 Steps Relay': ["Mrs. Lee's class", "Mr. Ortiz's class", "Ms. Patel's class", "Mr. Brooks's class"] };
 const SAMPLE_UNIT = { 'District Reading Month': 'minutes read', 'Engineering Stair Climb': 'floors', 'Screen-Free Weekends': 'hours screen-free' };
+const SAMPLE_FRIENDS = ['Chris P', 'Dana W', 'Eli M', 'Gina T'];
 function sampleBoard(c) {
   // 12-22: true places. With more people than we show (41st of 380), the list is the top 15, then the places around you.
   const teams = SAMPLE_TEAMS[c.name], unit = SAMPLE_UNIT[c.name] || 'steps', N = teams ? teams.length : (parseInt(c.who, 10) || 10);
@@ -1321,8 +1322,12 @@ function sampleBoard(c) {
   const totalAt = (p) => Math.round(base * (0.25 + 0.75 * Math.exp(-(p - 1) / Math.max(N * 0.35, 8))));
   let places = Array.from({ length: Math.min(N, 24) }, (_, i) => i + 1);
   if (!teams && N > 24) { const near = []; for (let p = Math.max(1, myPlace - 3); p <= Math.min(N, myPlace + 3); p++) near.push(p); places = [...new Set([...places.slice(0, 15), ...near])].sort((x, y) => x - y); }
-  let k = 0;
-  const rows = places.map((p) => ({ place: p, total: totalAt(p), you: p === myPlace, name: teams ? teams[p - 1] + (p === myPlace ? ' (yours)' : '') : p === myPlace ? 'You' : SAMPLE_PEOPLE[k++ % SAMPLE_PEOPLE.length] }));
+  // 12-22 9:09 AM (Ethan): in a big work, school or national Challenge you mostly want to see where you stand against your friends
+  const fr = teams ? [] : [...new Set((N <= 24 ? [2, 4, 6, 8] : [myPlace - 17, myPlace - 6, myPlace + 3, myPlace + 25]).map((p) => Math.min(N, Math.max(1, p))))].filter((p) => p !== myPlace);
+  places = [...new Set([...places, ...fr])].sort((x, y) => x - y);
+  let k = 0, f = 0;
+  const rows = places.map((p) => ({ place: p, total: totalAt(p), you: p === myPlace, friend: fr.includes(p),
+    name: teams ? teams[p - 1] + (p === myPlace ? ' (yours)' : '') : p === myPlace ? 'You' : fr.includes(p) ? SAMPLE_FRIENDS[f++ % SAMPLE_FRIENDS.length] : SAMPLE_PEOPLE[k++ % SAMPLE_PEOPLE.length] }));
   return { rows, unit, teams: !!teams, count: N };
 }
 const hsOrd = (n) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
@@ -1330,6 +1335,7 @@ function hubSamplePage(c) {
   // 12-22 8:32 AM (Ethan): more interactive than a plain list. Podium, your spot, bars against the leader, search, views, tap a row for details.
   const b = sampleBoard(c), rows = b.rows, lead = rows[0], mine = rows.find((r) => r.you), u = esc(b.unit);
   S.hsMine = mine ? mine.place : null;
+  const friends = rows.filter((r) => r.friend || r.you), myFr = friends.indexOf(mine) + 1, hasFr = friends.length > 1;
   const days = Math.max(1, parseInt((/Day (\d+)/.exec(c.who + ' ' + (c.left || '')) || [])[1], 10) || 21);
   const pod = (r, h) => r ? `<button type="button" class="hs-pod hs-pod-${r.place}${r.you ? ' mine' : ''}" data-act="hs-open" data-v="${r.place}">
       ${place(r.place)}<span class="adv-face hs-face">${initial(r.name)}</span><b>${esc(r.name)}</b><span>${num(r.total)} ${u}</span><i style="height:${h}px"></i></button>` : '';
@@ -1337,23 +1343,25 @@ function hubSamplePage(c) {
   const you = mine ? `<div class="hs-you"><div class="hs-you-place"><small>Your place</small><b>${mine.place}<sup>${hsOrd(mine.place)}</sup></b><small>of ${num(b.count)}</small></div>
       <div class="hs-you-facts">${ahead ? (gapRow ? `<div><b>${num(ahead.total - mine.total)} ${u}</b> to reach ${ahead.place}${hsOrd(ahead.place)} place</div>` : `<div><b>${num(ahead.total - mine.total)} ${u}</b> to pass ${esc(ahead.name)}</div>`) : '<div><b>You lead</b></div>'}
       ${mine !== lead ? `<div><b>${num(lead.total - mine.total)} ${u}</b> behind the leader</div>` : ''}
-      ${behind ? `<div><b>${num(mine.total - behind.total)} ${u}</b> ahead of ${esc(behind.name)}</div>` : ''}</div>
+      ${behind ? `<div><b>${num(mine.total - behind.total)} ${u}</b> ahead of ${esc(behind.name)}</div>` : ''}
+      ${hasFr ? `<div class="hs-fr-fact"><b>${myFr}${hsOrd(myFr)} of ${friends.length}</b> with your friends</div>` : ''}</div>
       <button type="button" class="hs-jump" data-act="hs-jump">Show me in the list</button></div>` : '';
-  const view = S.hsView || 'all', q = (S.hsQ || '').toLowerCase();
+  const view = S.hsView || (hasFr ? 'friends' : 'all'), q = (S.hsQ || '').toLowerCase();
   let list = rows;
   if (view === 'top') list = rows.slice(0, 10);
+  if (view === 'friends') list = friends;
   if (view === 'near' && mine) list = rows.slice(Math.max(0, mi - 3), mi + 4);
   if (q) list = list.filter((r) => r.name.toLowerCase().includes(q));
   const row = (r) => {
     const open = S.hsOpen === r.place, pct = Math.max(3, Math.round((r.total / lead.total) * 100));
     return `<div class="hs-row${r.you ? ' mine' : ''}${open ? ' open' : ''}" id="hs-${r.place}" data-act="hs-open" data-v="${r.place}" role="button" tabindex="0">
-      <div class="hs-place">${place(r.place)}</div><span class="adv-face hs-face">${initial(r.name)}</span>
-      <div class="hs-mid"><div class="hs-line"><b>${esc(r.name)}</b><span class="hs-amt">${num(r.total)} ${u}</span></div>
+      <div class="hs-place">${place(view === 'friends' ? friends.indexOf(r) + 1 : r.place)}</div><span class="adv-face hs-face">${initial(r.name)}</span>
+      <div class="hs-mid"><div class="hs-line"><b>${esc(r.name)}${view === 'friends' ? `<small class="hs-overall">${num(r.place)}${hsOrd(r.place)} overall</small>` : r.friend ? '<small class="hs-overall">Friend</small>' : ''}</b><span class="hs-amt">${num(r.total)} ${u}</span></div>
         <div class="track hs-track"><span style="width:${pct}%"></span></div></div>
       ${open ? `<div class="hs-more"><div><small>A day</small><b>${num(Math.round(r.total / days))}</b></div><div><small>Behind the leader</small><b>${r === lead ? 'Leader' : num(lead.total - r.total)}</b></div>
         ${mine && !r.you ? `<div><small>${r.total > mine.total ? 'Ahead of you' : 'Behind you'}</small><b>${num(Math.abs(r.total - mine.total))}</b></div>` : ''}<div><small>Share of the leader</small><b>${pct}%</b></div></div>` : ''}</div>`;
   };
-  const seg = [['all', 'Everyone'], ['top', 'Top 10'], ['near', 'Near me']].map(([k, w]) => `<button type="button" class="hs-seg${view === k ? ' on' : ''}" data-act="hs-view" data-v="${k}">${w}</button>`).join('');
+  const seg = [...(hasFr ? [['friends', 'Friends']] : []), ['all', 'Everyone'], ['top', 'Top 10'], ['near', 'Near me']].map(([k, w]) => `<button type="button" class="hs-seg${view === k ? ' on' : ''}" data-act="hs-view" data-v="${k}">${w}</button>`).join('');
   return `<button type="button" class="ff-back" data-act="hub-sample" data-v="">‹ Back</button>
     <section class="ff-card hub-sample-page"><div class="hub-sample-head">${hubArt(c.art, 'hub-sample-art')}<div><h2>${esc(c.name)}${EX}</h2>
       <p>${esc([c.left, c.who].filter(Boolean).join(' · '))}</p></div></div>
@@ -1361,7 +1369,7 @@ function hubSamplePage(c) {
       <div class="hs-podium">${pod(rows[1], 54)}${pod(rows[0], 78)}${pod(rows[2], 38)}</div>${you}</section>
     ${hubSec(b.teams ? `All ${rows.length}` : `Everyone in it · ${num(b.count)} ${b.count === 1 ? 'person' : 'people'}`,
       `<div class="ff-card hs-list"><div class="hs-tools"><div class="hs-segs">${seg}</div><input type="search" class="hs-q" data-hs-q placeholder="Find a name" value="${esc(S.hsQ || '')}"></div>
-      ${list.length ? list.map((r, i) => (i && r.place - list[i - 1].place > 1 ? '<div class="hs-gap">⋯</div>' : '') + row(r)).join('') : '<p class="hub-note">No one by that name.</p>'}</div>`)}`;
+      ${list.length ? list.map((r, i) => (view !== 'friends' && i && r.place - list[i - 1].place > 1 ? '<div class="hs-gap">⋯</div>' : '') + row(r)).join('') : '<p class="hub-note">No one by that name.</p>'}</div>`)}`;
 }
 function hubSample(c, sub) {
   return `<article class="hub-ch hub-ch-click" data-act="hub-sample" data-v="${esc(c.name)}" role="button" tabindex="0">${hubArt(c.art, 'hub-ch-art')}<div class="hub-ch-main">
@@ -2064,7 +2072,7 @@ function accountPage() {
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
   'stakes-all'() { S.allStakes = true; render(); },
-  'hub-sample'(el) { S.hubSample = el.dataset.v || null; S.hubSampleTab = hubTab(); S.hsOpen = null; S.hsQ = ''; S.hsView = 'all'; render(); scrollTo(0, 0); },
+  'hub-sample'(el) { S.hubSample = el.dataset.v || null; S.hubSampleTab = hubTab(); S.hsOpen = null; S.hsQ = ''; S.hsView = null; render(); scrollTo(0, 0); },
   'hs-open'(el) { const n = Number(el.dataset.v), fromPod = el.classList.contains('hs-pod'); S.hsOpen = S.hsOpen === n && !fromPod ? null : n; if (fromPod) { S.hsView = 'all'; S.hsQ = ''; } render();
     if (fromPod) { const t = document.getElementById(`hs-${n}`); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
   'hs-view'(el) { S.hsView = el.dataset.v; render(); },
