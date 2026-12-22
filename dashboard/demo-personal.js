@@ -55,6 +55,10 @@ const DEMO_TEMPLATES = [
   { id: 'climb_everest', title: 'Mount Everest', measure: 'elevation', target: 8849, who: ['solo', 'friends'], status: 'on', kind: 'mountain',
     modes: ['shared_goal', 'side_by_side', 'compete'] },
   { id: 'climb_kilimanjaro', title: 'Kilimanjaro', measure: 'elevation', target: 5895, who: ['solo', 'friends'], status: 'on', kind: 'mountain' },
+  { id: 'climb_half_dome', title: 'Half Dome Cables', measure: 'elevation', target: 1460, who: ['solo'], status: 'on', kind: 'climbing' },
+  { id: 'across_america', title: 'Across America', measure: 'distance', target: 2800 * MI, who: ['solo'], status: 'on', kind: 'route', scope: 'country', place: 'us' },
+  ...[['us-mi', 'Michigan', 250], ['us-oh', 'Ohio', 220], ['us-ca', 'California', 250], ['ca-on', 'Ontario', 1000], ['mx-jal', 'Jalisco', 300]].map(([place, n, mi]) => (
+    { id: `${place}_east_west`, title: `${n} East to West`, measure: 'distance', target: mi * MI, who: ['solo'], status: 'on', kind: 'east_west', place, place_name: n })),
 ];
 let demoRuns = 0;
 function demoStart(list, template, mode, who, people) {

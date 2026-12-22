@@ -983,16 +983,54 @@ function advStartPanel() {
     const list = advTemplates().filter((t) => !(t.id === 'around_the_world' && mine.some((r) => advTid(r) === 'around_the_world')));
     // No map yet = greyed out, can't be started (Ethan 12-21 7:27 PM). Anyone already on one keeps it.
     const ready = (t) => t.id === 'around_the_world' || !!MAP_PACKS[t.id];
+    const name = (t) => String(t.title).replace(/:.*$/, '');
     const tile = (t) => ready(t) ? `<button type="button" class="adv-pick" data-act="adv-start-pick" data-tid="${esc(t.id)}">${art(adventureArt(t), 'adv-pick-art')}
-      <span class="adv-pick-text"><b>${esc(String(t.title).replace(/:.*$/, ''))}</b><small>${esc(measureText(t.measure, Number(t.target) || 0, false))}</small></span></button>`
+      <span class="adv-pick-text"><b>${esc(name(t))}</b><small>${esc(measureText(t.measure, Number(t.target) || 0, false))}</small></span></button>`
       : `<div class="adv-pick adv-pick-soon" aria-disabled="true">${art(adventureArt(t), 'adv-pick-art')}
-      <span class="adv-pick-text"><b>${esc(String(t.title).replace(/:.*$/, ''))}</b><small>Map coming soon</small></span></div>`;
-    list.sort((a, b) => Number(ready(b)) - Number(ready(a)));
-    const groups = [['Around the World', list.filter((t) => t.id === 'around_the_world')], ['Trails and routes', list.filter((t) => t.id !== 'around_the_world' && !isClimbT(t))],
-      ['Mountains', list.filter(isClimbT)]].filter(([, l]) => l.length);
+      <span class="adv-pick-text"><b>${esc(name(t))}</b><small>Map coming soon</small></span></div>`;
+    // Organized like the app's All Adventures (Ethan 12-21 8:40 PM: no giant wall): a search, one tab per kind,
+    // ready first, "Map coming soon" folded away, and state/province crossings picked country by country.
+    const isWorld = (t) => t.id === 'around_the_world' || ((t.kind === 'journey' || t.kind === 'route' || t.kind === 'around') && (t.scope === 'country' || t.scope === 'global'));
+    const kindOf = (t) => (isWorld(t) || t.kind === 'trail' || t.kind === 'route' || t.kind === 'journey' ? 'trails' : ['mountain', 'landmark'].includes(t.kind) ? 'mountains' : t.kind === 'climbing' ? 'climbs' : t.kind === 'milestone' ? 'milestones' : t.place ? 'places' : 'more');
+    const TABS = [['trails', 'Trails and routes'], ['mountains', 'Mountains'], ['climbs', 'Climbs'], ['places', 'Across a state or province'], ['milestones', 'Milestones'], ['more', 'More adventures']]
+      .map(([key, w]) => [key, w, list.filter((t) => kindOf(t) === key)]).filter(([, , l]) => l.length);
+    if (!TABS.length) return `<section class="side-card adv-start"><div class="adv-start-head"><h2>Start an adventure</h2>${close}</div><p class="adv-start-note">No adventures are open to start right now.</p></section>`;
+    const q = (k.q || '').trim().toLowerCase();
+    const byName = (l) => [...l].sort((x, y) => name(x).localeCompare(name(y)));
+    const block = (l) => {
+      const on = byName(l.filter(ready)), soon = byName(l.filter((t) => !ready(t)));
+      return (on.length ? `<div class="adv-pick-grid">${on.map(tile).join('')}</div>` : '<p class="adv-start-note">No maps ready here yet.</p>')
+        + (soon.length ? `<details class="adv-soon"><summary>Map coming soon · ${soon.length}</summary><div class="adv-pick-grid">${soon.map(tile).join('')}</div></details>` : '');
+    };
+    // Boxes side by side (Ethan 12-21 8:41 PM): Trails and routes two tiles wide on one side, Mountains in a box to the
+    // right, the rest in boxes below. Every kind the server has shows, ready first, "Map coming soon" folded away.
+    const box = (title, l, inner) => `<section class="adv-box"><div class="adv-box-head"><h3>${esc(title)}</h3><small>${l.filter(ready).length} ready · ${l.length}</small></div>${inner || block(l)}</section>`;
+    let body;
+    if (q) {
+      const hits = list.filter((t) => (name(t) + ' ' + (t.place_name || '')).toLowerCase().includes(q));
+      body = hits.length ? `<div class="adv-boxes">${box(`Results for “${k.q.trim()}”`, hits)}</div>` : '<p class="adv-start-note">Nothing matches.</p>';
+    } else {
+      const boxes = TABS.map(([key, w, l]) => {
+        if (key !== 'places') return box(w, l);
+        const regs = ((S.adventures || {}).regions || []);
+        const regName = (code) => (regs.find((r) => r.code === code) || {}).name || (l.find((t) => t.place === code) || {}).place_name || code;
+        const ctry = (t) => String(t.place || '').split('-')[0] || 'other';
+        const CN = { us: 'United States', ca: 'Canada', mx: 'Mexico' };
+        const countries = [...new Set(l.map(ctry))].sort((x, y) => ['us', 'ca', 'mx'].indexOf(x) - ['us', 'ca', 'mx'].indexOf(y));
+        const c = countries.includes(k.ctry) ? k.ctry : countries[0];
+        const inC = l.filter((t) => ctry(t) === c);
+        const codes = [...new Set(inC.map((t) => t.place || ''))].sort((x, y) => regName(x).localeCompare(regName(y)));
+        const reg = codes.includes(k.reg) ? k.reg : null;
+        return box(w, l, `${countries.length > 1 ? `<div class="hub-chips">${countries.map((x) => `<button type="button" class="hub-chip${x === c ? ' is-on' : ''}" data-act="adv-start-ctry" data-f="${esc(x)}">${esc(CN[x] || x.toUpperCase())}</button>`).join('')}</div>` : ''}
+          <div class="adv-regions">${codes.map((x) => { const n = inC.filter((t) => t.place === x), r = n.filter(ready).length;
+            return `<button type="button" class="adv-region${x === reg ? ' is-on' : ''}" data-act="adv-start-reg" data-f="${esc(x)}"><b>${esc(regName(x))}</b><small>${r ? `${r} ready · ` : ''}${n.length}</small></button>`; }).join('')}</div>
+          ${reg ? `<h4 class="adv-reg-title">${esc(regName(reg))}</h4>${block(inC.filter((t) => t.place === reg))}` : ''}`);
+      });
+      body = `<div class="adv-boxes">${boxes.join('')}</div>`;
+    }
     return `<section class="side-card adv-start"><div class="adv-start-head"><h2>Start an adventure</h2>${close}</div>
-      ${groups.length ? groups.map(([title, l]) => `<h3 class="group-title">${esc(title)}</h3><div class="adv-pick-grid">${l.map(tile).join('')}</div>`).join('')
-        : '<p class="adv-start-note">No adventures are open to start right now.</p>'}</section>`;
+      <div class="hub-tools"><input type="search" class="hub-search" data-adv-q placeholder="Search ${list.length} adventures" value="${esc(k.q || '')}"></div>
+      ${body}</section>`;
   }
   const t = advTemplates().find((x) => x.id === k.tid); if (!t) return '';
   const ways = advWays(t); if (!ways.includes(k.mode)) k.mode = ways[0];
@@ -1510,6 +1548,9 @@ const ACTS = {
   async 'adv-switch'(el) { await advChange(el.dataset.run, 'switch'); },
   'adv-start-open'() { S.advFlash = null; S.advMenu = {}; S.advStart = { tid: null, mode: 'solo', people: [], label: '', late: 'from_start', days: 0 }; render(); window.scrollTo(0, 0); },
   'adv-start-close'() { S.advStart = null; render(); },
+  'adv-start-tab'(el) { S.advStart.tab = el.dataset.f; render(); },
+  'adv-start-ctry'(el) { S.advStart.ctry = el.dataset.f; S.advStart.reg = null; render(); },
+  'adv-start-reg'(el) { S.advStart.reg = S.advStart.reg === el.dataset.f ? null : el.dataset.f; render(); },
   'adv-start-back'() { S.advStart = { ...S.advStart, tid: null, problem: null, switchTo: null }; render(); },
   'adv-start-pick'(el) { if (el.dataset.tid !== 'around_the_world' && !MAP_PACKS[el.dataset.tid]) return; S.advStart = { ...S.advStart, tid: el.dataset.tid, mode: 'solo', people: [], problem: null, switchTo: null }; render(); window.scrollTo(0, 0); },
   'adv-start-way'(el) { S.advStart.mode = el.dataset.mode; S.advStart.problem = null; S.advStart.switchTo = null; render(); },
@@ -1601,6 +1642,11 @@ app.addEventListener('input', (e) => {
   const b = document.querySelector('[data-hub-search]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); }
 });
 app.addEventListener('input', (e) => { if (e.target.matches('[data-adv-label]') && S.advStart) S.advStart.label = e.target.value.slice(0, 40); });
+app.addEventListener('input', (e) => {
+  if (!e.target.matches('[data-adv-q]') || !S.advStart) return;
+  S.advStart.q = e.target.value; const pos = e.target.selectionStart; render();
+  const b = document.querySelector('[data-adv-q]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); }
+});
 app.addEventListener('input', (e) => {
   const box = e.target.closest('[data-chat-input]'); if (!box) return;
   const k = S.chat[box.dataset.chatInput]; if (k) k.draft = box.value;

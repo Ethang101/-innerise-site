@@ -307,3 +307,26 @@ a.hub-tile * { text-decoration: none; }
 .hub-acts { display: flex; gap: 10px; flex-wrap: wrap; }
 .hub-shell .hub-acts .btn { width: auto; }
 .hub-note { color: var(--quiet); margin: 0 0 14px; }
+/* Start an adventure, organized (12-21 8:40 PM) */
+.adv-start .hub-tools { margin: 6px 0 12px; }
+.adv-tabs .hub-chip small { opacity: .7; font-weight: 600; margin-left: 4px; }
+.adv-soon { margin-top: 14px; }
+.adv-soon summary { cursor: pointer; color: var(--quiet, #CBD9F2); font-weight: 700; font-size: 14px; padding: 8px 0; list-style: none; }
+.adv-soon summary::before { content: '▸ '; }
+.adv-soon[open] summary::before { content: '▾ '; }
+.adv-regions { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.adv-region { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; cursor: pointer; font: inherit; text-align: left; color: #fff; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.07); }
+.adv-region small { color: var(--quiet, #CBD9F2); font-size: 12.5px; }
+.adv-region:hover { background: rgba(255,255,255,.12); }
+.adv-region.is-on { background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.1)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+.adv-boxes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.adv-box { padding: 16px; border-radius: 20px; background: rgba(255,255,255,.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); min-width: 0; }
+.adv-box-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.adv-box-head h3 { margin: 0; font-size: 18px; color: #fff; }
+.adv-box-head small { color: var(--quiet, #CBD9F2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.adv-box .adv-pick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.adv-box .adv-regions { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); max-height: 280px; overflow-y: auto; }
+.adv-reg-title { margin: 6px 0 10px; font-size: 16px; color: #fff; }
+@media (max-width: 900px) { .adv-boxes { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .adv-box .adv-pick-grid { grid-template-columns: 1fr; } }
+.adv-box { max-height: 560px; overflow-y: auto; }
