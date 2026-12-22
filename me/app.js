@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1221d';
-import * as API from '../dashboard/api.js?v=api1221d'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1221d';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1222a';
+import * as API from '../dashboard/api.js?v=api1222a'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222a';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js';
@@ -195,6 +195,9 @@ function needChallengeHistory() {
   const ask = (fn) => (typeof fn === 'function' ? fn().catch(() => null) : Promise.resolve(null));
   Promise.all([ask(rpc.challengePast), ask(rpc.rivalryList), ask(rpc.wonOwed)]).then(([past, rivals, owed]) => {
     S.past = { past: Array.isArray(past) ? past : [], rivals: Array.isArray(rivals) ? rivals : [], owed: Array.isArray(owed) ? owed : [] };
+    const ids = S.past.past.map((r) => r.id).filter(Boolean);
+    // Scores to show what each win took (Ethan 12-21 8:50 PM). api.js can be an older cached copy without it.
+    if (typeof rpc.pastResults === 'function' && ids.length) rpc.pastResults(ids).then((v) => { if (v) { S.pastScores = v; render(); } }).catch(() => null);
   }).finally(() => { S.pastLoading = false; render(); });
 }
 // Production's adventure_home sends each run's own rules (template_id, title, target, stops, map…) and the templates list,
@@ -1126,7 +1129,7 @@ function hubData() {
   const going = mine.filter((r) => !r.completed_on && ['active', 'paused'].includes(r.status));
   const advDone = mine.filter((r) => r.completed_on);
   const past = ((S.past || {}).past || []).filter((r) => r && r.title);
-  return { invites, running, going, advDone, past, count: { adventures: going.length, friends: invites.length + running.length, sponsored: HUB_SP.length, workplace: hubN(HUB_WORK), school: hubN(HUB_SCHOOL), completed: past.length + advDone.length } };
+  return { invites, running, going, advDone, past, count: { adventures: going.length, friends: invites.length + running.length, sponsored: HUB_SP.length, workplace: hubN(HUB_WORK), school: hubN(HUB_SCHOOL), completed: past.filter((r) => r.outcome !== 'cancelled').length + advDone.length } };
 }
 // Everything at a glance (Ethan 12-21 8:24 PM, "I do not want to guess"): who's in it, your number next to the leader's in real
 // units, how it's scored, what's at stake, when it ends, and the picture for what it counts.
@@ -1192,21 +1195,68 @@ function hubFriends(d) {
         <div class="ch-score"><b>${num(r.my_wins || 0)}</b><span>–</span><b>${num(r.their_wins || 0)}</b>${r.ties ? `<small>${num(r.ties)} tied</small>` : ''}</div></div>`;
     }).join('')}</div>` : '<p class="hub-empty">Finish a Challenge with someone and your record shows here.</p>'))}`;
 }
+// Completed, sorted into the same parts as everything else (Ethan 12-21 8:50 PM: not one big blob).
+const pastArt = (title) => { const t = String(title || '').toLowerCase();
+  if (/read|book/.test(t)) return 'book-ereader';
+  if (/detox|scroll|screen|phone/.test(t)) return 'challenge-phone-free-evenings';
+  if (/couch|walking \+ running|running/.test(t)) return 'activity-running';
+  return challengeArt({ title }); };
+const MEDAL = ['🥇', '🥈', '🥉'];
+const UNIT_WORD = { steps: 'steps', floors: 'floors', active_minutes: 'active minutes', distance: 'mi', phone_free: 'phone-free hours', sleep: 'hours of sleep' };
 function hubCompleted(d) {
-  const OUT = { finished: 'Finished', ended_early: 'Ended early', cancelled: 'Cancelled' };
-  const f = S.hubFilter || 'all';
-  const items = [...d.past.map((r) => ({ cat: 'challenges', pic: 'challenge-steps', name: r.title, when: r.ends_on, medal: r.my_place >= 1 && r.my_place <= 2 ? ['gold', 'silver'][r.my_place - 1] : '',
-      result: [r.my_place && r.people ? `${ord(r.my_place)} of ${r.people}` : OUT[r.outcome] || 'Finished', r.winners && r.my_place !== 1 ? `Won by ${r.winners}` : ''].filter(Boolean).join(' · ') })),
-    ...d.advDone.map((r) => ({ cat: 'adventures', pic: adventureArt(r.template), name: String(r.template.title).replace(/:.*$/, ''), when: r.completed_on, medal: '',
-      result: `Finished · ${measureText(r.template.measure, Number(r.template.target) || 0, false)}` }))]
-    .sort((a, b) => String(b.when || '').localeCompare(String(a.when || '')));
   if (!S.past) return '<p class="ch-wait">Loading…</p>';
-  if (!items.length) return '<p class="hub-empty">Finished Challenges and adventures show here.</p>';
-  const cats = [['all', 'All'], ['adventures', 'Adventures'], ['challenges', 'Challenges']].filter(([k]) => k === 'all' || items.some((x) => x.cat === k));
-  const list = items.filter((x) => f === 'all' || x.cat === f);
-  return `${cats.length > 2 ? `<div class="hub-chips">${cats.map(([k, w]) => `<button type="button" class="hub-chip${f === k ? ' is-on' : ''}" data-act="hub-filter" data-f="${k}">${w}</button>`).join('')}</div>` : ''}
-    <div class="side-card hub-rows hub-done">${list.map((x) => `<div class="hub-row">${art(x.pic, 'hub-row-art')}<div class="hub-row-name"><b>${esc(x.name)}</b><small>${x.cat === 'adventures' ? 'Adventure' : 'Challenge'}</small></div>
-      <span class="hub-row-place ${x.medal ? `hub-${x.medal}` : ''}">${x.medal ? hubArt('result-leader', 'hub-medal') : ''}${esc(x.result)}</span><span class="hub-left">${esc(x.when ? dateWord(String(x.when).slice(0, 10)) : '')}</span></div>`).join('')}</div>`;
+  const sc = S.pastScores || { results: [], challenges: [] };
+  const me = ((S.overview || {}).me || {}).user_id;
+  const rules = (id) => sc.challenges.find((c) => String(c.id) === String(id)) || {};
+  const board = (id) => sc.results.filter((r) => String(r.challenge_id) === String(id)).sort((x, y) => x.place - y.place);
+  const unitOf = (r) => { const m = rules(r.id).measure; if (m && m !== 'health' && UNIT_WORD[m]) return UNIT_WORD[m];
+    const t = String(r.title || '').toLowerCase(); return /floor|stair/.test(t) ? 'floors' : /step/.test(t) ? 'steps' : /walk|run|mile/.test(t) ? 'mi' : ''; };
+  const amount = (r, v) => (v == null ? '' : `${num(v)}${unitOf(r) ? ` ${unitOf(r)}` : ''}`);
+  const items = [
+    ...d.past.map((r) => { const mine = board(r.id).find((x) => x.user_id === me);
+      return { key: `c${r.id}`, cat: 'friends', r, pic: pastArt(r.title), name: r.title, when: String(r.ends_on || '').slice(0, 10), place: r.my_place, people: r.people,
+        cancelled: r.outcome === 'cancelled', result: r.outcome === 'cancelled' ? 'Cancelled' : r.outcome === 'ended_early' ? 'Ended early' : '', mine: mine ? amount(r, mine.score) : '',
+        who: r.winners && r.my_place !== 1 ? `Won by ${r.winners}` : '' }; }),
+    ...d.advDone.map((r) => ({ key: `a${r.id}`, cat: 'adventures', pic: adventureArt(r.template), name: String(r.template.title).replace(/:.*$/, ''), when: String(r.completed_on || '').slice(0, 10),
+      mine: measureText(r.template.measure, Number(r.template.target) || 0, false), result: 'Finished' })),
+  ].sort((x, y) => y.when.localeCompare(x.when));
+  const real = items.filter((x) => !x.cancelled);
+  const count = (p) => real.filter((x) => x.place === p).length;
+  const F = S.doneF || (S.doneF = { cat: 'all', res: 'all', year: 'all' });
+  const q = (S.hubSearch || '').toLowerCase();
+  const years = [...new Set(items.map((x) => x.when.slice(0, 4)).filter(Boolean))].sort().reverse();
+  const shown = items.filter((x) => (F.cat === 'all' || x.cat === F.cat)
+    && (F.res === 'cancelled' ? x.cancelled : !x.cancelled && (F.res === 'all' || F.res === 'done' || (F.res === 'won' ? x.place === 1 : F.res === 'top3' ? x.place >= 1 && x.place <= 3 : true)))
+    && (F.year === 'all' || x.when.startsWith(F.year))
+    && (!q || `${x.name} ${x.who || ''} ${board((x.r || {}).id).map((b) => nameOf(b.user_id)).join(' ')}`.toLowerCase().includes(q)));
+  const chips = (key, opts) => `<div class="hub-chips">${opts.map(([k, w]) => `<button type="button" class="hub-chip${F[key] === k ? ' is-on' : ''}" data-act="done-f" data-k="${key}" data-f="${k}">${esc(w)}</button>`).join('')}</div>`;
+  const months = [];
+  for (const x of shown) { const m = x.when ? new Date(`${x.when}T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Earlier';
+    (months.find((g) => g[0] === m) || months[months.push([m, []]) - 1])[1].push(x); }
+  const open = S.doneOpen || (S.doneOpen = {});
+  const detail = (x) => {
+    if (!x.r) return '';
+    const b = board(x.r.id), ru = rules(x.r.id);
+    return `<tr class="done-more"><td colspan="4"><div class="done-detail">
+      <div><h4>Final standings</h4>${b.length ? `<ol class="done-board">${b.map((y) => `<li class="${y.user_id === me ? 'is-me' : ''}"><span>${y.place <= 3 ? MEDAL[y.place - 1] : ord(y.place)}</span><b>${esc(nameOf(y.user_id))}</b><em>${esc(amount(x.r, y.score))}</em></li>`).join('')}</ol>`
+        : `<p class="hub-note">${esc(x.place ? `You finished ${ord(x.place)} of ${x.people}.` : 'Final standings are not available here yet.')}</p>`}</div>
+      <div><h4>Details</h4><p class="hub-note">${esc([ru.starts_on ? `${dateWord(String(ru.starts_on).slice(0, 10))} to ${dateWord(x.when)}` : `Finished ${dateWord(x.when)}`, `${x.people} ${x.people === 1 ? 'person' : 'people'}`].join(' · '))}</p>
+        ${x.r.prize ? `<p class="hub-note">What's at Stake: <b>${esc(x.r.prize)}</b></p>` : ''}
+        <a class="hub-joinbtn done-rematch" href="${esc(hubUrl('create'))}">Rematch</a></div></div></td></tr>`;
+  };
+  const rowOf = (x) => `<tr class="done-row${open[x.key] ? ' is-open' : ''}" data-act="done-open" data-f="${esc(x.key)}"><td class="done-name">${hubArt(x.pic, 'hub-row-art')}<span><b>${esc(x.name)}</b>${x.who ? `<small>${esc(x.who)}</small>` : ''}</span></td>
+    <td class="done-mine">${esc(x.mine || '—')}</td><td class="done-place">${x.place ? `${x.place <= 3 ? `<span class="done-medal">${MEDAL[x.place - 1]}</span>` : ''}${ord(x.place)} of ${x.people}` : esc(x.result)}</td><td class="done-when">${esc(dateWord(x.when))}</td></tr>${open[x.key] ? detail(x) : ''}`;
+  return `<div class="done-sum">${[['Completed', real.length], ['🥇 First', count(1)], ['🥈 Second', count(2)], ['🥉 Third', count(3)], ['Cancelled', items.length - real.length]]
+      .map(([w, n]) => `<div><small>${w}</small><b>${n}</b></div>`).join('')}</div>
+    <div class="hub-tools"><input type="search" class="hub-search" data-hub-search placeholder="Search by name or person" value="${esc(S.hubSearch || '')}"></div>
+    <div class="done-filters">${chips('cat', [['all', 'All'], ['adventures', 'Adventures'], ['friends', 'Friends & Family'], ['sponsored', 'Sponsored'], ['workplace', 'Workplace'], ['school', 'School']])}
+      ${chips('res', [['all', 'All results'], ['won', 'Won'], ['top3', 'Top three'], ['done', 'Completed'], ['cancelled', 'Cancelled']])}
+      ${years.length > 1 ? chips('year', [['all', 'All years'], ...years.map((y) => [y, y])]) : ''}</div>
+    ${months.length ? months.map(([m, rows], i) => { const w = rows.filter((x) => x.place === 1).length;
+      return `<details class="done-month"${i === 0 || q ? ' open' : ''}><summary><b>${esc(m)}</b> · ${rows.length} completed${w ? ` · ${w} win${w === 1 ? '' : 's'}` : ''}</summary>
+        <div class="side-card hub-rows done-table"><table><thead><tr><th>Name</th><th>Your result</th><th>Placement</th><th>Finished</th></tr></thead><tbody>${rows.map(rowOf).join('')}</tbody></table></div></details>`; }).join('')
+      : `<p class="hub-empty">${F.cat === 'sponsored' || F.cat === 'workplace' || F.cat === 'school' ? 'Nothing finished here yet.' : 'Nothing matches.'}</p>`}
+    ${d.past.length >= 20 ? '<p class="hub-note">Showing your 20 most recent Challenges.</p>' : ''}`;
 }
 // Sponsored, Workplace, School, Find an adventure and Create a Challenge (Ethan 12-21 8:29 PM): placeholders so the whole
 // page can be seen laid out. Every sample is marked "Example"; nothing here registers, joins or creates anything yet.
@@ -1509,6 +1559,8 @@ function accountPage() {
 const ACTS = {
   'stakes-all'() { S.allStakes = true; render(); },
   'hub-filter'(el) { S.hubFilter = el.dataset.f; render(); },
+  'done-f'(el) { (S.doneF || (S.doneF = { cat: 'all', res: 'all', year: 'all' }))[el.dataset.k] = el.dataset.f; render(); },
+  'done-open'(el) { const o = S.doneOpen || (S.doneOpen = {}); o[el.dataset.f] = !o[el.dataset.f]; render(); },
   'hub-sort'(el) { S.hubSort = el.dataset.f; render(); },
   'hub-example'() { S.hubExample = 'This is an example to show the layout. Signing up from here is coming soon.'; render(); },
   'chat-open'(el) { const k = S.chat[el.dataset.ch]; if (!k) return; k.open = !k.open; if (k.open && !k.read) { k.read = true; rpc.chatRead(el.dataset.ch).catch(() => {}); } if (k.open && k.sum) k.sum.unread = 0; render(); },

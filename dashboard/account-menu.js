@@ -2,7 +2,7 @@
 // at the top of the sidebar, 12-19). Shared by the business dashboard (/dashboard/) and the personal one (/me/).
 // It only links: what each dashboard shows is decided there, and the server checks every call again. Switching keeps the
 // person signed in (the same account on the same website). The last dashboard opened is remembered on this device.
-import { DEMO, carrySession } from './api.js?v=api1221d';
+import { DEMO, carrySession } from './api.js?v=api1222a';
 
 const LAST_KEY = 'innerise.lastDashboard';
 const store = {
