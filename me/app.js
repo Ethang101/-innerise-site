@@ -6,12 +6,13 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1222a';
-import * as API from '../dashboard/api.js?v=api1222a'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222a';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1222b';
+import * as API from '../dashboard/api.js?v=api1222b'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222b';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
-import { art, challengeArt, adventureArt, statArt } from './art.js?v=set1222';
+import { art, challengeArt, adventureArt, statArt } from './art.js?v=cc1222';
+import { LIBRARY } from './challenge-library.js?v=cc1222';
 import { PACKS as MAP_PACKS } from './maps/adventure-data.js?v=maps1219';
 
 const app = document.getElementById('app');
@@ -1330,24 +1331,181 @@ function hubFind() {
     <div class="hub-grid hub-grid-2 hub-find-grid">${list.map(hubFindCard).join('') || '<p class="hub-empty">Nothing matches.</p>'}</div>
     ${canStart ? hubSec('On your own or with friends', `<p class="hub-note">Every adventure with a map is open to start any time.</p><a class="btn stat-edit" href="${esc(withDemo('./?section=adventures&start=1'))}">Start an adventure</a>`) : ''}`;
 }
+// Start a Challenge: the app's flow (iPhone NewChallengeView, Dec 20 2026). Pick from the Challenge Library first, then set
+// its goal, length, people and stakes; the same server functions and bodies as the app.
+const CC_GROUPS = [['move', 'Move'], ['explore', 'Explore'], ['grow', 'Grow'], ['connect', 'Connect'], ['unplug', 'Unplug'], ['feelBetter', 'Feel Better']];
+const CC_GROUP_ART = { move: 'group-move', explore: 'group-explore', grow: 'group-grow', connect: 'group-connect', unplug: 'group-unplug', feelBetter: 'group-feel-better' };
+const CC_ACTS = [['walking', 'Walking', 'activity-walking'], ['running', 'Running', 'activity-running'], ['cycling', 'Cycling', 'activity-cycling'],
+  ['swimming', 'Swimming', 'activity-swimming'], ['stairs', 'Stairs', 'activity-stairs'], ['gym', 'Gym and indoor', 'activity-gym'],
+  ['mindBody', 'Yoga and dance', 'activity-yoga-dance'], ['hiking', 'Hiking', 'activity-hiking'], ['snow', 'Snow', 'activity-snow'],
+  ['water', 'On the water', 'activity-water'], ['adventures', 'Adventures', 'activity-adventures'], ['reading', 'Reading', 'activity-reading'],
+  ['learning', 'Learning and creating', 'activity-learning'], ['family', 'Family and friends', 'activity-family'],
+  ['screens', 'Screen time', 'activity-screen-time'], ['wellbeing', 'Wellbeing', 'activity-wellbeing']];
+const CC_POPULAR = ['screen-time', 'slow-mornings', 'book', 'move-every-day'];
+// What each kind is checked by, in the app's words.
+const ccBadge = (c) => c.k === 'book' ? ['You log pages · page photo', 'challenge-book'] : c.k === 'self' ? ['You confirm each day', 'badge-you-check-in']
+  : c.k === 'st' || c.k === 'app' ? ['Automatic · Screen Time', 'badge-screen-time'] : c.k === 'scale' ? ['Automatic · smart scale', 'badge-apple-health']
+    : c.dev ? [`Automatic · ${c.dev}`, 'badge-apple-health'] : ['Automatic · Apple Health', 'badge-apple-health'];
+// Only on a phone: picking the learning app (Screen Time) and the smart scale's weights, which never leave the phone.
+const ccPhoneOnly = (c) => c.k === 'app' || c.k === 'scale';
+// The four races where the creator picks how to win, with the app's goal steppers (US units: miles).
+const CC_RACE = { steps: { min: 1000, max: 50000, step: 500, def: 10000, unit: 'steps' }, walk_run_distance: { min: 1, max: 30, step: 0.5, def: 3, unit: 'mi' },
+  cycling_distance: { min: 1, max: 200, step: 1, def: 10, unit: 'mi' }, floors: { min: 1, max: 100, step: 1, def: 10, unit: 'floors' } };
+const CC_MILE = 1609.344, CC_FOOT = 0.3048, CC_YARD = 0.9144;
+const CC_UNIT = (m) => /swim|open_water/.test(m) ? 'yd' : /elevation/.test(m) ? 'ft' : /distance/.test(m) ? 'mi' : /minutes/.test(m) ? 'min' : m === 'floors' ? 'floors' : 'steps';
+const ccStored = (m, v) => Math.round(v * (CC_UNIT(m) === 'mi' ? CC_MILE : CC_UNIT(m) === 'yd' ? CC_YARD : CC_UNIT(m) === 'ft' ? CC_FOOT : 1));
+const ccClock = (m) => { const h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const CC_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const CC_PRIZES = ['Dinner of their choice', 'Movie night pick', 'Breakfast in bed', 'Bragging rights for a week'];
+const CC_CONS = ['Buy the coffee', 'Do the dishes', 'Cook Sunday dinner', 'Take out the trash for a week'];
+const ccFind = (id) => LIBRARY.find((c) => c.id === id);
+const ccState = () => (S.cc ||= { view: 'cat', q: '', f: 'all' });
+function ccPick(id) {
+  const c = ccFind(id); if (!c) return;
+  const race = c.k === 'health' && !c.hs ? CC_RACE[c.m] : null;
+  S.cc = { ...ccState(), pick: id, together: !c.solo || !!c.wp || c.k === 'health', win: 'total', goal: race ? race.def : c.hs === 'last' ? 7000 : null,
+    preset: c.tpl === 'weekend-step-off' ? 2 : 7, custom: 10, name: '', prize: '', cons: '', people: [], err: '', lim: c.lim || 45,
+    from: c.win ? c.win[0] : 0, to: c.win ? c.win[1] : 0, wd: 1, bed: 22 * 60 + 30, wake: 6 * 60 + 30, min: c.min || 20, steps: c.steps || 5000,
+    team: 1000000, sending: false };
+}
+const ccDays = (k, c) => c.tpl === 'weekend-step-off' ? 2 : c.wd ? (k.together ? 28 : 4) : k.preset === 0 ? Math.max(2, Math.min(60, Number(k.custom) || 0)) : k.preset;
+function ccRow(c) {
+  const [b, bArt] = ccBadge(c);
+  return `<button type="button" class="cc-row" data-act="cc-pick" data-id="${esc(c.id)}">${hubArt(c.art, 'cc-art')}
+    <span class="cc-row-text"><b>${esc(c.t)}</b><span>${esc(c.s)}</span><em>${hubArt(bArt, 'cc-badge-art')}${esc(b)}${ccPhoneOnly(c) ? ' · start it in the app' : ''}</em></span></button>`;
+}
+function ccLibrary(k) {
+  const q = (k.q || '').trim().toLowerCase();
+  const pass = (c) => (!q || `${c.t} ${c.s}`.toLowerCase().includes(q))
+    && (k.f === 'all' || (k.f === 'auto' && c.k !== 'self' && c.k !== 'book') || (k.f === 'self' && (c.k === 'self' || c.k === 'book')) || (k.f === 'people' && (c.wp || !c.solo)) || (k.f === 'solo' && c.solo));
+  const list = LIBRARY.filter(pass);
+  const secs = k.view === 'act' ? CC_ACTS.map(([id, w, pic]) => [w, pic, list.filter((c) => c.a === id)])
+    : CC_GROUPS.map(([id, w]) => [w, CC_GROUP_ART[id], list.filter((c) => c.g === id)]);
+  const chip = (id, w) => `<button type="button" class="cc-chip${k.f === id ? ' is-on' : ''}" data-act="cc-f" data-f="${id}">${w}</button>`;
+  return `<section class="side-card cc-card">
+      <div class="cc-lib-head"><div class="cc-title">${hubArt('nav-challenge-library', 'cc-head-art')}<div><h3>Challenge Library</h3><p>Every Challenge, by category or activity.</p></div></div>
+        <div class="cc-seg"><button type="button" class="${k.view === 'cat' ? 'is-on' : ''}" data-act="cc-view" data-v="cat">By category</button><button type="button" class="${k.view === 'act' ? 'is-on' : ''}" data-act="cc-view" data-v="act">By activity</button></div></div>
+      <input class="cf-in cc-search" type="search" placeholder="Search ${LIBRARY.length} Challenges" value="${esc(k.q || '')}" data-cc-q aria-label="Search Challenges">
+      <div class="cc-chips">${chip('all', 'All Challenges')}${chip('auto', 'Counted automatically')}${chip('self', 'You confirm')}${chip('people', 'With people')}${chip('solo', 'On my own')}</div>
+      ${secs.filter(([, , l]) => l.length).map(([w, pic, l]) => `<div class="cc-sec"><h4>${hubArt(pic, 'cc-sec-art')}${esc(w)}<span>${l.length}</span></h4><div class="cc-list">${l.map(ccRow).join('')}</div></div>`).join('')
+    || '<p class="hub-note">No Challenge matches that search.</p>'}
+    </section>`;
+}
+function ccStartCards() {
+  const pop = CC_POPULAR.map(ccFind).filter(Boolean);
+  return `<div class="cc-top">
+      <section class="side-card cc-card"><h3 class="cc-h">${hubArt('nav-start-a-challenge', 'cc-h-art')}Popular</h3><div class="cc-list">${pop.map(ccRow).join('')}</div></section>
+      <section class="side-card cc-card cc-own">${hubArt('nav-make-your-own', 'cc-own-art')}<div><h3>Make your own</h3><p>Your name, length and daily tasks. Made-your-own Challenges are on your own and live on your phone, so start one in the InneRISE app.</p></div></section>
+    </div>`;
+}
+function ccSeg(field, opts, cur) {
+  return `<div class="cc-seg">${opts.map(([v, w]) => `<button type="button" class="${String(cur) === String(v) ? 'is-on' : ''}" data-act="cc-set" data-k="${field}" data-v="${esc(v)}">${esc(w)}</button>`).join('')}</div>`;
+}
+const ccNum = (field, v, min, max, step, unit) => `<span class="cc-num"><input class="cf-in cf-num" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${esc(v)}" data-cc-in="${field}"><span>${esc(unit)}</span></span>`;
+const ccTime = (field, v, from, to) => { const o = []; for (let m = from; m <= to; m += 15) o.push(`<option value="${m % 1440}"${m % 1440 === v ? ' selected' : ''}>${ccClock(m % 1440)}</option>`); return `<select class="cf-in cc-sel" data-cc-in="${field}">${o.join('')}</select>`; };
+function ccSetup(k, c) {
+  const field = (label, body, note = '') => `<div class="cf"><span class="cf-l">${label}</span>${body}${note ? `<small>${note}</small>` : ''}</div>`;
+  const race = c.k === 'health' && !c.hs ? CC_RACE[c.m] : null;
+  const days = ccDays(k, c);
+  const cards = [];
+  // How to win
+  if (race) {
+    cards.push(field('How to win', ccSeg('win', [['total', 'Most in total'], ['goal', 'Daily goal']], k.win)
+      + (k.win === 'goal' ? `<div class="cc-gap">${ccNum('goal', k.goal, race.min, race.max, race.step, race.unit)}</div>` : ''),
+      k.win === 'goal' ? '1 point for each day you reach the goal. Most points wins.' : 'The highest total wins.'));
+  } else if (c.k === 'health' && c.hs === 'last') {
+    cards.push(field('Daily step goal', ccNum('goal', k.goal, 1000, 50000, 500, 'steps'), 'Reach it every day. Miss a day and you’re out. Last one standing wins.'));
+  } else if (c.k === 'health' && c.hs === 'team') {
+    cards.push(field('Team goal', ccNum('team', k.team, 10000, 100000000, 10000, 'steps'), 'Everyone’s steps add up toward one goal. You reach it or miss it together.'));
+  } else if (c.k === 'health') {
+    cards.push(field('How to win', '<p class="cc-p">Most in total. The highest total wins.</p>', c.dev ? `Only ${c.dev} workouts count; an iPhone or Apple Watch can’t tell this one apart.` : 'Counted from each person’s devices. Typed-in entries never count.'));
+  } else if (c.k === 'book') {
+    cards.push(field('How to win', '<p class="cc-p">Most pages read wins.</p>', 'Everyone reads their own book and logs the page they reached each day, with a page photo. Each person picks their book in the app.'));
+  } else {
+    const parts = [];
+    if (c.k === 'st' && c.lim) parts.push(field(c.lim >= 60 ? 'Whole-phone limit' : 'Daily limit', ccNum('lim', k.lim, c.limMin, c.limMax, c.limStep, 'min a day'), 'Stay under it to earn the day. Screen Time on each iPhone checks it.'));
+    if (c.k === 'st' && c.win) parts.push(field('Phone-free time', `<div class="cc-two"><label>From ${ccTime('from', k.from, 6 * 60, 23 * 60 + 15)}</label><label>To ${ccTime('to', k.to, 6 * 60 + 30, 23 * 60 + 45)}</label></div>`, 'At least 30 minutes, ending by 11:45 PM. Screen Time on each iPhone checks it.'));
+    if (c.wd) parts.push(field('Which day', ccSeg('wd', CC_WEEKDAYS.map((w, i) => [i + 1, w.slice(0, 3)]), k.wd), `Unplugged one day a week for 4 weeks: ${CC_WEEKDAYS[k.wd - 1]}.`));
+    if (c.k === 'wave' && c.min) parts.push(field('Daily minutes', ccNum('min', k.min, 10, 120, 5, 'min'), 'Counted from each person’s workouts in Apple Health. Typed-in workouts never count.'));
+    if (c.k === 'wave' && /earlyToBed|steadySleep/.test(c.wave)) parts.push(field('Bedtime', ccTime('bed', k.bed, 20 * 60, 25 * 60), 'Each person can set their own on their phone; this is where everyone starts.'));
+    if (c.k === 'wave' && /rise|steadySleep/.test(c.wave)) parts.push(field('Wake time', ccTime('wake', k.wake, 4 * 60, 10 * 60)));
+    if (c.k === 'stepgoal' && k.together) parts.push(field('Daily steps', ccNum('steps', k.steps, 1000, 30000, 500, 'steps'), 'Counted from each person’s iPhone and Apple Watch.'));
+    cards.push(field('To earn a point each day', `<p class="cc-p">${esc(c.sc)}</p>`) + parts.join(''));
+  }
+  // How long
+  if (c.tpl === 'weekend-step-off') cards.push(field('How long', '<p class="cc-p">Saturday and Sunday.</p>', new Date().getDay() === 6 ? 'Starts today.' : 'It has to start on a Saturday: start this one on Saturday.'));
+  else if (c.wd) cards.push(field('How long', `<p class="cc-p">4 weeks, one day a week.</p>`));
+  else cards.push(field('How long', ccSeg('preset', [[3, '3 days'], [7, '7 days'], [14, '14 days'], [30, '30 days'], [0, 'Other']], k.preset)
+    + (k.preset === 0 ? `<div class="cc-gap">${ccNum('custom', k.custom, 2, 60, 1, 'days')}</div>` : ''), `${days} days. Starts today.`));
+  // Play
+  const canSolo = !!c.solo && c.k !== 'health' && !c.wp, canPeople = c.k !== 'scale';
+  if (canSolo && canPeople) cards.push(field('Play', ccSeg('together', [['false', 'On my own'], ['true', 'With people']], String(k.together))));
+  const scoring = c.k === 'health' || c.k === 'book' ? '' : k.together
+    ? '1 point for each successful day. 0 for a missed day. Most points wins. Tied? The longer streak wins. Still tied? You share the win.'
+    : `1 point for each successful day. 0 for a missed day. Your goal: ${days - Math.floor(days / 7)} successful days out of ${days}.`;
+  if (scoring) cards.push(field('Scoring', `<p class="cc-p">${scoring}</p>`));
+  cards.push(field('Name · optional', `<input class="cf-in" maxlength="60" placeholder="e.g. Thanksgiving Step Battle" value="${esc(k.name)}" data-cc-in="name">`));
+  if (k.together) {
+    const team = c.hs === 'team';
+    cards.push(field('At stake · optional', `<div class="cc-stake"><label>${hubArt('result-prize', 'cc-stake-art')}<span>${team ? 'Everyone gets' : 'Winner gets'}</span><input class="cf-in" maxlength="80" value="${esc(k.prize)}" data-cc-in="prize" placeholder="e.g. Dinner of their choice"></label>
+      ${team ? '' : `<div class="cc-chips">${CC_PRIZES.map((p) => `<button type="button" class="cc-chip" data-act="cc-set" data-k="prize" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>`}
+      <label>${hubArt('result-consequence', 'cc-stake-art')}<span>${team ? 'Everyone has to' : 'Loser has to'}</span><input class="cf-in" maxlength="80" value="${esc(k.cons)}" data-cc-in="cons" placeholder="e.g. Do the dishes"></label>
+      ${team ? '' : `<div class="cc-chips">${CC_CONS.map((p) => `<button type="button" class="cc-chip" data-act="cc-set" data-k="cons" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>`}</div>`, 'Everyone sees it and has to accept it.'));
+    const people = ((S.overview || {}).connections || []).filter((x) => x.status === 'accepted');
+    cards.push(field('Invite people', people.length ? `<div class="cc-people">${people.map((p) => `<button type="button" class="cc-person${k.people.includes(p.user_id) ? ' is-on' : ''}" data-act="cc-person" data-id="${esc(p.user_id)}"><span class="cc-face">${esc(String(p.first_name || '?').slice(0, 1))}</span>${esc(p.first_name || 'Someone')}</button>`).join('')}</div>`
+      : '<p class="cc-p">Your Connections show here. Add people in the InneRISE app.</p>', 'It starts today. Anyone who accepts later joins from that day, starting at 0 points.'));
+  }
+  const [b, bArt] = ccBadge(c);
+  const phoneOnly = ccPhoneOnly(c);
+  const sat = c.tpl === 'weekend-step-off' && new Date().getDay() !== 6;
+  const btn = phoneOnly || sat ? '' : `<button type="button" class="hub-joinbtn" data-act="cc-create"${k.sending ? ' disabled' : ''}>${k.sending ? 'Starting…' : 'Start Challenge'}</button>`;
+  return `<section class="side-card cc-card cc-picked">${hubArt(c.art, 'cc-big-art')}<div class="cc-row-text"><b>${esc(c.t)}</b><span>${esc(c.s)}</span><em>${hubArt(bArt, 'cc-badge-art')}${esc(b)}</em></div>
+      <button type="button" class="btn btn-sm" data-act="cc-change">Change</button></section>
+    <section class="side-card cf-form cc-form">${cards.join('')}
+      ${phoneOnly ? `<p class="hub-note">${c.k === 'scale' ? 'Your weight never leaves your phone, so this one starts in the InneRISE app.' : 'You pick your learning app on your iPhone, so this one starts in the InneRISE app.'}</p>` : ''}
+      ${k.err ? `<p class="form-error" role="alert">${esc(k.err)}</p>` : ''}
+      <div class="cf-acts">${btn}</div></section>`;
+}
 function hubCreate() {
-  const field = (label, body, note = '') => `<label class="cf"><span class="cf-l">${label}</span>${body}${note ? `<small>${note}</small>` : ''}</label>`;
-  const what = ['Steps', 'Floors', 'Active minutes', 'Distance', 'Phone-free time', 'Better sleep'];
-  const pv = { name: 'Holiday Step-Off', art: 'challenge-steps', place: 'Starts when you create it', pct: 1, left: '7 days', who: 'You and 3 friends' };
-  return `<p class="hub-hello">Set up a Challenge with friends and family. ${EX}</p>
-    <p class="hub-note">Creating Challenges from the website is on its way. For now, create them in the InneRISE app and they show here right away.</p>
-    <div class="cf-wrap"><div class="cf-form side-card">
-      <h3 class="cf-h">The Challenge</h3>
-      ${field('Name', `<input class="cf-in" value="${esc(pv.name)}">`)}
-      ${field('What counts', `<div class="cf-rules">${what.map((w, i) => `<span class="cf-rule${i === 0 ? ' is-on' : ''}">${esc(w)}</span>`).join('')}</div>`, 'Counted automatically from phones and watches.')}
-      ${field('How it\'s scored', `<div class="cf-seg"><span class="is-on">Most total</span><span>Most days won</span><span>Reach a goal</span></div>`)}
-      <div class="cf-row">${field('Length', `<input class="cf-in cf-num" value="7" inputmode="numeric">`, 'Days. It starts the moment you create it.')}${field('Who', `<div class="cf-in cf-pick">${hubArt('people-contacts', 'cf-art')}Michelle, Jules, Erin<span>▾</span></div>`)}</div>
-      <h3 class="cf-h">What's at Stake</h3>
-      ${field('Optional', `<input class="cf-in" value="Loser buys coffee">`)}
-      <div class="cf-acts"><button type="button" class="hub-joinbtn" data-act="hub-example">Create Challenge</button></div>
-    </div>
-    <div class="cf-preview"><div class="group-title">How it will look</div>${hubSample(pv, esc(pv.who))}</div></div>
-    ${S.hubExample ? `<p class="hub-note" role="status">${esc(S.hubExample)}</p>` : ''}`;
+  const k = ccState(), c = k.pick && ccFind(k.pick);
+  if (k.done) return `<section class="side-card cc-card cc-picked">${hubArt('result-goal-reached', 'cc-big-art')}<div class="cc-row-text"><b>${esc(k.done)}</b><span>It started today${k.doneInvited ? ` and ${k.doneInvited} ${k.doneInvited === 1 ? 'person was' : 'people were'} invited` : ''}. It shows under Current Challenges.</span></div>
+      <a class="btn btn-sm" href="${esc(hubUrl('friends'))}">Open</a></section>
+    <div class="cf-acts"><button type="button" class="btn" data-act="cc-again">Start another</button></div>`;
+  return c ? ccSetup(k, c) : `<p class="hub-hello">Pick a Challenge to set its goal, length, people and stakes.</p>${ccStartCards()}${ccLibrary(k)}`;
+}
+const CC_ERRORS = { plus_required: 'Challenges with people need InneRISE Plus.', not_signed_in: 'Sign in again to start a Challenge.', title_required: 'Give it a name.' };
+async function ccCreate() {
+  const k = ccState(), c = ccFind(k.pick); if (!c || k.sending) return;
+  const days = ccDays(k, c), title = (k.name || '').trim() || c.t;
+  if (k.together && !k.people.length) { k.err = 'Pick at least one person to invite.'; render(); return; }
+  if (c.k === 'st' && c.win && (((k.to - k.from + 1440) % 1440) < 30)) { k.err = 'The phone-free time needs to be at least 30 minutes.'; render(); return; }
+  const base = { title, days };
+  if (k.together) { base.opponents = k.people; if (k.prize.trim()) base.prize = k.prize.trim(); if (k.cons.trim()) base.consequence = k.cons.trim(); }
+  let call;
+  if (c.k === 'book') call = () => rpc.meChallengeCreateReading(base);
+  else if (c.k === 'health' || (c.k === 'stepgoal' && k.together)) {
+    const m = c.k === 'stepgoal' ? 'steps' : c.m;
+    const scoring = c.k === 'stepgoal' ? 'health_goal' : c.hs ? `health_${c.hs}` : k.win === 'goal' ? 'health_goal' : 'health_total';
+    const goal = c.k === 'stepgoal' ? k.steps : scoring === 'health_team' ? Number(k.team) : scoring === 'health_total' ? null : ccStored(m, Number(k.goal));
+    call = () => rpc.meChallengeCreateHealth({ ...base, metric: m, scoring, goal });
+  } else {
+    let tpl = c.tpl;
+    if (c.k === 'st' && c.win) tpl = `${c.tpl}|w${k.from}-${k.to}`;
+    else if (c.wd) tpl = `${c.tpl}|d${k.wd}`;
+    else if (c.k === 'wave' && /earlyToBed|steadySleep|rise/.test(c.wave)) tpl = `${c.tpl}|s${k.bed}-${k.wake}`;
+    else if (c.k === 'st' && c.lim) tpl = `${c.tpl}|${k.lim}`;
+    else if (c.k === 'wave' && c.min) tpl = `${c.tpl}|${k.min}`;
+    const self = c.k === 'self';
+    call = () => rpc.meChallengeCreate({ ...base, template: tpl, scoring: self ? 'checkins' : 'days_kept', measure: self ? 'self' : 'verified' });
+  }
+  if (typeof rpc.meChallengeCreate !== 'function') { k.err = 'Reload the page to start a Challenge from here.'; render(); return; }
+  k.sending = true; k.err = ''; render();
+  try {
+    await call();
+    S.cc = { view: k.view, q: '', f: 'all', done: title, doneInvited: k.together ? k.people.length : 0 };
+    S.overview = await rpc.connectOverview().catch(() => S.overview);
+  } catch (e) { k.err = CC_ERRORS[e.code] || e.message || 'That didn’t go through. Try again.'; }
+  finally { if (S.cc === k) k.sending = false; render(); }
 }
 // The four parts sit in the left column under Challenges & Adventures (Ethan 12-21 8:24 PM).
 function hubSubNav() {
@@ -1562,6 +1720,14 @@ const ACTS = {
   'done-f'(el) { (S.doneF || (S.doneF = { cat: 'all', res: 'all', year: 'all' }))[el.dataset.k] = el.dataset.f; render(); },
   'done-open'(el) { const o = S.doneOpen || (S.doneOpen = {}); o[el.dataset.f] = !o[el.dataset.f]; render(); },
   'hub-sort'(el) { S.hubSort = el.dataset.f; render(); },
+  'cc-pick'(el) { ccPick(el.dataset.id); render(); window.scrollTo(0, 0); },
+  'cc-change'() { const k = ccState(); S.cc = { view: k.view, q: k.q, f: k.f }; render(); },
+  'cc-again'() { S.cc = null; render(); },
+  'cc-view'(el) { ccState().view = el.dataset.v; render(); },
+  'cc-f'(el) { ccState().f = el.dataset.f; render(); },
+  'cc-set'(el) { const k = ccState(), f = el.dataset.k, v = el.dataset.v; k[f] = f === 'together' ? v === 'true' : /^(preset|wd)$/.test(f) ? Number(v) : v; k.err = ''; render(); },
+  'cc-person'(el) { const k = ccState(), id = el.dataset.id; k.people = k.people.includes(id) ? k.people.filter((x) => x !== id) : [...k.people, id]; k.err = ''; render(); },
+  'cc-create'() { ccCreate(); },
   'hub-example'() { S.hubExample = 'This is an example to show the layout. Signing up from here is coming soon.'; render(); },
   'chat-open'(el) { const k = S.chat[el.dataset.ch]; if (!k) return; k.open = !k.open; if (k.open && !k.read) { k.read = true; rpc.chatRead(el.dataset.ch).catch(() => {}); } if (k.open && k.sum) k.sum.unread = 0; render(); },
   'day-pick'(el) { S.dayPick = S.dayPick || {}; const c = el.dataset.ch, i = Number(el.dataset.i), cur = S.dayPick[c];
@@ -1693,6 +1859,12 @@ app.addEventListener('input', (e) => {
   if (!e.target.matches('[data-hub-search]')) return;
   S.hubSearch = e.target.value; const pos = e.target.selectionStart; render();
   const b = document.querySelector('[data-hub-search]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); }
+});
+app.addEventListener('input', (e) => {
+  if (e.target.matches('[data-cc-q]')) { ccState().q = e.target.value; const pos = e.target.selectionStart; render(); const b = document.querySelector('[data-cc-q]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); } return; }
+  const f = e.target.dataset && e.target.dataset.ccIn; if (!f || !S.cc) return;
+  S.cc[f] = /^(name|prize|cons)$/.test(f) ? e.target.value : Number(e.target.value); S.cc.err = '';
+  if (e.target.tagName === 'SELECT' || f === 'custom') render();
 });
 app.addEventListener('input', (e) => { if (e.target.matches('[data-adv-label]') && S.advStart) S.advStart.label = e.target.value.slice(0, 40); });
 app.addEventListener('input', (e) => {

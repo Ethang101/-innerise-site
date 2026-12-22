@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=start1221');
+    const { createDemoClient } = await import('./demo.js?v=cc1222');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -686,6 +686,11 @@ export const rpc = {
   myProfile: () => call('my_profile'),
   // The personal Challenges page (the app's calls): past Challenges, Rivalry History, What's at Stake owed and won, answering an invitation.
   challengePast: () => call('challenge_past', {}),
+  // Starting a Challenge from the website (the app's ConnectAPI.createChallenge / createHealthChallenge / createBookChallenge):
+  // the same functions and the same bodies.
+  meChallengeCreate: (body) => call('challenge_create', body),
+  meChallengeCreateHealth: (body) => call('challenge_create_health', body),
+  meChallengeCreateReading: (body) => call('challenge_create_reading', body),
   // Final scores and the Challenge's own rules for finished Challenges (rows participants may read); null where the client can't.
   pastResults: async (ids) => {
     if (!client || typeof client.from !== 'function' || !ids.length) return null;

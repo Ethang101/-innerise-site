@@ -28,6 +28,9 @@ export const PERSONAL_SIGNATURES = {
   adventure_switch: { args: ['pause_run', 'resume_run', 'template', 'who', 'people', 'local_day', 'request_id'], required: ['pause_run'] },
   challenge_health_standings: { args: ['ch'], required: ['ch'] },
   challenge_past: { args: ['grp'], required: [] },
+  challenge_create: { args: ['template', 'title', 'scoring', 'measure', 'days', 'opponents', 'grp', 'prize', 'consequence'], required: ['template', 'title', 'scoring', 'measure', 'days'] },
+  challenge_create_health: { args: ['title', 'metric', 'scoring', 'days', 'goal', 'opponents', 'grp', 'prize', 'consequence'], required: ['title', 'metric', 'scoring', 'days'] },
+  challenge_create_reading: { args: ['title', 'days', 'opponents', 'grp', 'prize', 'consequence'], required: ['title', 'days'] },
   rivalry_list: { args: [], required: [] },
   challenge_won_owed: { args: [], required: [] },
   challenge_respond: { args: ['ch', 'accept', 'share_progress', 'local_day'], required: ['ch', 'accept'] },
@@ -116,6 +119,14 @@ export function seedPersonal(db, start) {
     ],
   };
   return db;
+}
+
+function demoChallenge(list, b, scoring, measure = 'checkins') {
+  const days = Number(b.days) || 7, t = new Date(), iso = (d) => new Date(t.getTime() + d * 864e5).toLocaleDateString('en-CA');
+  if (!String(b.title || '').trim()) return { error: 'title_required' };
+  list.unshift({ title: String(b.title).slice(0, 60), status: 'active', measure, scoring, days, starts_on: iso(0), ends_on: iso(days - 1),
+    prize: b.prize || null, consequence: b.consequence || null, my_status: 'accepted', board: [['me', 0], ...(b.opponents || []).map((u) => [u, 0])] });
+  return { id: `new-${Date.now()}` };
 }
 
 // h: { db(), me(), org(id), newId() }
@@ -270,6 +281,10 @@ export function personalFunctions(h) {
         compete: true, side_by_side: true };
     },
 
+    // Starting a Challenge (the app's three create functions): it starts today, with me in it.
+    challenge_create(b) { return demoChallenge(P().challenges, b, b.measure === 'self' ? 'checkins' : 'goal'); },
+    challenge_create_health(b) { return demoChallenge(P().challenges, b, b.scoring === 'health_total' ? 'most' : 'goal', b.metric === 'steps' ? 'steps' : b.metric); },
+    challenge_create_reading(b) { return demoChallenge(P().challenges, b, 'most', 'reading'); },
     adventure_start({ template, who, people }) { return demoStart(P().adventures, template, who === 'solo' ? 'solo' : 'shared_goal', who, people); },
     adventure_start_experience({ template, mode, who, people }) { return demoStart(P().adventures, template, mode, who, people); },
     adventure_start_mode({ template, mode, who, people }) { return demoStart(P().adventures, template, mode, who, people); },
