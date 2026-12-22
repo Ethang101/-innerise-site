@@ -274,3 +274,5 @@ html body .link-btn.feature-alt:not(.signin-split *), html body .link-btn:not(.s
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 55%), rgba(255, 150, 55, 0.7) !important;
 }
 .btn-primary:not(.signin-split *) .i, .feature-go .i, .setup-row .btn .i, .pi-btn .i { color: #FFFFFF !important; }
+/* Lists inside cards: no outline (no-borders rule), just the soft darker glass (12-22). */
+.list.inset { border: 0 !important; }
