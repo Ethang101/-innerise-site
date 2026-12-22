@@ -1835,32 +1835,33 @@ function joinPage() {
 function accountPage() {
   const way = { apple: 'Apple', google: 'Google', email: 'Email code', phone: 'Text message code' };
   const ways = [...new Set((S.user.providers || []).map((p) => way[p]).filter(Boolean))];
+  // Same look as the rest of the dashboard (Ethan 12-22 6:41 AM): darker glass cards, app pictures, rows like Challenges.
+  const orgArt = (o) => ({ school: 'org-classroom', district: 'org-school-district', college: 'org-college', partner: 'partners-store' }[o.kind] || 'org-department');
   const orgRow = (o) => {
     const roles = (o.roles || []).map((r) => ROLE[r.role]).filter(Boolean);
     const runsIt = runs().some((x) => x.org_id === o.org_id);
-    return `<div class="row">${ring(o.kind === 'school' || o.kind === 'district' ? 'school' : o.kind === 'college' ? 'cap' : 'building', 'sm')}
-      <div class="me-row-text"><div class="me-row-title">${esc(o.name)}</div>
-        <div class="me-row-sub">${esc([KIND[o.kind] || o.kind, roles.length ? [...new Set(roles)].join(', ') : memberType(o.member_type)].filter(Boolean).join(' · '))}</div></div>
+    return `<div class="cc-row acct-row">${hubArt(orgArt(o), 'cc-art')}<span class="cc-row-text"><b>${esc(o.name)}</b>
+        <span>${esc([KIND[o.kind] || o.kind, roles.length ? [...new Set(roles)].join(', ') : memberType(o.member_type)].filter(Boolean).join(' · '))}</span></span>
       ${runsIt ? `<a class="btn btn-sm" href="${esc(links().org(o.org_id))}" data-carry>Open dashboard</a>` : ''}</div>`;
   };
+  const w = currentWorld();
+  const thumb = w.ready ? `<img class="acct-thumb" src="${esc(new URL(`../assets/world/${w.id}/thumb.webp`, import.meta.url).href)}" alt="" loading="lazy" decoding="async">` : hubArt('adventure-mountains', 'cc-art');
+  const byEmail = S.user.email && S.user.email.includes('@');
   return `${pageHead('Account settings', 'One InneRISE account for the app, this dashboard and every business you run.')}
-    <section class="glass list me-card">
-      <div class="me-card-head"><h2 class="card-title">Your account</h2></div>
-      <div class="row">${ring(S.user.email && S.user.email.includes('@') ? 'mail' : 'phone', 'sm')}<div class="me-row-text"><div class="me-row-title">${esc(S.user.email || 'Your InneRISE account')}</div>
-        <div class="me-row-sub">${ways.length ? `Signs in with ${esc(ways.join(', '))}` : 'Your sign-in'}</div></div></div>
+    <div class="acct-grid">
+    <section class="side-card cc-card"><h3 class="cc-h">${hubArt('settings-gear', 'cc-h-art')}Your account</h3>
+      <div class="cc-list"><div class="cc-row acct-row">${hubArt(byEmail ? 'message-email' : 'org-web-phone', 'cc-art')}<span class="cc-row-text"><b>${esc(S.user.email || 'Your InneRISE account')}</b>
+        <span>${ways.length ? `Signs in with ${esc(ways.join(', '))}` : 'Your sign-in'}</span></span></div></div>
     </section>
-    <section class="glass list me-card">
-      <div class="me-card-head"><h2 class="card-title">Background</h2></div>
-      <button type="button" class="row acct-world" data-world-open style="--t:${esc(currentWorld().tint)}"><span class="acct-world-dot" aria-hidden="true"></span>
-        <div class="me-row-text"><div class="me-row-title">${esc(currentWorld().name)}</div><div class="me-row-sub">Choose the picture behind your dashboards</div></div>
-        <span class="btn btn-sm">Change</span></button>
+    <section class="side-card cc-card"><h3 class="cc-h">${hubArt('adventure-mountains', 'cc-h-art')}Background</h3>
+      <div class="cc-list"><button type="button" class="cc-row acct-row" data-world-open>${thumb}<span class="cc-row-text"><b>${esc(w.name)}</b><span>The picture behind your dashboards</span></span>
+        <span class="btn btn-sm">Change</span></button></div>
     </section>
-    <section class="glass list me-card">
-      <div class="me-card-head"><h2 class="card-title">Your organizations</h2>
-        <a class="btn btn-sm" href="${esc(links().addBusiness)}" data-carry>${icon('plus')}<span>Add a Business</span></a></div>
-      ${S.orgs.length ? S.orgs.map(orgRow).join('')
-    : `<div class="row empty-row"><div class="empty-state">${ring('building', 'lg')}<p class="empty-title">No organizations yet</p>
-        <p class="empty-text">Join one with an invitation code, or add your business.</p></div></div>`}
+    </div>
+    <section class="side-card cc-card"><div class="acct-head"><h3 class="cc-h">${hubArt('grid-organizations', 'cc-h-art')}Your organizations</h3>
+        <a class="btn btn-sm" href="${esc(links().addBusiness)}" data-carry>Add a Business</a></div>
+      <div class="cc-list">${S.orgs.length ? S.orgs.map(orgRow).join('')
+    : `<div class="cc-row acct-row">${hubArt('grid-organizations', 'cc-art')}<span class="cc-row-text"><b>No organizations yet</b><span>Join one with an invitation code, or add your business.</span></span></div>`}</div>
     </section>`;
 }
 
