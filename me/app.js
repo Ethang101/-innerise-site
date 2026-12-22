@@ -1343,7 +1343,9 @@ const CC_ACTS = [['walking', 'Walking', 'activity-walking'], ['running', 'Runnin
   ['screens', 'Screen time', 'activity-screen-time'], ['wellbeing', 'Wellbeing', 'activity-wellbeing']];
 const CC_POPULAR = ['screen-time', 'slow-mornings', 'book', 'move-every-day'];
 // What each kind is checked by, in the app's words.
-const ccBadge = (c) => c.k === 'book' ? ['You log pages · page photo', 'challenge-book'] : c.k === 'self' ? ['You confirm each day', 'badge-you-check-in']
+// Personal Reading, Reading Challenge and Book Club say Phone verified, as in the app (Ethan 2026-12-13); Family Reading keeps Photo-checked.
+const CC_PHONE_READING = new Set(['book', 'reading-challenge', 'book-club']);
+const ccBadge = (c) => c.k === 'book' ? (CC_PHONE_READING.has(c.id) ? ['Phone verified', 'challenge-book'] : ['Photo-checked', 'challenge-book']) : c.k === 'self' ? ['You confirm each day', 'badge-you-check-in']
   : c.k === 'st' || c.k === 'app' ? ['Automatic · Screen Time', 'badge-screen-time'] : c.k === 'scale' ? ['Automatic · smart scale', 'badge-apple-health']
     : c.dev ? [`Automatic · ${c.dev}`, 'badge-apple-health'] : ['Automatic · Apple Health', 'badge-apple-health'];
 // Only on a phone: picking the learning app (Screen Time) and the smart scale's weights, which never leave the phone.
@@ -1377,7 +1379,7 @@ function ccRow(c) {
 function ccLibrary(k) {
   const q = (k.q || '').trim().toLowerCase();
   const pass = (c) => (!q || `${c.t} ${c.s}`.toLowerCase().includes(q))
-    && (k.f === 'all' || (k.f === 'auto' && c.k !== 'self' && c.k !== 'book') || (k.f === 'self' && (c.k === 'self' || c.k === 'book')) || (k.f === 'people' && (c.wp || !c.solo)) || (k.f === 'solo' && c.solo));
+    && (k.f === 'all' || (k.f === 'auto' && c.k !== 'self' && (c.k !== 'book' || CC_PHONE_READING.has(c.id))) || (k.f === 'self' && (c.k === 'self' || (c.k === 'book' && !CC_PHONE_READING.has(c.id)))) || (k.f === 'people' && (c.wp || !c.solo)) || (k.f === 'solo' && c.solo));
   const list = LIBRARY.filter(pass);
   const secs = k.view === 'act' ? CC_ACTS.map(([id, w, pic]) => [w, pic, list.filter((c) => c.a === id)])
     : CC_GROUPS.map(([id, w]) => [w, CC_GROUP_ART[id], list.filter((c) => c.g === id)]);
@@ -1420,7 +1422,7 @@ function ccSetup(k, c) {
   } else if (c.k === 'health') {
     cards.push(field('How to win', '<p class="cc-p">Most in total. The highest total wins.</p>', c.dev ? `Only ${c.dev} workouts count; an iPhone or Apple Watch can’t tell this one apart.` : 'Counted from each person’s devices. Typed-in entries never count.'));
   } else if (c.k === 'book') {
-    cards.push(field('How to win', '<p class="cc-p">Most pages read wins.</p>', 'Everyone reads their own book and logs the page they reached each day, with a page photo. Each person picks their book in the app.'));
+    cards.push(field('How to win', '<p class="cc-p">Most pages read wins.</p>', 'Everyone reads their own book, and the phone checks each day\'s pages. Each person picks their book in the app.'));
   } else {
     const parts = [];
     if (c.k === 'st' && c.lim) parts.push(field(c.lim >= 60 ? 'Whole-phone limit' : 'Daily limit', ccNum('lim', k.lim, c.limMin, c.limMax, c.limStep, 'min a day'), 'Stay under it to earn the day. Screen Time on each iPhone checks it.'));
