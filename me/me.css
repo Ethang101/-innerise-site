@@ -599,3 +599,15 @@ a.mc-day-link:hover { text-decoration: underline; }
 .pk-name small { font-size: 12px; color: rgba(255,255,255,.6); }
 .pk-tick { width: 18px; text-align: center; font-weight: 700; }
 @media (max-width: 600px) { .pk-list { grid-template-columns: 1fr 1fr; } }
+
+/* 12-22 1:12 PM (Ethan): Smack Talk on the website bigger; the card was cramped. Open = the card takes the full row and the chat gets room. */
+.mc-card.chat-open { grid-column: 1 / -1; }
+.st-chat .st-lines { max-height: min(68vh, 760px); min-height: 260px; gap: 12px; padding: 4px 8px 4px 2px; }
+.st-chat .st-msg { max-width: 70%; }
+.st-chat .st-bubble { font-size: 16px; padding: 10px 14px; border-radius: 18px; }
+.st-chat .st-meta { font-size: 12px; }
+.st-chat .st-media { width: min(360px, 80%); }
+.st-chat .st-jab { font-size: 14px; padding: 8px 14px; }
+.st-chat .st-input { min-height: 48px; font-size: 16px; }
+@media (max-width: 700px) { .st-chat .st-lines { max-height: 60vh; min-height: 280px; } .st-chat .st-msg { max-width: 86%; } }
+.ch-detail > .mc-card.chat-open { max-width: none; }

@@ -398,7 +398,8 @@ function challengeCard(c) {
   } else if (st.loading) {
     board = '<div class="mc-board mc-wait">Loading standings…</div>';
   }
-  return `<article class="mc-card${invited ? ' invited' : ''}" id="ch-${esc(c.id)}">
+  const chatOpen = !invited && section() === 'challenges' && S.chat[c.id] && S.chat[c.id].open;
+  return `<article class="mc-card${invited ? ' invited' : ''}${chatOpen ? ' chat-open' : ''}" id="ch-${esc(c.id)}">
     <div class="mc-head">${art(challengeArt(c), 'mc-art')}
       <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
         <div class="mc-sub">${esc(how)}</div></div>
