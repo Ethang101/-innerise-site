@@ -235,3 +235,30 @@ html body .link-btn.feature-alt:not(.signin-split *), html body .link-btn:not(.s
 @media (max-width:900px){nav.top:not(.at-top){left:16px;right:16px}}
 /* Every size: the company card and the card under it never touch (Ethan 12-22 3:06 PM), the same gap as the other cards. */
 .company-card + .setup-card, .company-card + .pending-card, .company-card + .glass, .company-card + section, .company-card + div:not(.section-label) { margin-top: 18px; }
+/* Invites (staff, 12-22): built for tens of thousands. One clean table, a page at a time. */
+.inv-tiles { margin-bottom: 18px; }
+.inv-chart { margin-bottom: 8px; }
+.inv-chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.inv-chart svg { width: 100%; height: 160px; display: block; }
+.inv-chart rect { fill: rgba(126, 211, 160, 0.85); }
+.inv-chart rect:hover { fill: #A5F0C4; }
+.inv-chart-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: rgba(236, 242, 250, 0.7); }
+.inv-tools { margin: 0 0 14px; align-items: end; flex-wrap: wrap; }
+.inv-card { padding: 6px 0 0 !important; }
+.inv-scroll { overflow-x: auto; }
+.inv-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.inv-table th { text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: rgba(236, 242, 250, 0.66);
+  padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); white-space: nowrap; }
+.inv-table td { padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: middle; white-space: nowrap; }
+.inv-table tbody tr:hover { background: rgba(255, 255, 255, 0.05); }
+.inv-table .inv-n { text-align: right; font-variant-numeric: tabular-nums; }
+.inv-table td.on { font-weight: 800; color: #FFFFFF; }
+.inv-rank { width: 56px; color: rgba(236, 242, 250, 0.6); font-variant-numeric: tabular-nums; }
+.inv-who strong { display: block; font-weight: 700; }
+.inv-who span { display: block; font-size: 13px; color: rgba(236, 242, 250, 0.66); }
+.inv-day { color: rgba(236, 242, 250, 0.8); }
+.inv-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; flex-wrap: wrap; }
+.inv-pager-btns { display: flex; align-items: center; gap: 12px; }
+.inv-pager .btn[disabled] { opacity: .4; pointer-events: none; }
+@media (max-width: 700px) { .inv-table th:nth-child(6), .inv-table td:nth-child(6), .inv-table th:nth-child(7), .inv-table td:nth-child(7) { display: none; } }
+@media (max-width: 700px) { .inv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; } .inv-tiles .stat { padding: 14px !important; } .inv-tiles .stat-num { font-size: 26px !important; } }

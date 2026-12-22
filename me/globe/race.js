@@ -1,5 +1,5 @@
 // The signed-in person's real Around the World race for the globe page (never a made-up journey).
-import { DEMO, connect, auth, rpc } from '../../dashboard/api.js?v=api1222f';
+import { DEMO, connect, auth, rpc } from '../../dashboard/api.js?v=inv1222';
 
 const tid = (r) => r.template_id || (r.template && r.template.id);
 

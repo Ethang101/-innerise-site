@@ -33,7 +33,30 @@ export const STAFF_SIGNATURES = {
   staff_library_list: { args: ['st'], required: [] },
   staff_library_set_status: { args: ['template', 'st'], required: ['template', 'st'], uuids: ['template'] },
   org_report_places: { args: ['o'], required: ['o'], uuids: ['o'] },
+  innerise_invite_stats: { args: ['p_from', 'p_to', 'p_search', 'p_sort', 'p_limit', 'p_offset'], required: [], ints: ['p_limit', 'p_offset'] },
+  innerise_invite_daily: { args: ['p_from', 'p_to'], required: [] },
 };
+
+// Invites (QR1, file only, 12-22): 20,000 made-up people who invited others, so the staff page is seen at full size.
+const FIRST = ['Michelle', 'James', 'Maria', 'David', 'Sarah', 'Chris', 'Ashley', 'Brian', 'Emily', 'Phil', 'Jessica', 'Kevin', 'Amanda', 'Jason',
+  'Megan', 'Ryan', 'Laura', 'Eric', 'Nicole', 'Tyler', 'Rachel', 'Aaron', 'Hannah', 'Marcus', 'Olivia', 'Noah', 'Grace', 'Luis', 'Priya', 'Omar'];
+let INVITERS = null;
+function inviters() {
+  if (INVITERS) return INVITERS;
+  let x = 20221222; const rnd = () => { x = (x + 0x6D2B79F5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const now = Date.now(); INVITERS = [];
+  for (let i = 0; i < 20000; i++) {
+    const f = FIRST[Math.floor(rnd() * FIRST.length)];
+    const pull = rnd() < 0.02 ? 25 + rnd() * 60 : rnd() < 0.15 ? 4 + rnd() * 12 : rnd() * 3;
+    const signups = Math.round(pull), scans = signups + Math.round(rnd() * (signups + 3) * 1.6), opens = scans + Math.round(rnd() * 6);
+    const connections = Math.round(signups * (0.6 + rnd() * 0.4));
+    const first = now - (5 + rnd() * 90) * DAY, last = Math.min(now, first + rnd() * 60 * DAY);
+    INVITERS.push({ user_id: `inv-${i}`, first_name: f, username: `${f.toLowerCase()}${i % 997}`, opens, scans, signups, connections,
+      first_at: new Date(first).toISOString(), last_at: new Date(last).toISOString() });
+  }
+  INVITERS[0] = { ...INVITERS[0], first_name: 'Michelle', username: 'michelle', signups: 30, connections: 24, scans: 41, opens: 52 };
+  return INVITERS;
+}
 
 // The organizations InneRISE staff look after in ?demo=staff --------------------------------------------------------------
 export const INNERISE_TEAM = 'b1d0c7e2-5a3f-4c8e-9d21-6e0f4a7b2c50';
@@ -187,6 +210,33 @@ export function staffFunctions(h) {
       };
     },
 
+    innerise_invite_stats({ p_from = null, p_to = null, p_search = null, p_sort = 'signups', p_limit = 50, p_offset = 0 }) {
+      if (!isStaff()) notStaff();
+      const from = p_from ? Date.parse(p_from) : -Infinity, to = p_to ? Date.parse(p_to) + DAY : Infinity;
+      const needle = (txt(p_search) || '').trim().toLowerCase().replace(/^@/, '');
+      const all = inviters();
+      const inRange = all.filter((r) => Date.parse(r.last_at) >= from && Date.parse(r.first_at) < to);
+      const hits = inRange.filter((r) => !needle || r.first_name.toLowerCase().startsWith(needle) || r.username.startsWith(needle));
+      const key = { signups: 'signups', connections: 'connections', scans: 'scans', recent: 'last_at', name: 'first_name' }[p_sort] || 'signups';
+      hits.sort((a, b) => (key === 'first_name' ? a.first_name.localeCompare(b.first_name) : a[key] < b[key] ? 1 : a[key] > b[key] ? -1 : 0)
+        || (a.user_id < b.user_id ? -1 : 1));
+      const limit = Math.max(1, Math.min(p_limit == null ? 50 : Number(p_limit), 200)), offset = Math.max(0, Number(p_offset) || 0);
+      const sum = (k) => inRange.reduce((n, r) => n + r[k], 0);
+      const signupsWeek = Math.round(sum('signups') * 0.09), signupsMonth = Math.round(sum('signups') * 0.34);
+      return { total: hits.length, overall: { opens: sum('opens'), scans: sum('scans'), signups: sum('signups'), connections: sum('connections'),
+        signups_week: signupsWeek, signups_month: signupsMonth }, rows: hits.slice(offset, offset + limit) };
+    },
+    innerise_invite_daily({ p_from = null, p_to = null }) {
+      if (!isStaff()) notStaff();
+      const end = p_to ? Date.parse(p_to) : Date.now(), start = p_from ? Date.parse(p_from) : end - 29 * DAY;
+      const days = Math.min(400, Math.max(1, Math.round((end - start) / DAY) + 1)); const out = [];
+      for (let i = 0; i < days; i++) {
+        const d = new Date(start + i * DAY), w = 1 + 0.5 * Math.sin(i / 4) + i / days;
+        const signups = Math.round(90 * w + ((i * 37) % 23)), scans = Math.round(signups * 1.7), connections = Math.round(signups * 0.78);
+        out.push({ day: d.toISOString().slice(0, 10), opens: Math.round(scans * 1.25), scans, signups, connections });
+      }
+      return out;
+    },
     staff_org_list({ st = 'pending', q = null, lim = 50, off = 0 }) {
       if (!isStaff()) notStaff();
       if (st != null && !ORG_STATUSES.includes(st)) return err('status');

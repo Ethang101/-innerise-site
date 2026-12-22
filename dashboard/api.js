@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=cn1222');
+    const { createDemoClient } = await import('./demo.js?v=inv1222');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -864,6 +864,9 @@ export const rpc = {
   // InneRISE administration (082): for InneRISE staff only. The server checks innerise_is_staff() on every call.
   isStaff: () => call('innerise_is_staff'),
   staffOverview: () => call('staff_overview'),
+  // Invites (QR1, 12-22): who brought people in with their QR code or link. Staff only; paged, searchable, sortable.
+  inviteStats: (p_from = null, p_to = null, p_search = null, p_sort = 'signups', p_limit = 50, p_offset = 0) => call('innerise_invite_stats', { p_from, p_to, p_search, p_sort, p_limit, p_offset }),
+  inviteDaily: (p_from = null, p_to = null) => call('innerise_invite_daily', { p_from, p_to }),
   staffOrgList: async (st = 'pending', q = null, lim = 50, off = 0) => withPayment(await call('staff_org_list', { st, q, lim, off })),
   staffOrgSetStatus: (o, st, note) => call('staff_org_set_status', { o, st, note }),
   // S9 (card on file): staff_org_invoice_billing(o, approve, reason). The dashboard only approves; approve false takes it back.

@@ -40,8 +40,8 @@ import { FOCUS_SIGNATURES, FOCUS_SERVICE_ROLE, focusFunctions, seedFocus } from 
 import { LIBRARY_SIGNATURES, LIBRARY_SERVICE_ROLE, libraryFunctions, seedLibrary } from './demo-library.js';
 import { BILLING_SIGNATURES, BILLING_SERVICE_ROLE, billingFunctions, seedBilling } from './demo-billing.js';
 import { PRIZE_SIGNATURES, PRIZE_SERVICE_ROLE, prizeFunctions, seedPrizes, rotating } from './demo-prizes.js';
-import { STAFF_SIGNATURES, staffFunctions, seedStaff, INNERISE_TEAM } from './demo-staff.js';
-import { FOUNDING_SIGNATURES, foundingFunctions, seedFounding } from './demo-founding.js';
+import { STAFF_SIGNATURES, staffFunctions, seedStaff, INNERISE_TEAM } from './demo-staff.js?v=inv1222';
+import { FOUNDING_SIGNATURES, foundingFunctions, seedFounding } from './demo-founding.js?v=inv1222';
 import { PERSONAL_SIGNATURES, personalFunctions, seedPersonal } from './demo-personal.js?v=cn1222';
 import { seedSamplePartners, WOODLAND, NEWBERRY } from './sample-partners.js';
 

@@ -7,7 +7,7 @@
 //   verified, active organization), declined (a waiting one) or removed (a designated one); a note of 5 to 200 characters to
 //   decline or remove, up to 200 otherwise. The badge is on only while designated and the organization is active.
 // Nothing here orders or places anything: the badge is a label only.
-import { SUMMIT } from './demo-staff.js';
+import { SUMMIT } from './demo-staff.js?v=inv1222';
 
 const DAY = 864e5;
 const err = (code, more = {}) => ({ error: code, ...more });

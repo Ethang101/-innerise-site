@@ -8,11 +8,11 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=api1222f';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=api1222f';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=inv1222';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=inv1222';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=api1222f';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=inv1222';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -780,7 +780,7 @@ const sectionTitle = (section, w = words()) => ({ overview: 'Overview', people: 
 const param = (k) => new URLSearchParams(location.search).get(k);
 // InneRISE administration's pages (082), for InneRISE staff only: ?section=staff, staff-orgs (&st=, &q=), staff-org&id=,
 // staff-partners, staff-library (&st=) and staff-prizes.
-const STAFF_SECTIONS = ['staff', 'staff-orgs', 'staff-org', 'staff-partners', 'staff-library', 'staff-prizes', 'staff-founding'];
+const STAFF_SECTIONS = ['staff', 'staff-orgs', 'staff-org', 'staff-partners', 'staff-library', 'staff-prizes', 'staff-founding', 'staff-invites'];
 const routeName = () => { const s = param('section'); return s === 'register' || SECTIONS.includes(s) || STAFF_SECTIONS.includes(s) ? s : ''; };
 // ?demo (and which demo) rides along on every address, so a reload stays in the demo.
 const DEMO_PART = (() => {
@@ -6052,11 +6052,11 @@ function programCards() {
 // verify, partners' Sponsored Challenges, rewards and offers (new and changed), InneRISE's own library templates, and
 // partners' logos and prize terms. Every page reads 082's staff_* functions, which check again that the account is staff;
 // every answer and refusal is a plain sentence (api.js). The organization or partner sees every note written here.
-const STAFF_KEYS = ['staffOverview', 'staffOrgs', 'staffOrg', 'staffPartners', 'staffLibrary', 'staffPrizes', 'staffFounding', 'staffFoundingWaiting'];
+const STAFF_KEYS = ['staffOverview', 'staffOrgs', 'staffOrg', 'staffPartners', 'staffLibrary', 'staffPrizes', 'staffFounding', 'staffFoundingWaiting', 'staffInvites', 'staffInviteDaily'];
 const STAFF_TITLES = { staff: 'Overview', 'staff-orgs': 'Organizations', 'staff-org': 'Organization', 'staff-partners': 'Partner reviews',
-  'staff-library': 'Library', 'staff-prizes': 'Prize logos & terms', 'staff-founding': 'Founding Partners' };
+  'staff-library': 'Library', 'staff-prizes': 'Prize logos & terms', 'staff-founding': 'Founding Partners', 'staff-invites': 'Invites' };
 const STAFF_PAGES = { staff: staffOverviewPage, 'staff-orgs': staffOrgsPage, 'staff-org': staffOrgPage, 'staff-partners': staffPartnersPage,
-  'staff-library': staffLibraryPage, 'staff-prizes': staffPrizesPage, 'staff-founding': staffFoundingPage };
+  'staff-library': staffLibraryPage, 'staff-prizes': staffPrizesPage, 'staff-founding': staffFoundingPage, 'staff-invites': staffInvitesPage };
 const ORG_STATUS = [['pending', 'Waiting for verification'], ['active', 'Verified'], ['suspended', 'Suspended'], ['closed', 'Closed'], ['all', 'All']];
 const LIB_STATUS = [['draft', 'Drafts'], ['published', 'Published'], ['retired', 'Retired'], ['all', 'All']];
 const staffSt = (list, fallback) => { const s = param('st'); return list.some(([k]) => k === s) ? s : fallback; };
@@ -6091,6 +6091,17 @@ Object.assign(LOADERS, {
       (d.requests || []).forEach((x) => staffSeen.set(x.org_id, x.name));
       return { st, list: d.requests || [] };
     } catch (e) { if (e.code === 'missing_function') return { st, list: [], missing: true }; throw e; }
+  },
+  // Invites (QR1, file only until Ethan runs it): before the server has it, { missing: true }.
+  staffInvites: async () => {
+    const f = invFilter();
+    try { return { key: invKey(f), ...((await rpc.inviteStats(f.from, f.to, f.q, f.sort, INV_PAGE, (f.page - 1) * INV_PAGE)) || {}) }; }
+    catch (e) { if (e.code === 'missing_function') return { key: invKey(f), missing: true }; throw e; }
+  },
+  staffInviteDaily: async () => {
+    const f = invFilter();
+    try { return { key: `${f.from}|${f.to}`, days: (await rpc.inviteDaily(f.from, f.to)) || [] }; }
+    catch (e) { if (e.code === 'missing_function') return { key: `${f.from}|${f.to}`, days: [], missing: true }; throw e; }
   },
   staffFoundingWaiting: async () => {
     try { return { n: (((await rpc.foundingStaffList('requested')) || {}).requests || []).length }; }
@@ -6142,6 +6153,7 @@ const STAFF_NAV = [
   { cls: 'nav-admin', name: 'Reviews', title: 'Reviews', items: [{ id: 'staff-orgs', label: 'Organizations', icon: 'building' },
     { id: 'staff-partners', label: 'Partner reviews', icon: 'store' }, { id: 'staff-library', label: 'Library', icon: 'book' },
     { id: 'staff-prizes', label: 'Prize logos & terms', icon: 'tag' }, { id: 'staff-founding', label: 'Founding Partners', icon: 'star' }] },
+  { cls: 'nav-admin', name: 'Growth', title: 'Growth', items: [{ id: 'staff-invites', label: 'Invites', icon: 'scan' }] },
 ];
 // The same frame as every organization's pages: the switcher (with InneRISE administration picked), the menu, the account.
 function staffShell(route, content) {
@@ -6199,6 +6211,82 @@ function staffOverviewPage() {
 }
 
 // Organizations: a status filter and a search, the waiting ones oldest first.
+// Invites (Ethan 12-22 3:15 PM): who brings people to InneRISE with their QR code or link, for rewards. Built for tens of
+// thousands: totals and a day-by-day chart on top, then one page of 50 at a time, searchable, sortable, by date range.
+const INV_PAGE = 50;
+const INV_SORTS = [['signups', 'Most sign-ups'], ['connections', 'Most connections'], ['scans', 'Most scans'], ['recent', 'Most recent'], ['name', 'Name']];
+const invDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
+function invFilter() {
+  const sort = INV_SORTS.some(([k]) => k === param('sort')) ? param('sort') : 'signups';
+  return { q: staffQ() || null, from: invDay(param('from')), to: invDay(param('to')), sort, page: Math.max(1, parseInt(param('page'), 10) || 1) };
+}
+const invKey = (f) => [f.q, f.from, f.to, f.sort, f.page].join('|');
+// urlFor keeps only its own keys, so the Invites filters are added here.
+function invUrl({ q = null, from = null, to = null, sort = 'signups', page = 1 } = {}) {
+  const base = urlFor({ section: 'staff-invites', q });
+  const more = [from && `from=${from}`, to && `to=${to}`, sort !== 'signups' && `sort=${encodeURIComponent(sort)}`, page > 1 && `page=${page}`].filter(Boolean);
+  return more.length ? `${base}&${more.join('&')}` : base;
+}
+function invChart(days) {
+  if (!days.length) return '';
+  const W = 900, H = 160, max = Math.max(1, ...days.map((d) => d.signups)), bw = W / days.length;
+  const bars = days.map((d, i) => { const h = Math.max(2, Math.round((d.signups / max) * (H - 24)));
+    return `<rect x="${(i * bw + bw * 0.18).toFixed(1)}" y="${H - h}" width="${(bw * 0.64).toFixed(1)}" height="${h}" rx="3"><title>${esc(staffDay(d.day + 'T12:00:00Z'))}: ${num(d.signups)} sign-ups</title></rect>`; }).join('');
+  const first = days[0].day, last = days[days.length - 1].day;
+  const short = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return `<section class="glass card inv-chart"><div class="inv-chart-head"><h2 class="card-title">Sign-ups from invites, by day</h2>
+    <span class="muted">Busiest day: ${num(max)}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Sign-ups from invites, by day">${bars}</svg>
+    <div class="inv-chart-axis"><span>${esc(short(first))}</span><span>${esc(short(last))}</span></div></section>`;
+}
+function staffInvitesPage() {
+  const f = invFilter();
+  const head = staffHead('Invites', 'Who brings people to InneRISE with their QR code or link. Use it to choose who gets a reward.');
+  if (S.data.staffInvites && S.data.staffInvites.key !== invKey(f)) delete S.data.staffInvites;
+  if (S.data.staffInviteDaily && S.data.staffInviteDaily.key !== `${f.from}|${f.to}`) delete S.data.staffInviteDaily;
+  const tools = `<form data-form="inv-search" class="inline-form staff-tools inv-tools" role="search" novalidate>
+    <label class="field grow"><span class="field-label">Search</span><input class="input" name="q" type="search" maxlength="100"
+      placeholder="First name or @username" value="${esc(f.q || '')}" autocapitalize="off" spellcheck="false"></label>
+    <label class="field"><span class="field-label">From</span><input class="input" name="from" type="date" value="${esc(f.from || '')}"></label>
+    <label class="field"><span class="field-label">To</span><input class="input" name="to" type="date" value="${esc(f.to || '')}"></label>
+    <label class="field"><span class="field-label">Sort by</span><select class="input" name="sort">${INV_SORTS
+      .map(([k, t]) => `<option value="${k}"${k === f.sort ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <button class="btn" type="submit">Show</button>
+    ${f.q || f.from || f.to || f.sort !== 'signups' ? '<button class="link-btn small" type="button" data-act="inv-clear">Clear</button>' : ''}
+  </form>`;
+  const wait = pageBody(['staffInvites', 'staffInviteDaily']);
+  if (wait) return head + wait;
+  const d = S.data.staffInvites;
+  if (d.missing) {
+    return head + `<section class="glass list">${emptyRow('scan', 'Not counting yet', 'Invites are counted once the invite-counting server change runs. Every QR scan, sign-up and connection from then on shows here.')}</section>`;
+  }
+  const o = d.overall || {};
+  const tile = (n, title, sub) => `<div class="glass stat"><span class="stat-num">${num(n)}</span><span class="stat-title">${esc(title)}</span><span class="stat-sub">${esc(sub)}</span></div>`;
+  const range = f.from || f.to ? 'in these dates' : 'all time';
+  const start = (f.page - 1) * INV_PAGE;
+  const rows = (d.rows || []).map((r, i) => `<tr><td class="inv-rank">${num(start + i + 1)}</td>
+      <td class="inv-who"><strong>${esc(r.first_name || 'Someone')}</strong>${r.username ? `<span>@${esc(r.username)}</span>` : ''}</td>
+      <td class="inv-n${f.sort === 'signups' ? ' on' : ''}">${num(r.signups)}</td><td class="inv-n${f.sort === 'connections' ? ' on' : ''}">${num(r.connections)}</td>
+      <td class="inv-n${f.sort === 'scans' ? ' on' : ''}">${num(r.scans)}</td><td class="inv-n">${num(r.opens)}</td>
+      <td class="inv-day${f.sort === 'recent' ? ' on' : ''}">${esc(staffDay(r.last_at))}</td></tr>`).join('');
+  const pages = Math.max(1, Math.ceil((d.total || 0) / INV_PAGE));
+  const pager = `<div class="inv-pager"><span class="muted">${d.total ? `${num(start + 1)}–${num(Math.min(start + INV_PAGE, d.total))} of ${num(d.total)} people` : 'Nobody here'}</span>
+    <div class="inv-pager-btns"><button class="btn btn-sm" data-act="inv-page" data-page="${f.page - 1}"${f.page <= 1 ? ' disabled' : ''}>Previous</button>
+    <span class="muted">Page ${num(f.page)} of ${num(pages)}</span>
+    <button class="btn btn-sm" data-act="inv-page" data-page="${f.page + 1}"${f.page >= pages ? ' disabled' : ''}>Next</button></div></div>`;
+  const empty = f.q ? `No one matches "${f.q}". Try the start of a first name or @username.` : 'No invites in these dates.';
+  return `${head}
+    <div class="stats stats-3 inv-tiles">
+      ${tile(o.signups, 'Sign-ups', range)}${tile(o.signups_month, 'Sign-ups this month', 'from invites')}${tile(o.signups_week, 'Sign-ups this week', 'from invites')}
+      ${tile(o.connections, 'Connections', range)}${tile(o.scans, 'QR scans', range)}${tile(o.opens, 'Link opens', range)}
+    </div>
+    ${invChart((S.data.staffInviteDaily || {}).days || [])}
+    ${label('People who invited others')}
+    ${tools}
+    <section class="glass card inv-card">${rows ? `<div class="inv-scroll"><table class="inv-table">
+      <thead><tr><th>#</th><th>Person</th><th class="inv-n">Sign-ups</th><th class="inv-n">Connections</th><th class="inv-n">Scans</th><th class="inv-n">Opens</th><th>Last invite</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>${pager}` : `<p class="muted">${esc(empty)}</p>`}</section>`;
+}
 function staffOrgsPage() {
   const st = staffSt(ORG_STATUS, 'pending');
   const q = staffQ();
@@ -8521,6 +8609,13 @@ Object.assign(changes, {
 // InneRISE administration (082): its buttons, filters and search. Every change is confirmed in a dialog on the page first.
 Object.assign(actions, {
   'staff-clear'() { go({ section: 'staff-orgs', st: staffSt(ORG_STATUS, 'pending') }, true); render(); },
+  'inv-page'(btn) {
+    const f = invFilter();
+    go(invUrl({ ...f, page: Math.max(1, Number(btn.dataset.page) || 1) }), true);
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+  'inv-clear'() { go({ section: 'staff-invites' }, true); render(); },
   async 'staff-orgs-more'(btn) {
     const have = S.data.staffOrgs;
     if (!have) return;
@@ -8553,6 +8648,11 @@ Object.assign(actions, {
   'staff-prize'(el) { staffPrizeModal(el.dataset.k, el.dataset.id, el.dataset.approve === '1'); },
 });
 Object.assign(forms, {
+  'inv-search'(form) {
+    const e = form.elements;
+    go(invUrl({ q: String(e.q.value || '').trim().slice(0, 100) || null, from: invDay(e.from.value), to: invDay(e.to.value), sort: e.sort.value }), true);
+    render();
+  },
   'staff-search'(form) {
     const q = String(form.elements.q.value || '').trim().slice(0, 100);
     go({ section: 'staff-orgs', st: form.elements.st.value, q: q || null }, true);
