@@ -2041,7 +2041,7 @@ function connectionsPage() {
     : '<p class="cn-msg">No connections yet. Find people above, or give someone your InneRISE code.</p>'}
   </section>`;
   const sentCard = sent.length ? `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('message-email', 'cc-h-art')}Requests you sent</h3>
-    <div class="cc-list cn-list">${sent.map((c) => cnPersonRow({ ...c, line: 'Waiting for them to accept' }, '<span class="cn-tag">Requested</span>')).join('')}</div></section>` : '';
+    <div class="cc-list cn-list cn-scroll">${sent.map((c) => cnPersonRow({ ...c, line: 'Waiting for them to accept' }, '<span class="cn-tag">Requested</span>')).join('')}</div></section>` : '';
   return `${pageHead('Connections', 'The people you do Challenges and adventures with.')}
     ${askingCard}<div class="acct-grid cn-grid">${find}${code}</div><div class="acct-grid cn-grid cn-lower">${listCard}<div>${sentCard}</div></div>`;
 }

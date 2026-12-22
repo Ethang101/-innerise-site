@@ -622,3 +622,5 @@ button.ff-back { all: unset; cursor: pointer; font-size: 15px; font-weight: 600;
 .cn-lower .cc-list { grid-template-columns: 1fr; }
 @media (max-width: 900px) { .cn-grid { grid-template-columns: 1fr; } }
 .cn-more { border: 0 !important; border-radius: 10px; }
+/* Requests you sent: right column, about half height, scrolls (Ethan 12-22 10:10 AM). */
+.cn-scroll { max-height: 236px; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
