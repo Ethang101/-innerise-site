@@ -235,3 +235,15 @@ html body .link-btn.feature-alt:not(.signin-split *), html body .link-btn:not(.s
 @media (max-width:900px){nav.top:not(.at-top){left:16px;right:16px}}
 /* Every size: the company card and the card under it never touch (Ethan 12-22 3:06 PM), the same gap as the other cards. */
 .company-card + .setup-card, .company-card + .pending-card, .company-card + .glass, .company-card + section, .company-card + div:not(.section-label) { margin-top: 18px; }
+/* Coloured buttons are see-through glass like every other button, keeping their colour as a tint (Ethan 12-22 3:10 PM). */
+.btn-primary:not(.signin-split *), .feature-go, .setup-row .btn, .pi-btn, .shell .company-actions .btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 55%), rgba(255, 150, 55, 0.58) !important;
+  color: #FFFFFF !important; border: 1px solid rgba(255, 196, 140, 0.6) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 8px 20px rgba(0, 0, 0, 0.22) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.btn-primary:not(.signin-split *):hover, .feature-go:hover, .setup-row .btn:hover, .pi-btn:hover, .shell .company-actions .btn:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 55%), rgba(255, 150, 55, 0.7) !important;
+}
+.btn-primary:not(.signin-split *) .i, .feature-go .i, .setup-row .btn .i, .pi-btn .i { color: #FFFFFF !important; }
