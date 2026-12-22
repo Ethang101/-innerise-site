@@ -323,7 +323,7 @@ const LAUREL_SIDE = '<ellipse cx="23.1" cy="38.8" rx="2.8" ry="5.6" transform="r
 // The place wreath (the app's laurel.leading and laurel.trailing, drawn for the web).
 const LAUREL = `<svg viewBox="0 0 64 44" aria-hidden="true"><g fill="currentColor">${LAUREL_SIDE}</g><g fill="currentColor" transform="translate(64 0) scale(-1 1)">${LAUREL_SIDE}</g></svg>`;
 const place = (n) => (n >= 1 && n <= 3
-  ? `<span class="wreath medal-${n}" aria-label="${['1st', '2nd', '3rd'][n - 1]} place">${LAUREL}<b>${n}</b></span>`
+  ? `<span class="wreath medal-${n}" aria-label="${['1st', '2nd', '3rd'][n - 1]} place"><img class="wreath-art" src="/assets/app-art/grid-rank-${['gold', 'silver', 'bronze'][n - 1]}.webp" alt=""></span>`
   : `<span class="wreath" aria-label="Place ${n || 'none yet'}"><b>${n || '–'}</b></span>`);
 const CROWN = '<svg class="crown" viewBox="0 0 40 30" aria-label="In the lead"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDE669"/><stop offset=".55" stop-color="#F2BF2E"/><stop offset="1" stop-color="#D98E0C"/></linearGradient></defs><path d="M7 29 3 9l9 8 8-12 8 12 9-8-4 20q-13 3-26 0z" fill="url(#cg)"/><circle cx="3" cy="7" r="2.6" fill="url(#cg)"/><circle cx="20" cy="4" r="2.6" fill="url(#cg)"/><circle cx="37" cy="7" r="2.6" fill="url(#cg)"/></svg>';
 
