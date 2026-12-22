@@ -461,3 +461,13 @@ a.hub-tile * { text-decoration: none; }
 .cc-idea strong { font-size: 14.5px; }
 .cc-idea span { font-size: 13px; color: #D7E3F7; line-height: 1.35; }
 .cc-more { justify-self: start; }
+
+/* 12-22: Make your own + Couples Challenges cards (clickable, no outline), Couples page chips with pictures */
+.cc-side { display: grid; gap: 18px; }
+button.cc-own { width: 100%; text-align: left; font: inherit; color: #fff; cursor: pointer; border: 0; }
+button.cc-own:hover { background: rgba(6,16,36,.46); }
+.cc-chip { display: inline-flex; align-items: center; gap: 7px; }
+.cc-chip-art { width: 22px; height: 22px; object-fit: contain; }
+.cc-card > .cc-seg { margin-bottom: 14px; }
+@media (max-width: 760px) { .cc-top { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .cc-card > .cc-seg { display: grid; grid-template-columns: 1fr; border-radius: 18px; } .cc-card > .cc-seg button { width: 100%; } }

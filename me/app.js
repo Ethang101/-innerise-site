@@ -1365,7 +1365,9 @@ const ccClock = (m) => { const h = Math.floor(m / 60) % 24, mm = m % 60; return 
 const CC_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const CC_PRIZES = ['Dinner of their choice', 'Movie night pick', 'Breakfast in bed', 'Bragging rights for a week'];
 const CC_CONS = ['Buy the coffee', 'Do the dishes', 'Cook Sunday dinner', 'Take out the trash for a week'];
-const ccFind = (id) => LIBRARY.find((c) => c.id === id);
+// Make your own (Ethan 12-21 11:57 PM): you name it, pick how long, on your own or with people; check in each day.
+const CC_OWN = { id: 'own', t: 'Make your own', s: 'You name it. Check in each day you do it.', k: 'self', tpl: 'custom', solo: 1, art: 'nav-make-your-own', sc: 'Check in each day you do it.', own: 1 };
+const ccFind = (id) => (id === 'own' ? CC_OWN : LIBRARY.find((c) => c.id === id));
 // By device (Ethan 2026-12-21 11:42 PM): what each device counts, from the app's "Works with" lists; then what needs no device.
 const ccWorks = (d) => (c) => (c.ww || []).includes(d);
 const CC_DEVICES = [['iPhone', 'badge-apple-health', ccWorks('iPhone')], ['Apple Watch', 'device-apple-watch', ccWorks('Apple Watch')],
@@ -1442,7 +1444,10 @@ function ccStartCards() {
   const pop = CC_POPULAR.map(ccFind).filter(Boolean);
   return `<div class="cc-top">
       <section class="side-card cc-card"><h3 class="cc-h">${hubArt('nav-start-a-challenge', 'cc-h-art')}Popular</h3><div class="cc-list">${pop.map(ccRow).join('')}</div></section>
-      <section class="side-card cc-card cc-own">${hubArt('nav-make-your-own', 'cc-own-art')}<div><h3>Make your own</h3><p>Your name, length and daily tasks. Made-your-own Challenges are on your own and live on your phone, so start one in the InneRISE app.</p></div></section>
+      <div class="cc-side">
+        <button type="button" class="side-card cc-card cc-own" data-act="cc-pick" data-id="own">${hubArt('nav-make-your-own', 'cc-own-art')}<div><h3>Make your own</h3><p>Your own idea. You name it, pick how long, and play on your own or with people.</p></div></button>
+        <button type="button" class="side-card cc-card cc-own" data-act="cp-open">${hubArt('couples-any-two-people', 'cc-own-art')}<div><h3>Couples Challenges</h3><p>Ideas and Challenges for two people.</p></div></button>
+      </div>
     </div>`;
 }
 function ccSeg(field, opts, cur) {
@@ -1491,7 +1496,8 @@ function ccSetup(k, c) {
     ? '1 point for each successful day. 0 for a missed day. Most points wins. Tied? The longer streak wins. Still tied? You share the win.'
     : `1 point for each successful day. 0 for a missed day. Your goal: ${days - Math.floor(days / 7)} successful days out of ${days}.`;
   if (scoring) cards.push(field('Scoring', `<p class="cc-p">${scoring}</p>`));
-  cards.push(field('Name · optional', `<input class="cf-in" maxlength="60" placeholder="e.g. Thanksgiving Step Battle" value="${esc(k.name)}" data-cc-in="name">`));
+  if (c.own) cards.unshift(field('Your Challenge', `<input class="cf-in" maxlength="60" placeholder="e.g. No sweets after 8 PM" value="${esc(k.name)}" data-cc-in="name">`, 'This is what everyone checks in on each day.'));
+  else cards.push(field('Name · optional', `<input class="cf-in" maxlength="60" placeholder="e.g. Thanksgiving Step Battle" value="${esc(k.name)}" data-cc-in="name">`));
   if (k.together) {
     const team = c.hs === 'team';
     cards.push(field('At stake · optional', `<div class="cc-stake"><label>${hubArt('result-prize', 'cc-stake-art')}<span>${team ? 'Everyone gets' : 'Winner gets'}</span><input class="cf-in" maxlength="80" value="${esc(k.prize)}" data-cc-in="prize" placeholder="e.g. Dinner of their choice"></label>
@@ -1514,7 +1520,103 @@ function ccSetup(k, c) {
       ${k.err ? `<p class="form-error" role="alert">${esc(k.err)}</p>` : ''}
       <div class="cf-acts">${btn}</div></section>`;
 }
+// Couples Challenges on the website (Ethan 12-21 11:40 PM + 11:57 PM): the app's three parts, same server calls, same pictures.
+const CP_MOODS = [['easygoing', 'Easygoing'], ['playful', 'Playful'], ['flirty', 'Flirty'], ['romantic', 'Romantic'], ['adventurous', 'Adventurous'], ['bolder', 'A Little Bolder']];
+const CP_MOOD_SENT = { easygoing: 'custom-leaf', playful: 'content-gambling', flirty: 'challenge-date-night-unplugged', romantic: 'reaction-heart', adventurous: 'activity-adventures', bolder: 'reaction-fire' };
+const CP_KIND_ART = { chemistry: 'content-drugs-alcohol', bolder: 'reaction-fire', romance: 'reaction-heart', adventure: 'activity-adventures', knowYou: 'reflect-note', together: 'couples-stronger-together' };
+const CP_CAT_ART = { 'Getting to Know You': 'couples-category-know-you', 'A Little Chemistry': 'couples-category-chemistry', 'Just for Laughs': 'couples-category-laughs',
+  'Adventure & Discovery': 'couples-category-adventure', Romance: 'couples-category-romance', 'A Little Bolder': 'couples-category-bolder', 'Stronger Together': 'couples-stronger-together', 'Surprise Me': 'couples-category-surprise' };
+const CP_CATS = Object.keys(CP_CAT_ART);
+// Chemistry, Romance and A Little Bolder start off until the person turns them on in the app (the app's defaults).
+const CP_OFF_BY_DEFAULT = new Set(['A Little Chemistry', 'Romance', 'A Little Bolder']);
+const CP_KIND_CAT = { chemistry: 'A Little Chemistry', bolder: 'A Little Bolder', romance: 'Romance' };
+const CP_REASONS = { already_paired: 'You’re already paired with someone.', not_available: 'That person can’t do Couples Challenges.', three_at_a_time: 'You can have 3 going at a time.',
+  already_going: 'That one is already going.', too_many_going: 'You have as many going as you can.', title: 'That name is too long.', days: 'Pick a length.' };
+const cpState = () => (S.cp ||= { tab: 'each', mood: 'easygoing', cat: CP_CATS[0], pick: null, to: '', err: '', sent: '' });
+function cpShown(cat, cp) {
+  const ch = ((cp.prefs || {}).choices || {})[cat];
+  return ch ? ch !== 'no' : !CP_OFF_BY_DEFAULT.has(cat);
+}
+async function cpLoad() {
+  const cp = cpState(); if (cp.loading || cp.data) return;
+  cp.loading = true;
+  const get = (f) => fetch(new URL(`./couples/${f}.json?v=cp1222`, import.meta.url)).then((r) => r.json());
+  try {
+    const [all, ideas, each, status, prefs] = await Promise.all([get('CouplesChallenges'), get('WhatsNextIdeas'), get('ChallengeEachOther'),
+      typeof rpc.meCouplesStatus === 'function' ? rpc.meCouplesStatus().catch(() => null) : null,
+      typeof rpc.meCouplesPrefs === 'function' ? rpc.meCouplesPrefs().catch(() => null) : null]);
+    cp.data = { all: all.challenges, ideas: ideas.ideas, each: each.challenges, kinds: each.kinds };
+    cp.status = status; cp.prefs = prefs;
+  } catch (e) { cp.err = 'Couples Challenges didn’t load. Reload the page to try again.'; }
+  cp.loading = false; render();
+}
+function cpRow(item, art, sub, i) {
+  return `<button type="button" class="cc-row" data-act="cp-pick" data-i="${i}">${art ? hubArt(art, 'cc-art') : ''}<span class="cc-row-text"><b>${esc(item.name)}</b><span>${esc(sub)}</span></span></button>`;
+}
+function cpDetail(cp) {
+  const { item, art } = cp.pick, pair = (cp.status || {}).pair, paired = pair && pair.status === 'active';
+  const partner = paired ? String(pair.partner_name || 'your partner').split(' ')[0] : '';
+  const people = ((S.overview || {}).connections || []).filter((x) => x.status === 'accepted');
+  const text = item.text || item.idea || item.details || '';
+  const facts = [item.days ? `${item.days} ${item.days === 1 ? 'day' : 'days'}` : '', item.time, item.budget ? `${item.budget} cost` : '', item.setting ? (item.setting === 'home' ? 'At home' : item.setting === 'out' ? 'Out' : item.setting) : ''].filter(Boolean).join(' · ');
+  const who = paired ? '' : `<div class="cf"><span class="cf-l">Send to</span>${people.length ? `<div class="cc-people">${people.map((p) => `<button type="button" class="cc-person${cp.to === p.user_id ? ' is-on' : ''}" data-act="cp-to" data-id="${esc(p.user_id)}"><span class="cc-pn"><strong>${esc([p.first_name, p.last_name].filter(Boolean).join(' ') || 'Someone')}</strong></span>${cp.to === p.user_id ? '<span class="cc-check">✓</span>' : ''}</button>`).join('')}</div>` : '<p class="cc-p">Your Connections show here. Add people in the InneRISE app.</p>'}<small>They get it as a Couples invite. Couples Challenges are for two adults.</small></div>`;
+  const btn = cp.sent ? '' : `<button type="button" class="hub-joinbtn" data-act="cp-send"${cp.sending ? ' disabled' : ''}>${cp.sending ? 'Sending…' : paired ? (cp.pick.type === 'all' ? `Start with ${esc(partner)}` : `Send to ${esc(partner)}`) : 'Send invite'}</button>`;
+  return `<section class="side-card cc-card cc-picked">${hubArt(art, 'cc-big-art')}<div class="cc-row-text"><b>${esc(item.name)}</b><span>${esc(text)}</span>${facts ? `<em>${esc(facts)}</em>` : ''}</div>
+      <button type="button" class="btn btn-sm" data-act="cp-back">Change</button></section>
+    <section class="side-card cf-form cc-form">${who}
+      ${cp.sent ? `<p class="hub-note">${esc(cp.sent)}</p>` : ''}${cp.err ? `<p class="form-error" role="alert">${esc(cp.err)}</p>` : ''}
+      <div class="cf-acts">${btn}</div></section>`;
+}
+function couplesPage() {
+  const cp = cpState();
+  if (!cp.data) { cpLoad(); return `<p class="hub-hello">${cp.err ? esc(cp.err) : 'Loading Couples Challenges…'}</p>`; }
+  if (cp.status && cp.status.allowed === false) return `<section class="side-card cc-card"><p class="cc-p">Couples Challenges are for adults. They aren’t available on this account.</p></section>
+    <div class="cf-acts"><button type="button" class="btn" data-act="cp-close">Back</button></div>`;
+  if (cp.pick) return cpDetail(cp);
+  const tabs = ccSeg('cpTab', [['each', 'Challenge Each Other'], ['move', 'Make a Move'], ['all', 'All Couples Challenges']], cp.tab).replaceAll('data-act="cc-set"', 'data-act="cp-set"');
+  let body = '', list = [];
+  if (cp.tab === 'each') {
+    const kinds = Object.keys(cp.data.kinds).filter((k) => !CP_KIND_CAT[k] || cpShown(CP_KIND_CAT[k], cp));
+    body = kinds.map((k) => { const items = cp.data.each.filter((x) => x.kind === k); return `<h3 class="cc-h">${hubArt(CP_KIND_ART[k], 'cc-h-art')}${esc(cp.data.kinds[k])}</h3><div class="cc-list">${items.map((x) => { list.push({ type: 'each', item: x, art: x.art, sent: x.art || CP_KIND_ART[x.kind] }); return cpRow(x, x.art, x.text, list.length - 1); }).join('')}</div>`; }).join('');
+  } else if (cp.tab === 'move') {
+    const moods = CP_MOODS.filter(([m]) => m !== 'bolder' || cpShown('A Little Bolder', cp));
+    if (!moods.some(([m]) => m === cp.mood)) cp.mood = moods[0][0];
+    const chips = `<div class="cc-chips">${moods.map(([m, w]) => `<button type="button" class="cc-chip${cp.mood === m ? ' is-on' : ''}" data-act="cp-set" data-k="mood" data-v="${m}">${hubArt(`couples-mood-${m}`, 'cc-chip-art')}${esc(w)}</button>`).join('')}</div>`;
+    const items = cp.data.ideas.filter((x) => x.mood === cp.mood);
+    body = `<p class="cc-p">Pick a mood, get an idea, send it.</p>${chips}<div class="cc-list">${items.map((x) => { list.push({ type: 'move', item: x, art: `couples-mood-${x.mood}`, sent: CP_MOOD_SENT[x.mood] }); return cpRow(x, '', x.idea, list.length - 1); }).join('')}</div>`;
+  } else {
+    const cats = CP_CATS.filter((c) => cpShown(c, cp));
+    if (!cats.includes(cp.cat)) cp.cat = cats[0];
+    const chips = `<div class="cc-chips">${cats.map((c) => `<button type="button" class="cc-chip${cp.cat === c ? ' is-on' : ''}" data-act="cp-set" data-k="cat" data-v="${esc(c)}">${hubArt(CP_CAT_ART[c], 'cc-chip-art')}${esc(c)}</button>`).join('')}</div>`;
+    const items = cp.data.all.filter((x) => x.category === cp.cat);
+    body = `${chips}<div class="cc-list">${items.map((x) => { list.push({ type: 'all', item: x, art: CP_CAT_ART[x.category], sent: CP_CAT_ART[x.category] }); return cpRow(x, CP_CAT_ART[x.category], x.details, list.length - 1); }).join('')}</div>`;
+  }
+  cp.list = list;
+  const pair = (cp.status || {}).pair;
+  const head = pair && pair.status === 'active' ? `With ${esc(String(pair.partner_name || 'your partner').split(' ')[0])}.` : 'Pick one and send it to the person you’re with.';
+  return `<section class="side-card cc-card cc-picked">${hubArt('couples-any-two-people', 'cc-big-art')}<div class="cc-row-text"><b>Couples Challenges</b><span>Ideas and Challenges for two people. ${head}</span></div>
+      <button type="button" class="btn btn-sm" data-act="cp-close">Back</button></section>
+    <section class="side-card cc-card">${tabs}${body}</section>`;
+}
+async function cpSend() {
+  const cp = cpState(), p = cp.pick; if (!p || cp.sending) return;
+  const pair = (cp.status || {}).pair, paired = pair && pair.status === 'active';
+  if (!paired && !cp.to) { cp.err = 'Pick who to send it to.'; render(); return; }
+  if (typeof rpc.meCouplesSend !== 'function') { cp.err = 'Reload the page to send from here.'; render(); return; }
+  const kind = p.type === 'move' ? 'move' : 'challenge', title = String(p.item.name).slice(0, 60), details = String(p.item.text || p.item.idea || p.item.details || '').slice(0, 500);
+  cp.sending = true; cp.err = ''; render();
+  try {
+    let r;
+    if (paired && p.type === 'all') r = await rpc.meCouplesStart({ p_slug: p.item.id });
+    else if (paired) r = await rpc.meCouplesSend({ p_kind: kind, p_title: title, p_details: details, p_pic: p.sent });
+    else r = await rpc.meCouplesInviteWith({ p_to: cp.to, p_kind: kind, p_title: title, p_details: details, p_pic: p.sent });
+    if (r && r.ok === false) cp.err = CP_REASONS[r.reason] || 'That didn’t go through. Try again.';
+    else cp.sent = paired ? (p.type === 'all' ? 'Started. It’s in Couples in the app for both of you.' : 'Sent. They’ll see it in the app.') : 'Invite sent. Once they accept, it’s in Couples for both of you.';
+  } catch (e) { cp.err = CP_REASONS[e.code] || e.message || 'That didn’t go through. Try again.'; }
+  cp.sending = false; render();
+}
 function hubCreate() {
+  if (S.cp) return couplesPage();
   const k = ccState(), c = k.pick && ccFind(k.pick);
   if (k.done) return `<section class="side-card cc-card cc-picked">${hubArt('result-goal-reached', 'cc-big-art')}<div class="cc-row-text"><b>${esc(k.done)}</b><span>It started today${k.doneInvited ? ` and ${k.doneInvited} ${k.doneInvited === 1 ? 'person was' : 'people were'} invited` : ''}. It shows under Current Challenges.</span></div>
       <a class="btn btn-sm" href="${esc(hubUrl('friends'))}">Open</a></section>
@@ -1525,6 +1627,7 @@ const CC_ERRORS = { plus_required: 'Challenges with people need InneRISE Plus.',
 async function ccCreate() {
   const k = ccState(), c = ccFind(k.pick); if (!c || k.sending) return;
   const days = ccDays(k, c), title = (k.name || '').trim() || c.t;
+  if (c.own && !(k.name || '').trim()) { k.err = 'Give your Challenge a name.'; render(); return; }
   if (k.together && !k.people.length) { k.err = 'Pick at least one person to invite.'; render(); return; }
   if (c.k === 'st' && c.win && (((k.to - k.from + 1440) % 1440) < 30)) { k.err = 'The phone-free time needs to be at least 30 minutes.'; render(); return; }
   const base = { title, days };
@@ -1771,6 +1874,13 @@ const ACTS = {
   'cc-pick'(el) { ccPick(el.dataset.id); render(); window.scrollTo(0, 0); },
   'cc-change'() { const k = ccState(); S.cc = { view: k.view, q: k.q, f: k.f }; render(); },
   'cc-again'() { S.cc = null; render(); },
+  'cp-open'() { cpState(); render(); window.scrollTo(0, 0); },
+  'cp-close'() { S.cp = null; render(); },
+  'cp-set'(el) { const cp = cpState(); if (el.dataset.k === 'cpTab') cp.tab = el.dataset.v; else cp[el.dataset.k] = el.dataset.v; render(); },
+  'cp-pick'(el) { const cp = cpState(); cp.pick = cp.list[Number(el.dataset.i)]; cp.to = ''; cp.err = ''; cp.sent = ''; render(); window.scrollTo(0, 0); },
+  'cp-back'() { const cp = cpState(); cp.pick = null; cp.err = ''; cp.sent = ''; render(); },
+  'cp-to'(el) { const cp = cpState(); cp.to = cp.to === el.dataset.id ? '' : el.dataset.id; cp.err = ''; render(); },
+  'cp-send'() { cpSend(); },
   'cc-view'(el) { ccState().view = el.dataset.v; render(); },
   'cc-f'(el) { ccState().f = el.dataset.f; render(); },
   'cc-set'(el) { const k = ccState(), f = el.dataset.k, v = el.dataset.v; k[f] = f === 'together' ? v === 'true' : /^(preset|wd)$/.test(f) ? Number(v) : f === 'sMore' ? true : v; if (f === 'sCol' || f === 'sSide') k.sMore = false; k.err = ''; render(); },
