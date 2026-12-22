@@ -738,6 +738,9 @@ export const rpc = {
   chatText: (ch, body) => call('challenge_chat_send_text', { ch, body }),
   chatReact: (message, reaction) => call('challenge_chat_react', { message, reaction: reaction || '' }),
   chatRead: (ch) => call('challenge_chat_mark_read', { ch }),
+  // A Challenge's people with the names the app shows (challenge_details, the app's ConnectChallenges.swift), so a person
+  // who isn't one of my Connections still shows by name, never as "Friend" (Ethan 12-22).
+  challengeDetails: (ch) => call('challenge_details', { ch }),
   challengeRespond: (ch, accept, localDay) => call('challenge_respond', localDay ? { ch, accept, share_progress: true, local_day: localDay } : { ch, accept, share_progress: true }),
   invitePreview: (code_in) => call('org_invite_preview', { code_in }),
   join: (code_in, band, consents) => call('org_join', { code_in, band, consents }),
@@ -904,6 +907,11 @@ async function store(fn) {
 export async function myPhotoUrl(path) {
   if (!path || !client || !client.storage) return null;
   try { const r = await client.storage.from('profile-photos').createSignedUrl(path, 3600); return (r && r.data && r.data.signedUrl) || null; } catch { return null; }
+}
+// A Smack Talk photo or GIF (the app's ChatMedia.swift: private bucket chat-media, members only).
+export async function chatMediaUrl(path) {
+  if (!path || !client || !client.storage) return null;
+  try { const r = await client.storage.from('chat-media').createSignedUrl(path, 3600); return (r && r.data && r.data.signedUrl) || null; } catch { return null; }
 }
 export const logos = {
   upload: (path, file) => store((b) => b.upload(path, file, { upsert: true, contentType: file.type, cacheControl: '60' })),
