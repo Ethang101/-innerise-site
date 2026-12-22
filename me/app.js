@@ -1314,16 +1314,16 @@ const SAMPLE_TEAMS = { 'Plant vs Plant Steps': ['Holland plant', 'Grand Rapids p
   'Grade 3 Steps Relay': ["Mrs. Lee's class", "Mr. Ortiz's class", "Ms. Patel's class", "Mr. Brooks's class"] };
 const SAMPLE_UNIT = { 'District Reading Month': 'minutes read', 'Engineering Stair Climb': 'floors', 'Screen-Free Weekends': 'hours screen-free' };
 function sampleBoard(c) {
-  const teams = SAMPLE_TEAMS[c.name], unit = SAMPLE_UNIT[c.name] || 'steps', n = teams ? teams.length : Math.min(SAMPLE_PEOPLE.length + 1, parseInt(c.who, 10) || 10);
-  const myPlace = teams ? (parseInt((/(\d+)(st|nd|rd|th) of/.exec(c.place) || [])[1], 10) || 2) : Math.min(n, parseInt(c.place, 10) || 3);
+  // 12-22: true places. With more people than we show (41st of 380), the list is the top 15, then the places around you.
+  const teams = SAMPLE_TEAMS[c.name], unit = SAMPLE_UNIT[c.name] || 'steps', N = teams ? teams.length : (parseInt(c.who, 10) || 10);
+  const myPlace = teams ? (parseInt((/(\d+)(st|nd|rd|th) of/.exec(c.place) || [])[1], 10) || 2) : Math.min(N, parseInt(c.place, 10) || 3);
   const base = unit === 'steps' ? 92000 : unit === 'floors' ? 410 : unit === 'minutes read' ? 5200 : 40;
-  const rows = Array.from({ length: n }, (_, i) => ({ place: i + 1, total: Math.round(base * (1 - i * (0.55 / n))) }));
-  let k = 0; rows.forEach((r) => { r.you = r.place === myPlace; r.name = teams ? teams[r.place - 1] : r.you ? 'You' : SAMPLE_PEOPLE[k++ % SAMPLE_PEOPLE.length]; });
-  // Your real place can be past the people shown (41st of 380): keep it true, the last row is you at your real place
-  const real = parseInt(c.place, 10);
-  if (!teams && real > n) { const me = rows[n - 1]; rows.forEach((r) => { r.you = false; }); k = 0; rows.forEach((r) => { r.name = SAMPLE_PEOPLE[k++ % SAMPLE_PEOPLE.length]; }); me.you = true; me.name = 'You'; me.place = real; me.total = Math.round(rows[n - 2].total * 0.9); }
-  if (teams) rows.forEach((r) => { if (r.you) r.name += ' (yours)'; });
-  return { rows, unit, teams: !!teams };
+  const totalAt = (p) => Math.round(base * (1 - (p - 1) * (0.55 / Math.max(N, 2))));
+  let places = Array.from({ length: Math.min(N, 24) }, (_, i) => i + 1);
+  if (!teams && N > 24) { const near = []; for (let p = Math.max(1, myPlace - 3); p <= Math.min(N, myPlace + 3); p++) near.push(p); places = [...new Set([...places.slice(0, 15), ...near])].sort((x, y) => x - y); }
+  let k = 0;
+  const rows = places.map((p) => ({ place: p, total: totalAt(p), you: p === myPlace, name: teams ? teams[p - 1] + (p === myPlace ? ' (yours)' : '') : p === myPlace ? 'You' : SAMPLE_PEOPLE[k++ % SAMPLE_PEOPLE.length] }));
+  return { rows, unit, teams: !!teams, count: N };
 }
 const hsOrd = (n) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 function hubSamplePage(c) {
@@ -1333,8 +1333,8 @@ function hubSamplePage(c) {
   const days = Math.max(1, parseInt((/Day (\d+)/.exec(c.who + ' ' + (c.left || '')) || [])[1], 10) || 21);
   const pod = (r, h) => r ? `<button type="button" class="hs-pod hs-pod-${r.place}${r.you ? ' mine' : ''}" data-act="hs-open" data-v="${r.place}">
       ${place(r.place)}<span class="adv-face hs-face">${initial(r.name)}</span><b>${esc(r.name)}</b><span>${num(r.total)} ${u}</span><i style="height:${h}px"></i></button>` : '';
-  const mi = rows.indexOf(mine), ahead = mi > 0 ? rows[mi - 1] : null, behind = mi >= 0 ? rows[mi + 1] : null, gapRow = mine && mi > 0 && mine.place - rows[mi - 1].place > 1;
-  const you = mine ? `<div class="hs-you"><div class="hs-you-place"><small>Your place</small><b>${mine.place}<sup>${hsOrd(mine.place)}</sup></b><small>of ${esc(String(parseInt(c.who, 10) || rows.length))}</small></div>
+  const mi = rows.indexOf(mine), ahead = mi > 0 ? rows[mi - 1] : null, behind = mi >= 0 ? rows[mi + 1] : null, gapRow = false;
+  const you = mine ? `<div class="hs-you"><div class="hs-you-place"><small>Your place</small><b>${mine.place}<sup>${hsOrd(mine.place)}</sup></b><small>of ${num(b.count)}</small></div>
       <div class="hs-you-facts">${ahead ? (gapRow ? `<div><b>${num(ahead.total - mine.total)} ${u}</b> to reach ${ahead.place}${hsOrd(ahead.place)} place</div>` : `<div><b>${num(ahead.total - mine.total)} ${u}</b> to pass ${esc(ahead.name)}</div>`) : '<div><b>You lead</b></div>'}
       ${mine !== lead ? `<div><b>${num(lead.total - mine.total)} ${u}</b> behind the leader</div>` : ''}
       ${behind ? `<div><b>${num(mine.total - behind.total)} ${u}</b> ahead of ${esc(behind.name)}</div>` : ''}</div>
@@ -1359,7 +1359,7 @@ function hubSamplePage(c) {
       <p>${esc([c.left, c.who].filter(Boolean).join(' · '))}</p></div></div>
       ${hubBar(c.pct)}<div class="hub-ch-foot"><span>${esc(c.place || '')}</span><b>${c.pct}%</b></div>
       <div class="hs-podium">${pod(rows[1], 54)}${pod(rows[0], 78)}${pod(rows[2], 38)}</div>${you}</section>
-    ${hubSec(b.teams ? `All ${rows.length}` : `Everyone in it · ${rows.length}${parseInt(c.who, 10) > rows.length ? ` of ${c.who}` : ''}`,
+    ${hubSec(b.teams ? `All ${rows.length}` : `Everyone in it · ${num(b.count)} ${b.count === 1 ? 'person' : 'people'}`,
       `<div class="ff-card hs-list"><div class="hs-tools"><div class="hs-segs">${seg}</div><input type="search" class="hs-q" data-hs-q placeholder="Find a name" value="${esc(S.hsQ || '')}"></div>
       ${list.length ? list.map((r, i) => (i && r.place - list[i - 1].place > 1 ? '<div class="hs-gap">⋯</div>' : '') + row(r)).join('') : '<p class="hub-note">No one by that name.</p>'}</div>`)}`;
 }
@@ -1998,7 +1998,7 @@ const ACTS = {
     }
     el.disabled = true;
     try {
-      const maps = await import('./maps/host.js?v=zo1222b');
+      const maps = await import('./maps/host.js?v=zo1222c');
       const home = S.adventures || {};
       const code = typeof home.home_region === 'string' ? home.home_region : null;
       const region = code ? (home.regions || []).find((g) => g && g.code === code) || { code } : null;
