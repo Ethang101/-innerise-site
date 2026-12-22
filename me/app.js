@@ -11,7 +11,7 @@ import * as API from '../dashboard/api.js?v=api1222a'; // optional parts: an old
 import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222a';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
-import { art, challengeArt, adventureArt, statArt } from './art.js';
+import { art, challengeArt, adventureArt, statArt } from './art.js?v=set1222';
 import { PACKS as MAP_PACKS } from './maps/adventure-data.js?v=maps1219';
 
 const app = document.getElementById('app');
@@ -268,7 +268,7 @@ function view() {
 function shell(here, content) {
   const child = S.role === 'child';
   const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['challenges', 'trophy', 'Challenges & Adventures', 'challenge-steps'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'],
-    ['join', 'ticket', 'Join an Organization', 'org-location']];
+    ['join', 'ticket', 'Join an Organization', 'org-location'], ['account', 'gear', 'Settings', 'settings-gear']];
   const who = { email: S.user ? S.user.email : '', name: firstName(), photo: S.photo, orgs: runs(), staff: S.staff, child, here: here === 'home' ? 'me' : here, icon };
   const menu = accountMenu(who);
   const switcher = dashSwitcher(who);
