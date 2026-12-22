@@ -571,3 +571,6 @@ a.mc-day-link:hover { text-decoration: underline; }
 .adv-row-who { flex: 1; min-width: 0; }
 /* refusals in Me: plain coloured text, no box or outline */
 .adv-start .form-error, .adv-row .form-error, .adv-invite .form-error, .globe-text .form-error { border: 0; background: none; box-shadow: none; padding: 0; color: var(--danger); font-weight: 600; }
+/* No map yet (Ethan 12-21 7:27 PM): greyed out, not startable. */
+.adv-pick-soon { cursor: default; opacity: .45; filter: grayscale(1); }
+.adv-pick-soon:hover { background: inherit; }

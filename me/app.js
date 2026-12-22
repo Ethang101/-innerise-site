@@ -138,18 +138,19 @@ let asking = null;
 function needPart() {
   const s = section();
   if (S.role === 'child' || S.partError) return;
-  const want = s === 'stats' ? ['stats'] : s === 'adventures' ? ['adventures'] : s === 'home' ? ['stats', 'adventures'] : [];
+  const hub = s === 'challenges' || s === 'adventures';
+  const want = s === 'stats' ? ['stats'] : hub ? ['adventures'] : s === 'home' ? ['stats', 'adventures'] : [];
   for (const key of want) {
     if (S[key] || asking === key) continue;
     asking = key;
     (key === 'stats' ? rpc.myStats() : rpc.adventures())
       .then((v) => { S[key] = key === 'adventures' ? withTemplates(v || {}) : v || {}; if (key === 'adventures') setWorldProgress(S[key].mine || []); })
-      .catch((e) => { if (s !== 'home') S.partError = e.message || "We couldn't load this. Please try again."; else S[key] = {}; })
+      .catch((e) => { if (s !== 'home' && s !== 'challenges') S.partError = e.message || "We couldn't load this. Please try again."; else S[key] = {}; })
       .finally(() => { asking = null; render(); });
     return;
   }
-  if (s === 'home' || s === 'challenges') needStandings();
-  if (s === 'challenges') { needChallengeHistory(); needChats(); for (const c of ((S.overview || {}).challenges || [])) if (!invitedTo(c) && c.status === 'active') needDays(c.id); }
+  if (s === 'home' || hub) needStandings();
+  if (hub) { needChallengeHistory(); if (param('ch')) needChats(); for (const c of ((S.overview || {}).challenges || [])) if (!invitedTo(c) && c.status === 'active') needDays(c.id); }
 }
 // One Challenge's day-by-day results, read only when its page is open (the app's challenge_days read).
 function needDays(id) {
@@ -256,15 +257,15 @@ function view() {
     return shell('home', childPage());
   }
   const s = section();
-  document.title = `${{ home: 'My InneRISE', challenges: 'Challenges', stats: 'My Stats', adventures: 'Virtual Adventures', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
-  const page = { join: joinPage, account: accountPage, stats: statsPage, adventures: adventuresPage, challenges: challengesPage }[s] || homePage;
-  return shell(s, page());
+  document.title = `${{ home: 'My InneRISE', challenges: 'Challenges & Adventures', stats: 'My Stats', adventures: 'Challenges & Adventures', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
+  const page = { join: joinPage, account: accountPage, stats: statsPage, adventures: hubPage, challenges: hubPage }[s] || homePage;
+  return shell(s === 'adventures' ? 'challenges' : s, page());
 }
 
 function shell(here, content) {
   const child = S.role === 'child';
-  const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['challenges', 'trophy', 'Challenges', 'challenge-steps'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'],
-    ['adventures', 'map', 'Virtual Adventures', 'adventure-around_the_world'], ['join', 'ticket', 'Join an Organization', 'org-location']];
+  const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['challenges', 'trophy', 'Challenges & Adventures', 'challenge-steps'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'],
+    ['join', 'ticket', 'Join an Organization', 'org-location']];
   const who = { email: S.user ? S.user.email : '', name: firstName(), photo: S.photo, orgs: runs(), staff: S.staff, child, here: here === 'home' ? 'me' : here, icon };
   const menu = accountMenu(who);
   const switcher = dashSwitcher(who);
@@ -514,11 +515,11 @@ function chatBlock(c) {
 
 // The personal Challenges page (Ethan 12-19 10:58 AM: "we should have all the challenges in here"): invitations to answer,
 // every running Challenge with its full standings, What's at Stake owed and won, Rivalry History, and finished Challenges.
-const challengeUrl = (id) => `${sectionUrl('challenges')}#ch-${encodeURIComponent(id)}`;
+const challengeUrl = (id) => withDemo(`./?section=challenges&ch=${encodeURIComponent(id)}`);
 // One Challenge, opened from its card: the card with everyone's standings and Smack Talk, then every day of the Challenge
 // with each person's number (or kept / missed for a Challenge you check off).
 function challengeDetail(c) {
-  const back = `<a class="ch-back" href="${esc(sectionUrl('challenges'))}">‹ Challenges</a>`;
+  const back = `<a class="ch-back" href="${esc(hubUrl('friends'))}">‹ Friends &amp; Family</a>`;
   if (!c) return `${back}${pageHead('Challenge', '')}<section class="glass card"><p>This Challenge isn't in your list any more.</p></section>`;
   return `${back}${pageHead(c.title, leftWords(c))}<div class="ch-detail">${challengeCard(c)}${daysBlock(c)}</div>`;
 }
@@ -966,8 +967,13 @@ function advStartPanel() {
   const close = '<button type="button" class="btn adv-start-x" data-act="adv-start-close">Cancel</button>';
   if (!k.tid) {
     const list = advTemplates().filter((t) => !(t.id === 'around_the_world' && mine.some((r) => advTid(r) === 'around_the_world')));
-    const tile = (t) => `<button type="button" class="adv-pick" data-act="adv-start-pick" data-tid="${esc(t.id)}">${art(adventureArt(t), 'adv-pick-art')}
-      <span class="adv-pick-text"><b>${esc(String(t.title).replace(/:.*$/, ''))}</b><small>${esc(measureText(t.measure, Number(t.target) || 0, false))}</small></span></button>`;
+    // No map yet = greyed out, can't be started (Ethan 12-21 7:27 PM). Anyone already on one keeps it.
+    const ready = (t) => t.id === 'around_the_world' || !!MAP_PACKS[t.id];
+    const tile = (t) => ready(t) ? `<button type="button" class="adv-pick" data-act="adv-start-pick" data-tid="${esc(t.id)}">${art(adventureArt(t), 'adv-pick-art')}
+      <span class="adv-pick-text"><b>${esc(String(t.title).replace(/:.*$/, ''))}</b><small>${esc(measureText(t.measure, Number(t.target) || 0, false))}</small></span></button>`
+      : `<div class="adv-pick adv-pick-soon" aria-disabled="true">${art(adventureArt(t), 'adv-pick-art')}
+      <span class="adv-pick-text"><b>${esc(String(t.title).replace(/:.*$/, ''))}</b><small>Map coming soon</small></span></div>`;
+    list.sort((a, b) => Number(ready(b)) - Number(ready(a)));
     const groups = [['Around the World', list.filter((t) => t.id === 'around_the_world')], ['Trails and routes', list.filter((t) => t.id !== 'around_the_world' && !isClimbT(t))],
       ['Mountains', list.filter(isClimbT)]].filter(([, l]) => l.length);
     return `<section class="side-card adv-start"><div class="adv-start-head"><h2>Start an adventure</h2>${close}</div>
@@ -1049,13 +1055,115 @@ async function advChange(run, how) {
   }
   render();
 }
-function adventuresPage() {
+// Challenges & Adventures (Ethan 12-21 7:25 PM: "Let's go with this look for the website"): the approved 7-20PM test layout,
+// on the account's real data only. Sponsored, Workplace and School appear only once real ones exist (none are fed to the website yet).
+// Pictures art.js doesn't list yet (art.js is cached without a version, so it isn't changed here).
+const hubArt = (n, cls) => art(n, cls) || `<img class="art ${cls}" src="${new URL(`../assets/app-art/${n}.webp`, import.meta.url).href}" alt="" loading="lazy" decoding="async">`;
+const HUB_TABS = [['overview', 'Overview', 'nav-goals'], ['adventures', 'My Adventures', 'adventure-around_the_world'],
+  ['friends', 'Friends & Family', 'people-contacts'], ['completed', 'Completed', 'result-prize']];
+const hubTab = () => (section() === 'adventures' ? 'adventures' : HUB_TABS.some(([k]) => k === param('tab')) ? param('tab') : 'overview');
+const hubUrl = (t) => (t === 'adventures' ? sectionUrl('adventures') : withDemo(`./?section=challenges${t === 'overview' ? '' : `&tab=${t}`}`));
+function hubData() {
+  const all = ((S.overview || {}).challenges || []).filter((c) => c.status !== 'declined');
+  const invites = all.filter(invitedTo);
+  const running = all.filter((c) => !invitedTo(c));
+  const mine = ((S.adventures || {}).mine || []).filter((r) => r.template);
+  const going = mine.filter((r) => !r.completed_on && ['active', 'paused'].includes(r.status));
+  const advDone = mine.filter((r) => r.completed_on);
+  const past = ((S.past || {}).past || []).filter((r) => r && r.title);
+  return { invites, running, going, advDone, past, count: { adventures: going.length, friends: invites.length + running.length, completed: past.length + advDone.length } };
+}
+function hubCh(c) {
+  const st = S.standings[c.id] || {}, me = ((S.overview || {}).me || {}).user_id, rows = st.rows || [];
+  const mineRow = rows.find((r) => r.user_id === me);
+  const days = Number(c.days) || 0, dayN = c.starts_on ? Math.max(1, 1 - daysFrom(c.starts_on)) : 0;
+  const pct = days && dayN ? Math.min(100, (Math.min(dayN, days) / days) * 100) : 0;
+  const m = MEASURE[realMeasure(c)] || '';
+  const sub = [m ? m.charAt(0).toUpperCase() + m.slice(1) : '', rows.length > 1 ? `${rows.length} people` : ''].filter(Boolean).join(' · ');
+  const where = mineRow && rows.length > 1 ? `${ord(mineRow.place)} of ${rows.length}` : '';
+  return `<a class="hub-ch" href="${esc(challengeUrl(c.id))}">${art(challengeArt(c), 'hub-ch-art')}<div class="hub-ch-main">
+    <div class="hub-ch-top"><h3>${esc(c.title)}</h3><span class="hub-left">${esc(leftWords(c))}</span></div>
+    <div class="hub-ch-sub">${esc(sub)}</div>
+    <div class="track"><span style="width:${Math.max(1, pct).toFixed(1)}%"></span></div>
+    <div class="hub-ch-foot"><span class="${mineRow && mineRow.place === 1 && rows.length > 1 ? 'hub-lead' : ''}">${esc(where)}</span><b>${days && dayN ? `Day ${Math.min(dayN, days)} of ${days}` : ''}</b></div></div></a>`;
+}
+const hubSec = (title, body, right = '') => `<section class="hub-sec"><div class="hub-sec-head"><h2 class="group-title">${esc(title)}</h2>${right}</div>${body}</section>`;
+const hubAll = (t, n) => `<a class="hub-link" href="${esc(hubUrl(t))}">View all ${n}</a>`;
+const endSoon = (list) => [...list].sort((a, b) => (a.ends_on ? daysFrom(a.ends_on) : 999) - (b.ends_on ? daysFrom(b.ends_on) : 999));
+function hubOverview(d) {
+  const top = { adventures: d.going.map((r) => String(r.template.title).replace(/:.*$/, '')).filter((x, i, a) => a.indexOf(x) === i),
+    friends: endSoon(d.running).map((c) => c.title), completed: [...d.past.map((r) => r.title), ...d.advDone.map((r) => String(r.template.title).replace(/:.*$/, ''))] };
+  const tiles = HUB_TABS.filter(([k]) => k !== 'overview').map(([k, w, pic]) => `<a class="hub-tile" href="${esc(hubUrl(k))}">${hubArt(pic, 'hub-tile-art')}<span class="hub-tile-text"><b>${esc(w)}</b>
+    <span class="hub-count">${d.count[k]}<small>${k === 'completed' ? ' finished' : ' going'}</small></span>
+    <span class="hub-top">${top[k].slice(0, 2).map((t) => `<span>${esc(t)}</span>`).join('')}</span></span></a>`).join('');
+  const soon = endSoon(d.running).slice(0, 3);
+  const n = d.count.adventures + d.running.length;
+  return `<p class="hub-hello">${firstName() ? `Hi ${esc(firstName())}. ` : ''}You have <b>${n}</b> going right now.</p>
+    <div class="hub-tiles" style="--n:3">${tiles}</div>
+    ${d.invites.length ? hubSec('Invitations', `<div class="mc-grid">${d.invites.map(challengeCard).join('')}</div>`) : ''}
+    ${soon.length ? hubSec('Ending soon', `<div class="hub-grid">${soon.map(hubCh).join('')}</div>`, hubAll('friends', d.running.length)) : ''}
+    ${d.going.length ? hubSec('My Adventures', adventuresPage('preview'), hubAll('adventures', d.count.adventures)) : ''}`;
+}
+function hubFriends(d) {
+  const q = (S.hubSearch || '').toLowerCase();
+  const list = endSoon(d.running).filter((c) => !q || String(c.title).toLowerCase().includes(q));
+  const h = S.past || {}, wait = !S.past ? '<p class="ch-wait">Loading…</p>' : '';
+  const owed = (h.owed || []).filter((x) => x && x.stake).sort((x, y) => (x.done_at ? 1 : 0) - (y.done_at ? 1 : 0));
+  const rivals = (h.rivals || []).filter((r) => r && r.user_id);
+  return `${d.invites.length ? hubSec('Invitations', `<div class="mc-grid">${d.invites.map(challengeCard).join('')}</div>`) : ''}
+    ${hubSec('Going now', (d.running.length > 6 ? `<div class="hub-tools"><input type="search" class="hub-search" data-hub-search placeholder="Search ${d.running.length}" value="${esc(S.hubSearch || '')}"></div>` : '')
+      + (list.length ? `<div class="hub-grid">${list.map(hubCh).join('')}</div>` : `<p class="hub-empty">${d.running.length ? 'Nothing matches.' : 'No Challenges going right now. Start one in the InneRISE app.'}</p>`))}
+    ${hubSec("What's at Stake", wait || (owed.length ? `<div class="glass card ch-list">${owed.slice(0, S.allStakes ? 999 : 8).map((x) => `<div class="ch-row">${art('rewards-my-rewards', 'ch-art')}
+      <div class="ch-text"><div class="ch-name">${esc(x.stake)}</div><div class="ch-sub">${esc([stakeWho(x), x.title].filter(Boolean).join(' · '))}</div></div>
+      <span class="ch-state${x.done_at ? ' done' : ''}">${x.done_at ? 'Done' : 'Open'}</span></div>`).join('')}${owed.length > 8 && !S.allStakes ? `<button type="button" class="ch-more" data-act="stakes-all">Show all ${owed.length}</button>` : ''}</div>`
+      : '<p class="hub-empty">Nothing owed or won yet.</p>'))}
+    ${hubSec('Rivalry History', wait || (rivals.length ? `<div class="glass card ch-list">${rivals.map((r) => {
+      const st = r.streak && r.streak.count ? (r.streak.who === 'me' ? `You've won ${r.streak.count} in a row` : `${esc(r.name)} has won ${r.streak.count} in a row`) : '';
+      return `<div class="ch-row"><span class="face">${initial(r.name)}</span>
+        <div class="ch-text"><div class="ch-name">You vs ${esc(r.name || 'Someone')}</div><div class="ch-sub">${esc(`${r.together || 0} together`)}${st ? ` · ${st}` : ''}</div></div>
+        <div class="ch-score"><b>${num(r.my_wins || 0)}</b><span>–</span><b>${num(r.their_wins || 0)}</b>${r.ties ? `<small>${num(r.ties)} tied</small>` : ''}</div></div>`;
+    }).join('')}</div>` : '<p class="hub-empty">Finish a Challenge with someone and your record shows here.</p>'))}`;
+}
+function hubCompleted(d) {
+  const OUT = { finished: 'Finished', ended_early: 'Ended early', cancelled: 'Cancelled' };
+  const f = S.hubFilter || 'all';
+  const items = [...d.past.map((r) => ({ cat: 'challenges', pic: 'challenge-steps', name: r.title, when: r.ends_on, medal: r.my_place >= 1 && r.my_place <= 2 ? ['gold', 'silver'][r.my_place - 1] : '',
+      result: [r.my_place && r.people ? `${ord(r.my_place)} of ${r.people}` : OUT[r.outcome] || 'Finished', r.winners && r.my_place !== 1 ? `Won by ${r.winners}` : ''].filter(Boolean).join(' · ') })),
+    ...d.advDone.map((r) => ({ cat: 'adventures', pic: adventureArt(r.template), name: String(r.template.title).replace(/:.*$/, ''), when: r.completed_on, medal: '',
+      result: `Finished · ${measureText(r.template.measure, Number(r.template.target) || 0, false)}` }))]
+    .sort((a, b) => String(b.when || '').localeCompare(String(a.when || '')));
+  if (!S.past) return '<p class="ch-wait">Loading…</p>';
+  if (!items.length) return '<p class="hub-empty">Finished Challenges and adventures show here.</p>';
+  const cats = [['all', 'All'], ['adventures', 'Adventures'], ['challenges', 'Challenges']].filter(([k]) => k === 'all' || items.some((x) => x.cat === k));
+  const list = items.filter((x) => f === 'all' || x.cat === f);
+  return `${cats.length > 2 ? `<div class="hub-chips">${cats.map(([k, w]) => `<button type="button" class="hub-chip${f === k ? ' is-on' : ''}" data-act="hub-filter" data-f="${k}">${w}</button>`).join('')}</div>` : ''}
+    <div class="side-card hub-rows hub-done">${list.map((x) => `<div class="hub-row">${art(x.pic, 'hub-row-art')}<div class="hub-row-name"><b>${esc(x.name)}</b><small>${x.cat === 'adventures' ? 'Adventure' : 'Challenge'}</small></div>
+      <span class="hub-row-place ${x.medal ? `hub-${x.medal}` : ''}">${x.medal ? hubArt('result-leader', 'hub-medal') : ''}${esc(x.result)}</span><span class="hub-left">${esc(x.when ? dateWord(String(x.when).slice(0, 10)) : '')}</span></div>`).join('')}</div>`;
+}
+function hubPage() {
+  const chId = param('ch');
+  if (chId && section() === 'challenges') return challengeDetail(((S.overview || {}).challenges || []).find((c) => String(c.id) === chId));
+  const tab = hubTab(), d = hubData();
+  const canStart = !!rpc.adventureStart && S.role !== 'child';
+  const t = HUB_TABS.find(([k]) => k === tab);
+  const body = tab === 'adventures' ? adventuresPage(true) : tab === 'friends' ? hubFriends(d) : tab === 'completed' ? hubCompleted(d) : hubOverview(d);
+  const navBtn = (cls) => ([k, w, pic]) => `<a class="${cls}-btn${k === tab ? ' is-on' : ''}" href="${esc(hubUrl(k))}"${k === tab ? ' aria-current="page"' : ''}>${hubArt(pic, `${cls}-art`)}<span>${esc(cls === 'hx-mnav' ? w.replace('Friends & Family', 'Friends').replace('My Adventures', 'Adventures') : w)}</span>${cls === 'hub-nav' && k !== 'overview' ? `<small>${d.count[k]}</small>` : ''}</a>`;
+  return `<div class="hub-shell"><header class="page-head hub-head"><div class="page-head-text"><h1 class="page-title">Challenges &amp; Adventures</h1></div>
+      ${canStart && !S.advStart ? `<a class="btn stat-edit" href="${esc(withDemo('./?section=adventures&start=1'))}">Start an adventure</a>` : ''}</header>
+    ${S.note ? `<p class="form-error" role="alert">${esc(S.note)}</p>` : ''}
+    <div class="hub-body"><div class="hx-mnav" style="--m:4">${HUB_TABS.map(navBtn('hx-mnav')).join('')}</div>
+      <nav class="hub-nav" aria-label="Challenges and adventures">${HUB_TABS.map(navBtn('hub-nav')).join('')}</nav>
+      <div class="hub-main"><h2 class="hub-h2">${esc(t[1])}</h2>${body}</div></div></div>`;
+}
+
+function adventuresPage(embed) {
   const canStart = !!rpc.adventureStart && S.role !== 'child';
   if (canStart && param('start') && !S.advStart && !S.advStartSeen) { S.advStartSeen = true; S.advStart = { tid: null, mode: 'solo', people: [], label: '', late: 'from_start', days: 0 }; }
-  const head = `<header class="page-head"><div class="page-head-text"><h1 class="page-title">Virtual Adventures</h1>
+  const head = embed ? (S.advFlash ? `<p class="adv-flash" role="status">${esc(S.advFlash)}</p>` : '') + advStartPanel() : `<header class="page-head"><div class="page-head-text"><h1 class="page-title">Virtual Adventures</h1>
     <p class="page-sub">Your adventures, with the same progress as the InneRISE app.</p></div>
     ${S.adventures && !S.partError && canStart && !S.advStart ? '<button type="button" class="btn stat-edit" data-act="adv-start-open">Start an adventure</button>' : ''}</header>`
     + (S.advFlash ? `<p class="adv-flash" role="status">${esc(S.advFlash)}</p>` : '') + advStartPanel();
+  if (embed === 'preview' && (S.partError || !S.adventures)) return '';
   if (S.partError) return head + partError();
   if (!S.adventures) return head + loadingCard();
   const mine = (S.adventures.mine || []).filter((r) => r.template);
@@ -1133,13 +1241,14 @@ function adventuresPage() {
     const t = rs[0].template, best = Math.max(...rs.map(advPct));
     const next = rs.length === 1 ? nextStop(rs[0]) : null, total = Math.min(Number(rs[0].total) || 0, Number(t.target) || Infinity);
     return `<article class="adv-card adv-dest">
-      <div class="adv-top">${progressRing(best, adventureArt(t), 76)}
+      <div class="adv-top">${art(adventureArt(t), 'hub-dest-art')}
         <div class="adv-head"><h3 class="adv-title">${esc(t.title.replace(/:.*$/, ''))}</h3>
           <div class="adv-of">${esc(measureText(t.measure, Number(t.target) || 0, false))}${rs.length > 1 ? ` · ${rs.length} adventures` : ''}</div></div></div>
       ${rs.map((r) => row(r, rs.length > 1)).join('')}
       ${next ? `<div class="adv-foot"><b>Next:</b> ${esc(next.name)} in ${esc(measureText(t.measure, Number(next.at) - total))}</div>` : ''}
     </article>`;
   };
+  if (embed === 'preview') return active.length ? `<div class="adv-grid adv-grid-c">${active.slice(0, 2).map(destCard).join('')}</div>` : '';
   if (!mine.length) {
     return `${head}<section class="side-card empty-big">${art('adventure-around_the_world', 'empty-art')}<p class="empty-title">No adventures yet</p>
       <p class="empty-text">${canStart ? 'Tap Start an adventure to begin one.' : 'Start one in the InneRISE app: Virtual Adventures.'}</p></section>`;
@@ -1149,7 +1258,7 @@ function adventuresPage() {
   return `${head}${filterBar}
     ${active.length ? `<h2 class="group-title hue-sky">In progress</h2><div class="adv-grid adv-grid-c">${active.map(destCard).join('')}</div>` : ''}
     ${pausedG.length ? `<h2 class="group-title">Paused</h2><div class="adv-grid adv-grid-c">${pausedG.map(destCard).join('')}</div>` : ''}
-    ${finished.length ? `<h2 class="group-title hue-mint">Completed</h2><div class="adv-grid adv-grid-c">${byDest(finished).map(destCard).join('')}</div>` : ''}`;
+    ${finished.length && !embed ? `<h2 class="group-title hue-mint">Completed</h2><div class="adv-grid adv-grid-c">${byDest(finished).map(destCard).join('')}</div>` : ''}`;
 }
 
 function joinPage() {
@@ -1234,6 +1343,7 @@ function accountPage() {
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
   'stakes-all'() { S.allStakes = true; render(); },
+  'hub-filter'(el) { S.hubFilter = el.dataset.f; render(); },
   'chat-open'(el) { const k = S.chat[el.dataset.ch]; if (!k) return; k.open = !k.open; if (k.open && !k.read) { k.read = true; rpc.chatRead(el.dataset.ch).catch(() => {}); } if (k.open && k.sum) k.sum.unread = 0; render(); },
   'day-pick'(el) { S.dayPick = S.dayPick || {}; const c = el.dataset.ch, i = Number(el.dataset.i), cur = S.dayPick[c];
     S.dayPick[c] = cur && cur.u === el.dataset.u && cur.i === i ? null : { u: el.dataset.u, i }; render(); },
@@ -1273,7 +1383,7 @@ const ACTS = {
   'adv-start-open'() { S.advFlash = null; S.advMenu = {}; S.advStart = { tid: null, mode: 'solo', people: [], label: '', late: 'from_start', days: 0 }; render(); window.scrollTo(0, 0); },
   'adv-start-close'() { S.advStart = null; render(); },
   'adv-start-back'() { S.advStart = { ...S.advStart, tid: null, problem: null, switchTo: null }; render(); },
-  'adv-start-pick'(el) { S.advStart = { ...S.advStart, tid: el.dataset.tid, mode: 'solo', people: [], problem: null, switchTo: null }; render(); window.scrollTo(0, 0); },
+  'adv-start-pick'(el) { if (el.dataset.tid !== 'around_the_world' && !MAP_PACKS[el.dataset.tid]) return; S.advStart = { ...S.advStart, tid: el.dataset.tid, mode: 'solo', people: [], problem: null, switchTo: null }; render(); window.scrollTo(0, 0); },
   'adv-start-way'(el) { S.advStart.mode = el.dataset.mode; S.advStart.problem = null; S.advStart.switchTo = null; render(); },
   'adv-start-person'(el) { S.advStart.people = toggleIn(S.advStart.people, el.dataset.uid); render(); },
   'adv-start-late'(el) { S.advStart.late = el.dataset.v; render(); },
@@ -1357,6 +1467,11 @@ app.addEventListener('submit', async (e) => {
     const box = app.querySelector(`[data-chat-input="${CSS.escape(id)}"]`); if (box) box.focus();
   }
 });
+app.addEventListener('input', (e) => {
+  if (!e.target.matches('[data-hub-search]')) return;
+  S.hubSearch = e.target.value; const pos = e.target.selectionStart; render();
+  const b = document.querySelector('[data-hub-search]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); }
+});
 app.addEventListener('input', (e) => { if (e.target.matches('[data-adv-label]') && S.advStart) S.advStart.label = e.target.value.slice(0, 40); });
 app.addEventListener('input', (e) => {
   const box = e.target.closest('[data-chat-input]'); if (!box) return;
@@ -1364,7 +1479,7 @@ app.addEventListener('input', (e) => {
 });
 // New Smack Talk while the Challenges page is open: every 20 seconds, never while someone is typing.
 setInterval(() => {
-  if (document.hidden || section() !== 'challenges' || !S.chat) return;
+  if (document.hidden || section() !== 'challenges' || !param('ch') || !S.chat) return;
   const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-chat-input]');
   if (typing) return;
   const ids = Object.keys(S.chat).filter((id) => S.chat[id].sum && !S.chat[id].hidden && !S.chat[id].sending);
