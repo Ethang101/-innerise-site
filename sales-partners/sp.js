@@ -1,7 +1,9 @@
 // Authorized Sales Partner Program: TEST VERSION with made-up data (Ethan 12-22 11:14 AM).
 // Nothing here talks to a server: no real payments, no tax numbers, no binding rates, no billing.
-import { DEMO, connect, auth, rpc } from '../dashboard/api.js?v=api1222f';
-import '../dashboard/world.js'; // the same picture behind the page as My dashboard (12-22 1:17 PM)
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1222f';
+import '../dashboard/world.js';
+import { dashSwitcher, wireAccountMenu, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222f';
+import { icon } from '../dashboard/icons.js'; // the same picture behind the page as My dashboard (12-22 1:17 PM)
 import { PRODUCTS, DEMO_AGREEMENT, STATUSES, VENDORS, APPLICATIONS, DISPUTES, PAYOUT_QUEUE, AUDIT, RESOURCES } from './sp-data.js?v=sp1222c';
 
 const app = document.getElementById('app');
@@ -159,18 +161,32 @@ const VNAV = [['overview', '🏠', 'Overview'], ['leads', '🎯', 'My Leads'], [
 const ART = (n) => `<img class="art nav-art" src="../assets/app-art/${n}.webp" alt="" loading="lazy" decoding="async">`;
 const ME_NAV = [['home', 'Home', 'activity-today'], ['challenges', 'Challenges & Adventures', 'challenge-steps'], ['stats', 'My Stats', 'stat-body-measurements'],
   ['connections', 'Connections', 'grid-connections'], ['join', 'Join an Organization', 'org-location'], ['account', 'Settings', 'settings-gear'], ['partners', 'Sales Partners', 'grid-partners']];
+// The Personal dashboard switcher on top, exactly as on My dashboard (Ethan 12-22 3:01 PM: never a different menu).
+const WHO = { email: '', name: '', photo: '', orgs: [], staff: true, here: 'partners', icon };
+async function loadWho() {
+  try {
+    const ses = await auth.session(); const u = (ses && ses.user) || {};
+    WHO.email = u.email || u.phone || '';
+    const [orgs, ov] = await Promise.all([rpc.mine().catch(() => []), rpc.connectOverview().catch(() => ({}))]);
+    WHO.orgs = (orgs || []).filter((o) => (o.roles || []).length && o.member_status !== 'pending' && ['active', 'pending'].includes(o.status));
+    WHO.name = (ov && ov.me && ov.me.first_name) || '';
+    route();
+    loadMenuLogos(WHO.orgs, { rpc, logos }).then((got) => { if (got) route(); }).catch(() => {});
+  } catch { /* the switcher still shows Personal dashboard */ }
+}
 const meUrl = (id) => (id === 'home' ? '../me/' : `../me/?section=${id}`) ;
 function side(kind, page) {
   const sub = [...ANAV.map(([id, e, n]) => [`#/admin/${id}`, e, n, kind === 'admin' && id === page]), ['#/v/overview', '🤝', 'What a partner sees', kind === 'v']];
   const subHtml = `<div class="nav-sub">${sub.map(([h, e, n, on]) => `<a class="nav-sub-link${on ? ' is-on' : ''}" href="${h}"${on ? ' aria-current="true"' : ''}><span class="nav-sub-emo" aria-hidden="true">${e}</span><span>${esc(n)}</span></a>`).join('')}</div>`;
-  return `<aside class="sidebar" id="sidebar" aria-label="Main"><div class="side-brand"><div class="side-brand-row"><span class="wordmark wordmark-md" aria-label="InneRISE"><span class="w-inne">Inne</span><span class="w-rise">RISE</span></span><button class="icon-btn nav-close" data-act="nav-close" aria-label="Close menu">✕</button></div></div>
+  return `<aside class="sidebar" id="sidebar" aria-label="Main"><div class="side-brand"><div class="side-brand-row"><span class="wordmark wordmark-md" aria-label="InneRISE"><span class="w-inne">Inne</span><span class="w-rise">RISE</span></span><button class="icon-btn nav-close" data-act="nav-close" aria-label="Close menu">${icon('x')}</button></div></div>
+  <div class="side-org">${dashSwitcher(WHO)}</div>
   <nav class="nav" aria-label="Personal dashboard">${ME_NAV.map(([id, label, pic]) => id === 'partners'
-    ? `<a class="nav-link active nav-apart" href="#/admin/invitations" aria-current="page">${ART(pic)}<span>${esc(label)}</span></a>${subHtml}`
-    : `<a class="nav-link" href="${meUrl(id)}">${ART(pic)}<span>${esc(label)}</span></a>`).join('')}</nav></aside>`;
+    ? `<a class="nav-link active nav-apart has-sub is-open" href="#/admin/invitations" aria-current="page">${ART(pic)}<span>${esc(label)}</span><span class="nav-chev" aria-hidden="true"></span></a>${subHtml}`
+    : `<a class="nav-link${id === 'challenges' ? ' has-sub' : ''}" href="${meUrl(id)}">${ART(pic)}<span>${esc(label)}</span>${id === 'challenges' ? '<span class="nav-chev" aria-hidden="true"></span>' : ''}</a>`).join('')}</nav></aside>`;
 }
 function meShell(kind, page, body) {
   return `<div class="shell me-shell sp-in-me${S.navOpen ? ' nav-open' : ''}">
-  <header class="topbar"><button class="icon-btn" data-act="nav-toggle" aria-label="Open menu">☰</button><a class="topbar-brand" href="../me/"><span class="wordmark" aria-label="InneRISE"><span class="w-inne">Inne</span><span class="w-rise">RISE</span></span><span class="for-biz">Personal</span></a></header>
+  <header class="topbar"><button class="icon-btn" data-act="nav-toggle" aria-label="Open menu">${icon('menu')}</button><a class="topbar-brand" href="../me/"><span class="wordmark" aria-label="InneRISE"><span class="w-inne">Inne</span><span class="w-rise">RISE</span></span><span class="for-biz">Personal</span></a></header>
   ${side(kind, page)}<div class="scrim" data-act="nav-close"></div>
   <main class="main" id="main"><div class="content sp-content"><p class="sp-test">Test version with sample data. Nothing here is live, no payments are made, and the commission rates shown are an example only, not approved.</p>
   ${S.flash ? `<div class="flash">${esc(S.flash)}</div>` : ''}${body}</div></main></div>`;
@@ -443,7 +459,7 @@ async function allowed() {
   try { await connect(); const ses = await auth.session(); if (!ses) return 'signin'; return (await rpc.isStaff()) === true; } catch { return false; }
 }
 allowed().then((ok) => {
-  if (ok === true) { route(); return; }
+  if (ok === true) { route(); wireAccountMenu(); loadWho(); return; }
   app.innerHTML = `<header class="top"><a class="logo" href="../index.html"><img src="../assets/img/innerise-icon.png" alt=""><span>Inne<b>RISE</b></span></a></header>
   <main><section class="glass section" style="max-width:560px;margin:60px auto 0;text-align:center"><p style="font-size:40px">🔒</p><h2>This page isn't available</h2>
   <p class="sub" style="margin-top:8px">${ok === 'signin' ? 'Sign in to your InneRISE account first, then come back to this page.' : 'It is only open to invited accounts.'}</p>

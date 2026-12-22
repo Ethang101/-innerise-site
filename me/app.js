@@ -319,7 +319,7 @@ function shell(here, content) {
         ${demoTag()}
       </div>
       ${switcher ? `<div class="side-org">${switcher}</div>` : ''}
-      <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label, pic]) => `<a class="nav-link${id === here ? ' active' : ''}${id === 'partners' ? ' nav-apart' : ''}" href="${esc(id === 'partners' ? '../sales-partners/#/admin/invitations' : sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${art(pic, 'nav-art') || ring(ic, 'sm')}<span>${esc(label)}</span></a>${id === 'challenges' && here === 'challenges' ? hubSubNav() : ''}`).join('')}</nav>
+      <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label, pic]) => `<a class="nav-link${id === here ? ' active' : ''}${id === 'partners' ? ' nav-apart' : ''}${['challenges', 'partners'].includes(id) ? ` has-sub${id === 'challenges' && here === 'challenges' ? ' is-open' : ''}` : ''}" href="${esc(id === 'partners' ? '../sales-partners/#/admin/invitations' : sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${art(pic, 'nav-art') || ring(ic, 'sm')}<span>${esc(label)}</span>${['challenges', 'partners'].includes(id) ? '<span class="nav-chev" aria-hidden="true"></span>' : ''}</a>${id === 'challenges' && here === 'challenges' ? hubSubNav() : ''}`).join('')}</nav>
       ${child ? `<div class="side-foot">${menu}</div>` : ''}
     </aside>
     <div class="scrim" data-act="nav-close"></div>

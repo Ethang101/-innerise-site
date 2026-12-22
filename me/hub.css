@@ -632,3 +632,17 @@ button.ff-back { all: unset; cursor: pointer; font-size: 15px; font-weight: 600;
 .cn-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.38); border-radius: 8px; }
 /* 12-22 1:27 PM (Ethan): Sales Partners on its own, a double space below Settings. */
 .nav-link.nav-apart { margin-top: 36px; }
+
+/* 12-22 3:02 PM (Ethan): a menu that opens must look like one. The parent shows a chevron (right when closed, down when
+   open), and its parts hang underneath it: indented to the parent's words, on a thin guide line, a touch smaller. */
+.nav-link.has-sub { position: relative; }
+.nav-chev { margin-left: auto; width: 8px; height: 8px; flex: none; border-right: 2px solid rgba(255,255,255,.7); border-bottom: 2px solid rgba(255,255,255,.7);
+  transform: rotate(-45deg); transition: transform .2s ease; margin-right: 4px; }
+.nav-link.is-open .nav-chev { transform: rotate(45deg) translate(-2px, -2px); }
+.nav-sub { position: relative; margin: 4px 0 10px 30px !important; padding-left: 12px !important; gap: 2px; }
+.nav-sub::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: rgba(255,255,255,.18); }
+.nav-sub-link { padding: 7px 10px !important; font-size: 14px !important; font-weight: 600; color: rgba(233,241,255,.86) !important; }
+.nav-sub-link.is-on { color: #fff !important; }
+.nav-sub-link { position: relative; }
+.nav-sub-link.is-on::before { content: ''; position: absolute; left: -12px; top: 50%; transform: translateY(-50%); width: 2px; height: 22px; border-radius: 2px; background: #fff; }
+.nav-sub-art { width: 20px !important; height: 20px !important; }
