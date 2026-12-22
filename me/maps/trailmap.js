@@ -235,7 +235,7 @@ function withinArea(center, zoom, pd) {   // the whole screen inside the drawn a
 }
 // Strip maps (every trail but the Appalachian Trail): the land is a band along the trail, so the middle of the screen stays
 // within about a quarter of a screen of the trail line; you can't end up looking at a screen of plain blue (Ethan 12-22).
-function nearTrail(center, zoom) { return holdNear(center, 0.25 * Math.min(innerWidth, innerHeight) / (512 * 2 ** zoom)); }
+function nearTrail(center, zoom) { if (P.wholeZoom == null || zoom <= P.wholeZoom + 0.6) return center; return holdNear(center, 0.25 * Math.min(innerWidth, innerHeight) / (512 * 2 ** zoom)); }
 function withinDetail(center, zoom, pd) { return holdNear(center, detailReach(zoom, center.lat, pd) / (40075016.686 * Math.cos(center.lat * Math.PI / 180))); }
 function holdNear(center, lim) {
   if (routeXY?.id !== P.id) { const a = P.route.coords.map((c) => mxy(c[0], c[1])); routeXY = { id: P.id, a }; }
@@ -891,9 +891,9 @@ async function handle(type, pl) {
     stage(0.45);
     if (fresh) {
       addLayers(); addFlags(); placeStatic(); discovered = -1; stage(0.5);
-      const b = P.terrain.h.bounds; townKey = null; // every map but the Appalachian Trail stops a little past the edge of its land, so nobody drags off into stretched edge
-      // colours (Ethan 12-22 6:38 AM, Pacific Crest Trail panned to Alaska)
-      const mx = P.id === 'appalachian-trail' ? 8 : Math.max(0.3, (b[2] - b[0]) * 0.08), my = P.id === 'appalachian-trail' ? 10 : Math.max(0.3, (b[3] - b[1]) * 0.08);
+      const b = P.terrain.h.bounds; townKey = null; // the map stops well past the land so the whole trail fits when zoomed out; closer in, nearTrail keeps the screen on the land
+      // (Ethan 12-22 6:38 AM: no dragging off into stretched edge colours; 8:17 AM: zoom out to the whole trail)
+      const mx = 8, my = 10;   // wide enough to zoom out to the whole trail (Ethan 12-22 8:17 AM); nearTrail keeps you by the trail
       map.setMaxBounds(P.man.continuous ? [[b[0], b[1]], [b[2], b[3]]] : [[b[0] - mx, b[1] - my], [b[2] + mx, b[3] + my]]);
       // 3D packs set their own camera (tilt, closest zoom); every other pack keeps zoom 13 and a flat, overhead view.
       const cam3d = P.dem ? (P.man.camera || {}) : null;
