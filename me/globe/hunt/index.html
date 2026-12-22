@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data: https://cdn.jsdelivr.net; worker-src 'self' blob:">
+<base href="/me/globe/">
+<title>The Global Treasure Hunt · InneRISE</title><link rel="stylesheet" href="globe.css?v=ctry1222"><link rel="stylesheet" href="site.css?v=back1221"><link rel="stylesheet" href="hunt/hunt.css?v=h1">
+</head><body class="hunt">
+<div id="earth"></div>
+<a class="glass" id="back" href="../?section=adventures" aria-label="Back" title="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+<button class="glass" id="home" aria-label="Back to where I am" title="Back to where I am"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></svg></button>
+<p id="hint"></p>
+<p id="say" role="status">Loading the globe…</p>
+<button class="glass" id="head" aria-expanded="false"><b id="name"></b><span>Around the World</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+<nav class="glass" id="pick" hidden></nav>
+<section class="glass" id="card">
+ <div class="row"><strong></strong><em id="of"></em></div>
+ <div class="bar"><i></i></div>
+ <div id="next"></div>
+ <div class="seg" id="light"><button data-m="live">Live</button><button data-m="day">Day</button><button data-m="night">Night</button></div>
+ <label id="sunrow">Sun <input id="sun" type="range" min="0" max="24" step="0.05"></label>
+ <p id="credit">NASA Earth Observatory · Contains modified Copernicus Sentinel data 2024–2026 · Copernicus DEM © DLR, Airbus · Natural Earth · CesiumJS</p>
+</section>
+<aside class="glass" id="stop" hidden><div><img alt=""><div><b></b><span></span><em></em></div></div><p></p><button>Done</button></aside>
+<script src="hunt/before.js?v=h1"></script>
+<script src="globe.js?v=w1222"></script>
+<script type="module" src="hunt/hunt.js?v=h1"></script>
+</body></html>

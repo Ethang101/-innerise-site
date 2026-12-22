@@ -1,0 +1,92 @@
+/* The Global Treasure Hunt (TEST). Same see-through glass as the globe page (site.css); no outlines, nothing square, plain-text labels. */
+/* the globe's own journey panels stay in the page (globe.js reads them) but are never shown here; the Earth fills the screen */
+body.hunt #head,body.hunt #pick,body.hunt #card,body.hunt #home,body.hunt .flag{visibility:hidden!important;pointer-events:none!important}
+body.hunt #stop{display:none!important}
+body.hunt #earth{top:0!important;left:0!important;width:100%!important;height:100%!important}
+body.hunt #hint{display:none!important}
+
+.hunt .hb{font:400 14px/1.2 Inter,-apple-system,system-ui,sans-serif;color:rgba(255,255,255,.94);border:0;border-radius:14px;padding:9px 14px;cursor:pointer;
+  background:rgba(255,255,255,.07);box-shadow:inset 0 1px 1px rgba(255,255,255,.26),inset 0 -1px 1px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.18);text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.hunt .hb.main{background:rgba(255,255,255,.21);font-weight:500}
+.hunt .hb:disabled{opacity:.45;cursor:default}
+.hunt .hb:active{background:rgba(255,255,255,.26)}
+
+#hhead{position:absolute;z-index:4;left:70px;top:calc(env(safe-area-inset-top,0px) + 8px);width:350px;padding:9px 15px 10px;text-align:left;color:#fff;font:inherit;border:0;cursor:pointer}
+#hhead b{display:block;font-size:17px;font-weight:600;letter-spacing:.01em}
+#hhead span{display:block;font-size:13px;color:#c9d6ea;margin-top:2px}
+#hhead .marks{display:flex;gap:6px;margin-top:8px}
+#hhead .marks i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.18)}
+#hhead .marks i.found{background:#fff}
+#hhead .marks i.current{background:rgba(255,255,255,.55)}
+
+#hbtn{position:absolute;z-index:4;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 8px);width:46px;height:46px;border-radius:14px;padding:0;display:grid;place-items:center;color:#fff;cursor:pointer;border:0}
+#hbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+#hpanel{position:absolute;z-index:4;right:20px;top:calc(env(safe-area-inset-top,0px) + 64px);width:370px;max-height:calc(100vh - 84px);overflow-y:auto;overscroll-behavior:contain;padding:15px 17px 14px;scrollbar-width:none;color:#eef3fb;
+  text-shadow:0 0 5px rgba(5,10,25,.6),0 1px 2px rgba(5,10,25,.5)}
+#hpanel::-webkit-scrollbar{display:none}
+#hpanel[hidden],#hdialog[hidden],#hreveal[hidden],#hsay[hidden]{display:none}
+#hpanel h2{margin:0 0 2px;font-size:19px;font-weight:600}
+#hpanel h3{margin:14px 0 5px;font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#c9d6ea}
+#hpanel p{margin:6px 0;font-size:14.5px;line-height:1.45}
+#hpanel .sub{font-size:13px;color:#c9d6ea;margin:0}
+#hpanel .riddle{font-size:15.5px;line-height:1.5;font-style:italic;color:#fff;margin:10px 0 4px}
+#hpanel ol{margin:4px 0 0;padding-left:20px;font-size:14px;line-height:1.45}
+#hpanel ol li{margin:4px 0}
+#hpanel .next,#hpanel .note{font-size:13px;color:#c9d6ea}
+#hpanel .row{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+#hpanel .row .hb{flex:1;min-width:120px}
+#hpanel .test{margin-top:16px;font-size:12px;color:#b9c7dd}
+#hpanel .test .row .hb{font-size:12.5px;padding:7px 8px;min-width:0}
+#hpanel .credits{margin-top:14px;font-size:10px;line-height:1.35;color:#b9c7dd}
+#hpanel .find{display:flex;gap:12px;align-items:center;margin:10px 0}
+#hpanel .find img{width:96px;height:64px;object-fit:cover;border-radius:10px;flex:none}
+#hpanel .find svg{flex:none}
+#hpanel .find b{display:block;font-size:15px}
+#hpanel .find span{display:block;font-size:12.5px;color:#c9d6ea}
+#hpanel .steps{display:flex;gap:6px;margin:10px 0 4px}
+#hpanel .steps i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.18)}
+#hpanel .steps i.on{background:#fff}
+#hpanel .steps i.now{background:rgba(255,255,255,.55)}
+#hpanel .stepname{font-size:12.5px;color:#c9d6ea;margin:0}
+
+#hcross{position:fixed;z-index:2;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;opacity:.85}
+#hcross[hidden]{display:none}
+#hcross:before,#hcross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 3px rgba(0,0,0,.7);border-radius:1px}
+#hcross:before{left:12px;top:0;width:2px;height:26px}#hcross:after{top:12px;left:0;height:2px;width:26px}
+
+#hlabels{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#hlabels span{position:absolute;left:0;top:0;transform:translate(-50%,-140%);font:600 12.5px/1 Inter,-apple-system,system-ui,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 0 3px rgba(0,0,0,.95),0 1px 2px rgba(0,0,0,.9);transition:opacity .4s}
+
+#hsay{position:absolute;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%);max-width:min(460px,calc(100vw - 28px));padding:11px 16px;font-size:14.5px;line-height:1.4;text-align:center;color:#fff}
+
+#hdialog{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 28px));padding:16px 17px 15px;text-align:center}
+#hdialog p{margin:0 0 4px;font-size:16px;font-weight:600}
+#hdialog span{display:block;font-size:13px;color:#c9d6ea}
+#hdialog .row{display:flex;gap:8px;margin-top:13px}#hdialog .row .hb{flex:1}
+
+#hreveal{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:none;padding:16px 18px 16px;color:#eef3fb;
+  text-shadow:0 0 5px rgba(5,10,25,.6),0 1px 2px rgba(5,10,25,.5)}
+#hreveal::-webkit-scrollbar{display:none}
+#hreveal .pic{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px}
+#hreveal .kicker{margin:12px 0 0;font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#c9d6ea}
+#hreveal h2{margin:2px 0 0;font-size:22px;font-weight:600}
+#hreveal .place{margin:2px 0 0;font-size:14px;color:#c9d6ea}
+#hreveal p{font-size:14.5px;line-height:1.45;margin:10px 0}
+#hreveal .keep{display:flex;gap:14px;align-items:center;margin:12px 0 4px}
+#hreveal .keep b{display:block;font-size:15px}
+#hreveal .keep span{display:block;font-size:13px;color:#c9d6ea}
+#hreveal .row{display:flex;gap:8px;margin-top:14px}#hreveal .row .hb{flex:1}
+#hreveal .medal{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin:6px 0}
+
+body.hunt.busy #hhead,body.hunt.busy #hbtn{opacity:.6}
+
+@media (max-width:699px){
+  #hhead{left:70px;right:70px;width:auto}
+  #hpanel{left:10px;right:10px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-height:52vh;padding:13px 15px 12px}
+  #hsay{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 84px)}
+}
+@media (max-height:520px) and (orientation:landscape){#hpanel{top:10px;max-height:calc(100vh - 20px);width:320px}#hhead{width:270px}}
+
+/* over snow and ice the see-through glass turns pale: the hunt's reading panels keep a little more shade */
+#hpanel,#hreveal,#hdialog,#hsay{background:rgba(6,10,18,.5)!important}
