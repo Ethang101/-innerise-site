@@ -461,3 +461,15 @@ a.hub-tile * { text-decoration: none; }
 .cc-idea strong { font-size: 14.5px; }
 .cc-idea span { font-size: 13px; color: #D7E3F7; line-height: 1.35; }
 .cc-more { justify-self: start; }
+
+/* 12-22 6:41 AM (Ethan): Account settings in the dashboard's own look */
+.acct-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+.acct-grid .cc-list, .acct-row + .acct-row { grid-template-columns: 1fr; }
+section.cc-card > .cc-list:has(.acct-row) { grid-template-columns: 1fr; }
+.acct-row { width: 100%; }
+.acct-row > .btn { margin-left: auto; flex: none; }
+button.acct-row { font: inherit; color: #fff; text-align: left; border: 0; cursor: pointer; }
+.acct-thumb { width: 64px; height: 44px; object-fit: cover; border-radius: 10px; flex: none; }
+.acct-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.acct-head .cc-h { margin: 0; }
+@media (max-width: 760px) { .acct-grid { grid-template-columns: 1fr; } }
