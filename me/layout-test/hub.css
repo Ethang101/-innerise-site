@@ -176,3 +176,47 @@
 .hub-shell .pring-track { fill: none; }
 @media (max-width: 860px) { .hx-mnav { grid-template-columns: repeat(var(--m, 4), minmax(0, 1fr)); } }
 .hub-dest-art { width: 92px; height: 92px; object-fit: contain; flex: none; filter: drop-shadow(0 10px 16px rgba(0,0,0,.4)); }
+
+/* Sponsored: reward rule, registration, sponsor screens */
+.hub-reg { margin: 4px 0 10px; }
+.hub-reg-line { display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; color: var(--quiet); }
+.hub-reg-line b { color: #fff; }
+.hub-reg .track { margin: 6px 0 4px; height: 8px; }
+.track-gold > span { background: linear-gradient(90deg, var(--gold-top), var(--gold-bot)); box-shadow: 0 0 8px rgba(249,211,60,.45); }
+.hub-reg-dates { font-size: 13.5px; color: var(--quiet); }
+.hub-status { font-size: 14px; font-weight: 800; }
+.st-wait { color: var(--gold-top); } .st-ok { color: #9FF0C8; } .st-go { color: var(--sky); }
+.hub-qual::before { content: 'Who earns it: '; }
+.cf-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.cf-form { padding: 24px 26px; color: #fff; }
+.cf-h { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #CFE0FF; margin: 18px 0 10px; }
+.cf-h:first-child { margin-top: 0; }
+.cf { display: block; margin-bottom: 14px; min-width: 0; }
+.cf-l { display: block; font-size: 14.5px; font-weight: 700; margin-bottom: 6px; }
+.cf small { display: block; font-size: 13px; color: var(--quiet); margin-top: 5px; }
+.cf-in { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; height: 44px; border: 0; border-radius: 14px; padding: 0 14px; font: inherit; font-size: 15.5px; color: #fff;
+  background: rgba(4, 18, 40, .55); box-shadow: inset 0 1px 3px rgba(0,0,0,.4); }
+.cf-pick span { margin-left: auto; color: var(--quiet); }
+.cf-art { width: 30px; height: 30px; object-fit: contain; }
+.cf-num { font-size: 18px; font-weight: 800; }
+.cf-mini { display: inline-flex; width: 52px; height: 32px; padding: 0 8px; margin: 0 4px; text-align: center; }
+.cf-date { display: inline-flex; width: 190px; height: 34px; margin: 0 4px; }
+.cf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cf-seg, .cf-rules, .cf-radios { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-seg span, .cf-rule, .cf-radios span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #E9F1FF; background: rgba(255,255,255,.08); }
+.cf-radios { flex-direction: column; align-items: flex-start; }
+.cf-seg .is-on, .cf-rule.is-on, .cf-radios .is-on { color: #fff; background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.1)); box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+.cf-acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.cf-preview { display: grid; gap: 14px; }
+.cf-preview .group-title { margin: 0; }
+.cf-alert { display: flex; gap: 16px; align-items: center; }
+.cf-alert-art { width: 84px; height: 84px; object-fit: contain; flex: none; }
+.cf-alert h3 { margin: 0 0 4px; font-size: 20px; } .cf-alert p { margin: 0; font-size: 15px; color: #E9F1FF; }
+.cf-choice { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.06); margin-bottom: 10px; font-size: 14.5px; color: var(--quiet); }
+.cf-choice b { color: #fff; font-size: 16px; }
+.cf-choice.is-on { background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.07)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+.cf-notice { padding: 18px 20px; color: #fff; } .cf-notice b { font-size: 16.5px; } .cf-notice p { margin: 6px 0 0; font-size: 15px; color: #E9F1FF; line-height: 1.45; }
+@media (max-width: 860px) { .cf-wrap, .cf-row { grid-template-columns: 1fr; } .cf-form { padding: 18px; } }
+.hub-shell .side-card.cf-form, .hub-shell .side-card.cf-notice { background: var(--navy) !important; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 16px 40px rgba(0,8,24,.4) !important; border: 0; }
+.cf-ghost { border: 0; cursor: pointer; font: inherit; font-size: 15px; font-weight: 700; color: #fff; height: 36px; padding: 0 18px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.08)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px rgba(0,10,30,.3); }

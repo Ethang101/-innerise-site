@@ -38,14 +38,22 @@ const SPONSORED = [
   { name: 'Woodland Grill 100-Mile December', art: 'partners-offer', by: 'Woodland Grill', prize: 'Free dinner for two', pct: 44, left: '10 days left', entries: '312 people' },
   { name: 'Newberry Country Club Winter Walk', art: 'activity-golf', by: 'Newberry Country Club', prize: '1 free round of golf', pct: 63, left: '3 weeks left', entries: '88 people' },
 ];
+// Sample sponsored challenges. Reward rule, minimum and dates are each sponsor's own settings (nothing built in).
 const FIND = [
-  { name: 'Woodland Grill Camino Walk', art: 'adventure-camino_de_santiago', by: 'Woodland Grill', len: '500 mi', qualify: 'Everyone who finishes', prize: 'Free dinner for two at the finish', joined: 214, ends: 'Join by Jan 15', near: 'Newberry, MI' },
-  { name: 'Newberry Country Club Kilimanjaro Climb', art: 'mountain-kilimanjaro', by: 'Newberry Country Club', len: '19,341 ft', qualify: 'Top 10 finishers', prize: '1 free round of golf', joined: 88, ends: 'Join by Jan 3', near: 'Newberry, MI' },
-  { name: 'Lakeshore Gym West Highland Way', art: 'adventure-west_highland_way', by: 'Lakeshore Gym', len: '96 mi', qualify: 'First 100 to finish', prize: '1 month free', joined: 156, ends: 'Join by Jan 10', near: 'Marquette, MI' },
-  { name: 'Harbor Bikes Great Divide Ride', art: 'adventure-great_divide_trail', by: 'Harbor Bikes', len: '2,700 mi', qualify: 'Overall winner', prize: 'Free tune-up', joined: 47, ends: 'Join by Feb 1', near: 'Munising, MI' },
-  { name: 'Cedar Credit Union Tour du Mont Blanc', art: 'adventure-tour_du_mont_blanc', by: 'Cedar Credit Union', len: '106 mi', qualify: 'Everyone who finishes', prize: '$25 account bonus', joined: 301, ends: 'Join by Dec 31', near: 'Upper Peninsula' },
-  { name: 'Main St Books Inca Trail', art: 'adventure-inca_trail', by: 'Main St Books', len: '26 mi', qualify: 'Top 25 finishers', prize: '$15 off', joined: 62, ends: 'Join by Jan 8', near: 'Newberry, MI' },
+  { name: 'Woodland Grill Camino Walk', art: 'adventure-camino_de_santiago', by: 'Woodland Grill', near: 'Newberry, MI', len: '500 mi', prize: 'Free dinner for two',
+    rule: 'Everyone who completes it', min: 50, reg: 32, closes: 'January 15', starts: 'January 20', state: 'awaiting' },
+  { name: 'Newberry Country Club Kilimanjaro Climb', art: 'mountain-kilimanjaro', by: 'Newberry Country Club', near: 'Newberry, MI', len: '19,341 ft', prize: '1 free round of golf',
+    rule: 'Top 10 finishers', min: 25, reg: 41, closes: 'January 3', starts: 'January 5', state: 'reached' },
+  { name: 'Lakeshore Gym West Highland Way', art: 'adventure-west_highland_way', by: 'Lakeshore Gym', near: 'Marquette, MI', len: '96 mi', prize: '1 month free membership',
+    rule: 'First 100 qualifying finishers', min: 0, reg: 156, day: 6, days: 30, state: 'underway' },
+  { name: 'Harbor Bikes Great Divide Ride', art: 'adventure-great_divide_trail', by: 'Harbor Bikes', near: 'Munising, MI', len: '2,700 mi', prize: '1st: new bike · 2nd: tune-up · 3rd: $50',
+    rule: '1st, 2nd and 3rd place', min: 20, reg: 12, closes: 'February 1', starts: 'February 3', state: 'awaiting' },
+  { name: 'Pictured Rocks Outfitters Kilimanjaro Race', art: 'mountain-kilimanjaro', by: 'Pictured Rocks Outfitters', near: 'Munising, MI', len: '19,341 ft', prize: 'Kayak tour for two',
+    rule: 'One winner: first to the summit', min: 10, reg: 10, closes: 'January 8', starts: 'January 10', state: 'reached' },
+  { name: 'Cedar Credit Union Team Tour du Mont Blanc', art: 'adventure-tour_du_mont_blanc', by: 'Cedar Credit Union', near: 'Upper Peninsula', len: '106 mi', prize: '$500 to the winning team\'s charity',
+    rule: 'Team reward: the first team of 5 to finish', min: 0, reg: 64, teams: 13, day: 9, days: 21, state: 'underway' },
 ];
+const STATE = { awaiting: ['Awaiting participants', 'st-wait'], reached: ['Minimum reached', 'st-ok'], underway: ['Underway', 'st-go'] };
 const WORK = [
   { org: 'Acme Manufacturing', art: 'org-department', groups: [
     ['Company-wide', [{ name: 'Acme Move Month', art: 'challenge-steps', place: '41st of 380', pct: 52, left: '9 days left', who: '380 people' }]],
@@ -108,7 +116,7 @@ const count = {
 const TABS = [['overview', 'Overview', 'nav-goals'], ['adventures', 'My Adventures', 'adventure-around_the_world'], ['friends', 'Friends & Family', 'people-contacts'],
   ['sponsored', 'Sponsored', 'partners-offer'], ['workplace', 'Workplace', 'org-department'], ['school', 'School', 'org-classroom'], ['completed', 'Completed', 'result-prize']]
   .filter(([k]) => k === 'overview' || k === 'completed' || count[k] > 0);
-if (tab !== 'find' && !TABS.some(([k]) => k === tab)) tab = 'overview';
+if (!['find', 'create', 'short'].includes(tab) && !TABS.some(([k]) => k === tab)) tab = 'overview';
 
 // ---------- pieces ----------
 const ring = (pct, pic, size) => {
@@ -215,24 +223,74 @@ function completed() {
     <div class="side-card hub-rows">${list.map((d) => `<div class="hub-row">${img(d.art, 'hub-row-art')}<div class="hub-row-name"><b>${esc(d.name)}</b><small>${esc(cats.find(([k]) => k === d.cat)?.[1] || '')}</small></div>
       <span class="hub-row-place ${d.medal ? `hub-${d.medal}` : ''}">${d.medal ? img('result-leader', 'hub-medal') : ''}${esc(d.result)}</span><span class="hub-left">${esc(d.when)}</span></div>`).join('')}</div>`;
 }
+function regBlock(f) {
+  if (f.state === 'underway') return `<div class="hub-reg"><div class="hub-reg-line"><b>Day ${f.day} of ${f.days}</b><span>${fmt(f.reg)} taking part${f.teams ? ` in ${f.teams} teams` : ''}</span></div>${bar((f.day / f.days) * 100)}</div>`;
+  const need = Math.max(0, f.min - f.reg);
+  return `<div class="hub-reg"><div class="hub-reg-line"><b>${fmt(f.reg)} of ${fmt(f.min)} registered</b><span>${need ? `${need} more needed` : 'Ready to start'}</span></div>${bar(Math.min(100, (f.reg / f.min) * 100), need ? 'track-gold' : '')}
+    <div class="hub-reg-dates">Registration closes ${esc(f.closes)} · Starts ${esc(f.starts)}</div></div>`;
+}
+function findCard(f) {
+  const [w, cls] = STATE[f.state];
+  return `<article class="hub-ch hub-find">${img(f.art, 'hub-ch-art')}<div class="hub-ch-main">
+    <div class="hub-ch-top"><h3>${esc(f.name)}</h3></div>
+    <div class="hub-ch-sub"><span class="hub-by">${esc(f.by)}</span> · ${esc(f.near)} · <span class="hub-nb">${esc(f.len)}</span></div>
+    <div class="hub-prize hub-find-prize">${img('result-prize', 'hub-prize-art')}${esc(f.prize)}</div><div class="hub-qual">${esc(f.rule)}</div>
+    ${regBlock(f)}
+    <div class="hub-find-foot"><span class="hub-status ${cls}">${w}</span><button type="button" class="hub-joinbtn">${f.state === 'underway' ? 'Join late' : 'Register'}</button></div></div></article>`;
+}
 function find() {
   const s = state.search.toLowerCase(), list = FIND.filter((f) => !s || (f.name + f.by).toLowerCase().includes(s));
-  return `<p class="hub-hello">Adventures local businesses are sponsoring, open for anyone to join. Each one says who earns the prize.</p>
+  return `<p class="hub-hello">Adventures local businesses are sponsoring. Each card says what you can win and who earns it.</p>
     <div class="hub-tools"><input type="search" class="hub-search" data-search placeholder="Search adventures or businesses" value="${esc(state.search)}">
     <div class="hub-chips">${[['near', 'Near me'], ['ending', 'Ending soon'], ['popular', 'Most joined']].map(([k, w]) => `<button type="button" class="hub-chip${state.sort === k ? ' is-on' : ''}" data-sort="${k}">${w}</button>`).join('')}</div></div>
-    <div class="hub-grid hub-grid-2 hub-find-grid">${list.map((f) => `<article class="hub-ch hub-find">${img(f.art, 'hub-ch-art')}<div class="hub-ch-main">
-      <div class="hub-ch-top"><h3>${esc(f.name)}</h3></div>
-      <div class="hub-ch-sub"><span class="hub-by">${esc(f.by)}</span> · ${esc(f.near)} · <span class="hub-nb">${esc(f.len)}</span></div>
-      <div class="hub-prize hub-find-prize">${img('result-prize', 'hub-prize-art')}${esc(f.prize)}</div><div class="hub-qual">${esc(f.qualify)}</div>
-      <div class="hub-find-foot"><span class="hub-find-meta">${fmt(f.joined)} joined · ${esc(f.ends)}</span><button type="button" class="hub-joinbtn">Join</button></div></div></article>`).join('')}</div>`;
+    <div class="hub-grid hub-grid-2 hub-find-grid">${list.map(findCard).join('')}</div>`;
 }
-const PAGES = { find, overview, adventures, friends, sponsored, workplace: () => orgPage(A.work), school: () => orgPage(A.school), completed };
+// Sponsor side (business dashboard), shown here for review only.
+function create() {
+  const f = { name: 'Lakeshore Gym West Highland Way', art: 'adventure-west_highland_way', by: 'Lakeshore Gym', near: 'Marquette, MI', len: '96 mi', prize: '1 month free membership',
+    rule: 'Everyone who completes it', min: 50, reg: 0, closes: 'January 15', starts: 'January 20', state: 'awaiting' };
+  const field = (label, body, note = '') => `<label class="cf"><span class="cf-l">${label}</span>${body}${note ? `<small>${note}</small>` : ''}</label>`;
+  const rules = ['Everyone who completes it', 'Top finishers (you choose how many)', 'First finishers (you choose how many)', '1st, 2nd and 3rd place', 'One winner', 'Team reward'];
+  return `<p class="hub-hello">Sponsor view: what a business sees when it creates a sponsored challenge.</p>
+    <div class="cf-wrap"><div class="cf-form side-card">
+      <h3 class="cf-h">The challenge</h3>
+      ${field('Name', `<input class="cf-in" value="${esc(f.name)}">`)}
+      ${field('Adventure', `<div class="cf-in cf-pick">${img(f.art, 'cf-art')}West Highland Way · 96 mi<span>▾</span></div>`)}
+      ${field('Who can join', `<div class="cf-seg"><span class="is-on">Anyone</span><span>Near our location</span><span>Our members</span></div>`)}
+      <h3 class="cf-h">The reward</h3>
+      ${field('Prize', `<input class="cf-in" value="${esc(f.prize)}">`)}
+      ${field('Who earns it', `<div class="cf-rules">${rules.map((r, i) => `<span class="cf-rule${i === 0 ? ' is-on' : ''}">${esc(r)}</span>`).join('')}</div>`)}
+      <h3 class="cf-h">Participation</h3>
+      <div class="cf-row">${field('Minimum participants', `<input class="cf-in cf-num" value="50" inputmode="numeric">`, 'The challenge only starts once this many have registered. Leave empty for no minimum.')}
+        ${field('Maximum participants', `<input class="cf-in cf-num" placeholder="No limit" inputmode="numeric">`, 'Optional.')}</div>
+      <div class="cf-row">${field('Registration closes', `<input class="cf-in" value="January 15, 2027">`)}${field('Starts', `<input class="cf-in" value="January 20, 2027">`)}</div>
+      ${field('If the minimum isn\'t reached by the deadline', `<div class="cf-radios"><span class="is-on">Ask me to extend or cancel</span><span>Extend registration automatically by <input class="cf-in cf-mini" value="7"> days, once</span><span>Cancel and let everyone know</span></div>`, 'Participants are told the outcome either way.')}
+      <div class="cf-acts"><button type="button" class="cf-ghost">Save draft</button><button type="button" class="hub-joinbtn">Publish challenge</button></div>
+    </div>
+    <div class="cf-preview"><div class="group-title">How people will see it</div>${findCard(f)}</div></div>`;
+}
+function short() {
+  const f = FIND[3];
+  return `<p class="hub-hello">Sponsor view: registration is closing and the minimum hasn't been reached.</p>
+    <div class="cf-wrap"><div class="side-card cf-form">
+      <div class="cf-alert">${img(f.art, 'cf-alert-art')}<div><h3>${esc(f.name)}</h3><p><b>${f.reg} of ${f.min}</b> registered. Registration closes <b>${esc(f.closes)}</b>, in 2 days.</p>${bar((f.reg / f.min) * 100, 'track-gold')}</div></div>
+      <h3 class="cf-h">What would you like to do?</h3>
+      <div class="cf-choice is-on"><b>Extend registration</b><span>New deadline <input class="cf-in cf-date" value="February 15, 2027"> · Start moves to <b>February 17</b></span></div>
+      <div class="cf-choice"><b>Cancel the challenge</b><span>Everyone registered is told it was cancelled. Nothing is charged and no progress is lost.</span></div>
+      <div class="cf-acts"><button type="button" class="hub-joinbtn">Confirm</button></div>
+    </div>
+    <div class="cf-preview"><div class="group-title">What participants see</div>
+      <div class="side-card cf-notice"><b>Registration extended</b><p>Harbor Bikes extended registration for the Great Divide Ride to February 15, because 8 more people are needed to start. You're still registered. Invite a friend to help it start sooner.</p></div>
+      <div class="side-card cf-notice"><b>Challenge cancelled</b><p>Harbor Bikes cancelled the Great Divide Ride: not enough people registered. Nothing was charged, and your steps still count everywhere else.</p></div>
+    </div></div>`;
+}
+const PAGES = { create, short, find, overview, adventures, friends, sponsored, workplace: () => orgPage(A.work), school: () => orgPage(A.school), completed };
 const PERSONA = ['Regular personal account', 'Workplace member', 'School parent', 'Workplace and school', 'Busy account: 40+ challenges'];
 
 function render() {
-  const t = tab === 'find' ? ['find', 'Find an adventure'] : TABS.find(([k]) => k === tab);
+  const t = tab === 'find' ? ['find', 'Find an adventure'] : tab === 'create' ? ['create', 'Create a sponsored challenge'] : tab === 'short' ? ['short', 'Not enough participants yet'] : TABS.find(([k]) => k === tab);
   document.getElementById('app').innerHTML = `<div class="me-shell hub-shell"><div class="hub-wrap">
-    <div class="hub-test">TEST LAYOUT · SAMPLE DATA · NOT LIVE <span>${[1, 2, 3, 4, 5].map((n) => `<a href="?p=${n}&tab=${tab}" class="${n === P ? 'is-on' : ''}">${n}. ${esc(PERSONA[n - 1])}</a>`).join('')}</span></div>
+    <div class="hub-test">TEST LAYOUT · SAMPLE DATA · NOT LIVE <span><a href="?p=${P}&tab=create" class="${tab === 'create' ? 'is-on' : ''}">Sponsor: create</a><a href="?p=${P}&tab=short" class="${tab === 'short' ? 'is-on' : ''}">Sponsor: not enough people</a></span><span>${[1, 2, 3, 4, 5].map((n) => `<a href="?p=${n}&tab=${tab}" class="${n === P ? 'is-on' : ''}">${n}. ${esc(PERSONA[n - 1])}</a>`).join('')}</span></div>
     <header class="page-head"><div class="page-head-text"><h1 class="page-title">My Challenges &amp; Adventures</h1></div><div class="hub-actions"><button type="button" class="btn stat-edit${tab === 'find' ? ' is-on' : ''}" data-tab="find">Find an adventure</button><button type="button" class="btn stat-edit">Create a Challenge</button></div></header>
     <div class="hub-body"><div class="hx-mnav" style="--m:${TABS.length <= 4 ? TABS.length : Math.ceil(TABS.length / 2)}">${TABS.map(([k, w, art]) => `<button type="button" class="hx-mnav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hx-mnav-art')}<span>${esc(w.replace('Friends & Family', 'Friends').replace('My Adventures', 'Adventures'))}</span></button>`).join('')}</div><nav class="hub-nav" aria-label="Sections">${TABS.map(([k, w, art]) => `<button type="button" class="hub-nav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hub-nav-art')}<span>${esc(w)}</span>${k !== 'overview' ? `<small>${count[k]}</small>` : ''}</button>`).join('')}</nav>
     <main class="hub-main"><h2 class="hub-h2">${esc(t[1])}</h2>${PAGES[tab]()}</main></div></div></div>`;
