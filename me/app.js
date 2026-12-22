@@ -1318,7 +1318,7 @@ function sampleBoard(c) {
   const teams = SAMPLE_TEAMS[c.name], unit = SAMPLE_UNIT[c.name] || 'steps', N = teams ? teams.length : (parseInt(c.who, 10) || 10);
   const myPlace = teams ? (parseInt((/(\d+)(st|nd|rd|th) of/.exec(c.place) || [])[1], 10) || 2) : Math.min(N, parseInt(c.place, 10) || 3);
   const base = unit === 'steps' ? 92000 : unit === 'floors' ? 410 : unit === 'minutes read' ? 5200 : 40;
-  const totalAt = (p) => Math.round(base * (1 - (p - 1) * (0.55 / Math.max(N, 2))));
+  const totalAt = (p) => Math.round(base * (0.25 + 0.75 * Math.exp(-(p - 1) / Math.max(N * 0.35, 8))));
   let places = Array.from({ length: Math.min(N, 24) }, (_, i) => i + 1);
   if (!teams && N > 24) { const near = []; for (let p = Math.max(1, myPlace - 3); p <= Math.min(N, myPlace + 3); p++) near.push(p); places = [...new Set([...places.slice(0, 15), ...near])].sort((x, y) => x - y); }
   let k = 0;
