@@ -1346,9 +1346,11 @@ const CC_POPULAR = ['screen-time', 'slow-mornings', 'book', 'move-every-day'];
 // What each kind is checked by, in the app's words.
 // Personal Reading, Reading Challenge and Book Club say Phone verified, as in the app (Ethan 2026-12-13); Family Reading keeps Photo-checked.
 const CC_PHONE_READING = new Set(['book', 'reading-challenge', 'book-club']);
-const ccBadge = (c) => c.k === 'book' ? (CC_PHONE_READING.has(c.id) ? ['Phone verified', 'challenge-book'] : ['Photo-checked', 'challenge-book']) : c.k === 'self' ? ['You confirm each day', 'badge-you-check-in']
-  : c.k === 'st' || c.k === 'app' ? ['Automatic · Screen Time', 'badge-screen-time'] : c.k === 'scale' ? ['Automatic · smart scale', 'badge-apple-health']
-    : c.ww ? [`Works with ${ccOr(c.ww)}`, 'badge-apple-health'] : c.dev ? [`Automatic · ${c.dev}`, 'badge-apple-health'] : ['Automatic · Apple Health', 'badge-apple-health'];
+// The app's Library labels (build 67.4, Ethan Dec 12 "A, A, A" + Dec 13): one per card, never "Available".
+const ccBadge = (c) => c.k === 'book' ? (CC_PHONE_READING.has(c.id) ? ['Phone verified', 'challenge-book'] : ['Photo-checked available', 'challenge-book'])
+  : c.k === 'self' ? ['Self-reported', 'badge-you-check-in']
+  : c.k === 'st' || c.k === 'app' ? ['Phone verified', 'badge-screen-time']
+  : c.ww ? [`Device verified · Works with: ${c.ww.join(', ')}`, 'badge-apple-health'] : ['Device verified', 'badge-apple-health'];
 // "Garmin or Fitbit", "Apple Watch, Garmin or Fitbit" (the app's orList).
 const ccOr = (n) => n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} or ${n[n.length - 1]}`;
 // Only on a phone: picking the learning app (Screen Time) and the smart scale's weights, which never leave the phone.
@@ -1421,7 +1423,7 @@ function ccRow(c) {
 function ccLibrary(k) {
   const q = (k.q || '').trim().toLowerCase();
   const pass = (c) => (!q || `${c.t} ${c.s}`.toLowerCase().includes(q))
-    && (k.f === 'all' || (k.f === 'auto' && c.k !== 'self' && (c.k !== 'book' || CC_PHONE_READING.has(c.id))) || (k.f === 'self' && (c.k === 'self' || (c.k === 'book' && !CC_PHONE_READING.has(c.id)))) || (k.f === 'people' && (c.wp || !c.solo)) || (k.f === 'solo' && c.solo));
+    && (k.f === 'all' || (k.f === 'dev' && !!c.ww) || (k.f === 'nodev' && !c.ww) || (k.f === 'people' && (c.wp || !c.solo)) || (k.f === 'solo' && c.solo));
   const list = LIBRARY.filter(pass);
   const secs = k.view === 'dev' ? CC_DEVICES.map(([w, pic, has]) => [w, pic, list.filter(has)])
     : k.view === 'act' ? CC_ACTS.map(([id, w, pic]) => [w, pic, list.filter((c) => c.a === id)])
@@ -1431,7 +1433,7 @@ function ccLibrary(k) {
       <div class="cc-lib-head"><div class="cc-title">${hubArt('nav-challenge-library', 'cc-head-art')}<div><h3>Challenge Library</h3><p>Every Challenge, by category, activity or device.</p></div></div>
         <div class="cc-seg"><button type="button" class="${k.view === 'cat' ? 'is-on' : ''}" data-act="cc-view" data-v="cat">By category</button><button type="button" class="${k.view === 'act' ? 'is-on' : ''}" data-act="cc-view" data-v="act">By activity</button><button type="button" class="${k.view === 'dev' ? 'is-on' : ''}" data-act="cc-view" data-v="dev">By device</button></div></div>
       <input class="cf-in cc-search" type="search" placeholder="Search ${LIBRARY.length} Challenges" value="${esc(k.q || '')}" data-cc-q aria-label="Search Challenges">
-      <div class="cc-chips">${chip('all', 'All Challenges')}${chip('auto', 'Counted automatically')}${chip('self', 'You confirm')}${chip('people', 'With people')}${chip('solo', 'On my own')}</div>
+      <div class="cc-chips">${chip('all', 'All Challenges')}${chip('dev', 'Requires a Device')}${chip('nodev', 'No Device Required')}${chip('people', 'With people')}${chip('solo', 'On my own')}</div>
       ${secs.filter(([, , l]) => l.length).map(([w, pic, l]) => `<div class="cc-sec"><h4>${hubArt(pic, 'cc-sec-art')}${esc(w)}<span>${l.length}</span></h4><div class="cc-list">${l.map(ccRow).join('')}</div></div>`).join('')
     || '<p class="hub-note">No Challenge matches that search.</p>'}
     </section>`;
