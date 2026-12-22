@@ -170,3 +170,8 @@
 .hub-find-prize { display: flex; }
 .hub-qual { display: block; }
 .hub-find .hub-ch-art { width: 84px; height: 84px; }
+.hub-find-grid { align-items: stretch; }
+.hub-find .hub-ch-main { display: flex; flex-direction: column; }
+.hub-find .hub-find-foot { margin-top: auto; }
+.hub-shell .pring-track { fill: none; }
+@media (max-width: 860px) { .hx-mnav { grid-template-columns: repeat(var(--m, 4), minmax(0, 1fr)); } }

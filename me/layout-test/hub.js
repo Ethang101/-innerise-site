@@ -220,7 +220,7 @@ function find() {
   return `<p class="hub-hello">Adventures local businesses are sponsoring, open for anyone to join. Each one says who earns the prize.</p>
     <div class="hub-tools"><input type="search" class="hub-search" data-search placeholder="Search adventures or businesses" value="${esc(state.search)}">
     <div class="hub-chips">${[['near', 'Near me'], ['ending', 'Ending soon'], ['popular', 'Most joined']].map(([k, w]) => `<button type="button" class="hub-chip${state.sort === k ? ' is-on' : ''}" data-sort="${k}">${w}</button>`).join('')}</div></div>
-    <div class="hub-grid hub-grid-2">${list.map((f) => `<article class="hub-ch hub-find">${img(f.art, 'hub-ch-art')}<div class="hub-ch-main">
+    <div class="hub-grid hub-grid-2 hub-find-grid">${list.map((f) => `<article class="hub-ch hub-find">${img(f.art, 'hub-ch-art')}<div class="hub-ch-main">
       <div class="hub-ch-top"><h3>${esc(f.name)}</h3></div>
       <div class="hub-ch-sub"><span class="hub-by">${esc(f.by)}</span> · ${esc(f.near)} · <span class="hub-nb">${esc(f.len)}</span></div>
       <div class="hub-prize hub-find-prize">${img('result-prize', 'hub-prize-art')}${esc(f.prize)}</div><div class="hub-qual">${esc(f.qualify)}</div>
@@ -234,7 +234,7 @@ function render() {
   document.getElementById('app').innerHTML = `<div class="me-shell hub-shell"><div class="hub-wrap">
     <div class="hub-test">TEST LAYOUT · SAMPLE DATA · NOT LIVE <span>${[1, 2, 3, 4, 5].map((n) => `<a href="?p=${n}&tab=${tab}" class="${n === P ? 'is-on' : ''}">${n}. ${esc(PERSONA[n - 1])}</a>`).join('')}</span></div>
     <header class="page-head"><div class="page-head-text"><h1 class="page-title">My Challenges &amp; Adventures</h1></div><div class="hub-actions"><button type="button" class="btn stat-edit${tab === 'find' ? ' is-on' : ''}" data-tab="find">Find an adventure</button><button type="button" class="btn stat-edit">Create a Challenge</button></div></header>
-    <div class="hub-body"><div class="hx-mnav">${TABS.map(([k, w, art]) => `<button type="button" class="hx-mnav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hx-mnav-art')}<span>${esc(w.replace('Friends & Family', 'Friends').replace('My Adventures', 'Adventures'))}</span></button>`).join('')}</div><nav class="hub-nav" aria-label="Sections">${TABS.map(([k, w, art]) => `<button type="button" class="hub-nav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hub-nav-art')}<span>${esc(w)}</span>${k !== 'overview' ? `<small>${count[k]}</small>` : ''}</button>`).join('')}</nav>
+    <div class="hub-body"><div class="hx-mnav" style="--m:${TABS.length <= 5 ? TABS.length : Math.ceil(TABS.length / 2)}">${TABS.map(([k, w, art]) => `<button type="button" class="hx-mnav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hx-mnav-art')}<span>${esc(w.replace('Friends & Family', 'Friends').replace('My Adventures', 'Adventures'))}</span></button>`).join('')}</div><nav class="hub-nav" aria-label="Sections">${TABS.map(([k, w, art]) => `<button type="button" class="hub-nav-btn${k === tab ? ' is-on' : ''}" data-tab="${k}">${img(art, 'hub-nav-art')}<span>${esc(w)}</span>${k !== 'overview' ? `<small>${count[k]}</small>` : ''}</button>`).join('')}</nav>
     <main class="hub-main"><h2 class="hub-h2">${esc(t[1])}</h2>${PAGES[tab]()}</main></div></div></div>`;
 }
 document.addEventListener('click', (e) => {
