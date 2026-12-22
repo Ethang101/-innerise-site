@@ -159,3 +159,48 @@ a.hub-tile * { text-decoration: none; }
 }
 .hub-rows.hub-done .hub-row, .hub-rows.hub-done .hub-row:has(.hub-medal) { grid-template-columns: 42px minmax(0, 1.3fr) minmax(0, 1.2fr) 90px; }
 @media (max-width: 860px) { .hub-rows.hub-done .hub-row, .hub-rows.hub-done .hub-row:has(.hub-medal) { grid-template-columns: 32px minmax(0, 1fr) auto; } }
+/* 12-21 8:24 PM: sections live in the left column; content gets the full width */
+.hub-body { grid-template-columns: 1fr; }
+.nav-sub { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px 22px; padding-left: 12px; }
+.nav-sub-link { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; color: #E9F1FF; text-decoration: none; font-size: 14.5px; font-weight: 600; }
+.nav-sub-link small { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--quiet, #CBD9F2); }
+.nav-sub-link:hover { background: rgba(255,255,255,.07); }
+.nav-sub-link.is-on { color: #fff; background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.06)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.nav-sub-art { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.hub-ch-who { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; color: #E9F1FF; min-width: 0; }
+.hub-ch-who > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-ch-who .adv-face { width: 26px; height: 26px; font-size: 12px; }
+.hub-ch-stand { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; font-size: 14px; color: var(--quiet, #CBD9F2); }
+.hub-ch-stand b { font-size: 16px; color: #fff; }
+.hub-ch-stand b.hub-lead { color: var(--gold-top); }
+.hub-ch-stake { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; color: #E9F1FF; }
+.hub-ch-stake b { color: var(--gold-top); }
+.hub-stake-art { width: 20px; height: 20px; object-fit: contain; }
+/* Day by day, spiced up (12-21 8:25 PM) */
+.dd-sum { font-size: 16px; color: #E9F1FF; margin: 0 0 10px 4px; }
+.dd-sum b { color: #fff; }
+.dd-place { width: 30px; text-align: center; font-size: 18px; font-weight: 700; color: var(--quiet, #CBD9F2); flex: none; }
+.dd tbody .dd-place { font-size: 22px; line-height: 1; }
+.dd tbody .dd-place small { font-size: 13px; }
+.dd td.dd-total, .dd th.dd-total-h { font-weight: 800; font-size: 16px; color: #fff; background: rgba(255,255,255,.05); }
+.dd td { position: relative; vertical-align: middle; }
+.dd .dd-v { display: block; }
+.dd .dd-bar { display: block; height: 4px; margin: 5px auto 0; width: 64px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+.dd .dd-bar b { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #52D6CF, #35C48D); }
+.dd td.dd-top .dd-v { color: var(--gold-top, #FFE08A); font-weight: 800; }
+.dd td.dd-top .dd-bar b { background: linear-gradient(90deg, #FFE08A, #F2B632); box-shadow: 0 0 6px rgba(249,211,60,.5); }
+.dd thead th.dd-today { background: rgba(120, 190, 255, .14); border-radius: 12px 12px 0 0; }
+.dd thead th.dd-later span, .dd thead th.dd-later small { opacity: .45; }
+.dd td.dd-future { background: rgba(255,255,255,.015); }
+/* Smack Talk (12-21 8:26 PM): raised, bevelled glass sized to its words, never a flat bar */
+.me-shell .btn.st-toggle { width: auto !important; display: inline-flex; align-items: center; gap: 8px; margin: 14px 0 4px; height: 44px; padding: 0 22px;
+  font-size: 15.5px; font-weight: 800; color: #fff; border: 0 !important; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(120, 170, 255, .55), rgba(52, 96, 190, .55) 55%, rgba(30, 62, 140, .6)) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0, 12, 40, .45), 0 6px 18px rgba(0, 10, 40, .45), 0 1px 0 rgba(255,255,255,.08) !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.me-shell .btn.st-toggle:hover { filter: brightness(1.12); }
+.me-shell .btn.st-toggle:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(0,12,40,.4), 0 3px 10px rgba(0,10,40,.4) !important; }
+/* What's at Stake: soft gold glass, no outline */
+.me-shell .mc-stake { box-shadow: none !important; background: linear-gradient(180deg, rgba(245, 197, 66, .16), rgba(245, 197, 66, .07)) !important; }
+.hub-grid { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+@media (max-width: 860px) { .hub-grid { grid-template-columns: 1fr; } }

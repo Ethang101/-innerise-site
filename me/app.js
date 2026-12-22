@@ -283,7 +283,7 @@ function shell(here, content) {
         ${demoTag()}
       </div>
       ${switcher ? `<div class="side-org">${switcher}</div>` : ''}
-      <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label, pic]) => `<a class="nav-link${id === here ? ' active' : ''}" href="${esc(sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${art(pic, 'nav-art') || ring(ic, 'sm')}<span>${esc(label)}</span></a>`).join('')}</nav>
+      <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label, pic]) => `<a class="nav-link${id === here ? ' active' : ''}" href="${esc(sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${art(pic, 'nav-art') || ring(ic, 'sm')}<span>${esc(label)}</span></a>${id === 'challenges' && here === 'challenges' ? hubSubNav() : ''}`).join('')}</nav>
       ${child ? `<div class="side-foot">${menu}</div>` : ''}
     </aside>
     <div class="scrim" data-act="nav-close"></div>
@@ -486,7 +486,7 @@ function chatBlock(c) {
   if (k.hidden) return k.why ? `<div class="st-chat st-wait">Smack Talk couldn't load here (${esc(String(k.why).slice(0, 80))}). It still works in the app.</div>` : '';
   if (k.loading && !k.sum) return '';
   const unread = Number((k.sum || {}).unread) || 0;
-  const btn = `<button type="button" class="btn st-toggle" data-act="chat-open" data-ch="${esc(c.id)}" aria-expanded="${!!k.open}">${k.open ? 'Close Smack Talk' : 'Smack Talk'}${!k.open && unread ? ` · ${unread} new` : ''}</button>`;
+  const btn = `<button type="button" class="btn st-toggle" data-act="chat-open" data-ch="${esc(c.id)}" aria-expanded="${!!k.open}"><span aria-hidden="true">💬</span> ${k.open ? 'Close Smack Talk' : 'Smack Talk'}${!k.open && unread ? ` · ${unread} new` : ''}</button>`;
   if (!k.open) return `<div class="st-bar">${btn}</div>`;
   const sum = k.sum || {}, me = (S.overview.me || {}).user_id;
   const lines = (k.lines || []).slice(-30);
@@ -540,24 +540,38 @@ function daysBlock(c) {
   const byKey = new Map(d.rows.map((r) => [`${r.user_id}|${String(r.day).slice(0, 10)}`, r]));
   const m = realMeasure(c);
   const unit = m === 'distance' ? 'distance' : m === 'floors' ? 'floors' : null;
-  const cell = (r, day) => {
-    if (day && day > today) return '<td class="dd-future">–</td>';
+  // Spiced up (Ethan 12-21 8:25 PM): place and total, each day's best in gold, a small bar under every number, days to come faded.
+  const valOf = (u, dt) => { const r = byKey.get(`${u}|${dt}`); return r && r.value != null && r.measure !== 'manual' ? Number(r.value) || 0 : null; };
+  const dayMax = dates.map((dt) => Math.max(0, ...people.map((u) => valOf(u, dt) ?? 0)));
+  const fmtV = (v) => (unit === 'distance' ? measureText('distance', v).replace(' mi', '') : num(v));
+  const cell = (r, day, i) => {
+    if (day && day > today) return '<td class="dd-future"></td>';
     if (!r) return '<td class="dd-none">·</td>';
     if (r.value != null && r.measure !== 'manual') {
-      const t = unit === 'distance' ? measureText('distance', r.value).replace(' mi', '') : num(r.value);
-      return `<td>${t}</td>`;
+      const v = Number(r.value) || 0, top = v > 0 && v === dayMax[i];
+      return `<td class="${top ? 'dd-top' : ''}"><span class="dd-v">${fmtV(v)}</span><i class="dd-bar"><b style="width:${dayMax[i] ? Math.max(3, (v / dayMax[i]) * 100).toFixed(0) : 0}%"></b></i></td>`;
     }
     return r.kept ? '<td class="dd-kept" aria-label="Kept">✓</td>' : '<td class="dd-missed" aria-label="Missed">✗</td>';
   };
-  const cols = dates.map((dt, i) => `<th scope="col" class="${dt === today ? 'dd-today' : ''}"><span>Day ${i + 1}</span>${dt ? `<small>${esc(new Date(`${dt}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }))}</small>` : ''}</th>`).join('');
-  const rows = people.map((u) => {
-    const nm = nameOf(u);
-    if (!d.rows.some((r) => r.user_id === u)) return `<tr class="${u === me ? 'mine' : ''}"><th scope="row"><span class="dd-name"><span class="face">${initial(nm)}</span>${esc(nm)}</span></th><td class="dd-private" colspan="${n}">Not shared</td></tr>`;
-    return `<tr class="${u === me ? 'mine' : ''}"><th scope="row"><span class="dd-name"><span class="face">${initial(nm)}</span>${esc(nm)}</span></th>${dates.map((dt) => cell(byKey.get(`${u}|${dt}`), dt)).join('')}</tr>`;
+  const cols = dates.map((dt, i) => `<th scope="col" class="${dt === today ? 'dd-today' : dt && dt > today ? 'dd-later' : ''}"><span>Day ${i + 1}</span>${dt ? `<small>${esc(new Date(`${dt}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }))}</small>` : ''}</th>`).join('');
+  const stOf = new Map(st.map((r) => [r.user_id, r]));
+  const tidy = (n) => (n === n.toUpperCase() && n.length > 1 ? n.charAt(0) + n.slice(1).toLowerCase() : n);
+  const firsts = people.map((u) => tidy(nameOf(u)));
+  const conn = (u) => ((S.overview || {}).connections || []).find((x) => x.user_id === u) || {};
+  const label = (u, i) => (firsts[i] !== 'You' && firsts.filter((x) => x === firsts[i]).length > 1 && conn(u).last_name ? `${firsts[i]} ${String(conn(u).last_name).charAt(0)}.` : firsts[i]);
+  const rows = people.map((u, i) => {
+    const nm = label(u, i), r0 = stOf.get(u) || {};
+    const lead = `<th scope="row"><span class="dd-name"><span class="dd-place">${r0.place ? (r0.place <= 3 ? ['🥇', '🥈', '🥉'][r0.place - 1] : `<small>${ord(r0.place)}</small>`) : ''}</span><span class="face">${initial(nm)}</span>${esc(nm)}</span></th>`;
+    const tot = `<td class="dd-total">${r0.total != null ? fmtV(Number(r0.total) || 0) : ''}</td>`;
+    if (!d.rows.some((r) => r.user_id === u)) return `<tr class="${u === me ? 'mine' : ''}">${lead}${tot}<td class="dd-private" colspan="${n}">Not shared</td></tr>`;
+    return `<tr class="${u === me ? 'mine' : ''}">${lead}${tot}${dates.map((dt, k) => cell(byKey.get(`${u}|${dt}`), dt, k)).join('')}</tr>`;
   }).join('');
+  const mine = stOf.get(me), ahead = mine && st.find((r) => r.place === mine.place - 1);
+  const unitW = unit === 'distance' ? 'mi' : unit === 'floors' ? 'floors' : m === 'active_minutes' ? 'active minutes' : 'steps';
+  const summary = mine && mine.place ? `<p class="dd-sum"><b>You're ${ord(mine.place)} of ${st.length}</b> · ${fmtV(Number(mine.total) || 0)} ${unitW}${ahead ? ` · ${fmtV((Number(ahead.total) || 0) - (Number(mine.total) || 0))} behind ${esc(tidy(nameOf(ahead.user_id)))}` : mine.place === 1 && st[1] ? ` · ${fmtV((Number(mine.total) || 0) - (Number(st[1].total) || 0))} ahead of ${esc(tidy(nameOf(st[1].user_id)))}` : ''}</p>` : '';
   const what = unit === 'distance' ? 'Miles each day' : m === 'active_minutes' ? 'Active minutes each day' : unit === 'floors' ? 'Floors each day' : (d.rows.some((r) => r.measure === 'manual') ? 'Kept (✓) or missed (✗) each day' : 'Steps each day');
-  return `<section class="ch-sec">${head}<p class="dd-note">${what}. People who keep their progress private aren't shown.</p>
-    <div class="glass card dd-wrap"><table class="dd"><thead><tr><th scope="col" class="dd-who">Who</th>${cols}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  return `<section class="ch-sec">${head}<p class="dd-note">${what}. Each day's best is in gold. People who keep their progress private aren't shown.</p>
+    ${summary}<div class="glass card dd-wrap"><table class="dd"><thead><tr><th scope="col" class="dd-who">Who</th><th scope="col" class="dd-total-h"><span>Total</span></th>${cols}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 function challengesPage() {
   const o = S.overview || {};
@@ -1073,19 +1087,32 @@ function hubData() {
   const past = ((S.past || {}).past || []).filter((r) => r && r.title);
   return { invites, running, going, advDone, past, count: { adventures: going.length, friends: invites.length + running.length, completed: past.length + advDone.length } };
 }
+// Everything at a glance (Ethan 12-21 8:24 PM, "I do not want to guess"): who's in it, your number next to the leader's in real
+// units, how it's scored, what's at stake, when it ends, and the picture for what it counts.
+const MEASURE_ART = { floors: 'challenge-floors-climbed', phone_free: 'challenge-phone-free-evenings', distance: 'challenge-daily-walk', active_minutes: 'activity-running' };
+const hubChArt = (c) => { const a = challengeArt(c); const m = realMeasure(c); return a === 'challenge-steps' && MEASURE_ART[m] ? MEASURE_ART[m] : a; };
 function hubCh(c) {
   const st = S.standings[c.id] || {}, me = ((S.overview || {}).me || {}).user_id, rows = st.rows || [];
-  const mineRow = rows.find((r) => r.user_id === me);
+  const mineRow = rows.find((r) => r.user_id === me), lead = rows[0];
   const days = Number(c.days) || 0, dayN = c.starts_on ? Math.max(1, 1 - daysFrom(c.starts_on)) : 0;
-  const pct = days && dayN ? Math.min(100, (Math.min(dayN, days) / days) * 100) : 0;
-  const m = MEASURE[realMeasure(c)] || '';
-  const sub = [m ? m.charAt(0).toUpperCase() + m.slice(1) : '', rows.length > 1 ? `${rows.length} people` : ''].filter(Boolean).join(' · ');
-  const where = mineRow && rows.length > 1 ? `${ord(mineRow.place)} of ${rows.length}` : '';
-  return `<a class="hub-ch" href="${esc(challengeUrl(c.id))}">${art(challengeArt(c), 'hub-ch-art')}<div class="hub-ch-main">
+  const unit = MEASURE[realMeasure(c)] || '';
+  const amt = (v) => `${num(v)} ${unit}`.trim();
+  const how = [SCORING[c.scoring], days && dayN ? `Day ${Math.min(dayN, days)} of ${days}` : '', c.ends_on ? `ends ${dateWord(c.ends_on)}` : ''].filter(Boolean).join(' · ');
+  const who = rows.length ? rows.map((r) => nameOf(r.user_id)).sort((x, y) => (x === 'You' ? -1 : y === 'You' ? 1 : 0)) : [];
+  const faces = rows.slice(0, 6).map((r) => `<span class="adv-face">${initial(nameOf(r.user_id))}</span>`).join('');
+  let stand = '';
+  if (mineRow && lead) {
+    const second = rows[1];
+    stand = mineRow.place === 1
+      ? `<b class="hub-lead">You ${esc(amt(mineRow.total))} · 1st of ${rows.length}</b>${second ? `<span>${esc(nameOf(second.user_id))} ${esc(amt(second.total))} · you lead by ${esc(num(mineRow.total - second.total))}</span>` : ''}`
+      : `<b>You ${esc(amt(mineRow.total))} · ${ord(mineRow.place)} of ${rows.length}</b><span>${esc(nameOf(lead.user_id))} leads with ${esc(amt(lead.total))} · ${esc(num(lead.total - mineRow.total))} behind</span>`;
+  } else if (st.loading) stand = '<span>Loading standings…</span>';
+  return `<a class="hub-ch" href="${esc(challengeUrl(c.id))}">${art(hubChArt(c), 'hub-ch-art')}<div class="hub-ch-main">
     <div class="hub-ch-top"><h3>${esc(c.title)}</h3><span class="hub-left">${esc(leftWords(c))}</span></div>
-    <div class="hub-ch-sub">${esc(sub)}</div>
-    <div class="track"><span style="width:${Math.max(1, pct).toFixed(1)}%"></span></div>
-    <div class="hub-ch-foot"><span class="${mineRow && mineRow.place === 1 && rows.length > 1 ? 'hub-lead' : ''}">${esc(where)}</span><b>${days && dayN ? `Day ${Math.min(dayN, days)} of ${days}` : ''}</b></div></div></a>`;
+    <div class="hub-ch-sub">${esc(how)}</div>
+    ${who.length ? `<div class="hub-ch-who"><span class="adv-faces">${faces}</span><span>${esc(who.slice(0, 4).join(', ') + (who.length > 4 ? ` +${who.length - 4}` : ''))}</span></div>` : ''}
+    ${stand ? `<div class="hub-ch-stand">${stand}</div>` : ''}
+    ${c.prize ? `<div class="hub-ch-stake">${art('rewards-my-rewards', 'hub-stake-art')}<span><b>At stake:</b> ${esc(c.prize)}</span></div>` : ''}</div></a>`;
 }
 const hubSec = (title, body, right = '') => `<section class="hub-sec"><div class="hub-sec-head"><h2 class="group-title">${esc(title)}</h2>${right}</div>${body}</section>`;
 const hubAll = (t, n) => `<a class="hub-link" href="${esc(hubUrl(t))}">View all ${n}</a>`;
@@ -1140,6 +1167,11 @@ function hubCompleted(d) {
     <div class="side-card hub-rows hub-done">${list.map((x) => `<div class="hub-row">${art(x.pic, 'hub-row-art')}<div class="hub-row-name"><b>${esc(x.name)}</b><small>${x.cat === 'adventures' ? 'Adventure' : 'Challenge'}</small></div>
       <span class="hub-row-place ${x.medal ? `hub-${x.medal}` : ''}">${x.medal ? hubArt('result-leader', 'hub-medal') : ''}${esc(x.result)}</span><span class="hub-left">${esc(x.when ? dateWord(String(x.when).slice(0, 10)) : '')}</span></div>`).join('')}</div>`;
 }
+// The four parts sit in the left column under Challenges & Adventures (Ethan 12-21 8:24 PM).
+function hubSubNav() {
+  const tab = param('ch') ? 'friends' : hubTab(), d = hubData();
+  return `<div class="nav-sub">${HUB_TABS.map(([k, w, pic]) => `<a class="nav-sub-link${k === tab ? ' is-on' : ''}" href="${esc(hubUrl(k))}"${k === tab ? ' aria-current="true"' : ''}>${hubArt(pic, 'nav-sub-art')}<span>${esc(w)}</span>${k !== 'overview' ? `<small>${d.count[k]}</small>` : ''}</a>`).join('')}</div>`;
+}
 function hubPage() {
   const chId = param('ch');
   if (chId && section() === 'challenges') return challengeDetail(((S.overview || {}).challenges || []).find((c) => String(c.id) === chId));
@@ -1152,7 +1184,6 @@ function hubPage() {
       ${canStart && !S.advStart ? `<a class="btn stat-edit" href="${esc(withDemo('./?section=adventures&start=1'))}">Start an adventure</a>` : ''}</header>
     ${S.note ? `<p class="form-error" role="alert">${esc(S.note)}</p>` : ''}
     <div class="hub-body"><div class="hx-mnav" style="--m:4">${HUB_TABS.map(navBtn('hx-mnav')).join('')}</div>
-      <nav class="hub-nav" aria-label="Challenges and adventures">${HUB_TABS.map(navBtn('hub-nav')).join('')}</nav>
       <div class="hub-main"><h2 class="hub-h2">${esc(t[1])}</h2>${body}</div></div></div>`;
 }
 
