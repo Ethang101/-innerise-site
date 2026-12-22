@@ -1147,11 +1147,12 @@ function hubCh(c) {
   const who = rows.length ? rows.map((r) => nameOf(r.user_id)).sort((x, y) => (x === 'You' ? -1 : y === 'You' ? 1 : 0)) : [];
   const faces = rows.slice(0, 6).map((r) => `<span class="adv-face">${initial(nameOf(r.user_id))}</span>`).join('');
   let stand = '';
-  if (mineRow && lead) {
-    const second = rows[1];
-    stand = mineRow.place === 1
-      ? `<b class="hub-lead">You ${esc(amt(mineRow.total))} · 1st of ${rows.length}</b>${second ? `<span>${esc(nameOf(second.user_id))} ${esc(amt(second.total))} · you lead by ${esc(num(mineRow.total - second.total))}</span>` : ''}`
-      : `<b>You ${esc(amt(mineRow.total))} · ${ord(mineRow.place)} of ${rows.length}</b><span>${esc(nameOf(lead.user_id))} leads with ${esc(amt(lead.total))} · ${esc(num(lead.total - mineRow.total))} behind</span>`;
+  if (rows.length && lead) {
+    // the app's card: 1st, 2nd and 3rd with their laurels, then you if you're further down (Ethan 12-22 8:05 AM)
+    const show = rows.slice(0, 3); if (mineRow && !show.includes(mineRow)) show.push(mineRow);
+    stand = `<div class="hub-board">${show.map((r) => { const nm = nameOf(r.user_id), you = r.user_id === me;
+      const gap = r === lead ? 'Leader' : `${num(lead.total - r.total)} behind`;
+      return `<div class="hub-board-row${you ? ' mine' : ''}">${place(r.place)}<b>${esc(you ? 'You' : nm)}</b><span class="hub-board-gap">${esc(gap)}</span><span class="hub-board-amt">${esc(amt(r.total))}</span></div>`; }).join('')}</div>`;
   } else if (st.loading) stand = '<span>Loading standings…</span>';
   return `<a class="hub-ch" href="${esc(challengeUrl(c.id))}">${art(hubChArt(c), 'hub-ch-art')}<div class="hub-ch-main">
     <div class="hub-ch-top"><h3>${esc(c.title)}</h3><span class="hub-left">${esc(leftWords(c))}</span></div>

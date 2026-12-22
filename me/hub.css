@@ -482,3 +482,15 @@ button.acct-row { font: inherit; color: #fff; text-align: left; border: 0; curso
 .acct-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .acct-head .cc-h { margin: 0; }
 @media (max-width: 760px) { .acct-grid { grid-template-columns: 1fr; } }
+
+/* 12-22: Challenge cards show 1st, 2nd and 3rd with the app's laurels, then you (Ethan 8:05 AM) */
+.hub-ch-stand:has(.hub-board) { display: block; }
+.hub-board { display: grid; gap: 2px; margin-top: 4px; }
+.hub-board-row { display: grid; grid-template-columns: 50px minmax(0, auto) 1fr auto; align-items: center; column-gap: 10px; padding: 4px 0; }
+.hub-board-row + .hub-board-row { border-top: 1px solid rgba(255, 255, 255, .08); }
+.hub-board-row .wreath { width: 48px; height: 33px; }
+.hub-board-row .wreath b { font-size: 16px; }
+.hub-board-row > b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-board-gap { color: rgba(255, 255, 255, .62); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-board-amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 600px) { .hub-board-gap { display: none; } .hub-board-row { grid-template-columns: 46px 1fr auto; } }
