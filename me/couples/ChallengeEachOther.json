@@ -1,0 +1,499 @@
+{
+ "source": "iPhone app InneRISE/Couples/CouplesCompete.swift (CompeteLibrary.all) at commit 07a0a1463",
+ "kinds": {
+  "chemistry": "A Little Chemistry",
+  "bolder": "A Little Bolder",
+  "romance": "Romance",
+  "adventure": "Adventure",
+  "knowYou": "Getting to Know You",
+  "together": "Stronger Together"
+ },
+ "challenges": [
+  {
+   "id": "best-pickup-line",
+   "name": "Best Pickup Line",
+   "text": "Use your best pickup line on each other at dinner. Whoever makes the other blush first wins.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-best-pickup-line"
+  },
+  {
+   "id": "don-t-laugh",
+   "name": "Don't Laugh",
+   "text": "Take turns whispering the cheesiest compliment you can. Whoever laughs first loses.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-don-t-laugh"
+  },
+  {
+   "id": "four-minute-look",
+   "name": "Four-Minute Look",
+   "text": "Sit knee to knee and look into each other's eyes. Whoever looks away or laughs first loses.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-four-minute-look"
+  },
+  {
+   "id": "make-me-blush",
+   "name": "Make Me Blush",
+   "text": "Each send one flirty text at a time the other won't expect. The text that gets the bigger reaction wins.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-make-me-blush"
+  },
+  {
+   "id": "under-the-table",
+   "name": "Under the Table",
+   "text": "At dinner, flirt with your feet under the table and keep a straight face. Whoever cracks first loses.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-under-the-table"
+  },
+  {
+   "id": "whisper-wars",
+   "name": "Whisper Wars",
+   "text": "At a party, whisper something flirty in the other's ear once an hour. Whoever blushes first loses.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-whisper-wars"
+  },
+  {
+   "id": "compliment-duel",
+   "name": "Compliment Duel",
+   "text": "Take turns giving compliments, with no repeats. Whoever runs out first loses.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-compliment-duel"
+  },
+  {
+   "id": "straight-face",
+   "name": "Straight Face",
+   "text": "One reads something steamy out loud. The other keeps a straight face. Whoever smiles first loses.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-straight-face"
+  },
+  {
+   "id": "strangers-at-the-bar",
+   "name": "Strangers at the Bar",
+   "text": "Arrive separately and act like you've never met. Whoever gets the other's number first wins.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-strangers-at-the-bar"
+  },
+  {
+   "id": "across-the-room",
+   "name": "Across the Room",
+   "text": "At a party, flirt with each other by text from across the room. Whoever walks over first loses.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-across-the-room"
+  },
+  {
+   "id": "last-word",
+   "name": "Last Word",
+   "text": "Trade flirty one-liners over drinks. Whoever can't answer within five seconds loses.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-last-word"
+  },
+  {
+   "id": "mirror-me",
+   "name": "Mirror Me",
+   "text": "Stand face to face, almost touching. One moves slowly, the other mirrors. Whoever touches or laughs first loses. Then switch.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-mirror-me"
+  },
+  {
+   "id": "wink-off",
+   "name": "Wink Off",
+   "text": "Out together, wink at each other only when no one else is looking. Whoever gets caught first loses.",
+   "kind": "chemistry",
+   "kindTitle": "A Little Chemistry",
+   "art": "couples-each-wink-off"
+  },
+  {
+   "id": "thirty-second-kiss",
+   "name": "Thirty-Second Kiss",
+   "text": "Kiss for thirty seconds. Whoever pulls away first loses.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-thirty-second-kiss"
+  },
+  {
+   "id": "something-underneath",
+   "name": "Something Underneath",
+   "text": "Each wear one thing tonight the other can't see. Whoever guesses the other's first wins.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-something-underneath"
+  },
+  {
+   "id": "kiss-or-not",
+   "name": "Kiss or Not",
+   "text": "One of you is blindfolded. The other gives ten light touches on the neck, wrist or ear, some kisses and some just a fingertip. Call \"kiss\" or \"not\" each time, then switch. Whoever gets more right wins.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-kiss-or-not",
+   "pic": "couples-blindfold"
+  },
+  {
+   "id": "hands-off",
+   "name": "Hands Off",
+   "text": "Go out for the evening and don't touch each other. Whoever touches first loses.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-hands-off"
+  },
+  {
+   "id": "best-kiss-spot",
+   "name": "Best Kiss Spot",
+   "text": "Each kiss the other somewhere new today, like a rooftop or in the rain. The more creative spot wins.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-best-kiss-spot"
+  },
+  {
+   "id": "massage-off",
+   "name": "Massage Off",
+   "text": "Each gives the other a five-minute massage. The better massage wins, judged honestly.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-massage-off",
+   "pic": "couples-couples-massage"
+  },
+  {
+   "id": "read-my-mind",
+   "name": "Read My Mind",
+   "text": "Each write down what you think the other wants tonight. The closer guess wins.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-read-my-mind"
+  },
+  {
+   "id": "ten-minute-tease",
+   "name": "Ten-Minute Tease",
+   "text": "Sit close on the couch for ten minutes. Whisper, flirt, anything but a kiss. Whoever kisses first loses.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-ten-minute-tease"
+  },
+  {
+   "id": "ice-cube",
+   "name": "Ice Cube",
+   "text": "Pass an ice cube back and forth, lips only. Whoever drops it loses.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-ice-cube"
+  },
+  {
+   "id": "warmer-colder",
+   "name": "Warmer, Colder",
+   "text": "Hide a small note somewhere in your clothes. The other finds it with only \"warmer\" and \"colder\" as clues. Switch. The faster find wins.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-warmer-colder"
+  },
+  {
+   "id": "blindfold-dance",
+   "name": "Blindfold Dance",
+   "text": "One is blindfolded and led through a slow dance. Guess the song in ten seconds, then switch. More songs right wins.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-blindfold-dance",
+   "pic": "couples-blindfold"
+  },
+  {
+   "id": "who-breaks-first",
+   "name": "Who Breaks First",
+   "text": "Leave each other one flirty note a day, hidden where the other will find it. First one to ask for more loses.",
+   "kind": "bolder",
+   "kindTitle": "A Little Bolder",
+   "art": "couples-each-who-breaks-first"
+  },
+  {
+   "id": "dress-to-impress",
+   "name": "Dress to Impress",
+   "text": "Dress up for the other tonight. Each scores the other out of 10. Higher score wins.",
+   "kind": "romance",
+   "kindTitle": "Romance",
+   "art": "couples-each-dress-to-impress"
+  },
+  {
+   "id": "slow-dance-standoff",
+   "name": "Slow Dance Standoff",
+   "text": "Slow dance to one song looking into each other's eyes. Whoever looks away first loses.",
+   "kind": "romance",
+   "kindTitle": "Romance",
+   "art": "couples-each-slow-dance-standoff",
+   "pic": "couples-bachata-weekend"
+  },
+  {
+   "id": "seduce-me-with-dinner",
+   "name": "Seduce Me With Dinner",
+   "text": "Each cook the most seductive dinner you can. Each scores the other's out of 10. Higher score wins.",
+   "kind": "romance",
+   "kindTitle": "Romance",
+   "art": "couples-each-seduce-me-with-dinner"
+  },
+  {
+   "id": "cocktail-for-you",
+   "name": "Cocktail for You",
+   "text": "Each make the other a drink that fits them. Each scores the other's out of 10. Higher score wins.",
+   "kind": "romance",
+   "kindTitle": "Romance",
+   "art": "couples-each-cocktail-for-you",
+   "pic": "couples-cocktail-bar-secrets"
+  },
+  {
+   "id": "love-note-battle",
+   "name": "Love Note Battle",
+   "text": "Each write a three-line love note. Each picks which note hit harder. That writer wins.",
+   "kind": "romance",
+   "kindTitle": "Romance",
+   "art": "couples-each-love-note-battle"
+  },
+  {
+   "id": "blindfold-bites",
+   "name": "Blindfold Bites",
+   "text": "Take turns feeding each other five bites blindfolded. Whoever guesses more bites right wins.",
+   "kind": "romance",
+   "kindTitle": "Romance",
+   "art": "couples-each-blindfold-bites",
+   "pic": "couples-blindfold"
+  },
+  {
+   "id": "plan-the-date",
+   "name": "Plan the Date",
+   "text": "Each secretly plan one evening on the same budget. After both dates, each scores the other's out of 10. Higher score wins. You both get two dates.",
+   "kind": "romance",
+   "kindTitle": "Romance",
+   "art": "couples-each-plan-the-date"
+  },
+  {
+   "id": "playlist-duel",
+   "name": "Playlist Duel",
+   "text": "Each make a five-song playlist for the other. Listen together with the lights low. Each scores the other's out of 10. Higher score wins.",
+   "kind": "romance",
+   "kindTitle": "Romance",
+   "art": "couples-each-playlist-duel"
+  },
+  {
+   "id": "best-photo-of-us",
+   "name": "Best Photo of Us",
+   "text": "Each take the best photo of the two of you today. Look at them side by side and agree which is better. That one wins.",
+   "kind": "romance",
+   "kindTitle": "Romance",
+   "art": "couples-each-best-photo-of-us"
+  },
+  {
+   "id": "breakfast-in-bed",
+   "name": "Breakfast in Bed",
+   "text": "Each make the other breakfast in bed on a different morning. Each scores the other's out of 10. Higher score wins.",
+   "kind": "romance",
+   "kindTitle": "Romance",
+   "art": "couples-each-breakfast-in-bed"
+  },
+  {
+   "id": "how-well-do-you-know-me",
+   "name": "How Well Do You Know Me",
+   "text": "Each write ten questions about yourself. Whoever answers more of the other's right wins.",
+   "kind": "knowYou",
+   "kindTitle": "Getting to Know You",
+   "art": "couples-each-how-well-do-you-know-me"
+  },
+  {
+   "id": "first-date-rewind",
+   "name": "First Date Rewind",
+   "text": "Each write down ten details from your first date. Whoever remembers more wins.",
+   "kind": "knowYou",
+   "kindTitle": "Getting to Know You",
+   "art": "couples-each-first-date-rewind"
+  },
+  {
+   "id": "guess-my-order",
+   "name": "Guess My Order",
+   "text": "At a restaurant, each secretly guess what the other will order. Right guess wins.",
+   "kind": "knowYou",
+   "kindTitle": "Getting to Know You",
+   "art": "couples-each-guess-my-order"
+  },
+  {
+   "id": "two-truths-and-a-lie",
+   "name": "Two Truths and a Lie",
+   "text": "Each tell two true things and one lie about yourself. Whoever spots the other's lie wins.",
+   "kind": "knowYou",
+   "kindTitle": "Getting to Know You",
+   "art": "couples-each-two-truths-and-a-lie"
+  },
+  {
+   "id": "finish-my-sentence",
+   "name": "Finish My Sentence",
+   "text": "Take turns starting a sentence the other has to finish the way you would. Most right wins.",
+   "kind": "knowYou",
+   "kindTitle": "Getting to Know You",
+   "art": "couples-each-finish-my-sentence"
+  },
+  {
+   "id": "first-impression",
+   "name": "First Impression",
+   "text": "Each write what you thought the first time you saw the other, then guess what they wrote. The closer guess wins.",
+   "kind": "knowYou",
+   "kindTitle": "Getting to Know You",
+   "art": "couples-each-first-impression"
+  },
+  {
+   "id": "guess-the-craving",
+   "name": "Guess the Craving",
+   "text": "Each write the one thing you're craving tonight. Guess the other's. Right guess wins, and the winner gets it.",
+   "kind": "knowYou",
+   "kindTitle": "Getting to Know You",
+   "art": "couples-each-guess-the-craving"
+  },
+  {
+   "id": "speed-round",
+   "name": "Speed Round",
+   "text": "In sixty seconds, name as many of the other's favorites as you can: food, song, movie, place. More right wins.",
+   "kind": "knowYou",
+   "kindTitle": "Getting to Know You",
+   "art": "couples-each-speed-round"
+  },
+  {
+   "id": "race-to-the-top",
+   "name": "Race to the Top",
+   "text": "Climb the same stairs, hill or trail. First one to the top wins.",
+   "kind": "adventure",
+   "kindTitle": "Adventure",
+   "art": "couples-each-race-to-the-top"
+  },
+  {
+   "id": "no-map",
+   "name": "No Map",
+   "text": "Pick a spot across town. Each get there without your phone's map. First one there wins.",
+   "kind": "adventure",
+   "kindTitle": "Adventure",
+   "art": "couples-each-no-map"
+  },
+  {
+   "id": "climb-off",
+   "name": "Climb Off",
+   "text": "At a climbing gym, whoever finishes more routes wins.",
+   "kind": "adventure",
+   "kindTitle": "Adventure",
+   "art": "couples-each-climb-off"
+  },
+  {
+   "id": "mini-golf-date",
+   "name": "Mini Golf Date",
+   "text": "Play 18 holes. Lowest score wins.",
+   "kind": "adventure",
+   "kindTitle": "Adventure",
+   "art": "couples-each-mini-golf-date"
+  },
+  {
+   "id": "paddle-race",
+   "name": "Paddle Race",
+   "text": "Rent two kayaks or paddleboards. First one to the far marker and back wins.",
+   "kind": "adventure",
+   "kindTitle": "Adventure",
+   "art": "couples-each-paddle-race"
+  },
+  {
+   "id": "arcade-night",
+   "name": "Arcade Night",
+   "text": "Play three games of your choosing at an arcade. Whoever wins two wins.",
+   "kind": "adventure",
+   "kindTitle": "Adventure",
+   "art": "couples-each-arcade-night"
+  },
+  {
+   "id": "bowling-date",
+   "name": "Bowling Date",
+   "text": "Bowl two games. Higher total wins.",
+   "kind": "adventure",
+   "kindTitle": "Adventure",
+   "art": "couples-each-bowling-date"
+  },
+  {
+   "id": "darts-at-the-bar",
+   "name": "Darts at the Bar",
+   "text": "Play darts. First to win two games wins.",
+   "kind": "adventure",
+   "kindTitle": "Adventure",
+   "art": "couples-each-darts-at-the-bar"
+  },
+  {
+   "id": "scavenger-date",
+   "name": "Scavenger Date",
+   "text": "Each get one hour in town to find five things: something red, a street musician, a free sample, a view, a stranger's best advice. Most found wins. Meet up after and compare.",
+   "kind": "adventure",
+   "kindTitle": "Adventure",
+   "art": "couples-each-scavenger-date"
+  },
+  {
+   "id": "plank-off",
+   "name": "Plank Off",
+   "text": "Hold a plank side by side. Whoever holds longest wins.",
+   "kind": "together",
+   "kindTitle": "Stronger Together",
+   "art": "couples-each-plank-off"
+  },
+  {
+   "id": "push-up-off",
+   "name": "Push-Up Off",
+   "text": "Whoever does more push-ups in one minute wins.",
+   "kind": "together",
+   "kindTitle": "Stronger Together",
+   "art": "couples-each-push-up-off"
+  },
+  {
+   "id": "early-bird",
+   "name": "Early Bird",
+   "text": "Whoever is up first more mornings this week wins. The winner gets breakfast in bed.",
+   "kind": "together",
+   "kindTitle": "Stronger Together",
+   "art": "couples-each-early-bird"
+  },
+  {
+   "id": "phone-free-evening",
+   "name": "Phone-Free Evening",
+   "text": "Phones down at 8 PM. Whoever picks theirs up first loses.",
+   "kind": "together",
+   "kindTitle": "Stronger Together",
+   "art": "couples-each-phone-free-evening"
+  },
+  {
+   "id": "step-duel",
+   "name": "Step Duel",
+   "text": "Most steps today wins. Compare your phones at bedtime.",
+   "kind": "together",
+   "kindTitle": "Stronger Together",
+   "art": "couples-each-step-duel"
+  },
+  {
+   "id": "wall-sit",
+   "name": "Wall Sit",
+   "text": "Sit against the wall side by side. Whoever stands up first loses.",
+   "kind": "together",
+   "kindTitle": "Stronger Together",
+   "art": "couples-each-wall-sit"
+  },
+  {
+   "id": "dance-workout",
+   "name": "Dance Workout",
+   "text": "Follow the same dance workout side by side. Whoever stops first loses.",
+   "kind": "together",
+   "kindTitle": "Stronger Together",
+   "art": "couples-each-dance-workout"
+  },
+  {
+   "id": "sunrise-race",
+   "name": "Sunrise Race",
+   "text": "Run or bike to a spot you pick at sunrise. First one there wins. Coffee together after.",
+   "kind": "together",
+   "kindTitle": "Stronger Together",
+   "art": "couples-each-sunrise-race"
+  }
+ ]
+}
