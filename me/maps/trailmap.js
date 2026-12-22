@@ -12,7 +12,7 @@ import { PMTilesLite } from './pmtiles-lite.js';
 const T0 = performance.now();
 // Website copy: the first seven packs are on the website's own Cloudflare hosting (Ethan 12-18 9:17 AM); the rest are read
 // straight from InneRISE's public adventure-maps storage, the same files and versions the apps download (Ethan 12-19 1:12 PM).
-const LOCAL_PACKS = new Set(['appalachian-trail', 'everest', 'great-ocean-walk', 'inca-trail', 'john-muir-trail', 'tour-du-mont-blanc', 'west-highland-way']);
+const LOCAL_PACKS = new Set(['appalachian-trail', 'everest']);
 const packRoot = (id) => (LOCAL_PACKS.has(id) ? new URL('packs/', location.href).href : 'https://kwutqztnpweecycahxon.supabase.co/storage/v1/object/public/adventure-maps/');
 // ---------------------------------------------------------------- bridge
 let port = null, seq = 0, ready = false; const inbox = [], outbox = [];

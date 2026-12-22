@@ -5,22 +5,22 @@
 // under the same id and version, so the website and the apps always show the same map version.
 export const PACK_ROOT = new URL('packs/', import.meta.url).href;
 // Packs not copied to the website are read from InneRISE's public adventure-maps storage (same files, same versions).
-const LOCAL_PACKS = new Set(['appalachian-trail', 'everest', 'great-ocean-walk', 'inca-trail', 'john-muir-trail', 'tour-du-mont-blanc', 'west-highland-way']);
+const LOCAL_PACKS = new Set(['appalachian-trail', 'everest']);
 export const packRoot = (id) => (LOCAL_PACKS.has(id) ? PACK_ROOT : 'https://kwutqztnpweecycahxon.supabase.co/storage/v1/object/public/adventure-maps/');
 
 // Adventure → map pack (the app's AdventureMapStore.packs).
 export const PACKS = {
   appalachian_trail: { id: 'appalachian-trail', version: 1 },
   climb_everest: { id: 'everest', version: 6 },
-  west_highland_way: { id: 'west-highland-way', version: 2 },
-  great_ocean_walk: { id: 'great-ocean-walk', version: 2 },
-  inca_trail: { id: 'inca-trail', version: 2 },
-  tour_du_mont_blanc: { id: 'tour-du-mont-blanc', version: 2 },
-  john_muir_trail: { id: 'john-muir-trail', version: 2 },
+  west_highland_way: { id: 'west-highland-way', version: 3 },
+  great_ocean_walk: { id: 'great-ocean-walk', version: 3 },
+  inca_trail: { id: 'inca-trail', version: 3 },
+  tour_du_mont_blanc: { id: 'tour-du-mont-blanc', version: 3 },
+  john_muir_trail: { id: 'john-muir-trail', version: 3 },
   // Uploaded and checked 12-19 (Production template ids).
-  camino_de_santiago: { id: 'camino-frances', version: 1 },
-  pacific_crest_trail: { id: 'pacific-crest-trail', version: 1 },
-  continental_divide_trail: { id: 'continental-divide-trail', version: 1 },
+  camino_de_santiago: { id: 'camino-frances', version: 2 },
+  pacific_crest_trail: { id: 'pacific-crest-trail', version: 2 },
+  continental_divide_trail: { id: 'continental-divide-trail', version: 2 },
   climb_fuji: { id: 'mount-fuji', version: 6 },
   climb_mount_rainier: { id: 'mount-rainier', version: 7 },
   climb_mount_whitney: { id: 'mount-whitney', version: 3 },
