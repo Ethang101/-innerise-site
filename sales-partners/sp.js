@@ -158,14 +158,14 @@ const VNAV = [['overview', '🏠', 'Overview'], ['leads', '🎯', 'My Leads'], [
 // with its parts underneath, like Challenges & Adventures, and every other button goes straight back to the dashboard.
 const ART = (n) => `<img class="art nav-art" src="../assets/app-art/${n}.webp" alt="" loading="lazy" decoding="async">`;
 const ME_NAV = [['home', 'Home', 'activity-today'], ['challenges', 'Challenges & Adventures', 'challenge-steps'], ['stats', 'My Stats', 'stat-body-measurements'],
-  ['connections', 'Connections', 'grid-connections'], ['join', 'Join an Organization', 'org-location'], ['partners', 'Sales Partners', 'grid-partners'], ['account', 'Settings', 'settings-gear']];
+  ['connections', 'Connections', 'grid-connections'], ['join', 'Join an Organization', 'org-location'], ['account', 'Settings', 'settings-gear'], ['partners', 'Sales Partners', 'grid-partners']];
 const meUrl = (id) => (id === 'home' ? '../me/' : `../me/?section=${id}`) ;
 function side(kind, page) {
   const sub = [...ANAV.map(([id, e, n]) => [`#/admin/${id}`, e, n, kind === 'admin' && id === page]), ['#/v/overview', '🤝', 'What a partner sees', kind === 'v']];
   const subHtml = `<div class="nav-sub">${sub.map(([h, e, n, on]) => `<a class="nav-sub-link${on ? ' is-on' : ''}" href="${h}"${on ? ' aria-current="true"' : ''}><span class="nav-sub-emo" aria-hidden="true">${e}</span><span>${esc(n)}</span></a>`).join('')}</div>`;
   return `<aside class="sidebar" id="sidebar" aria-label="Main"><div class="side-brand"><div class="side-brand-row"><span class="wordmark wordmark-md" aria-label="InneRISE"><span class="w-inne">Inne</span><span class="w-rise">RISE</span></span><button class="icon-btn nav-close" data-act="nav-close" aria-label="Close menu">✕</button></div></div>
   <nav class="nav" aria-label="Personal dashboard">${ME_NAV.map(([id, label, pic]) => id === 'partners'
-    ? `<a class="nav-link active" href="#/admin/invitations" aria-current="page">${ART(pic)}<span>${esc(label)}</span></a>${subHtml}`
+    ? `<a class="nav-link active nav-apart" href="#/admin/invitations" aria-current="page">${ART(pic)}<span>${esc(label)}</span></a>${subHtml}`
     : `<a class="nav-link" href="${meUrl(id)}">${ART(pic)}<span>${esc(label)}</span></a>`).join('')}</nav></aside>`;
 }
 function meShell(kind, page, body) {

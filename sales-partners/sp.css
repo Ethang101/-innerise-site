@@ -212,3 +212,5 @@ table.t td small { display: block; color: rgba(255, 255, 255, .6); font-size: 12
 .sp-vtabs { margin-bottom: 12px; flex-wrap: wrap; }
 .sp-vtabs a { color: #fff; text-decoration: none; }
 body:has(header.top) nav.top { display: none; }
+/* 12-22 1:27 PM (Ethan): Sales Partners on its own, a double space below Settings. */
+.nav-link.nav-apart { margin-top: 36px; }
