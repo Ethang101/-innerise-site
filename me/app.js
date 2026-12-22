@@ -1074,8 +1074,10 @@ async function advChange(run, how) {
 // Pictures art.js doesn't list yet (art.js is cached without a version, so it isn't changed here).
 const hubArt = (n, cls) => art(n, cls) || `<img class="art ${cls}" src="${new URL(`../assets/app-art/${n}.webp`, import.meta.url).href}" alt="" loading="lazy" decoding="async">`;
 const HUB_TABS = [['overview', 'Overview', 'nav-goals'], ['adventures', 'My Adventures', 'adventure-around_the_world'],
-  ['friends', 'Friends & Family', 'people-contacts'], ['completed', 'Completed', 'result-prize']];
-const hubTab = () => (section() === 'adventures' ? 'adventures' : HUB_TABS.some(([k]) => k === param('tab')) ? param('tab') : 'overview');
+  ['friends', 'Friends & Family', 'people-contacts'], ['sponsored', 'Sponsored', 'partners-offer'], ['workplace', 'Workplace', 'org-department'],
+  ['school', 'School', 'org-classroom'], ['completed', 'Completed', 'result-prize']];
+const HUB_PAGES = [['find', 'Find an adventure'], ['create', 'Create a Challenge']];
+const hubTab = () => (section() === 'adventures' ? 'adventures' : [...HUB_TABS, ...HUB_PAGES].some(([k]) => k === param('tab')) ? param('tab') : 'overview');
 const hubUrl = (t) => (t === 'adventures' ? sectionUrl('adventures') : withDemo(`./?section=challenges${t === 'overview' ? '' : `&tab=${t}`}`));
 function hubData() {
   const all = ((S.overview || {}).challenges || []).filter((c) => c.status !== 'declined');
@@ -1085,7 +1087,7 @@ function hubData() {
   const going = mine.filter((r) => !r.completed_on && ['active', 'paused'].includes(r.status));
   const advDone = mine.filter((r) => r.completed_on);
   const past = ((S.past || {}).past || []).filter((r) => r && r.title);
-  return { invites, running, going, advDone, past, count: { adventures: going.length, friends: invites.length + running.length, completed: past.length + advDone.length } };
+  return { invites, running, going, advDone, past, count: { adventures: going.length, friends: invites.length + running.length, sponsored: HUB_SP.length, workplace: hubN(HUB_WORK), school: hubN(HUB_SCHOOL), completed: past.length + advDone.length } };
 }
 // Everything at a glance (Ethan 12-21 8:24 PM, "I do not want to guess"): who's in it, your number next to the leader's in real
 // units, how it's scored, what's at stake, when it ends, and the picture for what it counts.
@@ -1119,7 +1121,7 @@ const hubAll = (t, n) => `<a class="hub-link" href="${esc(hubUrl(t))}">View all 
 const endSoon = (list) => [...list].sort((a, b) => (a.ends_on ? daysFrom(a.ends_on) : 999) - (b.ends_on ? daysFrom(b.ends_on) : 999));
 function hubOverview(d) {
   const top = { adventures: d.going.map((r) => String(r.template.title).replace(/:.*$/, '')).filter((x, i, a) => a.indexOf(x) === i),
-    friends: endSoon(d.running).map((c) => c.title), completed: [...d.past.map((r) => r.title), ...d.advDone.map((r) => String(r.template.title).replace(/:.*$/, ''))] };
+    friends: endSoon(d.running).map((c) => c.title), sponsored: HUB_SP.map((c) => c.name), workplace: [HUB_WORK.org], school: [HUB_SCHOOL.org], completed: [...d.past.map((r) => r.title), ...d.advDone.map((r) => String(r.template.title).replace(/:.*$/, ''))] };
   const tiles = HUB_TABS.filter(([k]) => k !== 'overview').map(([k, w, pic]) => `<a class="hub-tile" href="${esc(hubUrl(k))}">${hubArt(pic, 'hub-tile-art')}<span class="hub-tile-text"><b>${esc(w)}</b>
     <span class="hub-count">${d.count[k]}<small>${k === 'completed' ? ' finished' : ' going'}</small></span>
     <span class="hub-top">${top[k].slice(0, 2).map((t) => `<span>${esc(t)}</span>`).join('')}</span></span></a>`).join('');
@@ -1128,7 +1130,7 @@ function hubOverview(d) {
   return `<p class="hub-hello">${firstName() ? `Hi ${esc(firstName())}. ` : ''}You have <b>${n}</b> going right now.</p>
     <div class="hub-tiles" style="--n:3">${tiles}</div>
     ${d.invites.length ? hubSec('Invitations', `<div class="mc-grid">${d.invites.map(challengeCard).join('')}</div>`) : ''}
-    ${soon.length ? hubSec('Ending soon', `<div class="hub-grid">${soon.map(hubCh).join('')}</div>`, hubAll('friends', d.running.length)) : ''}
+    ${soon.length ? hubSec('Current Challenges', `<div class="hub-grid">${soon.map(hubCh).join('')}</div>`, hubAll('friends', d.running.length)) : ''}
     ${d.going.length ? hubSec('My Adventures', adventuresPage('preview'), hubAll('adventures', d.count.adventures)) : ''}`;
 }
 function hubFriends(d) {
@@ -1167,6 +1169,97 @@ function hubCompleted(d) {
     <div class="side-card hub-rows hub-done">${list.map((x) => `<div class="hub-row">${art(x.pic, 'hub-row-art')}<div class="hub-row-name"><b>${esc(x.name)}</b><small>${x.cat === 'adventures' ? 'Adventure' : 'Challenge'}</small></div>
       <span class="hub-row-place ${x.medal ? `hub-${x.medal}` : ''}">${x.medal ? hubArt('result-leader', 'hub-medal') : ''}${esc(x.result)}</span><span class="hub-left">${esc(x.when ? dateWord(String(x.when).slice(0, 10)) : '')}</span></div>`).join('')}</div>`;
 }
+// Sponsored, Workplace, School, Find an adventure and Create a Challenge (Ethan 12-21 8:29 PM): placeholders so the whole
+// page can be seen laid out. Every sample is marked "Example"; nothing here registers, joins or creates anything yet.
+const EX = '<span class="hub-ex">Example</span>';
+const HUB_SP = [
+  { name: 'Woodland Grill 100-Mile December', art: 'partners-offer', by: 'Woodland Grill', prize: 'Free dinner for two', pct: 44, left: '10 days left', who: '312 people' },
+  { name: 'Newberry Country Club Winter Walk', art: 'activity-golf', by: 'Newberry Country Club', prize: '1 free round of golf', pct: 63, left: '3 weeks left', who: '88 people' },
+];
+const HUB_FIND = [
+  { name: 'Woodland Grill Camino Walk', art: 'adventure-camino_de_santiago', by: 'Woodland Grill', near: 'Newberry, MI', len: '500 mi', prize: 'Free dinner for two', rule: 'Everyone who completes it', min: 50, reg: 32, closes: 'January 15', starts: 'January 20', state: 'awaiting' },
+  { name: 'Newberry Country Club Kilimanjaro Climb', art: 'mountain-kilimanjaro', by: 'Newberry Country Club', near: 'Newberry, MI', len: '19,341 ft', prize: '1 free round of golf', rule: 'Top 10 finishers', min: 25, reg: 41, closes: 'January 3', starts: 'January 5', state: 'reached' },
+  { name: 'Lakeshore Gym West Highland Way', art: 'adventure-west_highland_way', by: 'Lakeshore Gym', near: 'Marquette, MI', len: '96 mi', prize: '1 month free membership', rule: 'First 100 qualifying finishers', min: 0, reg: 156, day: 6, days: 30, state: 'underway' },
+  { name: 'Harbor Bikes Great Divide Ride', art: 'adventure-great_divide_trail', by: 'Harbor Bikes', near: 'Munising, MI', len: '2,700 mi', prize: '1st: new bike · 2nd: tune-up · 3rd: $50', rule: '1st, 2nd and 3rd place', min: 20, reg: 12, closes: 'February 1', starts: 'February 3', state: 'awaiting' },
+  { name: 'Pictured Rocks Outfitters Kilimanjaro Race', art: 'mountain-kilimanjaro', by: 'Pictured Rocks Outfitters', near: 'Munising, MI', len: '19,341 ft', prize: 'Kayak tour for two', rule: 'One winner: first to the summit', min: 10, reg: 10, closes: 'January 8', starts: 'January 10', state: 'reached' },
+  { name: 'Cedar Credit Union Team Tour du Mont Blanc', art: 'adventure-tour_du_mont_blanc', by: 'Cedar Credit Union', near: 'Upper Peninsula', len: '106 mi', prize: "$500 to the winning team's charity", rule: 'Team reward: the first team of 5 to finish', min: 0, reg: 64, teams: 13, day: 9, days: 21, state: 'underway' },
+];
+const HUB_STATE = { awaiting: ['Awaiting participants', 'st-wait'], reached: ['Minimum reached', 'st-ok'], underway: ['Underway', 'st-go'] };
+const HUB_WORK = { org: 'Acme Manufacturing', art: 'org-department', groups: [
+  ['Company-wide', [{ name: 'Acme Move Month', art: 'challenge-steps', place: '41st of 380', pct: 52, left: '9 days left', who: '380 people' }]],
+  ['Grand Rapids plant', [{ name: 'Plant vs Plant Steps', art: 'org-location', place: 'Your plant: 2nd of 4', pct: 61, left: '2 weeks left', who: '4 locations' }]],
+  ['Engineering', [{ name: 'Engineering Stair Climb', art: 'challenge-floors-climbed', place: '3rd of 22', pct: 70, left: '5 days left', who: '22 people' }]],
+  ['Team: Line 3', [{ name: 'Line 3 Daily Walk', art: 'challenge-daily-walk', place: 'Team total 84%', pct: 84, left: '6 days left', who: '9 people' }]],
+] };
+const HUB_SCHOOL = { org: 'Lincoln Elementary', sub: 'Newberry Public Schools · Parent of Ava, Grade 3', art: 'org-classroom', groups: [
+  ['District', [{ name: 'District Reading Month', art: 'book-ereader', place: 'Lincoln: 3rd of 7 schools', pct: 47, left: '12 days left', who: '7 schools' }]],
+  ['Grade 3', [{ name: 'Grade 3 Steps Relay', art: 'org-grade', place: "Mrs. Lee's class: 1st of 4", pct: 76, left: '4 days left', who: '4 classrooms' }]],
+  ["Mrs. Lee's classroom", [{ name: 'Screen-Free Weekends', art: 'challenge-phone-free-evenings', place: 'Class goal 68%', pct: 68, left: '2 weekends left', who: '24 students' }]],
+] };
+const hubN = (o) => o.groups.reduce((m, g) => m + g[1].length, 0);
+const hubBar = (pct, cls = '') => `<div class="track ${cls}"><span style="width:${Math.max(1, Math.min(100, pct)).toFixed(1)}%"></span></div>`;
+const hubFmt = (n) => Number(n).toLocaleString('en-US');
+function hubSample(c, sub) {
+  return `<article class="hub-ch">${hubArt(c.art, 'hub-ch-art')}<div class="hub-ch-main">
+    <div class="hub-ch-top"><h3>${esc(c.name)}${EX}</h3><span class="hub-left">${esc(c.left)}</span></div>
+    <div class="hub-ch-sub">${sub}</div>${hubBar(c.pct)}<div class="hub-ch-foot"><span>${esc(c.place || '')}</span><b>${c.pct}%</b></div></div></article>`;
+}
+const hubSpSub = (s) => `<span class="hub-by">${esc(s.by)}</span> · <span class="hub-prize">${hubArt('result-prize', 'hub-prize-art')}${esc(s.prize)}</span> · ${esc(s.who)}`;
+function hubSponsored() {
+  return `<p class="hub-note">Sponsored challenges you've joined show here.</p><div class="hub-grid">${HUB_SP.map((s) => hubSample({ ...s, place: s.who }, hubSpSub(s))).join('')}</div>
+    <p class="hub-note"><a class="hub-link" href="${esc(hubUrl('find'))}">Find an adventure</a> to see what local businesses are sponsoring.</p>`;
+}
+function hubOrg(o) {
+  return `<div class="hub-orghead">${hubArt(o.art, 'hub-org-art')}<div><b>${esc(o.org)}${EX}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</div></div>
+    <div class="hub-groups">${o.groups.map(([g, items]) => hubSec(g, `<div class="hub-stack">${items.map((c) => hubSample(c, esc(c.who))).join('')}</div>`)).join('')}</div>`;
+}
+function hubReg(f) {
+  if (f.state === 'underway') return `<div class="hub-reg"><div class="hub-reg-line"><b>Day ${f.day} of ${f.days}</b><span>${hubFmt(f.reg)} taking part${f.teams ? ` in ${f.teams} teams` : ''}</span></div>${hubBar((f.day / f.days) * 100)}</div>`;
+  const need = Math.max(0, f.min - f.reg);
+  return `<div class="hub-reg"><div class="hub-reg-line"><b>${hubFmt(f.reg)} registered · minimum ${hubFmt(f.min)}</b><span>${need ? `${need} more needed` : 'Ready to start'}</span></div>${hubBar((f.reg / f.min) * 100, need ? 'track-gold' : '')}
+    <div class="hub-reg-dates">Registration closes ${esc(f.closes)} · Starts ${esc(f.starts)}</div></div>`;
+}
+function hubFindCard(f) {
+  const [w, cls] = HUB_STATE[f.state];
+  return `<article class="hub-ch hub-find">${hubArt(f.art, 'hub-ch-art')}<div class="hub-ch-main">
+    <div class="hub-ch-top"><h3>${esc(f.name)}${EX}</h3></div>
+    <div class="hub-ch-sub"><span class="hub-by">${esc(f.by)}</span> · ${esc(f.near)} · <span class="hub-nb">${esc(f.len)}</span></div>
+    <div class="hub-prize hub-find-prize">${hubArt('result-prize', 'hub-prize-art')}${esc(f.prize)}</div><div class="hub-qual">${esc(f.rule)}</div>
+    ${hubReg(f)}
+    <div class="hub-find-foot"><span class="hub-status ${cls}">${w}</span><button type="button" class="hub-joinbtn" data-act="hub-example">${f.state === 'underway' ? 'Join late' : 'Register'}</button></div></div></article>`;
+}
+function hubFind() {
+  const q = (S.hubSearch || '').toLowerCase(), sort = S.hubSort || 'near';
+  let list = HUB_FIND.filter((f) => !q || (f.name + f.by).toLowerCase().includes(q));
+  if (sort === 'popular') list = [...list].sort((a, b) => b.reg - a.reg);
+  if (sort === 'ending') list = [...list].sort((a, b) => (a.state === 'underway') - (b.state === 'underway'));
+  const canStart = !!rpc.adventureStart && S.role !== 'child';
+  return `<p class="hub-hello">Adventures local businesses are sponsoring. Each card says what you can win and who earns it.</p>
+    <div class="hub-tools"><input type="search" class="hub-search" data-hub-search placeholder="Search adventures or businesses" value="${esc(S.hubSearch || '')}">
+    <div class="hub-chips">${[['near', 'Near me'], ['ending', 'Ending soon'], ['popular', 'Most joined']].map(([k, w]) => `<button type="button" class="hub-chip${sort === k ? ' is-on' : ''}" data-act="hub-sort" data-f="${k}">${w}</button>`).join('')}</div></div>
+    ${S.hubExample ? `<p class="hub-note" role="status">${esc(S.hubExample)}</p>` : ''}
+    <div class="hub-grid hub-grid-2 hub-find-grid">${list.map(hubFindCard).join('') || '<p class="hub-empty">Nothing matches.</p>'}</div>
+    ${canStart ? hubSec('On your own or with friends', `<p class="hub-note">Every adventure with a map is open to start any time.</p><a class="btn stat-edit" href="${esc(withDemo('./?section=adventures&start=1'))}">Start an adventure</a>`) : ''}`;
+}
+function hubCreate() {
+  const field = (label, body, note = '') => `<label class="cf"><span class="cf-l">${label}</span>${body}${note ? `<small>${note}</small>` : ''}</label>`;
+  const what = ['Steps', 'Floors', 'Active minutes', 'Distance', 'Phone-free time', 'Better sleep'];
+  const pv = { name: 'Holiday Step-Off', art: 'challenge-steps', place: 'Starts when you create it', pct: 1, left: '7 days', who: 'You and 3 friends' };
+  return `<p class="hub-hello">Set up a Challenge with friends and family. ${EX}</p>
+    <p class="hub-note">Creating Challenges from the website is on its way. For now, create them in the InneRISE app and they show here right away.</p>
+    <div class="cf-wrap"><div class="cf-form side-card">
+      <h3 class="cf-h">The Challenge</h3>
+      ${field('Name', `<input class="cf-in" value="${esc(pv.name)}">`)}
+      ${field('What counts', `<div class="cf-rules">${what.map((w, i) => `<span class="cf-rule${i === 0 ? ' is-on' : ''}">${esc(w)}</span>`).join('')}</div>`, 'Counted automatically from phones and watches.')}
+      ${field('How it\'s scored', `<div class="cf-seg"><span class="is-on">Most total</span><span>Most days won</span><span>Reach a goal</span></div>`)}
+      <div class="cf-row">${field('Length', `<input class="cf-in cf-num" value="7" inputmode="numeric">`, 'Days. It starts the moment you create it.')}${field('Who', `<div class="cf-in cf-pick">${hubArt('people-contacts', 'cf-art')}Michelle, Jules, Erin<span>▾</span></div>`)}</div>
+      <h3 class="cf-h">What's at Stake</h3>
+      ${field('Optional', `<input class="cf-in" value="Loser buys coffee">`)}
+      <div class="cf-acts"><button type="button" class="hub-joinbtn" data-act="hub-example">Create Challenge</button></div>
+    </div>
+    <div class="cf-preview"><div class="group-title">How it will look</div>${hubSample(pv, esc(pv.who))}</div></div>
+    ${S.hubExample ? `<p class="hub-note" role="status">${esc(S.hubExample)}</p>` : ''}`;
+}
 // The four parts sit in the left column under Challenges & Adventures (Ethan 12-21 8:24 PM).
 function hubSubNav() {
   const tab = param('ch') ? 'friends' : hubTab(), d = hubData();
@@ -1177,11 +1270,13 @@ function hubPage() {
   if (chId && section() === 'challenges') return challengeDetail(((S.overview || {}).challenges || []).find((c) => String(c.id) === chId));
   const tab = hubTab(), d = hubData();
   const canStart = !!rpc.adventureStart && S.role !== 'child';
-  const t = HUB_TABS.find(([k]) => k === tab);
-  const body = tab === 'adventures' ? adventuresPage(true) : tab === 'friends' ? hubFriends(d) : tab === 'completed' ? hubCompleted(d) : hubOverview(d);
+  const t = [...HUB_TABS, ...HUB_PAGES].find(([k]) => k === tab);
+  const body = tab === 'adventures' ? adventuresPage(true) : tab === 'friends' ? hubFriends(d) : tab === 'completed' ? hubCompleted(d)
+    : tab === 'sponsored' ? hubSponsored() : tab === 'workplace' ? hubOrg(HUB_WORK) : tab === 'school' ? hubOrg(HUB_SCHOOL)
+    : tab === 'find' ? hubFind() : tab === 'create' ? hubCreate() : hubOverview(d);
   const navBtn = (cls) => ([k, w, pic]) => `<a class="${cls}-btn${k === tab ? ' is-on' : ''}" href="${esc(hubUrl(k))}"${k === tab ? ' aria-current="page"' : ''}>${hubArt(pic, `${cls}-art`)}<span>${esc(cls === 'hx-mnav' ? w.replace('Friends & Family', 'Friends').replace('My Adventures', 'Adventures') : w)}</span>${cls === 'hub-nav' && k !== 'overview' ? `<small>${d.count[k]}</small>` : ''}</a>`;
   return `<div class="hub-shell"><header class="page-head hub-head"><div class="page-head-text"><h1 class="page-title">Challenges &amp; Adventures</h1></div>
-      ${canStart && !S.advStart ? `<a class="btn stat-edit" href="${esc(withDemo('./?section=adventures&start=1'))}">Start an adventure</a>` : ''}</header>
+      <div class="hub-acts"><a class="btn stat-edit${tab === 'find' ? ' is-on' : ''}" href="${esc(hubUrl('find'))}">Find an adventure</a><a class="btn stat-edit${tab === 'create' ? ' is-on' : ''}" href="${esc(hubUrl('create'))}">Create a Challenge</a></div></header>
     ${S.note ? `<p class="form-error" role="alert">${esc(S.note)}</p>` : ''}
     <div class="hub-body"><div class="hx-mnav" style="--m:4">${HUB_TABS.map(navBtn('hx-mnav')).join('')}</div>
       <div class="hub-main"><h2 class="hub-h2">${esc(t[1])}</h2>${body}</div></div></div>`;
@@ -1190,7 +1285,7 @@ function hubPage() {
 function adventuresPage(embed) {
   const canStart = !!rpc.adventureStart && S.role !== 'child';
   if (canStart && param('start') && !S.advStart && !S.advStartSeen) { S.advStartSeen = true; S.advStart = { tid: null, mode: 'solo', people: [], label: '', late: 'from_start', days: 0 }; }
-  const head = embed ? (S.advFlash ? `<p class="adv-flash" role="status">${esc(S.advFlash)}</p>` : '') + advStartPanel() : `<header class="page-head"><div class="page-head-text"><h1 class="page-title">Virtual Adventures</h1>
+  const head = embed ? (embed === true && canStart && !S.advStart ? '<div class="hub-acts" style="margin-bottom:14px"><button type="button" class="btn stat-edit" data-act="adv-start-open">Start an adventure</button></div>' : '') + (S.advFlash ? `<p class="adv-flash" role="status">${esc(S.advFlash)}</p>` : '') + advStartPanel() : `<header class="page-head"><div class="page-head-text"><h1 class="page-title">Virtual Adventures</h1>
     <p class="page-sub">Your adventures, with the same progress as the InneRISE app.</p></div>
     ${S.adventures && !S.partError && canStart && !S.advStart ? '<button type="button" class="btn stat-edit" data-act="adv-start-open">Start an adventure</button>' : ''}</header>`
     + (S.advFlash ? `<p class="adv-flash" role="status">${esc(S.advFlash)}</p>` : '') + advStartPanel();
@@ -1375,6 +1470,8 @@ function accountPage() {
 const ACTS = {
   'stakes-all'() { S.allStakes = true; render(); },
   'hub-filter'(el) { S.hubFilter = el.dataset.f; render(); },
+  'hub-sort'(el) { S.hubSort = el.dataset.f; render(); },
+  'hub-example'() { S.hubExample = 'This is an example to show the layout. Signing up from here is coming soon.'; render(); },
   'chat-open'(el) { const k = S.chat[el.dataset.ch]; if (!k) return; k.open = !k.open; if (k.open && !k.read) { k.read = true; rpc.chatRead(el.dataset.ch).catch(() => {}); } if (k.open && k.sum) k.sum.unread = 0; render(); },
   'day-pick'(el) { S.dayPick = S.dayPick || {}; const c = el.dataset.ch, i = Number(el.dataset.i), cur = S.dayPick[c];
     S.dayPick[c] = cur && cur.u === el.dataset.u && cur.i === i ? null : { u: el.dataset.u, i }; render(); },
