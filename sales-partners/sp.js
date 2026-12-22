@@ -1,6 +1,7 @@
 // Authorized Sales Partner Program: TEST VERSION with made-up data (Ethan 12-22 11:14 AM).
 // Nothing here talks to a server: no real payments, no tax numbers, no binding rates, no billing.
-import { PRODUCTS, DEMO_AGREEMENT, STATUSES, VENDORS, APPLICATIONS, DISPUTES, PAYOUT_QUEUE, AUDIT, RESOURCES } from './sp-data.js?v=sp1222b';
+import { DEMO, connect, auth, rpc } from '../dashboard/api.js?v=api1222f';
+import { PRODUCTS, DEMO_AGREEMENT, STATUSES, VENDORS, APPLICATIONS, DISPUTES, PAYOUT_QUEUE, AUDIT, RESOURCES } from './sp-data.js?v=sp1222c';
 
 const app = document.getElementById('app');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -415,4 +416,16 @@ app.addEventListener('submit', (e) => {
     S.flash = `${company} is registered and protected until Mar 22, 2027.`; go('#/v/leads');
   }
 });
-route();
+// For now only Ethan sees this, signed in to his InneRISE account (Ethan 12-22 11:24 AM): the page checks that the
+// signed-in account is InneRISE staff (innerise_is_staff(), checked by the server). The sample demo (?demo) only works off innerise.app.
+async function allowed() {
+  if (DEMO) return !/(^|\.)innerise\.app$/.test(location.hostname);
+  try { await connect(); const ses = await auth.session(); if (!ses) return 'signin'; return (await rpc.isStaff()) === true; } catch { return false; }
+}
+allowed().then((ok) => {
+  if (ok === true) { route(); return; }
+  app.innerHTML = `<header class="top"><a class="logo" href="../index.html"><img src="../assets/img/innerise-icon.png" alt=""><span>Inne<b>RISE</b></span></a></header>
+  <main><section class="glass section" style="max-width:560px;margin:60px auto 0;text-align:center"><p style="font-size:40px">🔒</p><h2>This page isn't available</h2>
+  <p class="sub" style="margin-top:8px">${ok === 'signin' ? 'Sign in to your InneRISE account first, then come back to this page.' : 'It is only open to invited accounts.'}</p>
+  ${ok === 'signin' ? '<div class="ctas" style="justify-content:center"><a class="btn btn-go" href="../me/">Sign in</a></div>' : ''}</section></main>`;
+});
