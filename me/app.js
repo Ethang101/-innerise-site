@@ -1009,11 +1009,21 @@ function advWays(t) {
 }
 const myPeople = () => ((S.overview || {}).connections || []).filter((c) => c && c.status === 'accepted' && c.user_id);
 const personName = (c) => [c.first_name, c.last_name].filter(Boolean).join(' ') || c.display_name || 'Friend';
+// Choosing people (Ethan 12-22 11:07 AM "needs improvement"): a search, A to Z, real photos, names as everyone sees them
+// ("Kevin K.", never all capitals), the chosen ones listed on top, and a list that scrolls with a visible bar.
+const pickName = (c) => { const n = seenName(c) || personName(c); return n === n.toUpperCase() && n.length > 1 ? n.replace(/\S+/g, (w) => w.charAt(0) + w.slice(1).toLowerCase()) : n; };
 function peoplePicker(picked, act, skip = []) {
-  const list = myPeople().filter((c) => !skip.includes(c.user_id));
-  if (!list.length) return '<p class="adv-start-note">Add Connections in the InneRISE app first, then invite them here.</p>';
-  return `<div class="adv-people">${list.map((c) => `<button type="button" class="adv-person${picked.includes(c.user_id) ? ' is-on' : ''}" data-act="${act}" data-uid="${esc(c.user_id)}" aria-pressed="${picked.includes(c.user_id)}">
-    <span class="adv-face">${initial(personName(c))}</span><span>${esc(personName(c))}</span>${picked.includes(c.user_id) ? '<b aria-hidden="true">✓</b>' : ''}</button>`).join('')}</div>`;
+  const all = myPeople().filter((c) => !skip.includes(c.user_id)).sort((x, y) => pickName(x).localeCompare(pickName(y)));
+  if (!all.length) return '<p class="adv-start-note">Add Connections in the InneRISE app first, then invite them here.</p>';
+  const q = String(S.pickQ || '').trim().toLowerCase();
+  const list = q ? all.filter((c) => `${pickName(c)} ${c.username || ''} ${c.my_label || ''}`.toLowerCase().includes(q)) : all;
+  const chosen = all.filter((c) => picked.includes(c.user_id));
+  const row = (c) => { const on = picked.includes(c.user_id); return `<button type="button" class="pk-row${on ? ' is-on' : ''}" data-act="${act}" data-uid="${esc(c.user_id)}" aria-pressed="${on}">
+    ${cnFace(c)}<span class="pk-name"><b>${esc(pickName(c))}</b>${c.my_label ? `<small>${esc(c.my_label)}</small>` : ''}</span><span class="pk-tick" aria-hidden="true">${on ? '✓' : ''}</span></button>`; };
+  return `<div class="pk">
+    <input class="input pk-search" data-pick-q type="search" placeholder="Search your ${all.length} Connections" value="${esc(S.pickQ || '')}" aria-label="Search your Connections">
+    ${chosen.length ? `<p class="pk-chosen"><b>${chosen.length} chosen:</b> ${esc(chosen.map(pickName).join(', '))}</p>` : ''}
+    <div class="pk-list">${list.length ? list.map(row).join('') : `<p class="adv-start-note">No one called "${esc(S.pickQ)}".</p>`}</div></div>`;
 }
 function advStartPanel() {
   const k = S.advStart; if (!k) return '';
@@ -2193,7 +2203,7 @@ const ACTS = {
   async 'adv-pause'(el) { await advChange(el.dataset.run, 'pause'); },
   async 'adv-resume'(el) { await advChange(el.dataset.run, 'resume'); },
   async 'adv-switch'(el) { await advChange(el.dataset.run, 'switch'); },
-  'adv-start-open'() { S.advFlash = null; S.advMenu = {}; S.advStart = { tid: null, mode: 'solo', people: [], label: '', late: 'from_start', days: 0 }; render(); window.scrollTo(0, 0); },
+  'adv-start-open'() { S.pickQ = ''; S.advFlash = null; S.advMenu = {}; S.advStart = { tid: null, mode: 'solo', people: [], label: '', late: 'from_start', days: 0 }; render(); window.scrollTo(0, 0); },
   'adv-start-close'() { S.advStart = null; render(); },
   'adv-start-tab'(el) { S.advStart.tab = el.dataset.f; render(); },
   'adv-start-ctry'(el) { S.advStart.ctry = el.dataset.f; S.advStart.reg = null; render(); },
@@ -2206,7 +2216,7 @@ const ACTS = {
   'adv-start-days'(el) { S.advStart.days = Number(el.dataset.v); render(); },
   async 'adv-start-go'() { await advStartGo(false); },
   async 'adv-start-switch'() { await advStartGo(true); },
-  'adv-invite'(el) { S.advMenu = {}; S.advInvite = { run: el.dataset.run, people: [] }; render(); },
+  'adv-invite'(el) { S.pickQ = ''; S.advMenu = {}; S.advInvite = { run: el.dataset.run, people: [] }; render(); },
   'adv-invite-close'() { S.advInvite = null; render(); },
   'adv-invite-person'(el) { S.advInvite.people = toggleIn(S.advInvite.people, el.dataset.uid); render(); },
   async 'adv-invite-send'() {
@@ -2334,6 +2344,11 @@ app.addEventListener('input', (e) => {
   const k = cnS(); if (q) { k.q = e.target.value; return; }
   k.filter = e.target.value; const pos = e.target.selectionStart; render();
   const b = document.querySelector('[data-cn-filter]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); }
+});
+app.addEventListener('input', (e) => {
+  if (!e.target.matches('[data-pick-q]')) return;
+  S.pickQ = e.target.value; const pos = e.target.selectionStart; render();
+  const b = document.querySelector('[data-pick-q]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); }
 });
 app.addEventListener('submit', (e) => { if (!e.target.matches('[data-cn-form]')) return; e.preventDefault(); cnSearch(); });
 app.addEventListener('input', (e) => { if (e.target.matches('[data-adv-label]') && S.advStart) S.advStart.label = e.target.value.slice(0, 40); });

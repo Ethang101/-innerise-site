@@ -581,3 +581,21 @@ a.mc-day-link:hover { text-decoration: underline; }
 .st-msg.mine .st-media { margin-left: auto; }
 .st-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .st-media span { font-size: 13px; color: rgba(255,255,255,.6); padding: 8px; }
+/* 12-22 11:07 AM: choosing people: search, A to Z, photos, chosen on top, list with a visible scroll bar */
+.pk { display: grid; gap: 10px; }
+.pk-search { width: 100%; }
+.pk-chosen { margin: 0; font-size: 13px; color: rgba(255,255,255,.75); }
+.pk-chosen b { color: #fff; }
+.pk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; max-height: 268px; overflow-y: scroll; padding-right: 8px; scrollbar-width: auto; }
+.pk-list::-webkit-scrollbar { width: 8px; }
+.pk-list::-webkit-scrollbar-track { background: rgba(255,255,255,.06); border-radius: 8px; }
+.pk-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.38); border-radius: 8px; }
+.pk-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 0; border-radius: 12px; background: rgba(255,255,255,.06); color: #fff; cursor: pointer; text-align: left; font: inherit; }
+.pk-row:hover { background: rgba(255,255,255,.12); }
+.pk-row.is-on { background: linear-gradient(180deg, rgba(120,170,255,.42), rgba(70,110,220,.32)); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+.pk-row .cn-face { width: 36px; height: 36px; flex: none; }
+.pk-name { display: grid; min-width: 0; flex: 1; }
+.pk-name b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-name small { font-size: 12px; color: rgba(255,255,255,.6); }
+.pk-tick { width: 18px; text-align: center; font-weight: 700; }
+@media (max-width: 600px) { .pk-list { grid-template-columns: 1fr 1fr; } }
