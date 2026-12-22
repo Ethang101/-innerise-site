@@ -980,7 +980,8 @@ function advStartPanel() {
   const mine = ((S.adventures || {}).mine || []).filter((r) => !r.completed_on && ['active', 'paused'].includes(r.status));
   const close = '<button type="button" class="btn adv-start-x" data-act="adv-start-close">Cancel</button>';
   if (!k.tid) {
-    const list = advTemplates().filter((t) => !(t.id === 'around_the_world' && mine.some((r) => advTid(r) === 'around_the_world')));
+    // Made-up straight crossings (East to West / North to South) are left out (Ethan 12-21 8:45 PM); real trails take their place.
+    const list = advTemplates().filter((t) => !['east_west', 'north_south'].includes(t.kind) && !(t.id === 'around_the_world' && mine.some((r) => advTid(r) === 'around_the_world')));
     // No map yet = greyed out, can't be started (Ethan 12-21 7:27 PM). Anyone already on one keeps it.
     const ready = (t) => t.id === 'around_the_world' || !!MAP_PACKS[t.id];
     const name = (t) => String(t.title).replace(/:.*$/, '');
@@ -992,7 +993,7 @@ function advStartPanel() {
     // ready first, "Map coming soon" folded away, and state/province crossings picked country by country.
     const isWorld = (t) => t.id === 'around_the_world' || ((t.kind === 'journey' || t.kind === 'route' || t.kind === 'around') && (t.scope === 'country' || t.scope === 'global'));
     const kindOf = (t) => (isWorld(t) || t.kind === 'trail' || t.kind === 'route' || t.kind === 'journey' ? 'trails' : ['mountain', 'landmark'].includes(t.kind) ? 'mountains' : t.kind === 'climbing' ? 'climbs' : t.kind === 'milestone' ? 'milestones' : t.place ? 'places' : 'more');
-    const TABS = [['trails', 'Trails and routes'], ['mountains', 'Mountains'], ['climbs', 'Climbs'], ['places', 'Across a state or province'], ['milestones', 'Milestones'], ['more', 'More adventures']]
+    const TABS = [['trails', 'Trails and routes'], ['mountains', 'Mountains'], ['climbs', 'Climbs'], ['places', 'By state or province'], ['milestones', 'Milestones'], ['more', 'More adventures']]
       .map(([key, w]) => [key, w, list.filter((t) => kindOf(t) === key)]).filter(([, , l]) => l.length);
     if (!TABS.length) return `<section class="side-card adv-start"><div class="adv-start-head"><h2>Start an adventure</h2>${close}</div><p class="adv-start-note">No adventures are open to start right now.</p></section>`;
     const q = (k.q || '').trim().toLowerCase();
