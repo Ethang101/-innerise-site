@@ -226,7 +226,7 @@ function completed() {
 function regBlock(f) {
   if (f.state === 'underway') return `<div class="hub-reg"><div class="hub-reg-line"><b>Day ${f.day} of ${f.days}</b><span>${fmt(f.reg)} taking part${f.teams ? ` in ${f.teams} teams` : ''}</span></div>${bar((f.day / f.days) * 100)}</div>`;
   const need = Math.max(0, f.min - f.reg);
-  return `<div class="hub-reg"><div class="hub-reg-line"><b>${fmt(f.reg)} of ${fmt(f.min)} registered</b><span>${need ? `${need} more needed` : 'Ready to start'}</span></div>${bar(Math.min(100, (f.reg / f.min) * 100), need ? 'track-gold' : '')}
+  return `<div class="hub-reg"><div class="hub-reg-line"><b>${fmt(f.reg)} registered · minimum ${fmt(f.min)}</b><span>${need ? `${need} more needed` : 'Ready to start'}</span></div>${bar(Math.min(100, (f.reg / f.min) * 100), need ? 'track-gold' : '')}
     <div class="hub-reg-dates">Registration closes ${esc(f.closes)} · Starts ${esc(f.starts)}</div></div>`;
 }
 function findCard(f) {
@@ -275,7 +275,7 @@ function short() {
     <div class="cf-wrap"><div class="side-card cf-form">
       <div class="cf-alert">${img(f.art, 'cf-alert-art')}<div><h3>${esc(f.name)}</h3><p><b>${f.reg} of ${f.min}</b> registered. Registration closes <b>${esc(f.closes)}</b>, in 2 days.</p>${bar((f.reg / f.min) * 100, 'track-gold')}</div></div>
       <h3 class="cf-h">What would you like to do?</h3>
-      <div class="cf-choice is-on"><b>Extend registration</b><span>New deadline <input class="cf-in cf-date" value="February 15, 2027"> · Start moves to <b>February 17</b></span></div>
+      <div class="cf-choice is-on"><b>Extend registration</b><span>New deadline <input class="cf-in cf-date" value="February 15, 2027"> Start moves to <b>February 17</b></span></div>
       <div class="cf-choice"><b>Cancel the challenge</b><span>Everyone registered is told it was cancelled. Nothing is charged and no progress is lost.</span></div>
       <div class="cf-acts"><button type="button" class="hub-joinbtn">Confirm</button></div>
     </div>
