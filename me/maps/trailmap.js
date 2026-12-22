@@ -210,7 +210,8 @@ const map = new maplibregl.Map({
   // Its length is set in addLayers (tileSkirt): still zero wherever the model's edge is in view.
   style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': 'rgba(0,0,0,0)' } }] },
   center: [-76.5, 40.3], zoom: 5,
-  transformCameraUpdate: (c) => (P?.man.continuous && S ? { center: withinArea(withinDetail(c.center, c.zoom, c.padding), c.zoom, c.padding) } : {}),
+  transformCameraUpdate: (c) => (P?.man.continuous && S ? { center: withinArea(withinDetail(c.center, c.zoom, c.padding), c.zoom, c.padding) }
+    : P && S && P.id !== 'appalachian-trail' ? { center: nearTrail(c.center, c.zoom) } : {}),
 });
 // Continuous maps (manifest.continuous, Ethan 12-16: "a continuous geographical landscape extending beyond the phone screen"):
 // the landscape has no edge. The map stops at the end of the drawn area, and the closer the zoom, the nearer the middle of the
@@ -232,9 +233,13 @@ function withinArea(center, zoom, pd) {   // the whole screen inside the drawn a
   const fit = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v))), X = fit(x, x0 + q.l * k, x1 - q.r * k), Y = fit(y, y0 + q.t * k, y1 - q.b * k);
   return X === x && Y === y ? center : fromXY(X, Y);
 }
-function withinDetail(center, zoom, pd) {
+// Strip maps (every trail but the Appalachian Trail): the land is a band along the trail, so the middle of the screen stays
+// within about 40% of a screen of the trail line; you can't end up looking at a screen of plain blue (Ethan 12-22).
+function nearTrail(center, zoom) { return holdNear(center, 0.4 * Math.min(innerWidth, innerHeight) / (512 * 2 ** zoom)); }
+function withinDetail(center, zoom, pd) { return holdNear(center, detailReach(zoom, center.lat, pd) / (40075016.686 * Math.cos(center.lat * Math.PI / 180))); }
+function holdNear(center, lim) {
   if (routeXY?.id !== P.id) { const a = P.route.coords.map((c) => mxy(c[0], c[1])); routeXY = { id: P.id, a }; }
-  const lim = detailReach(zoom, center.lat, pd) / (40075016.686 * Math.cos(center.lat * Math.PI / 180)), [x, y] = mxy(center.lng, center.lat), a = routeXY.a;
+  const [x, y] = mxy(center.lng, center.lat), a = routeXY.a;
   let best = Infinity, bx = x, by = y;
   for (let i = 1; i < a.length; i++) {
     const ax = a[i - 1][0], ay = a[i - 1][1], dx = a[i][0] - ax, dy = a[i][1] - ay, n = dx * dx + dy * dy, t = n ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / n)) : 0;
