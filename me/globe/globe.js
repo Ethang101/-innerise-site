@@ -285,10 +285,14 @@ const BORDERS = { a: 0 }; (async () => {
     const prim = s.primitives.add(new C.Primitive({ geometryInstances: L.map(f => new C.GeometryInstance({ geometry: new C.PolylineGeometry({ positions: pts(f), width: 5, arcType: C.ArcType.RHUMB, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }) })), appearance: new C.PolylineMaterialAppearance({ material: m, translucent: true }), asynchronous: true, show: false }));
     return { prim, m }; };
   BORDERS.parts = [put(d.lines, 0), ...(d.dashed?.length ? [put(d.dashed, 7)] : [])]; borders();
-  let was = 0; s.postRender.addEventListener(() => { const n = BORDERS.parts.filter(p => p.prim.ready).length; if (n !== was) { was = n; borders(); s.requestRender(); } });
+  // state and province lines, USA, Canada and Mexico only (Ethan 12-21 9:00 PM "Yeah, looks good. Borders."; states.json, Natural Earth admin-1): fainter and thinner than the country lines, none with the whole Earth in view
+  const st = await fetch('states.json?v=s1222').then(r => r.ok ? r.json() : null).catch(() => null); if (st) BORDERS.states = put(st.lines, 0);
+  const all = () => [...BORDERS.parts, ...(BORDERS.states ? [BORDERS.states] : [])]; borders();
+  let was = 0; s.postRender.addEventListener(() => { const n = all().filter(p => p.prim.ready).length; if (n !== was) { was = n; borders(); s.requestRender(); } });
 })();
 function borders() { if (!BORDERS.parts) return; let H; try { H = far(); } catch { return; } /* not yet set up */ const h = cam.positionCartographic.height, [, , D] = focus(), up_ = C.Math.clamp((h / H - .3) / .7, 0, 1), down = C.Math.clamp((nearer(D) - 6e4) / 2.4e5, 0, 1), a = (.9 + .1 * up_) * down * down * (3 - 2 * down), core = 1.9 - .2 * up_;
-  BORDERS.a = a; for (const p of BORDERS.parts) { p.m.uniforms.a = a; p.m.uniforms.core = core; p.prim.show = a > .005 && !STILL; } }
+  BORDERS.a = a; for (const p of BORDERS.parts) { p.m.uniforms.a = a; p.m.uniforms.core = core; p.prim.show = a > .005 && !STILL; }
+  const S_ = BORDERS.states; if (S_) { const k = C.Math.clamp((1.15 - h / H) / .35, 0, 1), sa = .4 * k * k * (3 - 2 * k) * down * down * (3 - 2 * down); S_.m.uniforms.a = sa; S_.m.uniforms.core = 1.1; S_.prim.show = sa > .005 && !STILL; } }
 // leaning over, the middle of the screen can lie far behind what you stand beside
 const nearer = D => { const h = cam.positionCartographic.height; return h < 2e4 ? Math.min(D, 4 * h) : D; };
 function wallLine() {
