@@ -1330,6 +1330,22 @@ function sampleBoard(c) {
     name: teams ? teams[p - 1] + (p === myPlace ? ' (yours)' : '') : p === myPlace ? 'You' : fr.includes(p) ? SAMPLE_FRIENDS[f++ % SAMPLE_FRIENDS.length] : SAMPLE_PEOPLE[k++ % SAMPLE_PEOPLE.length] }));
   return { rows, unit, teams: !!teams, count: N };
 }
+// 12-22 9:13 AM (Ethan): example Challenges need Smack Talk too, like every Challenge. Example lines, same look as the real chat.
+function hsChat(c, rows) {
+  const open = !!S.hsChatOpen, who = (i) => (rows.filter((r) => !r.you)[i] || {}).name || 'Someone';
+  const btn = `<button type="button" class="btn st-toggle" data-act="hs-chat"><span aria-hidden="true">💬</span> ${open ? 'Close Smack Talk' : 'Smack Talk'}${open ? '' : ' · 3 new'}</button>`;
+  if (!open) return `<div class="st-bar">${btn}</div>`;
+  const lines = [[who(0), 'jab', JABS.catch_me, { fire: 4, laugh: 2 }, '8:12 AM'], [who(1), 'text', 'Took the stairs all morning. Coming for that top spot.', { strong: 3 }, '8:40 AM'],
+    ['You', 'text', 'Lunch walk with the team at noon, who is in?', { thumb: 5, heart: 1 }, '9:02 AM'], [who(2), 'jab', JABS.coming_for_you, { eyes: 2, popcorn: 1 }, '9:10 AM']];
+  const shown = lines.map(([n, kind, body, r, t]) => `<div class="st-msg${n === 'You' ? ' mine' : ''}"><div class="st-meta">${esc(n)} · ${t}</div>
+    <div class="st-bubble${kind === 'jab' ? ' jab' : ''}">${esc(body)}</div>
+    <div class="st-reacts">${Object.entries(r).map(([k, v]) => `<button type="button" class="st-r" data-act="hub-example">${REACTIONS[k]} ${v}</button>`).join('')}<button type="button" class="st-add" data-act="hub-example" aria-label="React">+</button></div></div>`).join('');
+  return `<div class="st-bar">${btn}</div><div class="st-chat"><div class="st-lines">${shown}</div>
+    <div class="st-jabs">${JAB_ORDER.map((j) => `<button type="button" class="st-jab" data-act="hub-example">${esc(JABS[j])}</button>`).join('')}</div>
+    <form class="st-form" onsubmit="return false"><input class="input st-input" maxlength="300" placeholder="Say something…" aria-label="Message">
+      <button type="button" class="btn btn-primary st-send" data-act="hub-example">Send</button></form>
+    ${S.hubExample ? `<p class="st-note">${esc(S.hubExample)}</p>` : ''}</div>`;
+}
 const hsOrd = (n) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 function hubSamplePage(c) {
   // 12-22 8:32 AM (Ethan): more interactive than a plain list. Podium, your spot, bars against the leader, search, views, tap a row for details.
@@ -1366,7 +1382,7 @@ function hubSamplePage(c) {
     <section class="ff-card hub-sample-page"><div class="hub-sample-head">${hubArt(c.art, 'hub-sample-art')}<div><h2>${esc(c.name)}${EX}</h2>
       <p>${esc([c.left, c.who].filter(Boolean).join(' · '))}</p></div></div>
       ${hubBar(c.pct)}<div class="hub-ch-foot"><span>${esc(c.place || '')}</span><b>${c.pct}%</b></div>
-      <div class="hs-podium">${pod(rows[1], 54)}${pod(rows[0], 78)}${pod(rows[2], 38)}</div>${you}</section>
+      <div class="hs-podium">${pod(rows[1], 54)}${pod(rows[0], 78)}${pod(rows[2], 38)}</div>${you}${hsChat(c, rows)}</section>
     ${hubSec(b.teams ? `All ${rows.length}` : `Everyone in it · ${num(b.count)} ${b.count === 1 ? 'person' : 'people'}`,
       `<div class="ff-card hs-list"><div class="hs-tools"><div class="hs-segs">${seg}</div><input type="search" class="hs-q" data-hs-q placeholder="Find a name" value="${esc(S.hsQ || '')}"></div>
       ${list.length ? list.map((r, i) => (view !== 'friends' && i && r.place - list[i - 1].place > 1 ? '<div class="hs-gap">⋯</div>' : '') + row(r)).join('') : '<p class="hub-note">No one by that name.</p>'}</div>`)}`;
@@ -2072,9 +2088,10 @@ function accountPage() {
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
   'stakes-all'() { S.allStakes = true; render(); },
-  'hub-sample'(el) { S.hubSample = el.dataset.v || null; S.hubSampleTab = hubTab(); S.hsOpen = null; S.hsQ = ''; S.hsView = null; render(); scrollTo(0, 0); },
+  'hub-sample'(el) { S.hubSample = el.dataset.v || null; S.hubSampleTab = hubTab(); S.hsOpen = null; S.hsQ = ''; S.hsView = null; S.hsChatOpen = false; S.hubExample = null; render(); scrollTo(0, 0); },
   'hs-open'(el) { const n = Number(el.dataset.v), fromPod = el.classList.contains('hs-pod'); S.hsOpen = S.hsOpen === n && !fromPod ? null : n; if (fromPod) { S.hsView = 'all'; S.hsQ = ''; } render();
     if (fromPod) { const t = document.getElementById(`hs-${n}`); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+  'hs-chat'() { S.hsChatOpen = !S.hsChatOpen; S.hubExample = null; render(); },
   'hs-view'(el) { S.hsView = el.dataset.v; render(); },
   'hs-jump'() { S.hsView = 'all'; S.hsQ = ''; S.hsOpen = S.hsMine || null; render(); const t = S.hsMine && document.getElementById(`hs-${S.hsMine}`); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   'ff-view'(el) { S.ffView = el.dataset.v || null; render(); scrollTo(0, 0); },
