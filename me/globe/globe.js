@@ -274,8 +274,8 @@ const WALL = { at: [116.0069, 40.3542], list: [], on: false }, stone = (px, core
 // Dashed only where Natural Earth calls a line disputed. Without the file the page is as before.
 const BORDERS = { a: 0 }; (async () => {
   const d = await fetch('borders.json?v=b1221').then(r => r.ok ? r.json() : null).catch(() => null); if (!d) return;
-  const pts = f => { const o = []; let x = 0, y = 0; for (let i = 0; i < f.length; i += 2) { x += f[i]; y += f[i + 1]; o.push(x / 1000, y / 1000); } return C.Cartesian3.fromDegreesArray(o); };
-  const put = (L, dash) => { const m = new C.Material({ translucent: true, fabric: { type: 'Border' + dash, uniforms: { color: new C.Color(1, .97, .9, 1), a: 0, core: 1, px: 5, dash }, source:
+  const pts = (f, up = 0) => { const o = []; let x = 0, y = 0; for (let i = 0; i < f.length; i += 2) { x += f[i]; y += f[i + 1]; o.push(x / 1000, y / 1000, up); } return C.Cartesian3.fromDegreesArrayHeights(o); };   // lifted a little so hills and mountains don't hide stretches of line (Ethan 12-21 9:20 PM: state lines broken up)
+  const put = (L, dash, up = 0) => { const m = new C.Material({ translucent: true, fabric: { type: 'Border' + dash, uniforms: { color: new C.Color(1, .97, .9, 1), a: 0, core: 1, px: 5, dash }, source:
     `in float v_polylineAngle;mat2 turn(float r){float c=cos(r),s=sin(r);return mat2(c,s,-s,c);}
     czm_material czm_getMaterial(czm_materialInput i){czm_material m=czm_getDefaultMaterial(i);float d=abs(i.st.t-.5)*px,k=1.-smoothstep(core*.5-.5,core*.5+.5,d),o=(1.-smoothstep(core*.5,core*.5+1.6,d))*.6;
     if(dash>0.){float u=fract((turn(v_polylineAngle)*gl_FragCoord.xy).x/(dash*czm_pixelRatio))*dash,g=smoothstep(0.,.8,u)*smoothstep(0.,.8,dash*.55-u);k*=g;o*=g;}
@@ -283,19 +283,19 @@ const BORDERS = { a: 0 }; (async () => {
     float b=dot(E,dir),h=b*b-dot(E,E)+6371e3*6371e3;vec3 P=E+(-b-sqrt(max(h,0.)))*dir,up=normalize(P),eye=-dir;if(h<=0.)up=normalize(E+(-b)*dir);      // the line material gets no positionToEyeEC: the spot on the Earth under this pixel, from the eye's ray
     float lit=mix(.55,1.,smoothstep(-.12,.25,dot(up,czm_lightDirectionWC)))*smoothstep(.06,.3,dot(up,eye));
     float t=max(k,o);m.diffuse=mix(vec3(.08,.06,.04),color.rgb,k/max(t,.001));m.alpha=color.a*a*t*lit;return m;}` } });
-    const prim = s.primitives.add(new C.Primitive({ geometryInstances: L.map(f => new C.GeometryInstance({ geometry: new C.PolylineGeometry({ positions: pts(f), width: 5, arcType: C.ArcType.RHUMB, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }) })), appearance: new C.PolylineMaterialAppearance({ material: m, translucent: true }), asynchronous: true, show: false }));
+    const prim = s.primitives.add(new C.Primitive({ geometryInstances: L.map(f => new C.GeometryInstance({ geometry: new C.PolylineGeometry({ positions: pts(f, up), width: 5, arcType: C.ArcType.RHUMB, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }) })), appearance: new C.PolylineMaterialAppearance({ material: m, translucent: true }), asynchronous: true, show: false }));
     return { prim, m }; };
-  BORDERS.parts = [put(d.lines, 0), ...(d.dashed?.length ? [put(d.dashed, 7)] : [])]; borders();
+  BORDERS.parts = [put(d.lines, 0, 9000), ...(d.dashed?.length ? [put(d.dashed, 7, 9000)] : [])]; borders();
   // state and province lines, USA, Canada and Mexico only (Ethan 12-21 9:00 PM "Yeah, looks good. Borders."; states.json, Natural Earth admin-1): fainter and thinner than the country lines, none with the whole Earth in view
-  const st = await fetch('states.json?v=s1222').then(r => r.ok ? r.json() : null).catch(() => null); if (st) BORDERS.states = put(st.lines, 0);
+  const st = await fetch('states.json?v=s1222').then(r => r.ok ? r.json() : null).catch(() => null); if (st) BORDERS.states = put(st.lines, 0, 4500);
   BORDERS.put = put;   // the rest of the world's state and province lines (states-world.json, only countries whose states read clearly), fetched the first time you come closer than the whole-Earth view
   const all = () => [...BORDERS.parts, BORDERS.states, BORDERS.world].filter(Boolean); borders();
   let was = 0; s.postRender.addEventListener(() => { const n = all().filter(p => p.prim.ready).length; if (n !== was) { was = n; borders(); s.requestRender(); } });
 })();
 function borders() { if (!BORDERS.parts) return; let H; try { H = far(); } catch { return; } /* not yet set up */ const h = cam.positionCartographic.height, [, , D] = focus(), up_ = C.Math.clamp((h / H - .3) / .7, 0, 1), down = C.Math.clamp((nearer(D) - 6e4) / 2.4e5, 0, 1), a = (.9 + .1 * up_) * down * down * (3 - 2 * down), core = 1.9 - .2 * up_;
   BORDERS.a = a; for (const p of BORDERS.parts) { p.m.uniforms.a = a; p.m.uniforms.core = core; p.prim.show = a > .005 && !STILL; }
-  if (!BORDERS.asked && BORDERS.put && h / H < 1.15) { BORDERS.asked = 1; fetch('states-world.json?v=w1222').then(r => r.ok ? r.json() : null).catch(() => null).then(w => { if (w) { BORDERS.world = BORDERS.put(w.lines, 0); borders(); s.requestRender(); } }); }
-  for (const S_ of [BORDERS.states, BORDERS.world]) if (S_) { const k = C.Math.clamp((1.15 - h / H) / .35, 0, 1), sa = .4 * k * k * (3 - 2 * k) * down * down * (3 - 2 * down); S_.m.uniforms.a = sa; S_.m.uniforms.core = 1.1; S_.prim.show = sa > .005 && !STILL; } }
+  if (!BORDERS.asked && BORDERS.put && h / H < 1.15) { BORDERS.asked = 1; fetch('states-world.json?v=w1222').then(r => r.ok ? r.json() : null).catch(() => null).then(w => { if (w) { BORDERS.world = BORDERS.put(w.lines, 0, 4500); borders(); s.requestRender(); } }); }
+  for (const S_ of [BORDERS.states, BORDERS.world]) if (S_) { const k = C.Math.clamp((1.15 - h / H) / .35, 0, 1), sa = .85 * k * k * (3 - 2 * k) * down * down * (3 - 2 * down); S_.m.uniforms.a = sa; S_.m.uniforms.core = 1.5; /* clearly there once you zoom in (Ethan 12-21 9:20 PM) */ S_.prim.show = sa > .005 && !STILL; } }
 // leaning over, the middle of the screen can lie far behind what you stand beside
 const nearer = D => { const h = cam.positionCartographic.height; return h < 2e4 ? Math.min(D, 4 * h) : D; };
 function wallLine() {
