@@ -213,6 +213,7 @@ async function travel(m, secs = 3) { const a = total, t0 = performance.now(); le
 const CITIES = (await (await fetch(A('cities.json'))).json()).places, names = document.createElement('div'); names.id = 'names'; $('#earth').after(names);
 const flag = document.createElement('div'); flag.className = 'flag'; flag.innerHTML = '<svg viewBox="0 0 24 34" width="24" height="34"><defs><radialGradient id="pinhead" cx="0.36" cy="0.32" r="0.72"><stop offset="0" stop-color="#ff7a6e"/><stop offset="0.45" stop-color="#f20c02"/><stop offset="1" stop-color="#8c0100"/></radialGradient><linearGradient id="pinshaft" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f969f"/><stop offset="0.5" stop-color="#f1f3f6"/><stop offset="1" stop-color="#8f969f"/></linearGradient></defs><path d="M6 33.2 L12.4 15.5" stroke="rgba(0,0,0,.45)" stroke-width="3" stroke-linecap="round"/><path d="M6 33.2 L12.4 15.5" stroke="url(#pinshaft)" stroke-width="1.8" stroke-linecap="round"/><circle cx="14.5" cy="9.5" r="8" fill="url(#pinhead)" stroke="rgba(90,0,0,.55)" stroke-width="0.8"/><ellipse cx="11.6" cy="6.6" rx="2.6" ry="1.7" fill="rgba(255,255,255,.8)" transform="rotate(-30 11.6 6.6)"/></svg><span></span>'; names.append(flag); const cityEls = [], hits = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 const panels = () => ['#head', '#pick', '#card', '#stop'].map(q => $(q)).filter(e => e && !e.hidden && e.offsetWidth && getComputedStyle(e).visibility !== 'hidden').map(e => { const b = e.getBoundingClientRect(); return { left: b.left - 6, right: b.right + 6, top: b.top - 6, bottom: b.bottom + 6 }; });
+const COUNTRIES = await fetch('countries.json?v=c1222').then(r => r.ok ? r.json() : { places: [] }).then(d => d.places).catch(() => []), countryEls = [];   // Natural Earth's label points, public domain (Ethan 12-21 8:58 PM: put the countries' names on)
 const stopEls = [], SHORT = n => n.replace(/ \(.*\)$/, '');
 function label() {
   const c = cam.positionCartographic, h = c.height, on = R && !(from && h < 9e4); names.hidden = !on; if (!on) return;
@@ -226,6 +227,10 @@ function label() {
     const y = p.y, box = { left: p.x - w / 2, right: p.x + w / 2, top: y - 21, bottom: y + 3 }; if (box.left < 4 || box.right > W - 4 || box.top < top + 4 || box.bottom > H - 4 || taken.some(t => hits(t, box))) continue; taken.push(box);
     let el = stopEls[m]; if (!el) { el = document.createElement('div'); el.className = 'city place'; el.innerHTML = '<span></span>'; names.append(el); stopEls.push(el); } if (el.lastChild.textContent !== name) el.lastChild.textContent = name; el.style.display = ''; el.style.transform = `translate(${p.x}px, ${y}px)`; m++; }
   for (let i = m; i < stopEls.length; i++) stopEls[i].style.display = 'none';
+  let k = 0; for (const [name, lon, lat, z0, z1] of COUNTRIES) { if (z0 > z + 1.3 || z1 < z - 1 || k >= 30) continue; if (see(lon, lat) < Math.max(.3, edge + .08)) continue; const p = xy(lon, lat); if (!p) continue;
+    const w = name.length * 7.6 + 10, box = { left: p.x - w / 2, right: p.x + w / 2, top: p.y - 9, bottom: p.y + 9 }; if (box.left < 4 || box.right > W - 4 || box.top < top + 4 || box.bottom > H - top - 4 || taken.some(t => hits(t, box))) continue; taken.push(box);
+    let el = countryEls[k]; if (!el) { el = document.createElement('div'); el.className = 'city country'; el.innerHTML = '<span></span>'; names.append(el); countryEls.push(el); } if (el.lastChild.textContent !== name) el.lastChild.textContent = name; el.style.display = ''; el.style.transform = `translate(${p.x}px, ${p.y}px)`; k++; }
+  for (let i = k; i < countryEls.length; i++) countryEls[i].style.display = 'none';
   for (const [name, lon, lat, mz] of CITIES) { if (mz > lim || n >= 28) break; if (see(lon, lat) < Math.max(.25, edge + .05)) continue; const p = xy(lon, lat); if (!p) continue;
     const w = name.length * 6.2 + 8, box = { left: p.x - w / 2, right: p.x + w / 2, top: p.y - 16, bottom: p.y + 3 }; if (box.left < 4 || box.right > W - 4 || box.top < top + 4 || box.bottom > H - top - 4 || taken.some(t => hits(t, box))) continue; taken.push(box);
     let el = cityEls[n]; if (!el) { el = document.createElement('div'); el.className = 'city'; el.innerHTML = '<b></b><span></span>'; names.append(el); cityEls.push(el); } if (el.lastChild.textContent !== name) el.lastChild.textContent = name; el.style.display = ''; el.style.transform = `translate(${p.x}px, ${p.y}px)`; n++; }
@@ -269,20 +274,20 @@ const WALL = { at: [116.0069, 40.3542], list: [], on: false }, stone = (px, core
 const BORDERS = { a: 0 }; (async () => {
   const d = await fetch('borders.json?v=b1221').then(r => r.ok ? r.json() : null).catch(() => null); if (!d) return;
   const pts = f => { const o = []; let x = 0, y = 0; for (let i = 0; i < f.length; i += 2) { x += f[i]; y += f[i + 1]; o.push(x / 1000, y / 1000); } return C.Cartesian3.fromDegreesArray(o); };
-  const put = (L, dash) => { const m = new C.Material({ translucent: true, fabric: { type: 'Border' + dash, uniforms: { color: new C.Color(1, .95, .86, 1), a: 0, core: 1, px: 3.6, dash }, source:
+  const put = (L, dash) => { const m = new C.Material({ translucent: true, fabric: { type: 'Border' + dash, uniforms: { color: new C.Color(1, .97, .9, 1), a: 0, core: 1, px: 5, dash }, source:
     `in float v_polylineAngle;mat2 turn(float r){float c=cos(r),s=sin(r);return mat2(c,s,-s,c);}
-    czm_material czm_getMaterial(czm_materialInput i){czm_material m=czm_getDefaultMaterial(i);float d=abs(i.st.t-.5)*px,k=1.-smoothstep(core*.5-.5,core*.5+.5,d),o=(1.-smoothstep(core*.5,core*.5+1.2,d))*.3;
+    czm_material czm_getMaterial(czm_materialInput i){czm_material m=czm_getDefaultMaterial(i);float d=abs(i.st.t-.5)*px,k=1.-smoothstep(core*.5-.5,core*.5+.5,d),o=(1.-smoothstep(core*.5,core*.5+1.6,d))*.6;
     if(dash>0.){float u=fract((turn(v_polylineAngle)*gl_FragCoord.xy).x/(dash*czm_pixelRatio))*dash,g=smoothstep(0.,.8,u)*smoothstep(0.,.8,dash*.55-u);k*=g;o*=g;}
     vec2 n=(gl_FragCoord.xy-czm_viewport.xy)/czm_viewport.zw*2.-1.;vec3 dir=normalize((czm_inverseView*vec4(normalize(vec3((n.x+czm_projection[2][0])/czm_projection[0][0],(n.y+czm_projection[2][1])/czm_projection[1][1],-1.)),0.)).xyz),E=czm_viewerPositionWC;
     float b=dot(E,dir),h=b*b-dot(E,E)+6371e3*6371e3;vec3 P=E+(-b-sqrt(max(h,0.)))*dir,up=normalize(P),eye=-dir;if(h<=0.)up=normalize(E+(-b)*dir);      // the line material gets no positionToEyeEC: the spot on the Earth under this pixel, from the eye's ray
-    float lit=mix(.4,1.,smoothstep(-.12,.25,dot(up,czm_lightDirectionWC)))*smoothstep(.06,.3,dot(up,eye));
+    float lit=mix(.55,1.,smoothstep(-.12,.25,dot(up,czm_lightDirectionWC)))*smoothstep(.06,.3,dot(up,eye));
     float t=max(k,o);m.diffuse=mix(vec3(.08,.06,.04),color.rgb,k/max(t,.001));m.alpha=color.a*a*t*lit;return m;}` } });
-    const prim = s.primitives.add(new C.Primitive({ geometryInstances: L.map(f => new C.GeometryInstance({ geometry: new C.PolylineGeometry({ positions: pts(f), width: 3.6, arcType: C.ArcType.RHUMB, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }) })), appearance: new C.PolylineMaterialAppearance({ material: m, translucent: true }), asynchronous: true, show: false }));
+    const prim = s.primitives.add(new C.Primitive({ geometryInstances: L.map(f => new C.GeometryInstance({ geometry: new C.PolylineGeometry({ positions: pts(f), width: 5, arcType: C.ArcType.RHUMB, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }) })), appearance: new C.PolylineMaterialAppearance({ material: m, translucent: true }), asynchronous: true, show: false }));
     return { prim, m }; };
   BORDERS.parts = [put(d.lines, 0), ...(d.dashed?.length ? [put(d.dashed, 7)] : [])]; borders();
   let was = 0; s.postRender.addEventListener(() => { const n = BORDERS.parts.filter(p => p.prim.ready).length; if (n !== was) { was = n; borders(); s.requestRender(); } });
 })();
-function borders() { if (!BORDERS.parts) return; let H; try { H = far(); } catch { return; } /* not yet set up */ const h = cam.positionCartographic.height, [, , D] = focus(), up_ = C.Math.clamp((h / H - .3) / .7, 0, 1), down = C.Math.clamp((nearer(D) - 6e4) / 2.4e5, 0, 1), a = (.55 + .1 * up_) * down * down * (3 - 2 * down), core = 1.5 - .2 * up_;
+function borders() { if (!BORDERS.parts) return; let H; try { H = far(); } catch { return; } /* not yet set up */ const h = cam.positionCartographic.height, [, , D] = focus(), up_ = C.Math.clamp((h / H - .3) / .7, 0, 1), down = C.Math.clamp((nearer(D) - 6e4) / 2.4e5, 0, 1), a = (.9 + .1 * up_) * down * down * (3 - 2 * down), core = 1.9 - .2 * up_;
   BORDERS.a = a; for (const p of BORDERS.parts) { p.m.uniforms.a = a; p.m.uniforms.core = core; p.prim.show = a > .005 && !STILL; } }
 // leaning over, the middle of the screen can lie far behind what you stand beside
 const nearer = D => { const h = cam.positionCartographic.height; return h < 2e4 ? Math.min(D, 4 * h) : D; };
