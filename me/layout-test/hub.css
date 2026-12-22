@@ -136,3 +136,37 @@
 }
 
 .hub-nb { white-space: nowrap; }
+
+/* 12-21 7:08 PM refinements: rich navy everywhere, larger art and text, warm Join, compact phone picker */
+.hub-shell { --navy: rgba(9, 22, 48, .86); --quiet: #CBD9F2; }
+.hub-nav, .hub-tile, .hub-ch, .hub-rows, .hub-shell .adv-card { background: var(--navy) !important; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 16px 40px rgba(0,8,24,.4) !important; }
+.hub-shell .adv-card .adv-title { font-size: 24px; }
+.hub-shell .adv-row-names, .hub-shell .adv-row-since, .hub-ch-sub, .hub-left, .hub-top, .hub-row-name small, .hub-find-meta { font-size: 14.5px; color: var(--quiet); }
+.hub-shell .adv-row-who > span:first-child { font-size: 16px; }
+.hub-shell .adv-face { width: 30px; height: 30px; font-size: 13px; }
+.hub-shell .adv-mapbtn { height: 34px; padding: 0 15px; font-size: 14px; }
+.hub-ch-art { width: 72px; height: 72px; }
+.hub-ch-top h3 { font-size: 18px; }
+.hub-tile-art { width: 64px; height: 64px; }
+.hub-tile-text b { font-size: 17px; }
+.hub-row-art { width: 42px; height: 42px; }
+.hub-row-name b { font-size: 16px; }
+.hub-qual { display: inline-block; font-size: 13.5px; font-weight: 700; color: #fff; margin: 0 0 8px; padding: 0; }
+.hub-qual::before { content: 'Who earns it: '; font-weight: 600; color: var(--quiet); }
+.hub-joinbtn { border: 0; cursor: pointer; font: inherit; font-size: 15px; font-weight: 800; color: #3B2A00; height: 36px; padding: 0 20px; border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold-top), var(--gold-mid) 60%, var(--gold-bot)); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 14px rgba(234,172,20,.35); }
+.hx-mnav { display: none; }
+@media (max-width: 860px) {
+  .hub-nav { display: none !important; }
+  .hx-mnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 22px; background: var(--navy); }
+  .hx-mnav-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; color: #E9F1FF; font: inherit; font-size: 12.5px; font-weight: 700; padding: 7px 2px; border-radius: 14px; cursor: pointer; min-width: 0; }
+  .hx-mnav-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .hx-mnav-btn.is-on { background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.08)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+  .hx-mnav-art { width: 30px; height: 30px; object-fit: contain; }
+}
+.hub-tile { flex-direction: column; gap: 8px; }
+.hub-tile-text { width: 100%; }
+.hub-find-prize { display: flex; }
+.hub-qual { display: block; }
+.hub-find .hub-ch-art { width: 84px; height: 84px; }
