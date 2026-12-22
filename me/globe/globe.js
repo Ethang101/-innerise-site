@@ -275,7 +275,7 @@ const WALL = { at: [116.0069, 40.3542], list: [], on: false }, stone = (px, core
 const BORDERS = { a: 0 }; (async () => {
   const d = await fetch('borders.json?v=b1221').then(r => r.ok ? r.json() : null).catch(() => null); if (!d) return;
   const pts = (f, up = 0) => { const o = []; let x = 0, y = 0; for (let i = 0; i < f.length; i += 2) { x += f[i]; y += f[i + 1]; o.push(x / 1000, y / 1000, up); } return C.Cartesian3.fromDegreesArrayHeights(o); };   // lifted a little so hills and mountains don't hide stretches of line (Ethan 12-21 9:20 PM: state lines broken up)
-  const put = (L, dash, up = 0) => { const m = new C.Material({ translucent: true, fabric: { type: 'Border' + dash, uniforms: { color: new C.Color(1, .97, .9, 1), a: 0, core: 1, px: 5, dash, halo: .6 }, source:
+  const put = (L, dash, up = 0) => { const m = new C.Material({ translucent: true, fabric: { type: 'Border' + dash, uniforms: { color: new C.Color(.93, .89, .8, 1), a: 0, core: 1, px: 5, dash, halo: .3 }, source:
     `in float v_polylineAngle;mat2 turn(float r){float c=cos(r),s=sin(r);return mat2(c,s,-s,c);}
     czm_material czm_getMaterial(czm_materialInput i){czm_material m=czm_getDefaultMaterial(i);float d=abs(i.st.t-.5)*px,k=1.-smoothstep(core*.5-.5,core*.5+.5,d),o=(1.-smoothstep(core*.5,core*.5+1.6,d))*halo;
     if(dash>0.){float u=fract((turn(v_polylineAngle)*gl_FragCoord.xy).x/(dash*czm_pixelRatio))*dash,g=smoothstep(0.,.8,u)*smoothstep(0.,.8,dash*.55-u);k*=g;o*=g;}
@@ -292,10 +292,10 @@ const BORDERS = { a: 0 }; (async () => {
   const all = () => [...BORDERS.parts, BORDERS.states, BORDERS.world].filter(Boolean); borders();
   let was = 0; s.postRender.addEventListener(() => { const n = all().filter(p => p.prim.ready).length; if (n !== was) { was = n; borders(); s.requestRender(); } });
 })();
-function borders() { if (!BORDERS.parts) return; let H; try { H = far(); } catch { return; } /* not yet set up */ const h = cam.positionCartographic.height, [, , D] = focus(), up_ = C.Math.clamp((h / H - .3) / .7, 0, 1), down = C.Math.clamp((nearer(D) - 6e4) / 2.4e5, 0, 1), a = (.9 + .1 * up_) * down * down * (3 - 2 * down), core = 1.9 - .2 * up_;
+function borders() { if (!BORDERS.parts) return; let H; try { H = far(); } catch { return; } /* not yet set up */ const h = cam.positionCartographic.height, [, , D] = focus(), up_ = C.Math.clamp((h / H - .3) / .7, 0, 1), down = C.Math.clamp((nearer(D) - 6e4) / 2.4e5, 0, 1), a = (.62 + .08 * up_) * down * down * (3 - 2 * down), core = 1.5 - .2 * up_;   /* softer warm stone tone that sits in the picture instead of on top of it (Ethan 12-21 9:58 PM: too bright white) */
   BORDERS.a = a; for (const p of BORDERS.parts) { p.m.uniforms.a = a; p.m.uniforms.core = core; p.prim.show = a > .005 && !STILL; }
   if (!BORDERS.asked && BORDERS.put && h / H < 1.15) { BORDERS.asked = 1; fetch('states-world.json?v=w1222b').then(r => r.ok ? r.json() : null).catch(() => null).then(w => { if (w) { BORDERS.world = BORDERS.put(w.lines, 0, 4500); borders(); s.requestRender(); } }); }
-  for (const S_ of [BORDERS.states, BORDERS.world]) if (S_) { const k = C.Math.clamp((.55 - h / H) / .3, 0, 1), sa = .6 * k * k * (3 - 2 * k) * down * down * (3 - 2 * down); S_.m.uniforms.a = sa; S_.m.uniforms.core = 1.1; S_.m.uniforms.halo = .15;   /* Ethan 12-21 9:57 PM: none from far out, and a soft fine line (no dark cartoon edge) as you come in */ /* clearly there once you zoom in (Ethan 12-21 9:20 PM) */ S_.prim.show = sa > .005 && !STILL; } }
+  for (const S_ of [BORDERS.states, BORDERS.world]) if (S_) { const k = C.Math.clamp((.55 - h / H) / .3, 0, 1), sa = .4 * k * k * (3 - 2 * k) * down * down * (3 - 2 * down); S_.m.uniforms.a = sa; S_.m.uniforms.core = 1; S_.m.uniforms.halo = 0;   /* Ethan 12-21 9:57 PM: none from far out, and a soft fine line (no dark cartoon edge) as you come in */ /* clearly there once you zoom in (Ethan 12-21 9:20 PM) */ S_.prim.show = sa > .005 && !STILL; } }
 // leaning over, the middle of the screen can lie far behind what you stand beside
 const nearer = D => { const h = cam.positionCartographic.height; return h < 2e4 ? Math.min(D, 4 * h) : D; };
 function wallLine() {
