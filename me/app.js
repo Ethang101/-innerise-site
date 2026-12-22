@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1222d';
-import * as API from '../dashboard/api.js?v=api1222d'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222d';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1222e';
+import * as API from '../dashboard/api.js?v=api1222e'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222e';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js?v=ww1222';
@@ -26,7 +26,7 @@ const wordmark = (cls = '') => `<span class="wordmark ${cls}" aria-label="InneRI
 const demoTag = () => (DEMO ? '<span class="demo-tag" title="Made-up sample data. Nothing is saved.">Demo data</span>' : '');
 const splash = (text) => `<div class="splash">${wordmark('wordmark-lg')}<p class="muted">${esc(text)}</p></div>`;
 const param = (k) => new URLSearchParams(location.search).get(k);
-const SECTIONS = ['home', 'challenges', 'stats', 'adventures', 'join', 'account'];
+const SECTIONS = ['home', 'challenges', 'stats', 'adventures', 'connections', 'join', 'account'];
 const AFTER_KEY = 'innerise.me.after'; // the section asked for before signing in (this tab only)
 const section = () => (SECTIONS.includes(param('section')) ? param('section') : 'home');
 const withDemo = (href) => {
@@ -263,13 +263,13 @@ function view() {
   }
   const s = section();
   document.title = `${{ home: 'My InneRISE', challenges: 'Challenges & Adventures', stats: 'My Stats', adventures: 'Challenges & Adventures', join: 'Join an Organization', account: 'Account settings' }[s]} · InneRISE`;
-  const page = { join: joinPage, account: accountPage, stats: statsPage, adventures: hubPage, challenges: hubPage }[s] || homePage;
+  const page = { join: joinPage, account: accountPage, connections: connectionsPage, stats: statsPage, adventures: hubPage, challenges: hubPage }[s] || homePage;
   return shell(s === 'adventures' ? 'challenges' : s, page());
 }
 
 function shell(here, content) {
   const child = S.role === 'child';
-  const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['challenges', 'trophy', 'Challenges & Adventures', 'challenge-steps'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'],
+  const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['challenges', 'trophy', 'Challenges & Adventures', 'challenge-steps'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'], ['connections', 'people', 'Connections', 'grid-connections'],
     ['join', 'ticket', 'Join an Organization', 'org-location'], ['account', 'gear', 'Settings', 'settings-gear']];
   const who = { email: S.user ? S.user.email : '', name: firstName(), photo: S.photo, orgs: runs(), staff: S.staff, child, here: here === 'home' ? 'me' : here, icon };
   const menu = accountMenu(who);
@@ -808,12 +808,12 @@ function homePage() {
     : `<p class="side-empty">${S.stats ? 'Add stats in the InneRISE app: My Stats.' : 'Loading…'}</p>`}
   </div></section>`;
 
-  const peopleCard = `<section class="side-block" aria-labelledby="me-cn"><div class="sec-head"><h2 class="sec-title" id="me-cn">Connections</h2><span class="sec-note">${people.length || ''}</span></div><div class="side-card people-side">
-    ${waiting.length ? `<p class="side-note">${waiting.length === 1 ? '1 person wants to connect' : `${waiting.length} people want to connect`}. Answer in the InneRISE app.</p>` : ''}
+  const peopleCard = `<section class="side-block" aria-labelledby="me-cn"><div class="sec-head"><h2 class="sec-title" id="me-cn">Connections</h2><a class="side-link" href="${esc(sectionUrl('connections'))}">All</a></div><div class="side-card people-side">
+    ${waiting.length ? `<p class="side-note"><a class="side-link" href="${esc(sectionUrl('connections'))}">${waiting.length === 1 ? '1 person wants to connect' : `${waiting.length} people want to connect`}</a></p>` : ''}
     ${people.length > 6 ? `<label class="people-search"><span class="sr-only">Search connections</span><input type="search" data-people-search placeholder="Search ${people.length} connections" autocomplete="off"></label>` : ''}
     ${people.length ? `<div class="people${people.length > 6 ? ' people-scroll' : ''}">${people.map((c) => `<div class="person" data-name="${esc(((c.first_name || '') + ' ' + (c.my_label || '')).toLowerCase())}"><span class="face">${esc((c.first_name || 'S').slice(0, 1))}</span>
       <span class="person-text"><b>${esc(c.first_name || 'Someone')}</b>${c.my_label ? `<span>${esc(c.my_label)}</span>` : ''}</span></div>`).join('')}</div>`
-    : '<p class="side-empty">Connect with people in the InneRISE app.</p>'}
+    : `<p class="side-empty"><a class="side-link" href="${esc(sectionUrl('connections'))}">Find people</a></p>`}
   </div></section>`;
 
   return `${hero}${awayStrip(running, invites, moving, me)}<div class="home-grid"><div class="home-col-main">${globeCard}${chSection}</div><div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
@@ -1906,6 +1906,128 @@ function joinPage() {
   return `${pageHead('Join an Organization', 'Your workplace, school or a partner gives you a code to join.')}${card}`;
 }
 
+// Connections (Ethan 12-22 9:54 AM: "what we're missing is connections in the website app"): the app's Connections here.
+// Find people by first name, @username or InneRISE code, answer requests, see who you're connected with. The app's own
+// calls and rules (ConnectAPI.swift, FindPeopleSearch.swift): nothing is shared until they accept.
+const cnS = () => (S.cn = S.cn || { q: '', found: null, busy: false, problem: null, note: {}, filter: '', removing: null, photos: {} });
+// An InneRISE code as the app reads it (InneRISECode.clean): 8 capitals and numbers, 0 read as O and 1 as I.
+function cnCode(raw) {
+  const t = String(raw || '').trim();
+  if (/^[A-Za-z0-9 -]+$/.test(t)) {
+    const sq = t.replace(/[ -]/g, '').toUpperCase().replace(/0/g, 'O').replace(/1/g, 'I');
+    if (/^[A-Z2-9]{8}$/.test(sq) && (!t.includes(' ') || /\d/.test(t) || t === t.toUpperCase())) return sq;
+  }
+  const codes = t.split(/[^A-Za-z0-9]+/).filter((w) => w.length === 8 && w === w.toUpperCase() && /^[A-Z2-9]{8}$/.test(w));
+  return codes.length === 1 && t.includes(' ') ? codes[0] : null;
+}
+const CN_REFUSED = { already_connected: 'Already connected.', already_invited: 'Already asked.', blocked: 'Unblock them first in the InneRISE app.',
+  declined_recently: 'They declined recently. You can ask again tomorrow.', too_short: 'Type at least 3 letters of their first name.',
+  child_account: "A child's account can't do that.", not_allowed: "That isn't allowed for this account.", self: "That's you." };
+const cnName = (p) => `${p.first_name || 'Someone'}${p.last_initial ? ` ${p.last_initial}.` : ''}`;
+const cnWhere = () => (S.overview || {}).connections || [];
+// Where things stand with someone: the connection list first (it's the truth), then what the search said.
+function cnStateOf(p) {
+  const c = cnWhere().find((x) => x.user_id === p.user_id);
+  if (c) return { state: c.status === 'accepted' ? 'connected' : c.incoming ? 'pending_in' : 'pending_out', conn: c.id };
+  if (typeof p.state === 'string') return { state: p.state };
+  if (p.connected === true) return { state: 'connected' };
+  return { state: { accepted: 'connected', connected: 'connected', invited: 'pending_out', pending: 'pending_out', invited_you: 'pending_in' }[p.status] || 'not_connected' };
+}
+function cnFace(p) {
+  const k = cnS(), path = p.avatar_path;
+  if (path && !(path in k.photos) && API.myPhotoUrl) { k.photos[path] = null; API.myPhotoUrl(path).then((u) => { if (u) { k.photos[path] = u; render(); } }).catch(() => {}); }
+  const u = path && k.photos[path];
+  return `<span class="face cn-face">${u ? `<img src="${esc(u)}" alt="">` : esc((p.first_name || 'S').slice(0, 1).toUpperCase())}</span>`;
+}
+async function cnReload() {
+  try { const o = await rpc.connectOverview(); if (o) S.overview = o; } catch { /* keep what's showing */ }
+  render();
+}
+async function cnSearch() {
+  const k = cnS(), R = API.rpc || {};
+  const raw = (k.q || '').trim();
+  if (!raw) return;
+  if (typeof R.meFindPeople !== 'function') { k.problem = 'Refresh the page to search.'; render(); return; }
+  const t = raw.replace(/^@/, '');
+  const code = cnCode(raw);
+  const name = code && raw.split(/\s+/).length > 2 ? null : (t.replace(/[^\p{L}]/gu, '').length >= 3 ? t : null);
+  const u = t.toLowerCase();
+  const user = !raw.includes(' ') && /^[a-z](?:[a-z0-9]|[._](?=[a-z0-9])){2,19}$/.test(u) ? u : null;
+  if (!name && !code && !user) { k.problem = 'Type at least 3 letters of their first name, their @username or their InneRISE code.'; k.found = null; render(); return; }
+  k.busy = true; k.problem = null; k.found = null; render();
+  const me = ((S.overview || {}).me || {}).user_id;
+  const out = new Map(); let failed = 0, asked = 0;
+  const add = (r, extra = {}) => { if (!r || !r.user_id || r.user_id === me) return; out.set(r.user_id, { ...(out.get(r.user_id) || {}), ...r, ...extra }); };
+  const ask = async (fn, then) => { asked += 1; try { then(await fn()); } catch (e) { if (!(e && e.code === 'not_found')) failed += 1; } };
+  await Promise.all([
+    code ? ask(() => R.meFindByCode(code), (r) => add(r, { code })) : null,
+    user ? ask(() => R.meFindByUsername(user), (r) => add(r)) : null,
+    name ? ask(() => R.meFindPeople(name), (r) => ((r && r.people) || []).forEach((p) => add(p))) : null,
+  ]);
+  k.busy = false;
+  k.found = [...out.values()];
+  if (!k.found.length) k.problem = failed && failed === asked ? "Couldn't search right now. Try again in a moment."
+    : `No one found for “${raw}”. Only adults who let people find them by name show up by name. An InneRISE code always works.`;
+  render();
+}
+function cnPersonRow(p, act) {
+  return `<div class="cc-row acct-row cn-row">${cnFace(p)}<span class="cc-row-text"><b>${esc(cnName(p))}</b>
+    <span>${esc([p.username ? `@${p.username}` : '', p.line || ''].filter(Boolean).join(' · ') || 'On InneRISE')}</span></span>${act}</div>`;
+}
+function connectionsPage() {
+  const k = cnS(), o = S.overview || {}, me = o.me || {};
+  const all = cnWhere();
+  const people = all.filter((c) => c.status === 'accepted').sort((a, b) => String(a.first_name || '').localeCompare(String(b.first_name || '')));
+  const asking = all.filter((c) => c.status === 'pending' && c.incoming);
+  const sent = all.filter((c) => c.status === 'pending' && !c.incoming);
+  const note = (id) => (k.note[id] ? `<span class="cn-note" role="status">${esc(k.note[id])}</span>` : '');
+  const stateBtn = (p) => {
+    const st = cnStateOf(p);
+    if (st.state === 'connected') return '<span class="cn-tag">Connected</span>';
+    if (st.state === 'pending_out') return '<span class="cn-tag">Requested</span>';
+    if (st.state === 'pending_in' && st.conn) return `<button type="button" class="btn btn-sm" data-act="cn-accept" data-id="${esc(st.conn)}">Accept</button>`;
+    if (st.state === 'declined') return '<span class="cn-tag">Declined your request</span>';
+    return `${note(p.user_id)}<button type="button" class="btn btn-sm" data-act="cn-invite" data-id="${esc(p.user_id)}"${k.busyId === p.user_id ? ' disabled' : ''}>${k.busyId === p.user_id ? 'Sending…' : 'Connect'}</button>`;
+  };
+  const find = `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('nav-invite-people', 'cc-h-art')}Find people</h3>
+    <p class="cn-lead">Find people you know on InneRISE. They get your request in the app, and nothing is shared until they accept.</p>
+    <form class="cn-search" data-cn-form><label class="sr-only" for="cn-q">First name, @username or InneRISE code</label>
+      <input id="cn-q" type="search" data-cn-q value="${esc(k.q)}" placeholder="First name, @username or InneRISE code" autocomplete="off" spellcheck="false">
+      <button type="submit" class="btn"${k.busy ? ' disabled' : ''}>${k.busy ? 'Searching…' : 'Search'}</button></form>
+    ${k.problem ? `<p class="cn-msg" role="status">${esc(k.problem)}</p>` : ''}
+    ${k.found && k.found.length ? `<div class="cc-list cn-list">${k.found.map((p) => cnPersonRow({ ...p, line: p.code ? 'Found by their code' : '' }, stateBtn(p))).join('')}</div>` : ''}
+  </section>`;
+  const code = me.invite_code ? `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('nav-people-two', 'cc-h-art')}Your InneRISE code</h3>
+    <div class="cn-code-row"><span class="cn-code">${esc(me.invite_code)}</span>
+      <button type="button" class="btn btn-sm" data-act="cn-copy">${k.copied ? 'Copied' : 'Copy'}</button></div>
+    <p class="cn-lead">Give it to someone you know. They type it in Find people and you connect once you accept.</p></section>` : '';
+  const askingCard = asking.length ? `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('nav-people-group', 'cc-h-art')}Wants to connect</h3>
+    <div class="cc-list cn-list">${asking.map((c) => cnPersonRow({ ...c, line: 'Wants to connect' }, `${note(c.id)}<span class="cn-btns">
+      <button type="button" class="btn btn-sm" data-act="cn-accept" data-id="${esc(c.id)}">Accept</button>
+      <button type="button" class="btn btn-sm" data-act="cn-decline" data-id="${esc(c.id)}">Decline</button></span>`)).join('')}</div></section>` : '';
+  const f = (k.filter || '').trim().toLowerCase();
+  const shown = f ? people.filter((c) => `${c.first_name || ''} ${c.my_label || ''}`.toLowerCase().includes(f)) : people;
+  const listCard = `<section class="side-card cc-card"><div class="acct-head"><h3 class="cc-h">${hubArt('grid-connections', 'cc-h-art')}Your connections${people.length ? ` · ${people.length}` : ''}</h3></div>
+    ${people.length > 8 ? `<label class="cn-filter"><span class="sr-only">Search your connections</span><input type="search" data-cn-filter value="${esc(k.filter)}" placeholder="Search ${people.length} connections" autocomplete="off"></label>` : ''}
+    ${people.length ? `<div class="cc-list cn-list">${shown.map((c) => cnPersonRow({ ...c, line: c.my_label || '' }, k.removing === c.id
+      ? `<span class="cn-btns"><span class="cn-ask">Remove ${esc(c.first_name || 'them')}?</span><button type="button" class="btn btn-sm" data-act="cn-remove-yes" data-id="${esc(c.id)}">Remove</button>
+        <button type="button" class="btn btn-sm" data-act="cn-remove-no">Keep</button></span>`
+      : `${note(c.id)}<button type="button" class="icon-btn cn-more" data-act="cn-remove" data-id="${esc(c.id)}" aria-label="More for ${esc(c.first_name || 'this person')}">${icon('more')}</button>`)).join('')}</div>
+      ${f && !shown.length ? `<p class="cn-msg">No connection matches “${esc(k.filter)}”.</p>` : ''}`
+    : '<p class="cn-msg">No connections yet. Find people above, or give someone your InneRISE code.</p>'}
+  </section>`;
+  const sentCard = sent.length ? `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('message-email', 'cc-h-art')}Requests you sent</h3>
+    <div class="cc-list cn-list">${sent.map((c) => cnPersonRow({ ...c, line: 'Waiting for them to accept' }, '<span class="cn-tag">Requested</span>')).join('')}</div></section>` : '';
+  return `${pageHead('Connections', 'The people you do Challenges and adventures with.')}
+    ${askingCard}<div class="acct-grid cn-grid">${find}${code}</div>${listCard}${sentCard}`;
+}
+async function cnAnswer(el, accept) {
+  const k = cnS(), id = el.dataset.id, R = API.rpc || {};
+  if (typeof R.meConnectRespond !== 'function') { k.note[id] = 'Refresh the page to answer.'; render(); return; }
+  el.disabled = true;
+  try { await R.meConnectRespond(id, accept); delete k.note[id]; await cnReload(); }
+  catch (e) { k.note[id] = CN_REFUSED[e && e.code] || "That didn't go through. Try again in a moment."; render(); }
+}
 function accountPage() {
   const way = { apple: 'Apple', google: 'Google', email: 'Email code', phone: 'Text message code' };
   const ways = [...new Set((S.user.providers || []).map((p) => way[p]).filter(Boolean))];
@@ -2046,6 +2168,28 @@ const ACTS = {
   async 'ch-decline'(el) { await answerInvite(el, false); },
   retry() { load(); },
   'retry-part'() { S.partError = null; render(); },
+  async 'cn-invite'(el) {
+    const k = cnS(), id = el.dataset.id, R = API.rpc || {};
+    if (typeof R.meConnectInvite !== 'function') { k.note[id] = 'Refresh the page to connect.'; render(); return; }
+    k.busyId = id; delete k.note[id]; render();
+    try { await R.meConnectInvite(id); k.busyId = null; await cnReload(); }
+    catch (e) { k.busyId = null; k.note[id] = CN_REFUSED[e && e.code] || "Couldn't send. Try again."; render(); }
+  },
+  async 'cn-accept'(el) { await cnAnswer(el, true); },
+  async 'cn-decline'(el) { await cnAnswer(el, false); },
+  'cn-remove'(el) { cnS().removing = el.dataset.id; render(); },
+  'cn-remove-no'() { cnS().removing = null; render(); },
+  async 'cn-remove-yes'(el) {
+    const k = cnS(), id = el.dataset.id, R = API.rpc || {};
+    k.removing = null;
+    if (typeof R.meConnectRemove !== 'function') { k.note[id] = 'Refresh the page to remove.'; render(); return; }
+    try { await R.meConnectRemove(id); delete k.note[id]; await cnReload(); }
+    catch (e) { k.note[id] = CN_REFUSED[e && e.code] || "That didn't go through. Try again in a moment."; render(); }
+  },
+  async 'cn-copy'() {
+    const k = cnS(), c = ((S.overview || {}).me || {}).invite_code;
+    try { await navigator.clipboard.writeText(c); k.copied = true; render(); setTimeout(() => { k.copied = false; render(); }, 2000); } catch { /* the code is on screen */ }
+  },
   'nav-toggle'() { S.navOpen = !S.navOpen; render(); },
   'nav-close'() { S.navOpen = false; render(); },
   async 'sign-out'() {
@@ -2112,6 +2256,14 @@ app.addEventListener('input', (e) => {
   S.cc[f] = /^(name|prize|cons)$/.test(f) ? e.target.value : Number(e.target.value); S.cc.err = '';
   if (e.target.tagName === 'SELECT' || f === 'custom') render();
 });
+app.addEventListener('input', (e) => {
+  const q = e.target.matches('[data-cn-q]'), fl = e.target.matches('[data-cn-filter]');
+  if (!q && !fl) return;
+  const k = cnS(); if (q) { k.q = e.target.value; return; }
+  k.filter = e.target.value; const pos = e.target.selectionStart; render();
+  const b = document.querySelector('[data-cn-filter]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); }
+});
+app.addEventListener('submit', (e) => { if (!e.target.matches('[data-cn-form]')) return; e.preventDefault(); cnSearch(); });
 app.addEventListener('input', (e) => { if (e.target.matches('[data-adv-label]') && S.advStart) S.advStart.label = e.target.value.slice(0, 40); });
 app.addEventListener('input', (e) => {
   if (!e.target.matches('[data-adv-q]') || !S.advStart) return;

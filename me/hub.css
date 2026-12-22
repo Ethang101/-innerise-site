@@ -581,3 +581,29 @@ button.ff-back { all: unset; cursor: pointer; font-size: 15px; font-weight: 600;
   .hs-q { width: 100%; } .hs-more { padding-left: 0; } .hs-row { grid-template-columns: 46px 30px 1fr; }
 }
 .hs-gap { text-align: center; color: rgba(255,255,255,.55); font-size: 20px; line-height: 1; padding: 2px 0; }
+
+/* Connections page (Ethan 12-22 9:54 AM): the app's Connections on the website. */
+.cn-lead { margin: 0 0 12px; font-size: 14.5px; color: #D7E3F7; line-height: 1.45; }
+.cn-search { display: flex; gap: 10px; }
+.cn-search input, .cn-filter input { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: #fff; padding: 11px 14px; border: 0; border-radius: 14px;
+  background: rgba(6,16,36,.42); box-shadow: inset 0 1px 2px rgba(0,0,0,.35); outline: none; }
+.cn-search input::placeholder, .cn-filter input::placeholder { color: rgba(255,255,255,.5); }
+.cn-search input:focus, .cn-filter input:focus { box-shadow: inset 0 1px 2px rgba(0,0,0,.35), 0 0 0 2px rgba(120,170,255,.55); }
+.cn-filter { display: flex; margin-bottom: 10px; }
+.cn-msg { margin: 12px 0 0; font-size: 14px; color: #D7E3F7; line-height: 1.45; }
+.cn-list { margin-top: 12px; }
+.cn-row { cursor: default; }
+.cn-face { width: 42px; height: 42px; flex: none; font-size: 17px; overflow: hidden; }
+.cn-face img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.cn-tag { margin-left: auto; flex: none; font-size: 13.5px; font-weight: 600; color: #BFD3F2; }
+.cn-btns { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.cn-ask { font-size: 13.5px; color: #D7E3F7; }
+.cn-note { font-size: 12.5px; color: #FFD58A; max-width: 180px; text-align: right; }
+.cn-row > .btn, .cn-row > .cn-more { margin-left: auto; flex: none; }
+.cn-note + .btn, .cn-note + .cn-more { margin-left: 8px; }
+.cn-row > .cn-note { margin-left: auto; }
+.cn-code-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.cn-code { font-size: 28px; font-weight: 700; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .cn-search { flex-direction: column; } .cn-note { max-width: 120px; } }
+.cn-more { background: none !important; box-shadow: none !important; color: #fff; width: 40px; height: 40px; }
+.cn-more:hover { background: rgba(255,255,255,.12) !important; }

@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=cc1222');
+    const { createDemoClient } = await import('./demo.js?v=cn1222');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -683,6 +683,13 @@ export const rpc = {
   // The personal dashboard (/me/): the same account and the same functions the app uses.
   familyRole: () => call('my_family_role'),
   connectOverview: () => call('connect_overview'),
+  // Connections on the website (Ethan 12-22 9:54 AM): the app's ConnectAPI calls, the same bodies.
+  meFindPeople: (query) => call('find_people', { query }),
+  meFindByCode: (code) => call('find_by_code', { code }),
+  meFindByUsername: (username) => call('find_by_username', { username }),
+  meConnectInvite: (target) => call('connect_invite', { target, label: '' }),
+  meConnectRespond: (connection, accept) => call('connect_respond', { connection, accept, label: '' }),
+  meConnectRemove: (connection) => call('connect_remove', { connection }),
   myProfile: () => call('my_profile'),
   // The personal Challenges page (the app's calls): past Challenges, Rivalry History, What's at Stake owed and won, answering an invitation.
   challengePast: () => call('challenge_past', {}),

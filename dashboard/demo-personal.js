@@ -12,6 +12,12 @@ const err = (code) => ({ error: code });
 export const PERSONAL_SIGNATURES = {
   my_family_role: { args: [], required: [] },
   connect_overview: { args: [], required: [] },
+  find_people: { args: ['query'], required: ['query'] },
+  find_by_code: { args: ['code'], required: ['code'] },
+  find_by_username: { args: ['username'], required: ['username'] },
+  connect_invite: { args: ['target', 'label'], required: ['target'] },
+  connect_respond: { args: ['connection', 'accept', 'label'], required: ['connection', 'accept'] },
+  connect_remove: { args: ['connection'], required: ['connection'] },
   org_invite_preview: { args: ['code_in'], required: ['code_in'] },
   org_join: { args: ['code_in', 'band', 'consents'], required: ['code_in', 'band'] },
   my_stats_overview: { args: [], required: [] },
@@ -127,6 +133,15 @@ export function seedPersonal(db, start) {
   return db;
 }
 
+// Sample people the demo's Find people can find (first name, @username or InneRISE code).
+const CN_PEOPLE = [
+  { user_id: 'p1', first_name: 'Chris', last_initial: 'P', username: 'chrisp', code: 'CHRIS234' },
+  { user_id: 'p2', first_name: 'Christina', last_initial: 'M', username: 'christina.m', code: 'TINA2345' },
+  { user_id: 'p3', first_name: 'Dana', last_initial: 'W', username: 'danaw', code: 'DANA2345' },
+  { user_id: 'p4', first_name: 'Eli', last_initial: 'M', username: 'eli_m', code: 'ELIM2345' },
+  { user_id: 'p5', first_name: 'Gina', last_initial: 'T', username: 'ginat', code: 'GINA2345' },
+];
+
 function demoChallenge(list, b, scoring, measure = 'checkins') {
   const days = Number(b.days) || 7, t = new Date(), iso = (d) => new Date(t.getTime() + d * 864e5).toLocaleDateString('en-CA');
   if (!String(b.title || '').trim()) return { error: 'title_required' };
@@ -145,6 +160,13 @@ export function personalFunctions(h) {
     const g = h.org(inv.org_id);
     return g && g.status === 'active' ? { inv, g } : null;
   };
+  const cnMore = [{ id: 'cin0', status: 'pending', incoming: true, user_id: 'p9', first_name: 'Riley', avatar_path: null, my_label: null, their_label: null }];
+  const cnGone = new Set();
+  const cnRow = (p) => {
+    const c = h.db().personal && cnMore.find((x) => x.user_id === p.user_id);
+    return { user_id: p.user_id, first_name: p.first_name, last_initial: p.last_initial, username: p.username,
+      state: c ? (c.status === 'accepted' ? 'connected' : c.incoming ? 'pending_in' : 'pending_out') : 'not_connected' };
+  };
   const fns = {
     my_family_role() { return P().child ? 'child' : 'owner'; },
 
@@ -152,12 +174,37 @@ export function personalFunctions(h) {
       const u = h.db().users[h.me()];
       return {
         me: { user_id: h.me(), first_name: u.first_name, avatar_path: null, invite_code: 'K7M2QX', discoverable: true },
-        connections: P().connections.map((c, i) => ({ id: `c${i}`, status: 'accepted', incoming: false, user_id: `u${i}`, first_name: c.first_name,
-          avatar_path: null, my_label: c.my_label, their_label: null })),
+        connections: [...P().connections.map((c, i) => ({ id: `c${i}`, status: 'accepted', incoming: false, user_id: `u${i}`, first_name: c.first_name,
+          avatar_path: null, my_label: c.my_label, their_label: null })).filter((c) => !cnGone.has(c.id)), ...cnMore],
         groups: [],
         challenges: P().challenges.map(({ board, ...c }, i) => ({ id: `ch${i}`, group_id: null, ...c })),
         inbox: [],
       };
+    },
+
+    // Connections (the app's find + connect calls): sample people to find, one person asking to connect.
+    find_people({ query }) {
+      const q = String(query || '').trim().toLowerCase();
+      if (q.length < 3) return { error: 'too_short' };
+      return { people: CN_PEOPLE.filter((p) => p.first_name.toLowerCase().startsWith(q)).map(cnRow) };
+    },
+    find_by_code({ code }) { const p = CN_PEOPLE.find((x) => x.code === String(code || '').toUpperCase()); return p ? cnRow(p) : { error: 'not_found' }; },
+    find_by_username({ username }) { const p = CN_PEOPLE.find((x) => x.username === String(username || '').toLowerCase()); return p ? cnRow(p) : { error: 'not_found' }; },
+    connect_invite({ target }) {
+      const p = CN_PEOPLE.find((x) => x.user_id === target); if (!p) return { error: 'not_found' };
+      if (cnMore.some((c) => c.user_id === target)) return { error: 'already_invited' };
+      cnMore.push({ id: `cm${cnMore.length}${Date.now() % 1000}`, status: 'pending', incoming: false, user_id: target, first_name: p.first_name, avatar_path: null, my_label: null, their_label: null });
+      return { ok: true };
+    },
+    connect_respond({ connection, accept }) {
+      const c = cnMore.find((x) => x.id === connection); if (!c) return { error: 'not_found' };
+      if (accept) c.status = 'accepted'; else cnMore.splice(cnMore.indexOf(c), 1);
+      return { ok: true };
+    },
+    connect_remove({ connection }) {
+      const i = cnMore.findIndex((x) => x.id === connection);
+      if (i >= 0) cnMore.splice(i, 1); else cnGone.add(connection);
+      return { ok: true };
     },
 
     // my_stats_track: the app's follow / unfollow of one stat (MyStatsSync.swift step 2).
