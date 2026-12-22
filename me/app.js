@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1222e';
-import * as API from '../dashboard/api.js?v=api1222e'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222e';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=api1222f';
+import * as API from '../dashboard/api.js?v=api1222f'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=api1222f';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js?v=ww1222';
@@ -169,10 +169,38 @@ function needDays(id) {
 function needChats() {
   if (typeof rpc.chatSummary !== 'function') return;
   const all = ((S.overview || {}).challenges || []).filter((c) => !invitedTo(c) && c.status !== 'declined');
+  needNames(all);
   for (const c of all) {
     if (S.chat[c.id]) continue;
     S.chat[c.id] = { loading: true, draft: '' };
     loadChat(c.id);
+  }
+}
+// Names for everyone in my Challenges (connections or not), from the Challenge itself, like the app (Ethan 12-22).
+function needNames(list) {
+  if (typeof rpc.challengeDetails !== 'function') return;
+  S.names = S.names || {}; S.namesAsked = S.namesAsked || {};
+  for (const c of list) {
+    if (!c || !c.id || S.namesAsked[c.id]) continue;
+    S.namesAsked[c.id] = true;
+    rpc.challengeDetails(c.id).then((d) => {
+      let got = false;
+      for (const p of [...((d && d.participants) || []), ...((d && d.results) || [])]) {
+        if (p && p.user_id && p.first_name && !S.names[p.user_id]) { S.names[p.user_id] = p.first_name; got = true; }
+      }
+      if (got) render();
+    }).catch(() => {});
+  }
+}
+// Smack Talk photos and GIFs: a short-lived private link for each (members only, like the app).
+function needChatMedia(lines) {
+  if (typeof API.chatMediaUrl !== 'function') return;
+  S.chatMedia = S.chatMedia || {};
+  for (const l of lines) {
+    const p = l && l.kind === 'media' && l.media && l.media.path;
+    if (!p || p in S.chatMedia) continue;
+    S.chatMedia[p] = null;
+    API.chatMediaUrl(p).then((u) => { S.chatMedia[p] = u || ''; render(); });
   }
 }
 async function loadChat(id) {
@@ -182,6 +210,7 @@ async function loadChat(id) {
     k.sum = sum || {};
     k.lines = ((page && page.messages) || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
     k.hidden = false;
+    needChatMedia(k.lines);
     if (k.open && !k.read) { k.read = true; rpc.chatRead(id).catch(() => {}); }
   } catch (e) {
     k.hidden = !k.sum; // first load failed: no chat; a refresh that fails keeps what's shown
@@ -315,7 +344,7 @@ const nameOf = (id) => {
   const o = S.overview || {};
   if (o.me && id === o.me.user_id) return 'You';
   const c = (o.connections || []).find((x) => x.user_id === id);
-  return (c && c.first_name) || 'Friend';
+  return (c && c.first_name) || (S.names || {})[id] || 'Friend';
 };
 const initial = (n) => esc((n === 'You' ? firstName() || 'Y' : n).slice(0, 1).toUpperCase());
 const num = (v) => Math.round(Number(v) || 0).toLocaleString('en-US');
@@ -498,11 +527,14 @@ function chatBlock(c) {
   const shown = lines.map((l, i) => {
     if (l.kind === 'event') { const t = chatEvent(l, lines[i - 1], me, c.prize); return t ? `<div class="st-event">${esc(t)}</div>` : ''; }
     const mine = l.mine || (me && l.user_id === me);
-    const body = l.kind === 'jab' ? JABS[l.jab] || '👊' : l.kind === 'media' ? (l.media && l.media.kind === 'gif' ? 'GIF' : 'Photo') + ' · open the InneRISE app to see it' : l.text || '';
+    const body = l.kind === 'jab' ? JABS[l.jab] || '👊' : l.text || '';
+    const mp = l.kind === 'media' && l.media && l.media.path, murl = mp ? (S.chatMedia || {})[mp] : null;
+    const w = l.media && Number(l.media.width), h = l.media && Number(l.media.height);
+    const ratio = w > 0 && h > 0 ? Math.min(Math.max(w / h, 0.4), 2.5) : 1;
     const reacts = REACTION_ORDER.filter((r) => (l.reactions || {})[r] > 0).map((r) => `<button type="button" class="st-r${l.my_reaction === r ? ' on' : ''}" data-act="chat-react" data-ch="${esc(c.id)}" data-msg="${esc(l.id)}" data-r="${r}" aria-label="${r}">${REACTIONS[r]} ${l.reactions[r]}</button>`).join('');
     const picking = k.picker === l.id;
     return `<div class="st-msg${mine ? ' mine' : ''}"><div class="st-meta">${esc(mine ? 'You' : l.name || 'Someone')} · ${esc(chatTime(l.created_at))}</div>
-      <div class="st-bubble${l.kind === 'jab' ? ' jab' : ''}">${esc(body)}</div>
+      ${l.kind === 'media' ? `<div class="st-media" style="aspect-ratio:${ratio}">${murl ? `<a href="${esc(murl)}" target="_blank" rel="noopener"><img src="${esc(murl)}" alt="${l.media && l.media.type === 'gif' ? 'GIF' : 'Photo'} from ${esc(mine ? 'you' : l.name || 'someone')}" loading="lazy"></a>` : murl === '' ? `<span>${l.media && l.media.type === 'gif' ? 'GIF' : 'Photo'} couldn't load</span>` : ''}</div>` : `<div class="st-bubble${l.kind === 'jab' ? ' jab' : ''}">${esc(body)}</div>`}
       <div class="st-reacts">${reacts}${sum.open ? `<button type="button" class="st-add" data-act="chat-pick" data-ch="${esc(c.id)}" data-msg="${esc(l.id)}" aria-label="React">${picking ? '×' : '+'}</button>` : ''}</div>
       ${picking ? `<div class="st-picker">${(sum.reaction_keys && sum.reaction_keys.length ? REACTION_ORDER.filter((r) => sum.reaction_keys.includes(r)) : REACTION_ORDER).map((r) => `<button type="button" class="st-pick${l.my_reaction === r ? ' on' : ''}" data-act="chat-react" data-ch="${esc(c.id)}" data-msg="${esc(l.id)}" data-r="${r}" aria-label="${r}">${REACTIONS[r]}</button>`).join('')}</div>` : ''}</div>`;
   }).join('');

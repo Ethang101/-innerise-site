@@ -576,3 +576,8 @@ a.mc-day-link:hover { text-decoration: underline; }
 .adv-pick-soon:hover { background: inherit; }
 /* 12-22 8:31 AM (Ethan): the app's own laurel pictures for 1st/2nd/3rd, not the drawn wreath */
 .wreath .wreath-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* 12-22: Smack Talk photos and GIFs show on the website too, same chat as the phones */
+.st-media { width: min(240px, 70%); border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.08); display: grid; place-items: center; }
+.st-msg.mine .st-media { margin-left: auto; }
+.st-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.st-media span { font-size: 13px; color: rgba(255,255,255,.6); padding: 8px; }

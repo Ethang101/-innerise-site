@@ -14,7 +14,7 @@
 // people already joined, earned or were promised. Sample prices only: nothing is charged.
 
 import { SAMPLE_PARTNERS, isSamplePartner } from './sample-partners.js';
-import { DEMO } from './api.js?v=api1222e';
+import { DEMO } from './api.js?v=api1222f';
 
 export const INSIGHT_SECTIONS = ['analytics', 'investment', 'impact', 'boost'];
 export const INSIGHT_TITLES = { analytics: 'Analytics', investment: 'Investment & return', impact: 'Community impact', boost: 'Boost My Challenge' };
