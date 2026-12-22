@@ -693,6 +693,13 @@ export const rpc = {
   meChallengeCreateReading: (body) => call('challenge_create_reading', body),
   // What's at Stake ideas for me and the people I'm inviting (the app's stake_library_list).
   meStakeLibrary: (body) => call('stake_library_list', body),
+  // Couples (the app's CouplesStore): status, send to my partner, invite a Connection with an idea, start a Couples Challenge.
+  meCouplesStatus: () => call('couples_status', {}),
+  meCouplesPrefs: () => call('couples_my_prefs', {}),
+  meCouplesSend: (body) => call('couples_send', body),
+  meCouplesInviteWith: (body) => call('couples_invite_with', body),
+  meCouplesInvite: (body) => call('couples_invite', body),
+  meCouplesStart: (body) => call('couples_start', body),
   // Final scores and the Challenge's own rules for finished Challenges (rows participants may read); null where the client can't.
   pastResults: async (ids) => {
     if (!client || typeof client.from !== 'function' || !ids.length) return null;
