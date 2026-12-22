@@ -616,3 +616,9 @@ button.ff-back { all: unset; cursor: pointer; font-size: 15px; font-weight: 600;
   .cn-row:has(.cn-btns) .cc-row-text { flex: 1 1 calc(100% - 60px); }
   .cn-row .cn-btns { margin-left: 54px; }
 }
+/* Your connections: half width, like Find people above it (Ethan 12-22 10:08 AM); the other half is kept for later. */
+.cn-lower { align-items: start; }
+.cn-lower > .cc-card { margin-bottom: 0; }
+.cn-lower .cc-list { grid-template-columns: 1fr; }
+@media (max-width: 900px) { .cn-grid { grid-template-columns: 1fr; } }
+.cn-more { border: 0 !important; border-radius: 10px; }

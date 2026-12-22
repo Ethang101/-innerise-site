@@ -1996,7 +1996,7 @@ async function cnSearch() {
 }
 function cnPersonRow(p, act) {
   return `<div class="cc-row acct-row cn-row">${cnFace(p)}<span class="cc-row-text"><b>${esc(cnName(p))}</b>
-    <span>${esc([p.username ? `@${p.username}` : '', p.line || ''].filter(Boolean).join(' · ') || 'On InneRISE')}</span></span>${act}</div>`;
+    ${(() => { const l = [p.username ? `@${p.username}` : '', p.line || ''].filter(Boolean).join(' · ') || (p.plain ? '' : 'On InneRISE'); return l ? `<span>${esc(l)}</span>` : ''; })()}</span>${act}</div>`;
 }
 function connectionsPage() {
   const k = cnS(), o = S.overview || {}, me = o.me || {};
@@ -2033,7 +2033,7 @@ function connectionsPage() {
   const shown = f ? people.filter((c) => `${c.first_name || ''} ${c.my_label || ''}`.toLowerCase().includes(f)) : people;
   const listCard = `<section class="side-card cc-card"><div class="acct-head"><h3 class="cc-h">${hubArt('grid-connections', 'cc-h-art')}Your connections${people.length ? ` · ${people.length}` : ''}</h3></div>
     ${people.length > 8 ? `<label class="cn-filter"><span class="sr-only">Search your connections</span><input type="search" data-cn-filter value="${esc(k.filter)}" placeholder="Search ${people.length} connections" autocomplete="off"></label>` : ''}
-    ${people.length ? `<div class="cc-list cn-list">${shown.map((c) => cnPersonRow({ ...c, line: c.my_label || '' }, k.removing === c.id
+    ${people.length ? `<div class="cc-list cn-list">${shown.map((c) => cnPersonRow({ ...c, line: c.my_label || '', plain: true }, k.removing === c.id
       ? `<span class="cn-btns"><span class="cn-ask">Remove ${esc(c.first_name || 'them')}?</span><button type="button" class="btn btn-sm" data-act="cn-remove-yes" data-id="${esc(c.id)}">Remove</button>
         <button type="button" class="btn btn-sm" data-act="cn-remove-no">Keep</button></span>`
       : `${note(c.id)}<button type="button" class="icon-btn cn-more" data-act="cn-remove" data-id="${esc(c.id)}" aria-label="More for ${esc(c.first_name || 'this person')}">${icon('more')}</button>`)).join('')}</div>
@@ -2043,7 +2043,7 @@ function connectionsPage() {
   const sentCard = sent.length ? `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('message-email', 'cc-h-art')}Requests you sent</h3>
     <div class="cc-list cn-list">${sent.map((c) => cnPersonRow({ ...c, line: 'Waiting for them to accept' }, '<span class="cn-tag">Requested</span>')).join('')}</div></section>` : '';
   return `${pageHead('Connections', 'The people you do Challenges and adventures with.')}
-    ${askingCard}<div class="acct-grid cn-grid">${find}${code}</div>${listCard}${sentCard}`;
+    ${askingCard}<div class="acct-grid cn-grid">${find}${code}</div><div class="acct-grid cn-grid cn-lower">${listCard}<div>${sentCard}</div></div>`;
 }
 async function cnAnswer(el, accept) {
   const k = cnS(), id = el.dataset.id, R = API.rpc || {};
