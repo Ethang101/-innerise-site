@@ -263,6 +263,27 @@ const WALL = { at: [116.0069, 40.3542], list: [], on: false }, stone = (px, core
     const l = new C.ImageryLayer(pv, { show: false }); s.imageryLayers.add(l, s.imageryLayers.indexOf(boxes.find(b => b.name === 'wall').l) + 1); day.push(l); WALL.grain = l; }
   wallLine(); s.requestRender();
 })();
+// ---- country borders (Ethan 12-21 "kinda just one big giant glob of green"; mock-up). Natural Earth's land boundary lines (borders.json, beside this page): land only, so no coast is drawn twice.
+// Thin, soft, warm white with a faint dark edge so they show on sand and snow too: clearly there with the whole Earth in view (Ethan 12-21: the globe was one glob of green), gone near the ground so no 3D place is ever covered; dimmer on the night side; fading out towards the Earth's rim, where the lines bunch up.
+// Dashed only where Natural Earth calls a line disputed. Without the file the page is as before.
+const BORDERS = { a: 0 }; (async () => {
+  const d = await fetch('borders.json?v=b1221').then(r => r.ok ? r.json() : null).catch(() => null); if (!d) return;
+  const pts = f => { const o = []; let x = 0, y = 0; for (let i = 0; i < f.length; i += 2) { x += f[i]; y += f[i + 1]; o.push(x / 1000, y / 1000); } return C.Cartesian3.fromDegreesArray(o); };
+  const put = (L, dash) => { const m = new C.Material({ translucent: true, fabric: { type: 'Border' + dash, uniforms: { color: new C.Color(1, .95, .86, 1), a: 0, core: 1, px: 3.6, dash }, source:
+    `in float v_polylineAngle;mat2 turn(float r){float c=cos(r),s=sin(r);return mat2(c,s,-s,c);}
+    czm_material czm_getMaterial(czm_materialInput i){czm_material m=czm_getDefaultMaterial(i);float d=abs(i.st.t-.5)*px,k=1.-smoothstep(core*.5-.5,core*.5+.5,d),o=(1.-smoothstep(core*.5,core*.5+1.2,d))*.3;
+    if(dash>0.){float u=fract((turn(v_polylineAngle)*gl_FragCoord.xy).x/(dash*czm_pixelRatio))*dash,g=smoothstep(0.,.8,u)*smoothstep(0.,.8,dash*.55-u);k*=g;o*=g;}
+    vec2 n=(gl_FragCoord.xy-czm_viewport.xy)/czm_viewport.zw*2.-1.;vec3 dir=normalize((czm_inverseView*vec4(normalize(vec3((n.x+czm_projection[2][0])/czm_projection[0][0],(n.y+czm_projection[2][1])/czm_projection[1][1],-1.)),0.)).xyz),E=czm_viewerPositionWC;
+    float b=dot(E,dir),h=b*b-dot(E,E)+6371e3*6371e3;vec3 P=E+(-b-sqrt(max(h,0.)))*dir,up=normalize(P),eye=-dir;if(h<=0.)up=normalize(E+(-b)*dir);      // the line material gets no positionToEyeEC: the spot on the Earth under this pixel, from the eye's ray
+    float lit=mix(.4,1.,smoothstep(-.12,.25,dot(up,czm_lightDirectionWC)))*smoothstep(.06,.3,dot(up,eye));
+    float t=max(k,o);m.diffuse=mix(vec3(.08,.06,.04),color.rgb,k/max(t,.001));m.alpha=color.a*a*t*lit;return m;}` } });
+    const prim = s.primitives.add(new C.Primitive({ geometryInstances: L.map(f => new C.GeometryInstance({ geometry: new C.PolylineGeometry({ positions: pts(f), width: 3.6, arcType: C.ArcType.RHUMB, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }) })), appearance: new C.PolylineMaterialAppearance({ material: m, translucent: true }), asynchronous: true, show: false }));
+    return { prim, m }; };
+  BORDERS.parts = [put(d.lines, 0), ...(d.dashed?.length ? [put(d.dashed, 7)] : [])]; borders();
+  let was = 0; s.postRender.addEventListener(() => { const n = BORDERS.parts.filter(p => p.prim.ready).length; if (n !== was) { was = n; borders(); s.requestRender(); } });
+})();
+function borders() { if (!BORDERS.parts) return; let H; try { H = far(); } catch { return; } /* not yet set up */ const h = cam.positionCartographic.height, [, , D] = focus(), up_ = C.Math.clamp((h / H - .3) / .7, 0, 1), down = C.Math.clamp((nearer(D) - 6e4) / 2.4e5, 0, 1), a = (.55 + .1 * up_) * down * down * (3 - 2 * down), core = 1.5 - .2 * up_;
+  BORDERS.a = a; for (const p of BORDERS.parts) { p.m.uniforms.a = a; p.m.uniforms.core = core; p.prim.show = a > .005 && !STILL; } }
 // leaning over, the middle of the screen can lie far behind what you stand beside
 const nearer = D => { const h = cam.positionCartographic.height; return h < 2e4 ? Math.min(D, 4 * h) : D; };
 function wallLine() {
@@ -641,7 +662,7 @@ s.preRender.addEventListener(lift);
 // Cesium judges "under ground" from a stale globe height and paints the sky black among Petra's cliffs; lift() already keeps the camera above ground.
 s.preRender.addEventListener(() => { s._cameraUnderground = false; });
 function tick() {
-  trim(); models(); wallLine();
+  trim(); models(); wallLine(); borders();
   const c = cam.positionCartographic, h = c.height, [lon, lat, D] = focus(), H = far(); let near = 330e3; haze(deg(c.longitude), deg(c.latitude), Math.min(D, h));
   const lean = 1 - C.Math.clamp((h - 2.5e6) / 4.5e6, 0, 1); const low_ = lowAt(lon, lat), stood = h < 1.2e4 ? lowAt(deg(c.longitude), deg(c.latitude)) : null, petra_ = beside(lon, lat) && Math.hypot((lon - 35.4474) * .866, lat - 30.325) < .03, leanAt = k => k && k.by < 1 ? k.lean + (LEAN - k.lean) * k.by : 0;
   // (the limit follows where you stand as well as what you look at, and never drops below the lean you already have: Cesium would swing you up and away)
