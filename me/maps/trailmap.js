@@ -886,7 +886,10 @@ async function handle(type, pl) {
     stage(0.45);
     if (fresh) {
       addLayers(); addFlags(); placeStatic(); discovered = -1; stage(0.5);
-      const b = P.terrain.h.bounds; townKey = null; map.setMaxBounds(P.man.continuous ? [[b[0], b[1]], [b[2], b[3]]] : [[b[0] - 8, b[1] - 10], [b[2] + 8, b[3] + 10]]);
+      const b = P.terrain.h.bounds; townKey = null; // every map but the Appalachian Trail stops a little past the edge of its land, so nobody drags off into stretched edge
+      // colours (Ethan 12-22 6:38 AM, Pacific Crest Trail panned to Alaska)
+      const mx = P.id === 'appalachian-trail' ? 8 : Math.max(0.3, (b[2] - b[0]) * 0.08), my = P.id === 'appalachian-trail' ? 10 : Math.max(0.3, (b[3] - b[1]) * 0.08);
+      map.setMaxBounds(P.man.continuous ? [[b[0], b[1]], [b[2], b[3]]] : [[b[0] - mx, b[1] - my], [b[2] + mx, b[3] + my]]);
       // 3D packs set their own camera (tilt, closest zoom); every other pack keeps zoom 13 and a flat, overhead view.
       const cam3d = P.dem ? (P.man.camera || {}) : null;
       map.setMaxPitch(cam3d ? Math.max(cam3d.pitch ?? 20, cam3d.maxPitch ?? 60) : 0);
