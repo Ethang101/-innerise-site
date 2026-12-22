@@ -1319,19 +1319,49 @@ function sampleBoard(c) {
   const base = unit === 'steps' ? 92000 : unit === 'floors' ? 410 : unit === 'minutes read' ? 5200 : 40;
   const rows = Array.from({ length: n }, (_, i) => ({ place: i + 1, total: Math.round(base * (1 - i * (0.55 / n))) }));
   let k = 0; rows.forEach((r) => { r.you = r.place === myPlace; r.name = teams ? teams[r.place - 1] : r.you ? 'You' : SAMPLE_PEOPLE[k++ % SAMPLE_PEOPLE.length]; });
+  // Your real place can be past the people shown (41st of 380): keep it true, the last row is you at your real place
+  const real = parseInt(c.place, 10);
+  if (!teams && real > n) { const me = rows[n - 1]; rows.forEach((r) => { r.you = false; }); k = 0; rows.forEach((r) => { r.name = SAMPLE_PEOPLE[k++ % SAMPLE_PEOPLE.length]; }); me.you = true; me.name = 'You'; me.place = real; me.total = Math.round(rows[n - 2].total * 0.9); }
   if (teams) rows.forEach((r) => { if (r.you) r.name += ' (yours)'; });
   return { rows, unit, teams: !!teams };
 }
+const hsOrd = (n) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 function hubSamplePage(c) {
-  const b = sampleBoard(c), lead = b.rows[0], top = b.rows.slice(0, 3), mine = b.rows.find((r) => r.you);
-  const row = (r) => `<div class="hub-board-row${r.you ? ' mine' : ''}">${place(r.place)}<b>${esc(r.name)}</b><span class="hub-board-gap">${r === lead ? 'Leader' : `${num(lead.total - r.total)} behind`}</span><span class="hub-board-amt">${num(r.total)} ${esc(b.unit)}</span></div>`;
-  const shown = [...top, ...(mine && !top.includes(mine) ? [mine] : [])];
+  // 12-22 8:32 AM (Ethan): more interactive than a plain list. Podium, your spot, bars against the leader, search, views, tap a row for details.
+  const b = sampleBoard(c), rows = b.rows, lead = rows[0], mine = rows.find((r) => r.you), u = esc(b.unit);
+  S.hsMine = mine ? mine.place : null;
+  const days = Math.max(1, parseInt((/Day (\d+)/.exec(c.who + ' ' + (c.left || '')) || [])[1], 10) || 21);
+  const pod = (r, h) => r ? `<button type="button" class="hs-pod hs-pod-${r.place}${r.you ? ' mine' : ''}" data-act="hs-open" data-v="${r.place}">
+      ${place(r.place)}<span class="adv-face hs-face">${initial(r.name)}</span><b>${esc(r.name)}</b><span>${num(r.total)} ${u}</span><i style="height:${h}px"></i></button>` : '';
+  const mi = rows.indexOf(mine), ahead = mi > 0 ? rows[mi - 1] : null, behind = mi >= 0 ? rows[mi + 1] : null, gapRow = mine && mi > 0 && mine.place - rows[mi - 1].place > 1;
+  const you = mine ? `<div class="hs-you"><div class="hs-you-place"><small>Your place</small><b>${mine.place}<sup>${hsOrd(mine.place)}</sup></b><small>of ${esc(String(parseInt(c.who, 10) || rows.length))}</small></div>
+      <div class="hs-you-facts">${ahead ? (gapRow ? `<div><b>${num(ahead.total - mine.total)} ${u}</b> to reach ${ahead.place}${hsOrd(ahead.place)} place</div>` : `<div><b>${num(ahead.total - mine.total)} ${u}</b> to pass ${esc(ahead.name)}</div>`) : '<div><b>You lead</b></div>'}
+      ${mine !== lead ? `<div><b>${num(lead.total - mine.total)} ${u}</b> behind the leader</div>` : ''}
+      ${behind ? `<div><b>${num(mine.total - behind.total)} ${u}</b> ahead of ${esc(behind.name)}</div>` : ''}</div>
+      <button type="button" class="hs-jump" data-act="hs-jump">Show me in the list</button></div>` : '';
+  const view = S.hsView || 'all', q = (S.hsQ || '').toLowerCase();
+  let list = rows;
+  if (view === 'top') list = rows.slice(0, 10);
+  if (view === 'near' && mine) list = rows.slice(Math.max(0, mi - 3), mi + 4);
+  if (q) list = list.filter((r) => r.name.toLowerCase().includes(q));
+  const row = (r) => {
+    const open = S.hsOpen === r.place, pct = Math.max(3, Math.round((r.total / lead.total) * 100));
+    return `<div class="hs-row${r.you ? ' mine' : ''}${open ? ' open' : ''}" id="hs-${r.place}" data-act="hs-open" data-v="${r.place}" role="button" tabindex="0">
+      <div class="hs-place">${place(r.place)}</div><span class="adv-face hs-face">${initial(r.name)}</span>
+      <div class="hs-mid"><div class="hs-line"><b>${esc(r.name)}</b><span class="hs-amt">${num(r.total)} ${u}</span></div>
+        <div class="track hs-track"><span style="width:${pct}%"></span></div></div>
+      ${open ? `<div class="hs-more"><div><small>A day</small><b>${num(Math.round(r.total / days))}</b></div><div><small>Behind the leader</small><b>${r === lead ? 'Leader' : num(lead.total - r.total)}</b></div>
+        ${mine && !r.you ? `<div><small>${r.total > mine.total ? 'Ahead of you' : 'Behind you'}</small><b>${num(Math.abs(r.total - mine.total))}</b></div>` : ''}<div><small>Share of the leader</small><b>${pct}%</b></div></div>` : ''}</div>`;
+  };
+  const seg = [['all', 'Everyone'], ['top', 'Top 10'], ['near', 'Near me']].map(([k, w]) => `<button type="button" class="hs-seg${view === k ? ' on' : ''}" data-act="hs-view" data-v="${k}">${w}</button>`).join('');
   return `<button type="button" class="ff-back" data-act="hub-sample" data-v="">‹ Back</button>
     <section class="ff-card hub-sample-page"><div class="hub-sample-head">${hubArt(c.art, 'hub-sample-art')}<div><h2>${esc(c.name)}${EX}</h2>
       <p>${esc([c.left, c.who].filter(Boolean).join(' · '))}</p></div></div>
       ${hubBar(c.pct)}<div class="hub-ch-foot"><span>${esc(c.place || '')}</span><b>${c.pct}%</b></div>
-      <div class="hub-board">${shown.map(row).join('')}</div></section>
-    ${hubSec(b.teams ? `All ${b.rows.length}` : `Everyone in it · ${b.rows.length}${parseInt(c.who, 10) > b.rows.length ? ` of ${c.who}` : ''}`, `<div class="ff-card"><div class="hub-board hub-board-all">${b.rows.map(row).join('')}</div></div>`)}`;
+      <div class="hs-podium">${pod(rows[1], 54)}${pod(rows[0], 78)}${pod(rows[2], 38)}</div>${you}</section>
+    ${hubSec(b.teams ? `All ${rows.length}` : `Everyone in it · ${rows.length}${parseInt(c.who, 10) > rows.length ? ` of ${c.who}` : ''}`,
+      `<div class="ff-card hs-list"><div class="hs-tools"><div class="hs-segs">${seg}</div><input type="search" class="hs-q" data-hs-q placeholder="Find a name" value="${esc(S.hsQ || '')}"></div>
+      ${list.length ? list.map((r, i) => (i && r.place - list[i - 1].place > 1 ? '<div class="hs-gap">⋯</div>' : '') + row(r)).join('') : '<p class="hub-note">No one by that name.</p>'}</div>`)}`;
 }
 function hubSample(c, sub) {
   return `<article class="hub-ch hub-ch-click" data-act="hub-sample" data-v="${esc(c.name)}" role="button" tabindex="0">${hubArt(c.art, 'hub-ch-art')}<div class="hub-ch-main">
@@ -1912,7 +1942,11 @@ function accountPage() {
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
   'stakes-all'() { S.allStakes = true; render(); },
-  'hub-sample'(el) { S.hubSample = el.dataset.v || null; S.hubSampleTab = hubTab(); render(); scrollTo(0, 0); },
+  'hub-sample'(el) { S.hubSample = el.dataset.v || null; S.hubSampleTab = hubTab(); S.hsOpen = null; S.hsQ = ''; S.hsView = 'all'; render(); scrollTo(0, 0); },
+  'hs-open'(el) { const n = Number(el.dataset.v), fromPod = el.classList.contains('hs-pod'); S.hsOpen = S.hsOpen === n && !fromPod ? null : n; if (fromPod) { S.hsView = 'all'; S.hsQ = ''; } render();
+    if (fromPod) { const t = document.getElementById(`hs-${n}`); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+  'hs-view'(el) { S.hsView = el.dataset.v; render(); },
+  'hs-jump'() { S.hsView = 'all'; S.hsQ = ''; S.hsOpen = S.hsMine || null; render(); const t = S.hsMine && document.getElementById(`hs-${S.hsMine}`); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   'ff-view'(el) { S.ffView = el.dataset.v || null; render(); scrollTo(0, 0); },
   'hub-filter'(el) { S.hubFilter = el.dataset.f; render(); },
   'done-f'(el) { (S.doneF || (S.doneF = { cat: 'all', res: 'all', year: 'all' }))[el.dataset.k] = el.dataset.f; render(); },
@@ -2067,6 +2101,7 @@ app.addEventListener('submit', async (e) => {
   }
 });
 app.addEventListener('input', (e) => {
+  if (e.target.matches('[data-hs-q]')) { S.hsQ = e.target.value; const pos = e.target.selectionStart; render(); const b = document.querySelector('[data-hs-q]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); } return; }
   if (!e.target.matches('[data-hub-search]')) return;
   S.hubSearch = e.target.value; const pos = e.target.selectionStart; render();
   const b = document.querySelector('[data-hub-search]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); }
