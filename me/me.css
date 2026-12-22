@@ -475,8 +475,8 @@ a.mc-day-link:hover { text-decoration: underline; }
 .adv-row-top { display: flex; align-items: center; gap: 10px; }
 .adv-faces { display: flex; flex: none; }
 .adv-face { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 12px; font-weight: 700; color: #fff;
-  background: linear-gradient(180deg, #5B7BD5, #3A57A8); box-shadow: 0 0 0 2px rgba(30, 45, 80, 0.9); }
-.adv-face + .adv-face { margin-left: -7px; }
+  background: linear-gradient(180deg, #5B7BD5, #3A57A8); }
+.adv-face + .adv-face { margin-left: 4px; }   /* no dark outer ring, side by side (Ethan 12-22 8:30 AM) */
 .adv-face img { width: 100%; height: 100%; object-fit: cover; }
 .adv-row-who { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; display: flex; flex-direction: column; }
 .adv-row-names { font-size: 12.5px; font-weight: 400; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
