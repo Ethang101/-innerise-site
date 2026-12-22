@@ -186,7 +186,7 @@ function needNames(list) {
     rpc.challengeDetails(c.id).then((d) => {
       let got = false;
       for (const p of [...((d && d.participants) || []), ...((d && d.results) || [])]) {
-        if (p && p.user_id && p.first_name && !S.names[p.user_id]) { S.names[p.user_id] = p.first_name; got = true; }
+        const n = seenName(p); if (p && p.user_id && n && !S.names[p.user_id]) { S.names[p.user_id] = n; got = true; }
       }
       if (got) render();
     }).catch(() => {});
@@ -340,11 +340,14 @@ function childPage() {
 // Home, in the app's look: the greeting with today's picture and your lead adventure's ring, then your Challenges as the app's
 // Challenge cards (picture, name in serif, time left in mint, the standings with gold, silver and bronze places and your own row
 // in mint), and beside them your adventures and a few of your stats. Every number comes from the same calls as the app.
+// The name other people see, like the app's ConnectPerson.displayName: the name they chose, else first name and last
+// initial, else first name, so two Kevins never look the same (Ethan 12-22).
+const seenName = (c) => (c && (c.display_name || (c.first_name && c.last_initial ? `${c.first_name} ${c.last_initial}.` : c.first_name))) || '';
 const nameOf = (id) => {
   const o = S.overview || {};
   if (o.me && id === o.me.user_id) return 'You';
   const c = (o.connections || []).find((x) => x.user_id === id);
-  return (c && c.first_name) || (S.names || {})[id] || 'Friend';
+  return seenName(c) || (S.names || {})[id] || 'Friend';
 };
 const initial = (n) => esc((n === 'You' ? firstName() || 'Y' : n).slice(0, 1).toUpperCase());
 const num = (v) => Math.round(Number(v) || 0).toLocaleString('en-US');
@@ -844,7 +847,7 @@ function homePage() {
     ${waiting.length ? `<p class="side-note"><a class="side-link" href="${esc(sectionUrl('connections'))}">${waiting.length === 1 ? '1 person wants to connect' : `${waiting.length} people want to connect`}</a></p>` : ''}
     ${people.length > 6 ? `<label class="people-search"><span class="sr-only">Search connections</span><input type="search" data-people-search placeholder="Search ${people.length} connections" autocomplete="off"></label>` : ''}
     ${people.length ? `<div class="people${people.length > 6 ? ' people-scroll' : ''}">${people.map((c) => `<div class="person" data-name="${esc(((c.first_name || '') + ' ' + (c.my_label || '')).toLowerCase())}"><span class="face">${esc((c.first_name || 'S').slice(0, 1))}</span>
-      <span class="person-text"><b>${esc(c.first_name || 'Someone')}</b>${c.my_label ? `<span>${esc(c.my_label)}</span>` : ''}</span></div>`).join('')}</div>`
+      <span class="person-text"><b>${esc(seenName(c) || 'Someone')}</b>${c.my_label ? `<span>${esc(c.my_label)}</span>` : ''}</span></div>`).join('')}</div>`
     : `<p class="side-empty"><a class="side-link" href="${esc(sectionUrl('connections'))}">Find people</a></p>`}
   </div></section>`;
 
@@ -1979,7 +1982,7 @@ function cnCode(raw) {
 const CN_REFUSED = { already_connected: 'Already connected.', already_invited: 'Already asked.', blocked: 'Unblock them first in the InneRISE app.',
   declined_recently: 'They declined recently. You can ask again tomorrow.', too_short: 'Type at least 3 letters of their first name.',
   child_account: "A child's account can't do that.", not_allowed: "That isn't allowed for this account.", self: "That's you." };
-const cnName = (p) => `${p.first_name || 'Someone'}${p.last_initial ? ` ${p.last_initial}.` : ''}`;
+const cnName = (p) => seenName(p) || 'Someone';
 const cnWhere = () => (S.overview || {}).connections || [];
 // Where things stand with someone: the connection list first (it's the truth), then what the search said.
 function cnStateOf(p) {
