@@ -649,3 +649,5 @@ button.ff-back { all: unset; cursor: pointer; font-size: 15px; font-weight: 600;
 
 /* 12-22 11:26 PM (Ethan): after Resend the button says Sent and can't be tapped again */
 .cn-sent[disabled] { opacity: .75; cursor: default; pointer-events: none; }
+/* Very narrow screens or big text: the buttons drop under the page title instead of covering it (Ethan 12-23 1:27 PM) */
+@media (max-width: 440px) { .hub-head { flex-wrap: wrap; } .hub-head .page-head-text { flex: 1 1 100%; } .page-title { overflow-wrap: anywhere; } }

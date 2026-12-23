@@ -620,3 +620,14 @@ a.mc-day-link:hover { text-decoration: underline; }
 .link-btn { background: none; border: 0; padding: 0; color: #fff; font-weight: 600; cursor: pointer; text-decoration: underline; }
 @media (max-width: 600px) { .zip-row { justify-content: center; } }
 .mc-card.mc-tap { cursor: pointer; }
+
+/* Nothing runs off the side of the screen, at any phone width or text size (Ethan 12-23 1:27 PM). A grid column or flex
+   item never grows past its box because of the text or buttons inside it; long words wrap instead. */
+@media (max-width: 900px) {
+  .mc-grid, .adv-grid, .stat-grid, .adv-grid-c { grid-template-columns: minmax(0, 1fr); }
+}
+.me-shell :is(article, section, .adv-card, .mc-card, .side-card, .globe-card, .home-col-main, .home-col-side, .adv-top, .adv-head, .adv-row, .adv-row-top, .mc-head, .mc-head-text, .cc-row, .cc-row-text, .cc-list, .hero-adv, .hero-adv-text) { min-width: 0; max-width: 100%; }
+.me-shell :is(.adv-title, .mc-title, .cc-h, .cc-row-text, .adv-foot, .hero-adv-name, .hero-adv-next, .mc-invite, .mc-stake, .cn-lead) { overflow-wrap: anywhere; }
+.me-shell :is(.cn-search, .cn-search input) { min-width: 0; max-width: 100%; }
+@media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); } .home-col-side { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); } }
+.me-shell :is(.side-block, .side-card, .sec-head, .adv-mini, .adv-mini-text) { min-width: 0; max-width: 100%; }
