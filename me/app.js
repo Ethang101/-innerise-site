@@ -709,7 +709,7 @@ function challengesPage() {
       : empty('rewards-my-rewards', 'Nothing owed or won yet', 'When a Challenge with a stake ends, it shows here.')))}
     ${sec('ch-riv', 'Rivalry History', '', wait || (rivals.length ? `<div class="glass card ch-list">${rivals.map((r) => {
       const st = r.streak && r.streak.count ? (r.streak.who === 'me' ? `You've won ${r.streak.count} in a row` : `${esc(r.name)} has won ${r.streak.count} in a row`) : '';
-      return `<div class="ch-row"><span class="face">${initial(r.name)}</span>
+      return `<div class="ch-row"><span class="face">${faceIn(r.user_id || r.rival_id || r.other_id, r.name)}</span>
         <div class="ch-text"><div class="ch-name">You vs ${esc(r.name || 'Someone')}</div><div class="ch-sub">${esc(`${r.together || 0} together`)}${st ? ` · ${st}` : ''}</div></div>
         <div class="ch-score"><b>${num(r.my_wins || 0)}</b><span>–</span><b>${num(r.their_wins || 0)}</b>${r.ties ? `<small>${num(r.ties)} tied</small>` : ''}</div></div>`;
     }).join('')}</div>` : empty('people-contacts', 'No rivalries yet', 'Finish a Challenge with someone and your record shows here.')))}
@@ -1310,7 +1310,7 @@ function hubCh(c) {
   const amt = (v) => `${num(v)} ${unit}`.trim();
   const how = [SCORING[c.scoring], days && dayN ? `Day ${Math.min(dayN, days)} of ${days}` : '', c.ends_on ? `ends ${dateWord(c.ends_on)}` : ''].filter(Boolean).join(' · ');
   const who = rows.length ? rows.map((r) => nameOf(r.user_id)).sort((x, y) => (x === 'You' ? -1 : y === 'You' ? 1 : 0)) : [];
-  const faces = rows.slice(0, 6).map((r) => `<span class="adv-face">${initial(nameOf(r.user_id))}</span>`).join('');
+  const faces = rows.slice(0, 6).map((r) => `<span class="adv-face">${faceIn(r.user_id, nameOf(r.user_id))}</span>`).join('');
   let stand = '';
   if (rows.length && lead) {
     // the app's card: 1st, 2nd and 3rd with their laurels, then you if you're further down (Ethan 12-22 8:05 AM)
@@ -1519,7 +1519,7 @@ function hubSamplePage(c) {
   const friends = rows.filter((r) => r.friend || r.you), myFr = friends.indexOf(mine) + 1, hasFr = friends.length > 1;
   const days = Math.max(1, parseInt((/Day (\d+)/.exec(c.who + ' ' + (c.left || '')) || [])[1], 10) || 21);
   const pod = (r, h) => r ? `<button type="button" class="hs-pod hs-pod-${r.place}${r.you ? ' mine' : ''}" data-act="hs-open" data-v="${r.place}">
-      ${place(r.place)}<span class="adv-face hs-face">${initial(r.name)}</span><b>${esc(r.name)}</b><span>${num(r.total)} ${u}</span><i style="height:${h}px"></i></button>` : '';
+      ${place(r.place)}<span class="adv-face hs-face">${r.you && S.photo ? `<img class="face-img" src="${esc(S.photo)}" alt="">` : initial(r.name)}</span><b>${esc(r.name)}</b><span>${num(r.total)} ${u}</span><i style="height:${h}px"></i></button>` : '';
   const mi = rows.indexOf(mine), ahead = mi > 0 ? rows[mi - 1] : null, behind = mi >= 0 ? rows[mi + 1] : null, gapRow = false;
   const you = mine ? `<div class="hs-you"><div class="hs-you-place"><small>Your place</small><b>${mine.place}<sup>${hsOrd(mine.place)}</sup></b><small>of ${num(b.count)}</small></div>
       <div class="hs-you-facts">${ahead ? (gapRow ? `<div><b>${num(ahead.total - mine.total)} ${u}</b> to reach ${ahead.place}${hsOrd(ahead.place)} place</div>` : `<div><b>${num(ahead.total - mine.total)} ${u}</b> to pass ${esc(ahead.name)}</div>`) : '<div><b>You lead</b></div>'}
@@ -1536,7 +1536,7 @@ function hubSamplePage(c) {
   const row = (r) => {
     const open = S.hsOpen === r.place, pct = Math.max(3, Math.round((r.total / lead.total) * 100));
     return `<div class="hs-row${r.you ? ' mine' : ''}${open ? ' open' : ''}" id="hs-${r.place}" data-act="hs-open" data-v="${r.place}" role="button" tabindex="0">
-      <div class="hs-place">${place(view === 'friends' ? friends.indexOf(r) + 1 : r.place)}</div><span class="adv-face hs-face">${initial(r.name)}</span>
+      <div class="hs-place">${place(view === 'friends' ? friends.indexOf(r) + 1 : r.place)}</div><span class="adv-face hs-face">${r.you && S.photo ? `<img class="face-img" src="${esc(S.photo)}" alt="">` : initial(r.name)}</span>
       <div class="hs-mid"><div class="hs-line"><b>${esc(r.name)}${view === 'friends' ? `<small class="hs-overall">${num(r.place)}${hsOrd(r.place)} overall</small>` : r.friend ? '<small class="hs-overall">Friend</small>' : ''}</b><span class="hs-amt">${num(r.total)} ${u}</span></div>
         <div class="track hs-track"><span style="width:${pct}%"></span></div></div>
       ${open ? `<div class="hs-more"><div><small>A day</small><b>${num(Math.round(r.total / days))}</b></div><div><small>Behind the leader</small><b>${r === lead ? 'Leader' : num(lead.total - r.total)}</b></div>
@@ -1998,6 +1998,7 @@ function adventuresPage(embed) {
   const active = byDest(going.filter((r) => !isP(r))), pausedG = byDest(going.filter(isP));
   const face = (m) => m.me && S.photo ? `<span class="adv-face"><img src="${esc(S.photo)}" alt=""></span>`
     : m.avatar_url || m.photo_url ? `<span class="adv-face"><img src="${esc(m.avatar_url || m.photo_url)}" alt=""></span>`
+    : m.user_id && personPhoto(m.user_id) ? `<span class="adv-face"><img src="${esc(personPhoto(m.user_id))}" alt=""></span>`
     : `<span class="adv-face">${initial(m.me ? 'You' : m.name || '?')}</span>`;
   const row = (r, many) => {
     const t = r.template, target = Number(t.target) || 0, total = Math.min(Number(r.total) || 0, target || Infinity), pct = advPct(r);
@@ -2285,17 +2286,46 @@ function photoCard() {
   const u = S.photo;
   return `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('couples-each-best-photo-of-us', 'cc-h-art')}Your photo</h3>
     <div class="pp-row"><span class="face pp-face">${u ? `<img class="face-img" src="${esc(u)}" alt="">` : esc((firstName() || 'Y').slice(0, 1).toUpperCase())}</span>
-      <div class="pp-btns"><button type="button" class="btn btn-sm" data-act="pp-pick">${u ? 'Change photo' : 'Add a photo'}</button>
-        ${u ? '<button type="button" class="btn btn-sm" data-act="pp-adjust">Adjust photo</button><button type="button" class="link-btn" data-act="pp-remove">Remove photo</button>' : ''}</div></div>
+      <div class="pp-btns"><button type="button" class="btn btn-sm" data-act="pp-adjust">Edit</button><button type="button" class="btn btn-sm" data-act="pp-pick">${u ? 'New photo' : 'Add a photo'}</button><button type="button" class="btn btn-sm" data-act="pp-emoji">Use an emoji</button>
+        ${u ? '<button type="button" class="link-btn" data-act="pp-remove">Remove photo</button>' : ''}</div></div>
     <p class="pp-note">${esc(S.ppNote || 'Your connections and adults in your Challenges see it. You can remove it at any time.')}</p>
     <input type="file" accept="image/*" data-pp-file hidden>
   </section>`;
+}
+// An emoji instead of a photo (Ethan 12-23 2:35 PM): drawn big on the app's navy and saved as the same 400 px picture, so it
+// shows everywhere a photo does, on the website and both phones.
+const PP_EMOJI = ['😀', '😎', '🤠', '🥳', '😺', '🐶', '🦊', '🐻', '🦁', '🐯', '🐼', '🦅', '🦈', '🐢', '🔥', '⚡️', '🌞', '🌊', '⛰️', '🏔️', '🌲', '🚴', '🏃', '🥾', '🧗', '🏋️', '⚽️', '🏀', '🏈', '⚾️', '🎯', '🚌', '🚀', '🏆', '💪', '❤️'];
+function emojiPicker() {
+  const old = document.querySelector('.pe-back'); if (old) old.remove();
+  const back = document.createElement('div'); back.className = 'pe-back';
+  back.innerHTML = `<div class="pe" role="dialog" aria-label="Use an emoji"><h3 class="pe-h">Use an emoji</h3>
+    <div class="em-grid">${PP_EMOJI.map((e) => `<button type="button" class="em-btn" data-em="${e}">${e}</button>`).join('')}</div>
+    <label class="em-own">Or type any emoji <input class="em-in" maxlength="16" inputmode="text" aria-label="Any emoji"></label>
+    <p class="pe-err" role="alert"></p>
+    <div class="pe-row pe-end"><button type="button" class="btn btn-sm" data-pe="cancel">Cancel</button></div></div>`;
+  document.body.append(back);
+  const err = back.querySelector('.pe-err');
+  const use = (e) => {
+    const out = 400, c = document.createElement('canvas'); c.width = out; c.height = out;
+    const g = c.getContext('2d'); g.fillStyle = '#1b2a44'; g.fillRect(0, 0, out, out);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '260px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g.fillText(e, out / 2, out / 2 + 14);
+    back.remove(); photoEditor(c.toDataURL('image/png'));
+  };
+  back.addEventListener('click', (e) => {
+    if (e.target === back || e.target.closest('[data-pe="cancel"]')) { back.remove(); return; }
+    const b = e.target.closest('[data-em]'); if (b) use(b.dataset.em);
+  });
+  back.querySelector('.em-in').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return; const v = e.target.value.trim();
+    if (!v || /[A-Za-z0-9]/.test(v)) { err.textContent = 'Type one emoji.'; return; } use(v);
+  });
 }
 function photoEditor(src) {
   const old = document.querySelector('.pe-back'); if (old) old.remove();
   const box = 280;
   const back = document.createElement('div'); back.className = 'pe-back';
-  back.innerHTML = `<div class="pe" role="dialog" aria-label="Adjust photo"><h3 class="pe-h">Adjust photo</h3>
+  back.innerHTML = `<div class="pe" role="dialog" aria-label="Edit your photo"><h3 class="pe-h">Edit your photo</h3>
     <div class="pe-frame"><img class="pe-img" alt=""></div>
     <input class="pe-zoom" type="range" min="0" max="1" step="0.001" value="0" aria-label="Size">
     <div class="pe-row"><button type="button" class="btn btn-sm" data-pe="fit">Fit whole picture</button><button type="button" class="btn btn-sm" data-pe="fill">Fill the circle</button></div>
@@ -2364,7 +2394,8 @@ app.addEventListener('change', (e) => {
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
   'pp-pick'() { const i = app.querySelector('[data-pp-file]'); if (i) i.click(); },
-  'pp-adjust'() { if (S.photo) photoEditor(S.photo); },
+  'pp-adjust'() { if (S.photo) photoEditor(S.photo); else { const f = document.querySelector('[data-pp-file]'); if (f) f.click(); } },
+  'pp-emoji'() { emojiPicker(); },
   async 'pp-remove'() {
     try { if (!DEMO) { const r = await rpc.myPhotoRemove(); if (r && r.error) throw new Error(''); } S.photo = null; S.ppNote = 'Your photo was removed.'; }
     catch { S.ppNote = "Your photo wasn't removed. Check your connection and try again."; }

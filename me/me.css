@@ -649,3 +649,8 @@ a.mc-day-link:hover { text-decoration: underline; }
 .pe-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; }
 .pe-end { justify-content: flex-end; }
 .pe-err { margin: 0; min-height: 1em; font-size: 13px; color: #ffb4a8; text-align: center; }
+.em-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; }
+.em-btn { font-size: 30px; line-height: 1; padding: 8px 0; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.08); cursor: pointer; }
+.em-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.em-own { display: flex; align-items: center; gap: 10px; width: 100%; font-size: 13.5px; color: var(--quiet); }
+.em-in { flex: 1; min-width: 0; font-size: 22px; padding: 6px 10px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, 0.1); color: #fff; }
