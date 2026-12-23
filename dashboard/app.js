@@ -8,7 +8,7 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=rs1223';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=zp1223';
 import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=rs1223';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';

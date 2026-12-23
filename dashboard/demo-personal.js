@@ -19,6 +19,9 @@ export const PERSONAL_SIGNATURES = {
   connect_respond: { args: ['connection', 'accept', 'label'], required: ['connection', 'accept'] },
   connect_remove: { args: ['connection'], required: ['connection'] },
   connect_since: { args: [], required: [] },
+  home_base: { args: [], required: [] },
+  home_base_set: { args: ['country', 'postal_code'], required: ['country', 'postal_code'] },
+  partner_age_confirm: { args: ['is_adult'], required: ['is_adult'] },
   org_invite_preview: { args: ['code_in'], required: ['code_in'] },
   org_join: { args: ['code_in', 'band', 'consents'], required: ['code_in', 'band'] },
   my_stats_overview: { args: [], required: [] },
@@ -170,6 +173,10 @@ export function personalFunctions(h) {
   };
   const fns = {
     my_family_role() { return P().child ? 'child' : 'owner'; },
+
+    home_base() { return { home: P().demoHome || null }; },
+    home_base_set(a) { if (!/^\d{5}(-\d{4})?$/.test(String(a.postal_code || '').trim())) return { ok: false, error: 'postal_code' }; P().demoHome = { placed: true }; return { ok: true, home: { placed: true } }; },
+    partner_age_confirm() { return { ok: true }; },
 
     connect_since() {
       return P().connections.map((c, i) => ({ user_id: `u${i}`, since: new Date(Date.UTC(2026, (i * 3) % 12, 5)).toISOString(), challenges_together: i % 4 }));

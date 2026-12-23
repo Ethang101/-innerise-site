@@ -6,8 +6,8 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=rs1223';
-import * as API from '../dashboard/api.js?v=rs1223'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=zp1223';
+import * as API from '../dashboard/api.js?v=zp1223'; // optional parts: an older cached api.js must never blank the page (12-19)
 import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=rs1223';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
@@ -821,6 +821,7 @@ function homePage() {
         <div class="track"><span style="width:${advPct(atw).toFixed(2)}%"></span></div>
         <div class="globe-sub">${esc(measureText(atw.template.measure, Math.min(Number(atw.total) || 0, Number(atw.template.target) || Infinity)))}${isPaused(atw) ? ' · PAUSED' : ''}</div>
         ${nextStop(atw) ? `<div class="globe-sub">Next: ${esc(nextStop(atw).name)}</div>` : ''}
+        ${atwZipBox()}
         <button type="button" class="btn globe-open" data-act="open-map" data-run="${esc(atw.id)}">Open globe</button>`
     : S.adventures && rpc.adventureStart && S.role !== 'child' ? `<p class="globe-sub">Walk, run or ride your way around the planet, starting from home.</p>
         ${(S.atwStart || {}).problem ? `<p class="form-error" role="alert">${esc(S.atwStart.problem)}</p>` : ''}
@@ -1103,6 +1104,54 @@ function advStartPanel() {
       <button type="button" class="btn adv-start-go" data-act="adv-start-switch"${k.busy ? ' disabled' : ''}>Pause ${esc(k.switchTo.title)} and start</button>`
       : `<button type="button" class="btn adv-start-go" data-act="adv-start-go"${ready ? '' : ' disabled'}>${k.busy ? 'Starting…' : group ? 'Invite and Start' : 'Start'}</button>`}
   </section>`;
+}
+// Around the World home ZIP on the website (Ethan 12-23 11:54 AM: Dawn couldn't set it here). The app's own box, calls and
+// words (AroundTheWorldView.swift): ZIP or postal code only; the age question once when the server asks; unlisted codes noted.
+const ZIP_REFUSED = {
+  postal_code: "That doesn't look like a ZIP code. Check it and try again.",
+  home_base_changes: "Your home ZIP code can't be changed again yet this year.",
+  sign_in: 'Sign in to save your ZIP code.',
+  not_available: 'Saving a ZIP code is for people 18 and older. Your route starts from your home state.',
+  country: "We couldn't tell which country that ZIP code is in. Check it and try again.",
+  region: "We couldn't match that ZIP code to a town. Check it and try again.",
+  city: "We couldn't match that ZIP code to a town. Check it and try again.",
+};
+function atwZip() {
+  if (!S.atwZip) {
+    S.atwZip = { state: 'loading' };
+    const R = API.rpc || {};
+    if (typeof R.homeBase !== 'function') { S.atwZip.state = 'off'; return S.atwZip; }
+    R.homeBase().then((r) => {
+      const h = r && r.home;
+      S.atwZip = r && r.hidden_for_age ? { state: 'off' } : h ? { state: h.placed === false ? 'unlisted' : 'saved' } : { state: 'ask', zip: '' };
+      render();
+    }).catch(() => { S.atwZip = { state: 'off' }; render(); });
+  }
+  return S.atwZip;
+}
+function atwZipBox() {
+  const z = atwZip();
+  if (z.state === 'unlisted') return `<p class="globe-sub">Your ZIP code is saved, but it isn't on our map yet, so your route starts from your home state. <button type="button" class="link-btn" data-act="zip-change">Change it</button></p>`;
+  if (z.state === 'age') return `<div class="zip-box"><p class="zip-q">Are you 18 or older?</p><p class="globe-sub">We ask once before saving a ZIP code.</p>
+    <div class="zip-row"><button type="button" class="btn btn-sm" data-act="zip-age" data-v="1"${z.busy ? ' disabled' : ''}>Yes</button><button type="button" class="btn btn-sm" data-act="zip-age" data-v="0"${z.busy ? ' disabled' : ''}>No</button></div>
+    ${z.problem ? `<p class="form-error" role="alert">${esc(z.problem)}</p>` : ''}</div>`;
+  if (z.state !== 'ask') return '';
+  return `<div class="zip-box"><label class="zip-q" for="atw-zip">Start from home: your ZIP code</label>
+    <div class="zip-row"><input id="atw-zip" class="zip-in" data-zip inputmode="numeric" autocomplete="postal-code" maxlength="20" placeholder="ZIP code" value="${esc(z.zip || '')}">
+    <button type="button" class="btn btn-sm" data-act="zip-save"${z.busy ? ' disabled' : ''}>${z.busy ? 'Saving…' : 'Save'}</button></div>
+    ${z.problem ? `<p class="form-error" role="alert">${esc(z.problem)}</p>` : ''}</div>`;
+}
+async function atwZipSave() {
+  const z = S.atwZip; const el = document.querySelector('[data-zip]'); if (el) z.zip = el.value;
+  const code = String(z.zip || '').trim(); if (!code || z.busy) return;
+  z.busy = true; z.problem = null; render();
+  let r = null;
+  try { r = await API.rpc.homeBaseSet('US', code); } catch (e) { r = { error: e && e.code }; }
+  z.busy = false;
+  if (r && r.ok) { S.atwZip = { state: r.home && r.home.placed === false ? 'unlisted' : 'saved' }; await advReload(); }
+  else if (r && r.error === 'confirm_age') { z.state = 'age'; }
+  else { z.problem = ZIP_REFUSED[r && r.error] || "Your ZIP code couldn't be saved. Try again."; }
+  render();
 }
 async function advReload() {
   S.adventures = await rpc.adventures().then((v) => withTemplates(v || {})).catch(() => S.adventures); setWorldProgress(S.adventures.mine || []);
@@ -2254,6 +2303,14 @@ const ACTS = {
     catch (e) { k.problem = ADV_START_REFUSAL[e && e.code] || "That didn't go through. Try again in a moment."; }
     k.busy = false; render();
   },
+  async 'zip-save'() { await atwZipSave(); },
+  'zip-change'() { S.atwZip = { state: 'ask', zip: '' }; render(); },
+  async 'zip-age'(el) {
+    const z = S.atwZip, adult = el.dataset.v === '1'; z.busy = true; z.problem = null; render();
+    try { await API.rpc.ageConfirm(adult); } catch (e) { z.busy = false; z.problem = "That didn't go through. Try again in a moment."; render(); return; }
+    z.busy = false;
+    if (adult) { z.state = 'ask'; await atwZipSave(); } else { S.atwZip = { state: 'off' }; render(); }
+  },
   async 'atw-start'() {
     S.atwStart = { busy: true }; render();
     try { await rpc.adventureStart('around_the_world', 'solo', []); S.atwStart = null; await advReload(); }
@@ -2495,3 +2552,6 @@ wireAccountMenu();
 boot();
 // Account settings shows the current background's name: draw it again when one is chosen in the gallery.
 window.addEventListener('innerise:world', () => { if (section() === 'account') render(); });
+// Around the World ZIP box: keep what's typed across redraws, Enter saves.
+document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-zip]') && S.atwZip) S.atwZip.zip = e.target.value; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-zip]')) { e.preventDefault(); atwZipSave(); } });
