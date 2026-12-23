@@ -2287,7 +2287,7 @@ function photoCard() {
   return `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('couples-each-best-photo-of-us', 'cc-h-art')}Your photo</h3>
     <div class="pp-row"><span class="face pp-face">${u ? `<img class="face-img" src="${esc(u)}" alt="">` : esc((firstName() || 'Y').slice(0, 1).toUpperCase())}</span>
       <div class="pp-btns"><button type="button" class="btn btn-sm" data-act="pp-adjust">Edit</button><button type="button" class="btn btn-sm" data-act="pp-pick">${u ? 'New photo' : 'Add a photo'}</button><button type="button" class="btn btn-sm" data-act="pp-emoji">Use an emoji</button>
-        ${u ? '<button type="button" class="link-btn" data-act="pp-remove">Remove photo</button>' : ''}</div></div>
+        ${u ? '<button type="button" class="btn btn-sm" data-act="pp-remove">Remove photo</button>' : ''}</div></div>
     <p class="pp-note">${esc(S.ppNote || 'Your connections and adults in your Challenges see it. You can remove it at any time.')}</p>
     <input type="file" accept="image/*" data-pp-file hidden>
   </section>`;
@@ -2327,27 +2327,40 @@ function photoEditor(src) {
   const back = document.createElement('div'); back.className = 'pe-back';
   back.innerHTML = `<div class="pe" role="dialog" aria-label="Edit your photo"><h3 class="pe-h">Edit your photo</h3>
     <div class="pe-frame"><img class="pe-img" alt=""></div>
-    <input class="pe-zoom" type="range" min="0" max="1" step="0.001" value="0" aria-label="Size">
+    <input class="pe-zoom" type="range" min="0" max="1" step="0.001" value="0.5" aria-label="Size">
     <div class="pe-row"><button type="button" class="btn btn-sm" data-pe="fit">Fit whole picture</button><button type="button" class="btn btn-sm" data-pe="fill">Fill the circle</button></div>
     <p class="pe-err" role="alert"></p>
     <div class="pe-row pe-end"><button type="button" class="btn btn-sm" data-pe="cancel">Cancel</button><button type="button" class="btn btn-sm btn-primary" data-pe="save">Save</button></div></div>`;
   document.body.append(back);
-  const img = back.querySelector('.pe-img'), zoom = back.querySelector('.pe-zoom'), err = back.querySelector('.pe-err');
-  const st = { w: 1, h: 1, min: 1, max: 4, s: 1, x: 0, y: 0 };
-  const clamp = () => {   // when the picture is bigger than the frame it can't be dragged off it; a smaller one stays centred
+  const img = back.querySelector('.pe-img'), zoom = back.querySelector('.pe-zoom'), err = back.querySelector('.pe-err'), frame = back.querySelector('.pe-frame');
+  // Slider starts in the middle (Ethan 12-23 2:43 PM): left shrinks the picture well inside the circle, right zooms in.
+  const st = { w: 1, h: 1, min: 1, mid: 1, max: 4, s: 1, x: 0, y: 0, bg: '#1b2a44' };
+  const clamp = () => {   // a bigger picture can't be dragged off the frame; a smaller one can move but stays inside it
     const W = st.w * st.s, H = st.h * st.s;
-    st.x = W >= box ? Math.min(0, Math.max(box - W, st.x)) : (box - W) / 2;
-    st.y = H >= box ? Math.min(0, Math.max(box - H, st.y)) : (box - H) / 2;
+    st.x = W >= box ? Math.min(0, Math.max(box - W, st.x)) : Math.min(box - W, Math.max(0, st.x));
+    st.y = H >= box ? Math.min(0, Math.max(box - H, st.y)) : Math.min(box - H, Math.max(0, st.y));
   };
+  const toV = (s) => s <= st.mid ? 0.5 * (s - st.min) / (st.mid - st.min || 1) : 0.5 + 0.5 * (s - st.mid) / (st.max - st.mid || 1);
+  const fromV = (v) => v <= 0.5 ? st.min + (v / 0.5) * (st.mid - st.min) : st.mid + ((v - 0.5) / 0.5) * (st.max - st.mid);
   const draw = () => { clamp(); img.style.width = `${st.w * st.s}px`; img.style.height = `${st.h * st.s}px`; img.style.transform = `translate(${st.x}px, ${st.y}px)`; };
-  const fitS = () => box / Math.max(st.w, st.h), fillS = () => box / Math.min(st.w, st.h);
-  const setS = (s, cx = box / 2, cy = box / 2) => { const k = s / st.s; st.x = cx - (cx - st.x) * k; st.y = cy - (cy - st.y) * k; st.s = s; zoom.value = String((s - st.min) / (st.max - st.min)); draw(); };
+  // Fit whole picture = the whole picture, corners too, inside the circle.
+  const fitS = () => box / Math.hypot(st.w, st.h), fillS = () => box / Math.min(st.w, st.h);
+  const setS = (s, cx = box / 2, cy = box / 2) => { const k = s / st.s; st.x = cx - (cx - st.x) * k; st.y = cy - (cy - st.y) * k; st.s = s; zoom.value = String(toV(s)); draw(); };
   img.crossOrigin = 'anonymous';
-  img.onload = () => { st.w = img.naturalWidth || 1; st.h = img.naturalHeight || 1; st.min = fitS(); st.max = fillS() * 4; st.s = fillS(); st.x = (box - st.w * st.s) / 2; st.y = (box - st.h * st.s) / 2; zoom.value = String((st.s - st.min) / (st.max - st.min)); draw(); };
+  img.onload = () => {
+    st.w = img.naturalWidth || 1; st.h = img.naturalHeight || 1; st.min = fitS() * 0.35; st.mid = fillS(); st.max = fillS() * 4;
+    if (st.mid <= st.min) st.mid = st.min * 1.5;
+    try {   // the space around a shrunk picture takes the picture's own corner colour, so a logo on white stays on white
+      const c = document.createElement('canvas'); c.width = 1; c.height = 1; const g = c.getContext('2d');
+      g.drawImage(img, 0, 0, 4, 4, 0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data;
+      st.bg = `rgb(${d[0]},${d[1]},${d[2]})`; frame.style.background = st.bg;
+    } catch { /* keep navy */ }
+    st.s = st.mid; st.x = (box - st.w * st.s) / 2; st.y = (box - st.h * st.s) / 2; zoom.value = '0.5'; draw();
+  };
   img.onerror = () => { err.textContent = "That picture couldn't be opened. Choose another."; };
   img.src = src;
-  zoom.addEventListener('input', () => setS(st.min + Number(zoom.value) * (st.max - st.min)));
-  const frame = back.querySelector('.pe-frame'); let drag = null;
+  zoom.addEventListener('input', () => setS(fromV(Number(zoom.value))));
+  let drag = null;
   frame.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, ox: st.x, oy: st.y }; frame.setPointerCapture(e.pointerId); });
   frame.addEventListener('pointermove', (e) => { if (!drag) return; st.x = drag.ox + e.clientX - drag.x; st.y = drag.oy + e.clientY - drag.y; draw(); });
   frame.addEventListener('pointerup', () => { drag = null; });
@@ -2361,7 +2374,7 @@ function photoEditor(src) {
     if (k === 'fill') return setS(fillS());
     if (k === 'save') {
       const out = 400, c = document.createElement('canvas'); c.width = out; c.height = out;
-      const g = c.getContext('2d'); g.fillStyle = '#1b2a44'; g.fillRect(0, 0, out, out);
+      const g = c.getContext('2d'); g.fillStyle = st.bg; g.fillRect(0, 0, out, out);
       const r = out / box; g.drawImage(img, st.x * r, st.y * r, st.w * st.s * r, st.h * st.s * r);
       b.disabled = true; err.textContent = '';
       let blob;
