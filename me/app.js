@@ -14,7 +14,7 @@ import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js?v=ww1222';
 import { LIBRARY } from './challenge-library.js?v=ww1222';
 import { STAKES as STAKE_LIB, COLLECTIONS as STAKE_COLS } from './stakes-library.js?v=sk1222';
-import { PACKS as MAP_PACKS } from './maps/adventure-data.js?v=v3pc1222';
+import { PACKS as MAP_PACKS } from './maps/adventure-data.js?v=cl1223';
 
 const app = document.getElementById('app');
 const toasts = document.getElementById('toasts');
