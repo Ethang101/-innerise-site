@@ -27,7 +27,7 @@ export const PACKS = {
   climb_pikes_peak: { id: 'pikes-peak', version: 3 },
   climb_mount_washington: { id: 'mount-washington', version: 3 },
   climb_mont_blanc: { id: 'mont-blanc', version: 9 },
-  climb_matterhorn: { id: 'matterhorn', version: 10 },
+  climb_matterhorn: { id: 'matterhorn', version: 12 },
   climb_k2: { id: 'k2', version: 3 },
   climb_kilimanjaro: { id: 'kilimanjaro', version: 5 },
   arizona_trail: { id: 'arizona-trail', version: 1 },
