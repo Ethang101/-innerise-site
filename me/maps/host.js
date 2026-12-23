@@ -4,7 +4,7 @@
 // page one MessagePort ("innerise-bridge-v1") and sends the same `show` message the app sends, from the same server numbers.
 // No names other than first names, no ids, no health records cross into the page.
 import { artUrl, adventureArt } from '../art.js';
-import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js?v=l3d1223';
+import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js?v=rk1223';
 
 const MI = 1609.344;
 let box = null, frame = null, port = null, current = null, lastFocus = null;

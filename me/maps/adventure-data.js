@@ -32,6 +32,9 @@ export const PACKS = {
   climb_kilimanjaro: { id: 'kilimanjaro', version: 5 },
   arizona_trail: { id: 'arizona-trail', version: 1 },
   te_araroa: { id: 'te-araroa', version: 1 },
+  rock_half_dome: { id: 'half-dome', version: 13 },
+  rock_el_capitan: { id: 'el-capitan', version: 7 },
+  rock_devils_tower: { id: 'devils-tower', version: 2 },
   climb_denali: { id: 'denali', version: 3 },
 };
 
