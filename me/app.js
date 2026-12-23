@@ -632,7 +632,9 @@ const challengeUrl = (id) => withDemo(`./?section=challenges&ch=${encodeURICompo
 function challengeDetail(c) {
   const back = `<a class="ch-back" href="${esc(hubUrl('friends'))}">‹ Friends &amp; Family</a>`;
   if (!c) return `${back}${pageHead('Challenge', '')}<section class="glass card"><p>This Challenge isn't in your list any more.</p></section>`;
-  return `${back}${pageHead(c.title, leftWords(c))}<div class="ch-detail">${challengeCard(c)}${daysBlock(c)}</div>`;
+  // When results lock (Ethan 12-23 3:13 PM): late syncs count until 7 PM the day after a Challenge ends.
+  const fin = '<p class="ch-final">Final results at 7 PM the day after it ends. Make sure your devices sync by then.</p>';
+  return `${back}${pageHead(c.title, leftWords(c))}<div class="ch-detail">${challengeCard(c)}${fin}${daysBlock(c)}</div>`;
 }
 function daysBlock(c) {
   const d = S.days[c.id] || { loading: true };
