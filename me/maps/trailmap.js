@@ -325,7 +325,7 @@ let lateHeights = false;
 map.on('data', (e) => { if (e.sourceId === 'dem-light' && e.tile && P?.hires?.length) lateHeights = true; });
 map.on('idle', () => { if (!lateHeights) return; lateHeights = false; const t = map.terrain?.tileManager; if (t?.releaseAllRTT) { t.releaseAllRTT(); map.triggerRepaint(); } });
 function addLayers() {
-  for (const id of ['wall-model', 'summit-flags', 'town-dots', 'state-lines', 'todo-case', 'todo', 'done-glow', 'done', 'live-light', 'terrain-detail', 'terrain']) if (map.getLayer(id)) map.removeLayer(id);
+  for (const id of ['route-3d', 'wall-model', 'summit-flags', 'town-dots', 'state-lines', 'todo-case', 'todo', 'done-glow', 'done', 'live-light', 'terrain-detail', 'terrain']) if (map.getLayer(id)) map.removeLayer(id);
   if (map.getTerrain && map.getTerrain()) map.setTerrain(null);
   if (map.setSky) map.setSky(undefined);
   document.body.style.background = '';
@@ -485,16 +485,18 @@ void main(){ vec3 n=normalize(v_n); if(!gl_FrontFacing) n=-n; vec3 c=v_c.rgb;
 // (wall-route.json: x, y, z, mile), and optionally the true ground heights inside the model (heights: a 2 m grid, wall-h.png) for the dots and
 // the camera. On steep rock the colour is the pack's measured rock colour (rock) or, without one, the blurred photo (Devils Tower). The pack's
 // own height tiles step down under the model, so only the model shows there. Packs without a model are drawn exactly as before.
+// Optional wall.json face: a picture laid on the mesh grid itself (column across, row down; vertex weight in the 4th steepness byte's
+// third channel) with the rock's colour from real photos of the face; packs without it draw as before.
 async function loadWall(get, f) {
   const J = await get(f), dir = f.includes('/') ? f.slice(0, f.lastIndexOf('/') + 1) : '';
   const bmp = async (n, opt) => createImageBitmap(new Blob([await get(dir + n, 'buf')]), { colorSpaceConversion: 'none', ...opt });
-  const [buf, R, img] = await Promise.all([get(dir + (J.mesh ?? 'tower.bin'), 'buf'), get(dir + (J.route ?? 'tower-route.json')), bmp(J.photo ?? 'tower.jpg')]);
+  const [buf, R, img, face] = await Promise.all([get(dir + (J.mesh ?? 'tower.bin'), 'buf'), get(dir + (J.route ?? 'tower-route.json')), bmp(J.photo ?? 'tower.jpg'), J.face ? bmp(J.face) : null]);
   if (buf.byteLength !== J.nt * J.m * 24) throw new Error('wall_size');
   let H = null; if (J.heights) {
     const im = await bmp(J.heights.file, { premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     const q = g.getImageData(0, 0, c.width, c.height).data; H = new Float32Array(c.width * c.height); for (let i = 0; i < H.length; i++) H[i] = (q[i * 4] * 65536 + q[i * 4 + 1] * 256 + q[i * 4 + 2]) / 100 + J.heights.base;
   }
-  return { J, buf, R, img, H };
+  return { J, buf, R, img, H, face };
 }
 const wallAt = new Map();   // the exact points this page places on the rock (route points, stops, dots) -> their height on the wall
 const wallKey = (ll) => (Array.isArray(ll) ? ll[0] + ',' + ll[1] : ll.lng + ',' + ll.lat);
@@ -517,20 +519,23 @@ const wallLayer = {
   onAdd(m, gl) {
     this.m = m; const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
     const prog = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\n' + v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;\n' + f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p)); return p; };
-    this.p = prog(`in vec3 a_p; in vec2 a_t; in vec3 a_n; in float a_s; in vec4 a_k; uniform mat4 u_m; out vec3 v_p,v_n; out vec2 v_t; out float v_s; out vec4 v_k; void main(){ v_p=a_p; v_n=a_n; v_t=a_t; v_s=a_s; v_k=a_k; gl_Position=u_m*vec4(a_p,1.0); }`,
-`in vec3 v_p,v_n; in vec2 v_t; in float v_s; in vec4 v_k; uniform sampler2D u_c; uniform vec4 u_rock; uniform float u_grain; uniform vec3 u_sun; out vec4 o;
+    this.p = prog(`in vec3 a_p; in vec2 a_t; in vec3 a_n; in float a_s; in vec4 a_k; uniform mat4 u_m; uniform ivec2 u_g; out vec3 v_p,v_n; out vec2 v_t,v_g; out float v_s; out vec4 v_k; void main(){ v_p=a_p; v_n=a_n; v_t=a_t; v_s=a_s; v_k=a_k; v_g=vec2(float(gl_VertexID % u_g.x)/float(u_g.x-1), float(gl_VertexID / u_g.x)/float(u_g.y-1)); gl_Position=u_m*vec4(a_p,1.0); }`,
+`in vec3 v_p,v_n; in vec2 v_t,v_g; in float v_s; in vec4 v_k; uniform sampler2D u_c,u_f; uniform float u_hasf; uniform vec4 u_rock; uniform float u_grain; uniform vec3 u_sun; out vec4 o;
 float hsh(vec3 p){ p=fract(p*vec3(.1031,.11369,.13787)); p+=dot(p,p.yzx+19.19); return fract((p.x+p.y)*p.z); }
 float ns(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(hsh(i),hsh(i+vec3(1,0,0)),f.x),mix(hsh(i+vec3(0,1,0)),hsh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hsh(i+vec3(0,0,1)),hsh(i+vec3(1,0,1)),f.x),mix(hsh(i+vec3(0,1,1)),hsh(i+vec3(1,1,1)),f.x),f.y),f.z); }
-void main(){ vec3 n=normalize(v_n); float cl=v_k.r, tr=v_k.g; vec3 flat_=texture(u_c,v_t).rgb, rock=mix(flat_,textureLod(u_c,v_t,3.6).rgb,0.75); rock=mix(vec3(dot(rock,vec3(.333))),rock,.9)*0.86; rock=mix(rock,u_rock.rgb,u_rock.a); vec3 c=mix(flat_,rock,cl)*v_s*255.0/128.0;
+void main(){ vec3 n=normalize(v_n); float cl=v_k.r, tr=v_k.g; vec3 flat_=texture(u_c,v_t).rgb, rock=mix(flat_,textureLod(u_c,v_t,3.6).rgb,0.75); rock=mix(vec3(dot(rock,vec3(.333))),rock,.9)*0.86; rock=mix(rock,u_rock.rgb,u_rock.a);
+  float fw=v_k.b*u_hasf; if(fw>0.0){ vec2 fs=vec2(textureSize(u_f,0)); rock=mix(rock,texture(u_f,(v_g*(fs-1.0)+0.5)/fs).rgb,fw); cl=max(cl,fw); }   // the rock's own colour from photos of the face (wall.json face), where they saw it
+  vec3 c=mix(flat_,rock,cl)*v_s*255.0/128.0;
   float px=length(fwidth(v_p)), fade=clamp(1.0-px/0.8,0.0,1.0); c*=1.0+u_grain*cl*fade*0.22*(ns(v_p*vec3(2.4,2.4,0.5))*.6+ns(v_p*vec3(6.0,6.0,2.5))*.4-.5);   // Devils Tower only (wall.json grain): fine grain close up
   c*=1.0-0.35*smoothstep(0.02,0.5,tr)*(1.0-smoothstep(0.3,1.0,tr)*.8);
   vec3 L=normalize(u_sun); float l=max(dot(n,L),0.0); vec3 lit=c*mix(vec3(1.0),vec3(0.50,0.53,0.58)*(0.75+0.25*n.z)+vec3(0.66,0.635,0.59)*l,max(cl,smoothstep(0.25,0.8,1.0-n.z))); o=vec4(lit,1.0); }`);
     this.q = prog(`in vec4 a_a,a_b; in vec2 a_c; uniform mat4 u_m; uniform vec2 u_v; uniform float u_w; out vec2 v_x; out float v_l,v_m;
 void main(){ vec4 A=u_m*vec4(a_a.xyz,1.0),B=u_m*vec4(a_b.xyz,1.0); vec2 sa=A.xy/A.w*u_v,sb=B.xy/B.w*u_v,d=sb-sa; float L=max(length(d),1e-4); d/=L; vec2 n=vec2(-d.y,d.x); vec4 P=a_c.x<0.0?A:B; vec2 s=(a_c.x<0.0?sa-d*u_w:sb+d*u_w)+n*a_c.y*u_w; v_x=vec2(a_c.x<0.0?-u_w:L+u_w,a_c.y*u_w); v_l=L; v_m=a_c.x<0.0?a_a.w:a_b.w; gl_Position=vec4(s/u_v*P.w,P.z-0.0012*P.w,P.w); }`,
 `in vec2 v_x; in float v_l,v_m; uniform float u_r,u_b,u_me,u_side; uniform vec4 u_col; out vec4 o; void main(){ if(u_side>0.5 && v_m>u_me) discard; if(u_side<-0.5 && v_m<u_me) discard; float d=length(vec2(v_x.x-clamp(v_x.x,0.0,v_l),v_x.y)); float a=u_col.a*(1.0-smoothstep(u_r-u_b,u_r+0.5,d)); if(a<0.004) discard; o=vec4(u_col.rgb*a,a); }`);
-    const { J, buf, R, img } = P.wall; this.J = J;
+    const { J, buf, R, img, face } = P.wall; this.J = J;
     const I = new Uint32Array((J.nt - 1) * (J.m - 1) * 6); let i = 0; for (let y = 0; y < J.nt - 1; y++) for (let x = 0; x < J.m - 1; x++) { const a = y * J.m + x; I[i++] = a; I[i++] = a + 1; I[i++] = a + J.m; I[i++] = a + 1; I[i++] = a + J.m + 1; I[i++] = a + J.m; }
     const t = this.tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    this.fx = null; if (face) { const f = this.fx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, f); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, face); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 8); }
     this.bufs = []; const mk = (p, data, idx, at, stride) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); const b1 = gl.createBuffer(), b2 = gl.createBuffer(); this.bufs.push(b1, b2); gl.bindBuffer(gl.ARRAY_BUFFER, b1); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b2); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
       for (const [n, s, ty, nm, o] of at) { const l = gl.getAttribLocation(p, n); if (l < 0) continue; gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, ty, nm, stride, o); } gl.bindVertexArray(null); return v; };
     this.v = mk(this.p, buf, I, [['a_p', 3, gl.FLOAT, false, 0], ['a_t', 2, gl.UNSIGNED_SHORT, true, 12], ['a_n', 3, gl.BYTE, true, 16], ['a_s', 1, gl.UNSIGNED_BYTE, true, 19], ['a_k', 4, gl.UNSIGNED_BYTE, true, 20]], 24); this.n = I.length;
@@ -538,12 +543,12 @@ void main(){ vec4 A=u_m*vec4(a_a.xyz,1.0),B=u_m*vec4(a_b.xyz,1.0); vec2 sa=A.xy/
     this.w = mk(this.q, new Float32Array(D), new Uint32Array(K), [['a_a', 4, gl.FLOAT, false, 0], ['a_b', 4, gl.FLOAT, false, 16], ['a_c', 2, gl.FLOAT, false, 32]], 40); this.nl = K.length; gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
     this.todo = hexRGB(P.man.style?.todo, [61, 139, 255]);
   },
-  onRemove(m, gl) { gl.deleteProgram(this.p); gl.deleteProgram(this.q); gl.deleteTexture(this.tx); for (const b of this.bufs) gl.deleteBuffer(b); gl.deleteVertexArray(this.v); gl.deleteVertexArray(this.w); this.n = this.nl = 0; },
+  onRemove(m, gl) { gl.deleteProgram(this.p); gl.deleteProgram(this.q); gl.deleteTexture(this.tx); if (this.fx) gl.deleteTexture(this.fx); for (const b of this.bufs) gl.deleteBuffer(b); gl.deleteVertexArray(this.v); gl.deleteVertexArray(this.w); this.n = this.nl = 0; },
   render(gl, a) {
     if (!this.nl) return; const J = this.J, rad = Math.PI / 180, lat = J.lat * rad, k = 1 / (40075016.686 * Math.cos(lat)), kx = 1 / 360 / J.kx, ky = k * 40075016.686 / 360 / J.ky, O = [(J.lng + 180) / 360, 0.5 - Math.log(Math.tan(Math.PI / 4 + lat / 2)) / (2 * Math.PI), J.z0 * k], M = a.defaultProjectionData.mainMatrix, R = new Float64Array(16);
     for (let r = 0; r < 4; r++) { R[r] = M[r] * kx; R[4 + r] = -M[4 + r] * ky; R[8 + r] = M[8 + r] * k; R[12 + r] = M[r] * O[0] + M[4 + r] * O[1] + M[8 + r] * O[2] + M[12 + r]; }
     const m32 = new Float32Array(R), U = (p, n) => gl.getUniformLocation(p, n), rk = J.rock, sun = J.sun ?? [-0.78, 0.02, 0.62]; gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL);
-    gl.useProgram(this.p); gl.bindVertexArray(this.v); gl.uniformMatrix4fv(U(this.p, 'u_m'), false, m32); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tx); gl.uniform1i(U(this.p, 'u_c'), 0);
+    gl.useProgram(this.p); gl.bindVertexArray(this.v); gl.uniformMatrix4fv(U(this.p, 'u_m'), false, m32); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tx); gl.uniform1i(U(this.p, 'u_c'), 0); gl.uniform2i(U(this.p, 'u_g'), J.m, J.nt); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.fx ?? this.tx); gl.uniform1i(U(this.p, 'u_f'), 1); gl.uniform1f(U(this.p, 'u_hasf'), this.fx ? 1 : 0); gl.activeTexture(gl.TEXTURE0);
     gl.uniform4f(U(this.p, 'u_rock'), (rk?.[0] ?? 0) / 255, (rk?.[1] ?? 0) / 255, (rk?.[2] ?? 0) / 255, rk ? 1 : 0); gl.uniform1f(U(this.p, 'u_grain'), J.grain ?? 1); gl.uniform3f(U(this.p, 'u_sun'), sun[0], sun[1], sun[2]);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.drawElements(gl.TRIANGLES, this.n, gl.UNSIGNED_INT, 0);
     const q = this.q, c = this.m.getCanvas(), dpr = c.width / c.clientWidth; gl.useProgram(q); gl.bindVertexArray(this.w); gl.uniformMatrix4fv(U(q, 'u_m'), false, m32); gl.uniform2f(U(q, 'u_v'), c.width / 2, c.height / 2); gl.uniform1f(U(q, 'u_me'), S?.myNps ?? 0); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -561,6 +566,69 @@ function addWall() {
   wallTerrain();
 }
 function addFlags() { if (P.id === 'everest' && P.dem && !map.getLayer('summit-flags')) { window.__flags = flagLayer; map.addLayer(flagLayer); } }
+// ---------------------------------------------------------------- the route as a 3D line (manifest.style.line3d)
+// Up close on a steep face (Matterhorn, Ethan 12-23: "the hiking trail is blurred") the line laid into the ground's picture is
+// stretched down the face with the picture, so it reads as a fat smear. A pack that asks for it (style.line3d) gets the route
+// drawn in the map's own scene instead: points every few metres, each on the ground as it is drawn, a little lifted; the same
+// colours and widths as the ground line (to go: the pack's colour with its edge; done: my green with a dark edge, no glow),
+// crisp at every zoom. Packs that don't ask (Everest, every trail) are drawn exactly as before.
+const lineLayer = {
+  id: 'route-3d', type: 'custom', renderingMode: '3d',
+  onAdd(m, gl) {
+    this.m = m; this.ok = false; this.at = 0; const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
+    const p = this.q = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es
+in vec4 a_a,a_b; in vec2 a_c; uniform mat4 u_m; uniform vec2 u_v; uniform float u_w; out vec2 v_x; out float v_l,v_m;
+void main(){ vec4 A=u_m*vec4(a_a.xyz,1.0),B=u_m*vec4(a_b.xyz,1.0); vec2 sa=A.xy/A.w*u_v,sb=B.xy/B.w*u_v,d=sb-sa; float L=max(length(d),1e-4); d/=L; vec2 n=vec2(-d.y,d.x); vec4 P=a_c.x<0.0?A:B; vec2 s=(a_c.x<0.0?sa-d*u_w:sb+d*u_w)+n*a_c.y*u_w; v_x=vec2(a_c.x<0.0?-u_w:L+u_w,a_c.y*u_w); v_l=L; v_m=a_c.x<0.0?a_a.w:a_b.w; gl_Position=vec4(s/u_v*P.w,P.z-0.0006*P.w,P.w); }`));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; in vec2 v_x; in float v_l,v_m; uniform float u_r,u_b,u_me,u_side; uniform vec4 u_col; out vec4 o; void main(){ if(u_side>0.5 && v_m>u_me) discard; if(u_side<-0.5 && v_m<u_me) discard; float d=length(vec2(v_x.x-clamp(v_x.x,0.0,v_l),v_x.y)); float a=u_col.a*(1.0-smoothstep(u_r-u_b,u_r+0.5,d)); if(a<0.004) discard; o=vec4(u_col.rgb*a,a); }`));
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
+    // points every 4 m along the route (its own points kept), with their mile; a crossing (route.breaks) draws no piece
+    const c = P.route.coords, mi = P.route.miles, br = new Set(P.route.breaks.map((b) => b.at)), pts = [], seg = [];
+    for (let k = 0; k < c.length; k++) {
+      if (k) { const n = Math.min(64, Math.floor(metres(c[k - 1], c[k]) / 4)); for (let s = 1; s <= n; s++) { const f = s / (n + 1); pts.push([c[k - 1][0] + f * (c[k][0] - c[k - 1][0]), c[k - 1][1] + f * (c[k][1] - c[k - 1][1]), mi[k - 1] + f * (mi[k] - mi[k - 1])]); seg.push(!br.has(k - 1)); } }
+      pts.push([c[k][0], c[k][1], mi[k]]); seg.push(!(k && br.has(k - 1)));
+    }
+    const o = maplibregl.MercatorCoordinate.fromLngLat(c[0]); this.O = [o.x, o.y]; this.k = o.meterInMercatorCoordinateUnits();
+    this.ll = pts.map((q) => new maplibregl.LngLat(q[0], q[1]));
+    this.xy = pts.map((q) => { const t = maplibregl.MercatorCoordinate.fromLngLat(q); return [(t.x - o.x) / this.k, (o.y - t.y) / this.k, q[2]]; });
+    const K = []; this.nseg = 0; for (let k = 1; k < pts.length; k++) { if (!seg[k]) continue; const b = this.nseg++ * 4; K.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    this.seg = seg; this.D = new Float32Array(this.nseg * 40); this.z = new Float32Array(pts.length); this.at = 0;
+    const v = this.v = gl.createVertexArray(); gl.bindVertexArray(v); this.b1 = gl.createBuffer(); this.b2 = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.b1); gl.bufferData(gl.ARRAY_BUFFER, this.D, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.b2); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(K), gl.STATIC_DRAW);
+    for (const [n, s, off] of [['a_a', 4, 0], ['a_b', 4, 16], ['a_c', 2, 32]]) { const l = gl.getAttribLocation(p, n); if (l < 0) continue; gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 40, off); }
+    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); this.nl = K.length;
+    const st = P.man.style || {}, rgba = (s, d) => { const h = hexRGB(s, null); if (h) return [...h, 1]; const r = /rgba?\(([^)]+)\)/.exec(s ?? ''); if (!r) return d; const v = r[1].split(',').map(Number); return [v[0], v[1], v[2], v[3] ?? 1]; };
+    this.todo = rgba(st.todo, [236, 238, 240, 0.55]); this.todoCase = rgba(st.todoCase, [14, 18, 22, 0.18]);
+  },
+  onRemove(m, gl) { gl.deleteProgram(this.q); gl.deleteBuffer(this.b1); gl.deleteBuffer(this.b2); gl.deleteVertexArray(this.v); this.nl = 0; },
+  heights(gl) {   // each point on the ground as the map draws it now (times its exaggeration), 1.5 m up; refreshed at most every 150 ms while things change
+    const T = this.m.terrain, now = performance.now(); if (!T) return false; if (now - this.at < 150 && this.ok) { if (!this.tm) this.tm = setTimeout(() => { this.tm = 0; this.m.triggerRepaint(); }, 160); return true; } this.at = now;
+    const ex = T.exaggeration ?? 1, tr = this.m.transform; let ch = !this.ok;
+    for (let i = 0; i < this.ll.length; i++) { const z = T.getElevationForLngLat(this.ll[i], tr) + 1.5 * ex; if (Math.abs(z - this.z[i]) > 0.05) { this.z[i] = z; ch = true; } }
+    if (ch) { const D = this.D, X = this.xy, Z = this.z; let j = 0;
+      for (let k = 1; k < X.length; k++) { if (!this.seg[k]) continue; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { D[j++] = X[k - 1][0]; D[j++] = X[k - 1][1]; D[j++] = Z[k - 1]; D[j++] = X[k - 1][2]; D[j++] = X[k][0]; D[j++] = X[k][1]; D[j++] = Z[k]; D[j++] = X[k][2]; D[j++] = x; D[j++] = y; } }
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.b1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D); gl.bindBuffer(gl.ARRAY_BUFFER, null); }
+    this.ok = true; return true;
+  },
+  render(gl, a) {
+    if (!this.nl || !this.heights(gl)) return;
+    const k = this.k, O = [this.O[0], this.O[1], 0], M = a.defaultProjectionData.mainMatrix, R = new Float64Array(16);
+    for (let r = 0; r < 4; r++) { R[r] = M[r] * k; R[4 + r] = -M[4 + r] * k; R[8 + r] = M[8 + r] * k; R[12 + r] = M[r] * O[0] + M[4 + r] * O[1] + M[12 + r]; }
+    const q = this.q, U = (n) => gl.getUniformLocation(q, n), c = this.m.getCanvas(), dpr = c.width / c.clientWidth;
+    gl.useProgram(q); gl.bindVertexArray(this.v); gl.uniformMatrix4fv(U('u_m'), false, new Float32Array(R)); gl.uniform2f(U('u_v'), c.width / 2, c.height / 2); gl.uniform1f(U('u_me'), S?.done ? (S.myNps ?? 0) : -1e9);
+    gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    // the ground line's widths at this zoom (w3: about half at z9, full from z13.3)
+    const z = this.m.getZoom(), t = Math.min(1, Math.max(0, (1.2 ** (Math.min(13.3, Math.max(9, z)) - 9) - 1) / (1.2 ** 4.3 - 1))), f = 0.5 + 0.5 * t;
+    const line = (side, col, w) => { const r = w * f / 2 * dpr; gl.uniform1f(U('u_side'), side); gl.uniform4f(U('u_col'), col[0] / 255, col[1] / 255, col[2] / 255, col[3]); gl.uniform1f(U('u_r'), r); gl.uniform1f(U('u_b'), Math.max(0.8, 0.6 * dpr)); gl.uniform1f(U('u_w'), r + 1.5); gl.drawElements(gl.TRIANGLES, this.nl, gl.UNSIGNED_INT, 0); };
+    line(-1, this.todoCase, 4.2 * 0.8); line(-1, this.todo, 2.6 * 0.8); line(1, [4, 40, 10, 0.55], 3.6 * 0.8 + 1.2); line(1, [25, 245, 45, 1], 3.6 * 0.8);
+    gl.depthMask(true); gl.bindVertexArray(null);
+  },
+};
+function addLine3d() {
+  if (!P.dem || P.wall || !P.man.style?.line3d || map.getLayer('route-3d')) return;
+  map.addLayer(lineLayer);
+  for (const l of ['todo-case', 'todo', 'done-glow', 'done']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', 'none');   // the line is drawn in 3D instead
+}
 function clearMarkers() { for (const m of markers) m.remove(); for (const m of plEls.values()) m.remove(); plEls = new Map(); markers = []; cpEls = []; meMarker = startMarker = null; }
 function placeStatic() {
   clearMarkers();
@@ -850,8 +918,10 @@ function drawHidden() {
   const g = hid.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, wpx, hpx);
   const z = map.getZoom(), t = Math.min(1, Math.max(0, (1.2 ** (Math.min(13.3, Math.max(9, z)) - 9) - 1) / (1.2 ** 4.3 - 1)));
   g.lineWidth = 1.6 * 0.6 + t * (2.6 * 0.8 - 1.6 * 0.6); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = P.man.style?.todo ?? 'rgba(236,238,240,0.9)'; g.globalAlpha = 0.45;
-  const breaks = new Set(P.route.breaks.map((b) => b.at)); g.beginPath(); let pen = false;
-  P.route.coords.forEach((c, i) => {
+  // with the 3D line (style.line3d), close up this faint line follows its points every few metres, so the two lie on each other
+  const L3 = z >= 13 && map.getLayer('route-3d') && lineLayer.ll ? lineLayer : null, pts = L3 ? L3.ll : P.route.coords;
+  const rb = new Set(P.route.breaks.map((b) => b.at)), breaks = L3 ? { has: (i) => !L3.seg[i + 1] } : rb; g.beginPath(); let pen = false;
+  pts.forEach((c, i) => {
     const q = map.project(c); const ok = Number.isFinite(q.x) && Number.isFinite(q.y) && q.y > -hpx && q.y < hpx * 2;
     if (ok && pen) g.lineTo(q.x, q.y); else if (ok) g.moveTo(q.x, q.y);
     pen = ok && !breaks.has(i);
@@ -859,8 +929,8 @@ function drawHidden() {
   g.stroke();
   // style.doneThrough (not set on Everest): the walked part seen through a ridge is green like the rest of it, not the to-go blue
   if (P.man.style?.doneThrough && S?.done) {
-    const n = idxAt(S.myNps ?? 0), at = S.mePoint; g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.lineWidth += 1;
-    const path = () => { g.beginPath(); pen = false; [...P.route.coords.slice(0, n + 1), at].forEach((c, i) => {
+    const me = S.myNps ?? 0, k3 = L3 ? L3.xy.findIndex((q) => q[2] > me) : 0, n = L3 ? (k3 < 0 ? pts.length - 1 : Math.max(0, k3 - 1)) : idxAt(me), at = S.mePoint; g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.lineWidth += 1;
+    const path = () => { g.beginPath(); pen = false; [...pts.slice(0, n + 1), at].forEach((c, i) => {
       const q = map.project(c), ok = Number.isFinite(q.x) && Number.isFinite(q.y) && q.y > -hpx && q.y < hpx * 2;
       if (ok && pen) g.lineTo(q.x, q.y); else if (ok) g.moveTo(q.x, q.y); pen = ok && !breaks.has(i); }); g.stroke(); };
     path(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.6; g.strokeStyle = '#19F52D'; path();
@@ -981,7 +1051,7 @@ async function handle(type, pl) {
     S = { ...pl }; if (pl.insets) insets = pl.insets; scaleKey = '';
     stage(0.45);
     if (fresh) {
-      addLayers(); addFlags(); addWall(); placeStatic(); discovered = -1; stage(0.5);
+      addLayers(); addFlags(); addWall(); addLine3d(); placeStatic(); discovered = -1; stage(0.5);
       const b = P.terrain.h.bounds; townKey = null; // the map stops well past the land so the whole trail fits when zoomed out; closer in, nearTrail keeps the screen on the land
       // (Ethan 12-22 6:38 AM: no dragging off into stretched edge colours; 8:17 AM: zoom out to the whole trail)
       const mx = 8, my = 10;   // wide enough to zoom out to the whole trail (Ethan 12-22 8:17 AM); nearTrail keeps you by the trail

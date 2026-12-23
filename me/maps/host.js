@@ -4,7 +4,7 @@
 // page one MessagePort ("innerise-bridge-v1") and sends the same `show` message the app sends, from the same server numbers.
 // No names other than first names, no ids, no health records cross into the page.
 import { artUrl, adventureArt } from '../art.js';
-import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js?v=kl1223';
+import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js?v=l3d1223';
 
 const MI = 1609.344;
 let box = null, frame = null, port = null, current = null, lastFocus = null;
@@ -341,7 +341,7 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=cl1223', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=l3d1223', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];
