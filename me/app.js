@@ -259,6 +259,42 @@ function needStandings() {
   }
 }
 const invitedTo = (c) => c.my_status === 'invited' || c.status === 'invited';
+// Totals stay current while the page is open: standings and day boxes are read again every minute and whenever the page
+// comes back into view, and a read that failed is tried again (Ethan 12-23 12:38 PM: totals right 100% of the time).
+// A failed re-read keeps the last good numbers on screen.
+let refreshing = false;
+function refreshTotals() {
+  if (refreshing || document.hidden || !S.overview || typeof rpc.standings !== 'function') return;
+  const s = section();
+  if (s !== 'home' && s !== 'challenges') return;
+  const live = ((S.overview || {}).challenges || []).filter((c) => !invitedTo(c) && c.status === 'active');
+  const jobs = [];
+  for (const c of live) {
+    const old = S.standings[c.id];
+    if (!old || old.loading) continue;
+    jobs.push(rpc.standings(c.id).then((r) => {
+      const next = { rows: (r && r.standings) || [], metric: (r && r.metric) || null };
+      if (JSON.stringify(next) === JSON.stringify(old)) return false;
+      S.standings[c.id] = next; return true;
+    }).catch(() => false));
+    const d = S.days[c.id];
+    if (d && !d.loading && typeof rpc.challengeDays === 'function') {
+      jobs.push(rpc.challengeDays(c.id).then((rows) => {
+        const next = { rows: Array.isArray(rows) ? rows : [] };
+        if (JSON.stringify(next) === JSON.stringify(d)) return false;
+        S.days[c.id] = next; return true;
+      }).catch(() => false));
+    }
+  }
+  if (!jobs.length) return;
+  refreshing = true;
+  Promise.all(jobs).then((changed) => {
+    const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('input, textarea, select');
+    if (changed.some(Boolean) && !typing) render();
+  }).finally(() => { refreshing = false; });
+}
+setInterval(refreshTotals, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTotals(); });
 
 function render() {
   if (S.ready && !S.error) needPart();
