@@ -29,7 +29,7 @@ export const PACKS = {
   climb_mont_blanc: { id: 'mont-blanc', version: 7 },
   climb_matterhorn: { id: 'matterhorn', version: 8 },
   climb_k2: { id: 'k2', version: 3 },
-  climb_kilimanjaro: { id: 'kilimanjaro', version: 4 },
+  climb_kilimanjaro: { id: 'kilimanjaro', version: 5 },
   arizona_trail: { id: 'arizona-trail', version: 1 },
   te_araroa: { id: 'te-araroa', version: 1 },
   climb_denali: { id: 'denali', version: 3 },

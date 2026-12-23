@@ -14,7 +14,7 @@ import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js?v=ww1222';
 import { LIBRARY } from './challenge-library.js?v=ww1222';
 import { STAKES as STAKE_LIB, COLLECTIONS as STAKE_COLS } from './stakes-library.js?v=sk1222';
-import { PACKS as MAP_PACKS } from './maps/adventure-data.js?v=cl1223';
+import { PACKS as MAP_PACKS } from './maps/adventure-data.js?v=kl1223';
 
 const app = document.getElementById('app');
 const toasts = document.getElementById('toasts');
@@ -2220,7 +2220,7 @@ const ACTS = {
     }
     el.disabled = true;
     try {
-      const maps = await import('./maps/host.js?v=cl1223');
+      const maps = await import('./maps/host.js?v=kl1223');
       const home = S.adventures || {};
       const code = typeof home.home_region === 'string' ? home.home_region : null;
       const region = code ? (home.regions || []).find((g) => g && g.code === code) || { code } : null;
