@@ -906,6 +906,7 @@ function homePage() {
         ${atwZipBox()}
         <button type="button" class="btn globe-open" data-act="open-map" data-run="${esc(atw.id)}">Open globe</button>`
     : S.adventures && rpc.adventureStart && S.role !== 'child' ? `<p class="globe-sub">Walk, run or ride your way around the planet, starting from home.</p>
+        ${atwZipBox()}
         ${(S.atwStart || {}).problem ? `<p class="form-error" role="alert">${esc(S.atwStart.problem)}</p>` : ''}
         <button type="button" class="btn globe-open" data-act="atw-start"${(S.atwStart || {}).busy ? ' disabled' : ''}>${(S.atwStart || {}).busy ? 'Starting…' : 'Start Around the World'}</button>`
     : `<p class="globe-sub">${S.adventures ? 'Start Around the World in the InneRISE app to see your trip on the globe.' : 'Loading…'}</p>`}</div>
@@ -1203,34 +1204,48 @@ function atwZip() {
     S.atwZip = { state: 'loading' };
     const R = API.rpc || {};
     if (typeof R.homeBase !== 'function') { S.atwZip.state = 'off'; return S.atwZip; }
+    // 12-23 ZIP sweep: hidden_for_age no longer hides the box (the server asks the age question when saving), and a failed
+    // read offers Try again instead of hiding it for the rest of the visit.
     R.homeBase().then((r) => {
       const h = r && r.home;
-      S.atwZip = r && r.hidden_for_age ? { state: 'off' } : h ? { state: h.placed === false ? 'unlisted' : 'saved' } : { state: 'ask', zip: '' };
+      S.atwZip = h ? { state: h.placed === false ? 'unlisted' : 'saved' } : { state: 'ask', zip: '', country: 'US' };
       render();
-    }).catch(() => { S.atwZip = { state: 'off' }; render(); });
+    }).catch(() => { S.atwZip = { state: 'retry' }; render(); });
   }
   return S.atwZip;
 }
 function atwZipBox() {
   const z = atwZip();
-  if (z.state === 'unlisted') return `<p class="globe-sub">Your ZIP code is saved, but it isn't on our map yet, so your route starts from your home state. <button type="button" class="link-btn" data-act="zip-change">Change it</button></p>`;
+  if (z.state === 'retry') return `<p class="globe-sub">Your ZIP code couldn't load. <button type="button" class="btn btn-sm" data-act="zip-retry">Try again</button></p>`;
+  if (z.state === 'saved') return `<p class="globe-sub">Your route starts from your ZIP code. <button type="button" class="btn btn-sm" data-act="zip-change">Change it</button></p>`;
+  if (z.state === 'unlisted') return `<p class="globe-sub">Your ZIP code is saved, but it isn't on our map yet, so your route starts from your home state. <button type="button" class="btn btn-sm" data-act="zip-change">Change it</button></p>`;
   if (z.state === 'age') return `<div class="zip-box"><p class="zip-q">Are you 18 or older?</p><p class="globe-sub">We ask once before saving a ZIP code.</p>
     <div class="zip-row"><button type="button" class="btn btn-sm" data-act="zip-age" data-v="1"${z.busy ? ' disabled' : ''}>Yes</button><button type="button" class="btn btn-sm" data-act="zip-age" data-v="0"${z.busy ? ' disabled' : ''}>No</button></div>
     ${z.problem ? `<p class="form-error" role="alert">${esc(z.problem)}</p>` : ''}</div>`;
+  if (z.state === 'minor') return `<p class="globe-sub">${esc(ZIP_REFUSED.not_available)}</p>`;
   if (z.state !== 'ask') return '';
   return `<div class="zip-box"><label class="zip-q" for="atw-zip">Start from home: your ZIP code</label>
-    <div class="zip-row"><input id="atw-zip" class="zip-in" data-zip inputmode="numeric" autocomplete="postal-code" maxlength="20" placeholder="ZIP code" value="${esc(z.zip || '')}">
+    <div class="zip-row"><select class="zip-cc" data-zip-cc aria-label="Country">${[['US', 'US'], ['CA', 'Canada'], ['MX', 'Mexico']].map(([v, t]) => `<option value="${v}"${(z.country || 'US') === v ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <input id="atw-zip" class="zip-in" data-zip autocomplete="postal-code" maxlength="20" placeholder="ZIP or postal code" value="${esc(z.zip || '')}">
     <button type="button" class="btn btn-sm" data-act="zip-save"${z.busy ? ' disabled' : ''}>${z.busy ? 'Saving…' : 'Save'}</button></div>
     ${z.problem ? `<p class="form-error" role="alert">${esc(z.problem)}</p>` : ''}</div>`;
 }
 async function atwZipSave() {
   const z = S.atwZip; const el = document.querySelector('[data-zip]'); if (el) z.zip = el.value;
-  const code = String(z.zip || '').trim(); if (!code || z.busy) return;
+  const cc = document.querySelector('[data-zip-cc]'); if (cc) z.country = cc.value;
+  const code = String(z.zip || '').trim(); if (z.busy) return;
+  if (!code) { z.problem = 'Type your ZIP code first.'; render(); return; }
   z.busy = true; z.problem = null; render();
   let r = null;
-  try { r = await API.rpc.homeBaseSet('US', code); } catch (e) { r = { error: e && e.code }; }
+  try { r = await API.rpc.homeBaseSet(z.country || 'US', code); } catch (e) { r = { error: e && e.code }; }
   z.busy = false;
-  if (r && r.ok) { S.atwZip = { state: r.home && r.home.placed === false ? 'unlisted' : 'saved' }; await advReload(); }
+  if (r && r.ok) {
+    S.atwZip = { state: r.home && r.home.placed === false ? 'unlisted' : 'saved' };
+    // Move the start right away, not only when the globe opens.
+    const run = ((S.adventures || {}).mine || []).find((x) => advTid(x) === 'around_the_world' && !x.completed_on);
+    if (run && rpc.startPoint) await rpc.startPoint(run.id).catch(() => {});
+    await advReload();
+  }
   else if (r && r.error === 'confirm_age') { z.state = 'age'; }
   else { z.problem = ZIP_REFUSED[r && r.error] || "Your ZIP code couldn't be saved. Try again."; }
   render();
@@ -2521,12 +2536,13 @@ const ACTS = {
     k.busy = false; render();
   },
   async 'zip-save'() { await atwZipSave(); },
-  'zip-change'() { S.atwZip = { state: 'ask', zip: '' }; render(); },
+  'zip-change'() { S.atwZip = { state: 'ask', zip: '', country: 'US' }; render(); },
+  'zip-retry'() { S.atwZip = null; render(); },
   async 'zip-age'(el) {
     const z = S.atwZip, adult = el.dataset.v === '1'; z.busy = true; z.problem = null; render();
     try { await API.rpc.ageConfirm(adult); } catch (e) { z.busy = false; z.problem = "That didn't go through. Try again in a moment."; render(); return; }
     z.busy = false;
-    if (adult) { z.state = 'ask'; await atwZipSave(); } else { S.atwZip = { state: 'off' }; render(); }
+    if (adult) { z.state = 'ask'; await atwZipSave(); } else { S.atwZip = { state: 'minor' }; render(); }
   },
   async 'atw-start'() {
     S.atwStart = { busy: true }; render();

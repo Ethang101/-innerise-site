@@ -657,3 +657,6 @@ a.mc-day-link:hover { text-decoration: underline; }
 .steps-check { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; margin: 0 0 16px; font-size: 14px; line-height: 1.45; }
 .steps-check b { font-size: 15px; }
 .steps-check span { color: var(--quiet); }
+.ch-final { margin: 4px 2px 14px; font-size: 13.5px; color: var(--quiet); }
+.zip-cc { flex: none; min-height: 44px; padding: 0 10px; border-radius: 12px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 15px; }
+.zip-cc option { color: #111; }
