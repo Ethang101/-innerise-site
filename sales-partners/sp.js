@@ -1,6 +1,6 @@
 // Authorized Sales Partner Program: TEST VERSION with made-up data (Ethan 12-22 11:14 AM).
 // Nothing here talks to a server: no real payments, no tax numbers, no binding rates, no billing.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=rs1223';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=zp1223';
 import '../dashboard/world.js';
 import { dashSwitcher, wireAccountMenu, loadMenuLogos } from '../dashboard/account-menu.js?v=rs1223';
 import { icon } from '../dashboard/icons.js'; // the same picture behind the page as My dashboard (12-22 1:17 PM)
