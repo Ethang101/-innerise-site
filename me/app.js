@@ -399,7 +399,9 @@ function challengeCard(c) {
     board = '<div class="mc-board mc-wait">Loading standings…</div>';
   }
   const chatOpen = !invited && section() === 'challenges' && S.chat[c.id] && S.chat[c.id].open;
-  return `<article class="mc-card${invited ? ' invited' : ''}${chatOpen ? ' chat-open' : ''}" id="ch-${esc(c.id)}">
+  // on the dashboard a Challenge card opens the full Challenge (Ethan 12-23 12:36 PM)
+  const tap = !invited && section() !== 'challenges';
+  return `<article class="mc-card${invited ? ' invited' : ''}${chatOpen ? ' chat-open' : ''}${tap ? ' mc-tap' : ''}" id="ch-${esc(c.id)}"${tap ? ` data-open="${esc(challengeUrl(c.id))}" role="link" tabindex="0" aria-label="Open ${esc(c.title)}"` : ''}>
     <div class="mc-head">${art(challengeArt(c), 'mc-art')}
       <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
         <div class="mc-sub">${esc(how)}</div></div>
@@ -2521,6 +2523,14 @@ app.addEventListener('click', (e) => {
     if (t) t.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
   });
 });
+const openCard = (card) => { history.pushState(null, '', card.dataset.open); render(); requestAnimationFrame(() => window.scrollTo(0, 0)); };
+app.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const card = e.target.closest('.mc-card[data-open]');
+  if (!card || e.target.closest('a, button, input, select, textarea')) return;
+  openCard(card);
+});
+app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.mc-card[data-open]')) openCard(e.target); });
 // an open ••• menu closes on any tap outside it, or Esc (Ethan 12-21 6:10 PM)
 document.addEventListener('click', (e) => {
   if (!S.advMenu || !Object.keys(S.advMenu).length) return;
