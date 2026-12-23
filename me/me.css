@@ -631,3 +631,21 @@ a.mc-day-link:hover { text-decoration: underline; }
 .me-shell :is(.cn-search, .cn-search input) { min-width: 0; max-width: 100%; }
 @media (max-width: 900px) { .home-grid { grid-template-columns: minmax(0, 1fr); } .home-col-side { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); } }
 .me-shell :is(.side-block, .side-card, .sec-head, .adv-mini, .adv-mini-text) { min-width: 0; max-width: 100%; }
+
+/* Profile photos (110): a face shows the person's picture when there is one */
+.face { overflow: visible; }
+.face .face-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.pp-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.pp-face { width: 72px; height: 72px; font-size: 28px; flex: none; }
+.pp-btns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pp-note { margin: 12px 0 0; font-size: 13.5px; color: var(--quiet); }
+.pe-back { position: fixed; inset: 0; z-index: 200; background: rgba(6, 12, 24, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pe { width: min(340px, 100%); padding: 20px; border-radius: 22px; background: rgba(27, 42, 68, 0.96); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); }
+.pe-h { margin: 0; font-size: 18px; }
+.pe-frame { position: relative; width: 280px; height: 280px; border-radius: 50%; overflow: hidden; background: #1b2a44; touch-action: none; cursor: grab; flex: none; }
+.pe-frame:active { cursor: grabbing; }
+.pe-img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.pe-zoom { width: 100%; accent-color: #8fd3ff; }
+.pe-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; }
+.pe-end { justify-content: flex-end; }
+.pe-err { margin: 0; min-height: 1em; font-size: 13px; color: #ffb4a8; text-align: center; }

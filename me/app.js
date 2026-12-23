@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=zp1223';
-import * as API from '../dashboard/api.js?v=zp1223'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=rs1223';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=pp1223';
+import * as API from '../dashboard/api.js?v=pp1223'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=pp1223';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js?v=ww1222';
@@ -388,6 +388,36 @@ const nameOf = (id) => {
   return seenName(c) || (S.names || {})[id] || 'Friend';
 };
 const initial = (n) => esc((n === 'You' ? firstName() || 'Y' : n).slice(0, 1).toUpperCase());
+// Profile photos (110, live 12-23): mine from my_profile, everyone else's from connect_overview or people_names, shown only
+// where the server allows (connections and adults in the same Challenge). The letter stays when there's no picture.
+const PP = { path: {}, url: {}, asked: {}, queue: new Set(), timer: null };
+function ppUrl(path) {
+  if (!path) return null;
+  if (!(path in PP.url) && API.myPhotoUrl) { PP.url[path] = null; API.myPhotoUrl(path).then((u) => { if (u) { PP.url[path] = u; render(); } }).catch(() => {}); }
+  return PP.url[path];
+}
+function personPhoto(id) {
+  const o = S.overview || {};
+  if (!id) return null;
+  if (o.me && id === o.me.user_id) return S.photo || null;
+  const c = (o.connections || []).find((x) => x.user_id === id);
+  const path = (c && c.avatar_path) || PP.path[id];
+  if (path) return ppUrl(path);
+  if (!PP.asked[id] && rpc.peopleNames && !DEMO) {
+    PP.asked[id] = true; PP.queue.add(id);
+    clearTimeout(PP.timer);
+    PP.timer = setTimeout(() => {
+      const ids = [...PP.queue].slice(0, 200); ids.forEach((x) => PP.queue.delete(x));
+      rpc.peopleNames(ids).then((rows) => {
+        let any = false;
+        for (const r of Array.isArray(rows) ? rows : []) if (r && r.user_id && r.avatar_path) { PP.path[r.user_id] = r.avatar_path; any = true; }
+        if (any) render();
+      }).catch(() => { ids.forEach((x) => { PP.asked[x] = false; }); });
+    }, 150);
+  }
+  return null;
+}
+const faceIn = (id, n) => { const u = personPhoto(id); return u ? `<img class="face-img" src="${esc(u)}" alt="">` : initial(n); };
 const num = (v) => Math.round(Number(v) || 0).toLocaleString('en-US');
 const LAUREL_SIDE = '<ellipse cx="23.1" cy="38.8" rx="2.8" ry="5.6" transform="rotate(148 23.1 38.8)"/><ellipse cx="16.4" cy="32.9" rx="2.8" ry="5.6" transform="rotate(175 16.4 32.9)"/><ellipse cx="13.2" cy="24.6" rx="2.8" ry="5.6" transform="rotate(202 13.2 24.6)"/><ellipse cx="14.0" cy="15.8" rx="2.8" ry="5.6" transform="rotate(229 14.0 15.8)"/><ellipse cx="18.8" cy="8.3" rx="2.8" ry="5.6" transform="rotate(256 18.8 8.3)"/><path d="M25 39.5A17.5 17.5 0 0 1 20.5 9" fill="none" stroke="currentColor" stroke-width="1.4"/>';
 // The place wreath (the app's laurel.leading and laurel.trailing, drawn for the web).
@@ -428,7 +458,7 @@ function challengeCard(c) {
       const mine = r.user_id === me;
       const behind = !mine || r.place === 1 ? '' : `<span class="mc-gap">${num(lead.total - r.total)} behind ${esc(nameOf(lead.user_id))}</span>`;
       return `<div class="mc-row${mine ? ' mine' : ''}">${place(r.place)}
-        <span class="face">${initial(n)}${r.place === 1 ? CROWN : ''}</span>
+        <span class="face">${faceIn(r.user_id, n)}${r.place === 1 ? CROWN : ''}</span>
         <span class="mc-name">${esc(n)}${behind}</span><span class="mc-total">${num(r.total)}</span>${section() === 'challenges' ? daySquares(c, r.user_id) : ''}</div>`;
     }).join('')}${rows.length > shown.length ? `<a class="mc-more" href="${esc(challengeUrl(c.id))}">See all ${rows.length}</a>` : ''}</div>`;
   } else if (st.loading) {
@@ -2235,6 +2265,7 @@ function accountPage() {
       <div class="cc-list"><div class="cc-row acct-row">${hubArt(byEmail ? 'message-email' : 'org-web-phone', 'cc-art')}<span class="cc-row-text"><b>${esc(S.user.email || 'Your InneRISE account')}</b>
         <span>${ways.length ? `Signs in with ${esc(ways.join(', '))}` : 'Your sign-in'}</span></span></div></div>
     </section>
+    ${photoCard()}
     <section class="side-card cc-card"><h3 class="cc-h">${hubArt('adventure-mountains', 'cc-h-art')}Background</h3>
       <div class="cc-list"><button type="button" class="cc-row acct-row" data-world-open>${thumb}<span class="cc-row-text"><b>${esc(w.name)}</b><span>The picture behind your dashboards</span></span>
         <span class="btn btn-sm">Change</span></button></div>
@@ -2247,8 +2278,98 @@ function accountPage() {
     </section>`;
 }
 
+// Your photo (Ethan 12-23 12:42 PM: adjust the picture when you upload it, on every platform). Pick a picture, then drag it,
+// size it, or fit the whole picture, the same as the app's editor; it's saved as a 400 px square JPEG with nothing else in it.
+function photoCard() {
+  if (S.role === 'child') return '';
+  const u = S.photo;
+  return `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('couples-each-best-photo-of-us', 'cc-h-art')}Your photo</h3>
+    <div class="pp-row"><span class="face pp-face">${u ? `<img class="face-img" src="${esc(u)}" alt="">` : esc((firstName() || 'Y').slice(0, 1).toUpperCase())}</span>
+      <div class="pp-btns"><button type="button" class="btn btn-sm" data-act="pp-pick">${u ? 'Change photo' : 'Add a photo'}</button>
+        ${u ? '<button type="button" class="btn btn-sm" data-act="pp-adjust">Adjust photo</button><button type="button" class="link-btn" data-act="pp-remove">Remove photo</button>' : ''}</div></div>
+    <p class="pp-note">${esc(S.ppNote || 'Your connections and adults in your Challenges see it. You can remove it at any time.')}</p>
+    <input type="file" accept="image/*" data-pp-file hidden>
+  </section>`;
+}
+function photoEditor(src) {
+  const old = document.querySelector('.pe-back'); if (old) old.remove();
+  const box = 280;
+  const back = document.createElement('div'); back.className = 'pe-back';
+  back.innerHTML = `<div class="pe" role="dialog" aria-label="Adjust photo"><h3 class="pe-h">Adjust photo</h3>
+    <div class="pe-frame"><img class="pe-img" alt=""></div>
+    <input class="pe-zoom" type="range" min="0" max="1" step="0.001" value="0" aria-label="Size">
+    <div class="pe-row"><button type="button" class="btn btn-sm" data-pe="fit">Fit whole picture</button><button type="button" class="btn btn-sm" data-pe="fill">Fill the circle</button></div>
+    <p class="pe-err" role="alert"></p>
+    <div class="pe-row pe-end"><button type="button" class="btn btn-sm" data-pe="cancel">Cancel</button><button type="button" class="btn btn-sm btn-primary" data-pe="save">Save</button></div></div>`;
+  document.body.append(back);
+  const img = back.querySelector('.pe-img'), zoom = back.querySelector('.pe-zoom'), err = back.querySelector('.pe-err');
+  const st = { w: 1, h: 1, min: 1, max: 4, s: 1, x: 0, y: 0 };
+  const clamp = () => {   // when the picture is bigger than the frame it can't be dragged off it; a smaller one stays centred
+    const W = st.w * st.s, H = st.h * st.s;
+    st.x = W >= box ? Math.min(0, Math.max(box - W, st.x)) : (box - W) / 2;
+    st.y = H >= box ? Math.min(0, Math.max(box - H, st.y)) : (box - H) / 2;
+  };
+  const draw = () => { clamp(); img.style.width = `${st.w * st.s}px`; img.style.height = `${st.h * st.s}px`; img.style.transform = `translate(${st.x}px, ${st.y}px)`; };
+  const fitS = () => box / Math.max(st.w, st.h), fillS = () => box / Math.min(st.w, st.h);
+  const setS = (s, cx = box / 2, cy = box / 2) => { const k = s / st.s; st.x = cx - (cx - st.x) * k; st.y = cy - (cy - st.y) * k; st.s = s; zoom.value = String((s - st.min) / (st.max - st.min)); draw(); };
+  img.crossOrigin = 'anonymous';
+  img.onload = () => { st.w = img.naturalWidth || 1; st.h = img.naturalHeight || 1; st.min = fitS(); st.max = fillS() * 4; st.s = fillS(); st.x = (box - st.w * st.s) / 2; st.y = (box - st.h * st.s) / 2; zoom.value = String((st.s - st.min) / (st.max - st.min)); draw(); };
+  img.onerror = () => { err.textContent = "That picture couldn't be opened. Choose another."; };
+  img.src = src;
+  zoom.addEventListener('input', () => setS(st.min + Number(zoom.value) * (st.max - st.min)));
+  const frame = back.querySelector('.pe-frame'); let drag = null;
+  frame.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, ox: st.x, oy: st.y }; frame.setPointerCapture(e.pointerId); });
+  frame.addEventListener('pointermove', (e) => { if (!drag) return; st.x = drag.ox + e.clientX - drag.x; st.y = drag.oy + e.clientY - drag.y; draw(); });
+  frame.addEventListener('pointerup', () => { drag = null; });
+  frame.addEventListener('wheel', (e) => { e.preventDefault(); const r = frame.getBoundingClientRect(); setS(Math.min(st.max, Math.max(st.min, st.s * (e.deltaY < 0 ? 1.08 : 1 / 1.08))), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  const close = () => back.remove();
+  back.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-pe]'); if (!b) { if (e.target === back) close(); return; }
+    const k = b.dataset.pe;
+    if (k === 'cancel') return close();
+    if (k === 'fit') return setS(fitS());
+    if (k === 'fill') return setS(fillS());
+    if (k === 'save') {
+      const out = 400, c = document.createElement('canvas'); c.width = out; c.height = out;
+      const g = c.getContext('2d'); g.fillStyle = '#1b2a44'; g.fillRect(0, 0, out, out);
+      const r = out / box; g.drawImage(img, st.x * r, st.y * r, st.w * st.s * r, st.h * st.s * r);
+      b.disabled = true; err.textContent = '';
+      let blob;
+      try { blob = await new Promise((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error('blob'))), 'image/jpeg', 0.85)); }
+      catch { err.textContent = "That picture couldn't be used. Choose another."; b.disabled = false; return; }
+      try {
+        if (DEMO) { S.photo = URL.createObjectURL(blob); }
+        else {
+          const at = await rpc.myPhotoUploadPath();
+          if (at && at.error === 'child_no_photo') throw new Error('Photos aren\'t available on a child account.');
+          if (!at || !at.path) throw new Error('');
+          await API.uploadProfilePhoto(at.path, blob);
+          const done = await rpc.myPhotoSet(at.path);
+          if (!done || done.error) throw new Error('');
+          S.photo = URL.createObjectURL(blob);
+        }
+        S.ppNote = 'Saved. Your photo shows on your phone and here.'; close(); render();
+      } catch (x) { err.textContent = (x && x.message) || "Your photo couldn't be saved. Check your connection and try again."; b.disabled = false; }
+    }
+  });
+}
+app.addEventListener('change', (e) => {
+  if (!e.target.matches('[data-pp-file]')) return;
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type)) { S.ppNote = 'Choose a picture.'; render(); return; }
+  photoEditor(URL.createObjectURL(f));
+});
+
 // Actions ------------------------------------------------------------------------------------------------
 const ACTS = {
+  'pp-pick'() { const i = app.querySelector('[data-pp-file]'); if (i) i.click(); },
+  'pp-adjust'() { if (S.photo) photoEditor(S.photo); },
+  async 'pp-remove'() {
+    try { if (!DEMO) { const r = await rpc.myPhotoRemove(); if (r && r.error) throw new Error(''); } S.photo = null; S.ppNote = 'Your photo was removed.'; }
+    catch { S.ppNote = "Your photo wasn't removed. Check your connection and try again."; }
+    render();
+  },
   'stakes-all'() { S.allStakes = true; render(); },
   'hub-sample'(el) { S.hubSample = el.dataset.v || null; S.hubSampleTab = hubTab(); S.hsOpen = null; S.hsQ = ''; S.hsView = null; S.hsChatOpen = false; S.hubExample = null; render(); scrollTo(0, 0); },
   'hs-open'(el) { const n = Number(el.dataset.v), fromPod = el.classList.contains('hs-pod'); S.hsOpen = S.hsOpen === n && !fromPod ? null : n; if (fromPod) { S.hsView = 'all'; S.hsQ = ''; } render();

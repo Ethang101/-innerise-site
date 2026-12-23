@@ -697,6 +697,11 @@ export const rpc = {
   homeBaseSet: (country, postal_code) => call('home_base_set', { country, postal_code }),
   ageConfirm: (is_adult) => call('partner_age_confirm', { is_adult }),
   myProfile: () => call('my_profile'),
+  // 110 (live 12-23): profile photos, the app's ProfilePhotos.swift calls. Path first, then the upload, then my_photo_set.
+  myPhotoUploadPath: () => call('my_photo_upload_path'),
+  myPhotoSet: (path) => call('my_photo_set', { path }),
+  myPhotoRemove: () => call('my_photo_remove'),
+  peopleNames: (ids) => call('people_names', { ids }),
   // The personal Challenges page (the app's calls): past Challenges, Rivalry History, What's at Stake owed and won, answering an invitation.
   challengePast: () => call('challenge_past', {}),
   // Starting a Challenge from the website (the app's ConnectAPI.createChallenge / createHealthChallenge / createBookChallenge):
@@ -916,6 +921,15 @@ async function store(fn) {
 export async function myPhotoUrl(path) {
   if (!path || !client || !client.storage) return null;
   try { const r = await client.storage.from('profile-photos').createSignedUrl(path, 3600); return (r && r.data && r.data.signedUrl) || null; } catch { return null; }
+}
+// Upload my profile photo JPEG to the path my_photo_upload_path gave (own folder only, JPEG, under 2 MB).
+export async function uploadProfilePhoto(path, blob) {
+  if (!client || !client.storage) throw new ApiError('network', GENERAL.network);
+  let res;
+  try { res = await client.storage.from('profile-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false }); }
+  catch { throw new ApiError('network', GENERAL.network); }
+  if (res && res.error) throw new ApiError('storage', "Your photo couldn't be saved. Check your connection and try again.");
+  return true;
 }
 // A Smack Talk photo or GIF (the app's ChatMedia.swift: private bucket chat-media, members only).
 export async function chatMediaUrl(path) {
