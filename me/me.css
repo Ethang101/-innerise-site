@@ -335,7 +335,7 @@ body:has(.me-shell)::before {
 .globe-pct { font-size: 40px; font-weight: 800; color: #fff; letter-spacing: -0.02em; line-height: 1; }
 .globe-sub { font-size: 15px; color: rgba(255, 255, 255, 0.82); margin: 0; }
 .globe-open { align-self: flex-start; margin-top: 8px; }
-@media (max-width: 600px) { .globe-card { flex-direction: column; align-items: center; text-align: center; } .globe-pic, .globe-pic img { width: 180px; height: 180px; } .globe-text { align-items: center; } .globe-open { align-self: center; } }
+@media (max-width: 600px) { .globe-card { flex-direction: column; align-items: center; text-align: center; } .globe-pic, .globe-pic img { width: 180px; height: 180px; } .globe-text { align-items: center; } .globe-open { align-self: center; } .globe-text .track { align-self: stretch; } }
 
 /* Connections: search + scrolling box (Ethan 12-18 3:12 PM) */
 .people-search { display: block; margin-bottom: 12px; }
