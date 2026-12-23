@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=pp1223';
-import * as API from '../dashboard/api.js?v=pp1223'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=pp1223';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=sc1223';
+import * as API from '../dashboard/api.js?v=sc1223'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=sc1223';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js?v=ww1222';
@@ -840,7 +840,21 @@ function awayStrip(running, invites, advs, me) {
   </section>`;
 }
 
+// "Some steps are being checked" (Ethan 12-23 2:29 PM): the same note the phones show, from the server's own list.
+function loadStepChecks() {
+  if (DEMO || S.stepChecksAsked || !rpc.myStepChecks) return;
+  S.stepChecksAsked = true;
+  rpc.myStepChecks().then((r) => { S.stepChecks = ((r && r.days) || []).filter((d) => d && d.held > 0); if (S.stepChecks.length) render(); }).catch(() => {});
+}
+function stepChecksNote() {
+  const days = S.stepChecks || []; if (!days.length) return '';
+  const fmtDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const review = days.some((d) => d.state === 'review');
+  return `<section class="glass card steps-check" role="status"><b>Some steps are being checked</b>
+    <span>${days.map((d) => `${num(d.held)} steps from ${esc(fmtDay(d.day))}`).join(' · ')}. They count as soon as they're confirmed. Nothing else to do.${review ? ' A person will look at some of them.' : ''}</span></section>`;
+}
 function homePage() {
+  loadStepChecks();
   const o = S.overview || {};
   const name = firstName();
   const challenges = o.challenges || [];
@@ -923,7 +937,7 @@ function homePage() {
     : `<p class="side-empty"><a class="side-link" href="${esc(sectionUrl('connections'))}">Find people</a></p>`}
   </div></section>`;
 
-  return `${hero}${awayStrip(running, invites, moving, me)}<div class="home-grid"><div class="home-col-main">${globeCard}${chSection}</div><div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
+  return `${hero}${stepChecksNote()}${awayStrip(running, invites, moving, me)}<div class="home-grid"><div class="home-col-main">${globeCard}${chSection}</div><div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
 }
 
 const loadingCard = () => '<section class="glass card me-loading" role="status"><p class="muted">Loading…</p></section>';

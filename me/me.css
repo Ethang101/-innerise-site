@@ -654,3 +654,6 @@ a.mc-day-link:hover { text-decoration: underline; }
 .em-btn:hover { background: rgba(255, 255, 255, 0.16); }
 .em-own { display: flex; align-items: center; gap: 10px; width: 100%; font-size: 13.5px; color: var(--quiet); }
 .em-in { flex: 1; min-width: 0; font-size: 22px; padding: 6px 10px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, 0.1); color: #fff; }
+.steps-check { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; margin: 0 0 16px; font-size: 14px; line-height: 1.45; }
+.steps-check b { font-size: 15px; }
+.steps-check span { color: var(--quiet); }

@@ -683,6 +683,8 @@ export const rpc = {
   // The personal dashboard (/me/): the same account and the same functions the app uses.
   familyRole: () => call('my_family_role'),
   connectOverview: () => call('connect_overview'),
+  // Steps being checked (server 115, Ethan 12-23 2:29 PM): the last 60 days that aren't settled yet.
+  myStepChecks: () => call('my_step_checks'),
   // Connections on the website (Ethan 12-22 9:54 AM): the app's ConnectAPI calls, the same bodies.
   meFindPeople: (query) => call('find_people', { query }),
   meFindByCode: (code) => call('find_by_code', { code }),
