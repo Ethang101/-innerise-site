@@ -646,3 +646,6 @@ button.ff-back { all: unset; cursor: pointer; font-size: 15px; font-weight: 600;
 .nav-sub-link { position: relative; }
 .nav-sub-link.is-on::before { content: ''; position: absolute; left: -12px; top: 50%; transform: translateY(-50%); width: 2px; height: 22px; border-radius: 2px; background: #fff; }
 .nav-sub-art { width: 20px !important; height: 20px !important; }
+
+/* 12-22 11:26 PM (Ethan): after Resend the button says Sent and can't be tapped again */
+.cn-sent[disabled] { opacity: .75; cursor: default; pointer-events: none; }

@@ -18,6 +18,7 @@ export const PERSONAL_SIGNATURES = {
   connect_invite: { args: ['target', 'label'], required: ['target'] },
   connect_respond: { args: ['connection', 'accept', 'label'], required: ['connection', 'accept'] },
   connect_remove: { args: ['connection'], required: ['connection'] },
+  connect_since: { args: [], required: [] },
   org_invite_preview: { args: ['code_in'], required: ['code_in'] },
   org_join: { args: ['code_in', 'band', 'consents'], required: ['code_in', 'band'] },
   my_stats_overview: { args: [], required: [] },
@@ -169,6 +170,10 @@ export function personalFunctions(h) {
   };
   const fns = {
     my_family_role() { return P().child ? 'child' : 'owner'; },
+
+    connect_since() {
+      return P().connections.map((c, i) => ({ user_id: `u${i}`, since: new Date(Date.UTC(2026, (i * 3) % 12, 5)).toISOString(), challenges_together: i % 4 }));
+    },
 
     connect_overview() {
       const u = h.db().users[h.me()];

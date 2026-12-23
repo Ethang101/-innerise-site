@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=inv1222');
+    const { createDemoClient } = await import('./demo.js?v=rs1223');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -690,6 +690,8 @@ export const rpc = {
   meConnectInvite: (target) => call('connect_invite', { target, label: '' }),
   meConnectRespond: (connection, accept) => call('connect_respond', { connection, accept, label: '' }),
   meConnectRemove: (connection) => call('connect_remove', { connection }),
+  // 107 (live 12-22): when I connected with each person + Challenges we both took part in. [] if missing.
+  meConnectSince: () => call('connect_since'),
   myProfile: () => call('my_profile'),
   // The personal Challenges page (the app's calls): past Challenges, Rivalry History, What's at Stake owed and won, answering an invitation.
   challengePast: () => call('challenge_past', {}),

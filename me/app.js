@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=inv1222';
-import * as API from '../dashboard/api.js?v=inv1222'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=inv1222';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=rs1223';
+import * as API from '../dashboard/api.js?v=rs1223'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=rs1223';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js?v=ww1222';
@@ -1981,7 +1981,10 @@ function joinPage() {
 // Connections (Ethan 12-22 9:54 AM: "what we're missing is connections in the website app"): the app's Connections here.
 // Find people by first name, @username or InneRISE code, answer requests, see who you're connected with. The app's own
 // calls and rules (ConnectAPI.swift, FindPeopleSearch.swift): nothing is shared until they accept.
-const cnS = () => (S.cn = S.cn || { q: '', found: null, busy: false, problem: null, note: {}, filter: '', removing: null, photos: {}, resent: {} });
+const cnS = () => (S.cn = S.cn || { q: '', found: null, busy: false, problem: null, note: {}, filter: '', removing: null, photos: {}, resent: cnResentLoad() });
+// Resend stays "Sent" for a day, by person (the fresh request gets a new id), like the phones.
+function cnResentLoad() { try { const m = JSON.parse(localStorage.getItem('cn-resent') || '{}'), now = Date.now(), out = {}; Object.keys(m).forEach((k) => { if (now - m[k] < 864e5) out[k] = m[k]; }); return out; } catch { return {}; } }
+function cnResentSave(r) { try { localStorage.setItem('cn-resent', JSON.stringify(r)); } catch { /* private mode */ } }
 // An InneRISE code as the app reads it (InneRISECode.clean): 8 capitals and numbers, 0 read as O and 1 as I.
 function cnCode(raw) {
   const t = String(raw || '').trim();
@@ -2013,7 +2016,29 @@ function cnFace(p) {
 }
 async function cnReload() {
   try { const o = await rpc.connectOverview(); if (o) S.overview = o; } catch { /* keep what's showing */ }
+  cnLoadSince(true);
   render();
+}
+// "Connected since Mar 2026 · 3 Challenges together", the app's My Connections line (Ethan 12-22 9:09-9:11 PM; 11:27 PM web).
+const CN_SHOW_TOGETHER = true; // trial: one switch to drop the Challenges count
+function cnLoadSince(again) {
+  const k = cnS(), R = API.rpc || {};
+  if ((k.since && !again) || k.sinceBusy || typeof R.meConnectSince !== 'function') return;
+  k.sinceBusy = true;
+  R.meConnectSince().then((rows) => {
+    const m = {}; (Array.isArray(rows) ? rows : []).forEach((r) => { if (r && r.user_id) m[String(r.user_id).toLowerCase()] = r; });
+    k.since = m; k.sinceBusy = false; render();
+  }).catch(() => { k.since = k.since || {}; k.sinceBusy = false; });
+}
+function cnSinceLine(c) {
+  const r = (cnS().since || {})[String(c.user_id || '').toLowerCase()];
+  if (!r) return '';
+  const d = r.since ? new Date(r.since) : null;
+  const parts = [];
+  if (d && !isNaN(d)) parts.push(`Connected since ${d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`);
+  const n = Number(r.challenges_together) || 0;
+  if (CN_SHOW_TOGETHER && n > 0) parts.push(`${n} Challenge${n === 1 ? '' : 's'} together`);
+  return parts.join(' · ');
 }
 async function cnSearch() {
   const k = cnS(), R = API.rpc || {};
@@ -2048,6 +2073,7 @@ function cnPersonRow(p, act) {
 }
 function connectionsPage() {
   const k = cnS(), o = S.overview || {}, me = o.me || {};
+  cnLoadSince();
   const all = cnWhere();
   const people = all.filter((c) => c.status === 'accepted').sort((a, b) => String(a.first_name || '').localeCompare(String(b.first_name || '')));
   const asking = all.filter((c) => c.status === 'pending' && c.incoming);
@@ -2081,7 +2107,7 @@ function connectionsPage() {
   const shown = f ? people.filter((c) => `${c.first_name || ''} ${c.my_label || ''}`.toLowerCase().includes(f)) : people;
   const listCard = `<section class="side-card cc-card"><div class="acct-head"><h3 class="cc-h">${hubArt('grid-connections', 'cc-h-art')}Your connections${people.length ? ` · ${people.length}` : ''}</h3></div>
     ${people.length > 8 ? `<label class="cn-filter"><span class="sr-only">Search your connections</span><input type="search" data-cn-filter value="${esc(k.filter)}" placeholder="Search ${people.length} connections" autocomplete="off"></label>` : ''}
-    ${people.length ? `<div class="cc-list cn-list cn-scroll cn-scroll-tall">${shown.map((c) => cnPersonRow({ ...c, line: c.my_label || '', plain: true }, k.removing === c.id
+    ${people.length ? `<div class="cc-list cn-list cn-scroll cn-scroll-tall">${shown.map((c) => cnPersonRow({ ...c, line: [c.my_label || '', cnSinceLine(c)].filter(Boolean).join(' · '), plain: true }, k.removing === c.id
       ? `<span class="cn-btns"><span class="cn-ask">Remove ${esc(c.first_name || 'them')}?</span><button type="button" class="btn btn-sm" data-act="cn-remove-yes" data-id="${esc(c.id)}">Remove</button>
         <button type="button" class="btn btn-sm" data-act="cn-remove-no">Keep</button></span>`
       : `${note(c.id)}<button type="button" class="icon-btn cn-more" data-act="cn-remove" data-id="${esc(c.id)}" aria-label="More for ${esc(c.first_name || 'this person')}">${icon('more')}</button>`)).join('')}</div>
@@ -2089,8 +2115,8 @@ function connectionsPage() {
     : '<p class="cn-msg">No connections yet. Find people above, or give someone your InneRISE code.</p>'}
   </section>`;
   const sentCard = sent.length ? `<section class="side-card cc-card"><h3 class="cc-h">${hubArt('message-email', 'cc-h-art')}Requests you sent</h3>
-    <div class="cc-list cn-list cn-scroll">${sent.map((c) => cnPersonRow({ ...c, line: k.resent[c.user_id] ? 'Sent again just now' : 'Waiting for them to accept' },
-      `${note(c.user_id)}<button type="button" class="btn btn-sm" data-act="cn-resend" data-id="${esc(c.id)}" data-user="${esc(c.user_id)}"${k.busyId === c.user_id ? ' disabled' : ''}>${k.busyId === c.user_id ? 'Sending…' : 'Resend'}</button>`)).join('')}</div></section>` : '';
+    <div class="cc-list cn-list cn-scroll">${sent.map((c) => cnPersonRow({ ...c, line: k.resent[c.user_id] ? 'Sent again' : 'Waiting for them to accept' },
+      `${note(c.user_id)}${k.resent[c.user_id] ? '<button type="button" class="btn btn-sm cn-sent" disabled>Sent ✓</button>' : `<button type="button" class="btn btn-sm" data-act="cn-resend" data-id="${esc(c.id)}" data-user="${esc(c.user_id)}"${k.busyId === c.user_id ? ' disabled' : ''}>${k.busyId === c.user_id ? 'Sending…' : 'Resend'}</button>`}`)).join('')}</div></section>` : '';
   return `${pageHead('Connections', 'The people you do Challenges and adventures with.')}
     ${askingCard}<div class="acct-grid cn-grid">${find}${code}</div><div class="acct-grid cn-grid cn-lower">${listCard}<div>${sentCard}</div></div>`;
 }
@@ -2258,7 +2284,7 @@ const ACTS = {
     if (k.resent[who]) { k.note[who] = 'Already sent again. Give them a little time.'; render(); return; }
     if (typeof R.meConnectRemove !== 'function' || typeof R.meConnectInvite !== 'function') { k.note[who] = 'Refresh the page to resend.'; render(); return; }
     k.busyId = who; delete k.note[who]; render();
-    try { await R.meConnectRemove(conn); await R.meConnectInvite(who); k.resent[who] = true; }
+    try { await R.meConnectRemove(conn); await R.meConnectInvite(who); k.resent[who] = Date.now(); cnResentSave(k.resent); }
     catch (e) { k.note[who] = CN_REFUSED[e && e.code] || (e && e.code === 'rate_limited' ? "You've sent a lot today. Try again tomorrow." : "Couldn't resend. Try again."); }
     k.busyId = null; await cnReload();
   },
