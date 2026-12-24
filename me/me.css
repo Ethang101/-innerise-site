@@ -660,3 +660,9 @@ a.mc-day-link:hover { text-decoration: underline; }
 .ch-final { margin: 4px 2px 14px; font-size: 13.5px; color: var(--quiet); }
 .zip-cc { flex: none; min-height: 44px; padding: 0 10px; border-radius: 12px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 15px; }
 .zip-cc option { color: #111; }
+/* 12-24 (Ethan): each person's photo or emoji beside their name in Smack Talk too */
+.st-meta { display: flex; align-items: center; gap: 6px; }
+.st-msg.mine .st-meta { flex-direction: row; }
+.face.st-face { width: 18px; height: 18px; font-size: 10px; flex: none; }
+/* 12-24 8:01 PM (Ethan): people with no photo or emoji keep an empty space so rows line up */
+.face:has(> .face-none), .adv-face:has(> .face-none) { background: none !important; box-shadow: none !important; border: 0 !important; }

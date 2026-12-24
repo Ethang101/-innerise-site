@@ -417,7 +417,8 @@ function personPhoto(id) {
   }
   return null;
 }
-const faceIn = (id, n) => { const u = personPhoto(id); return u ? `<img class="face-img" src="${esc(u)}" alt="">` : initial(n); };
+// 12-24 8:01 PM (Ethan): no photo or emoji = an empty space, no initial
+const faceIn = (id, n) => { const u = personPhoto(id); return u ? `<img class="face-img" src="${esc(u)}" alt="">` : '<i class="face-none"></i>'; };
 const num = (v) => Math.round(Number(v) || 0).toLocaleString('en-US');
 const LAUREL_SIDE = '<ellipse cx="23.1" cy="38.8" rx="2.8" ry="5.6" transform="rotate(148 23.1 38.8)"/><ellipse cx="16.4" cy="32.9" rx="2.8" ry="5.6" transform="rotate(175 16.4 32.9)"/><ellipse cx="13.2" cy="24.6" rx="2.8" ry="5.6" transform="rotate(202 13.2 24.6)"/><ellipse cx="14.0" cy="15.8" rx="2.8" ry="5.6" transform="rotate(229 14.0 15.8)"/><ellipse cx="18.8" cy="8.3" rx="2.8" ry="5.6" transform="rotate(256 18.8 8.3)"/><path d="M25 39.5A17.5 17.5 0 0 1 20.5 9" fill="none" stroke="currentColor" stroke-width="1.4"/>';
 // The place wreath (the app's laurel.leading and laurel.trailing, drawn for the web).
@@ -607,7 +608,7 @@ function chatBlock(c) {
     const ratio = w > 0 && h > 0 ? Math.min(Math.max(w / h, 0.4), 2.5) : 1;
     const reacts = REACTION_ORDER.filter((r) => (l.reactions || {})[r] > 0).map((r) => `<button type="button" class="st-r${l.my_reaction === r ? ' on' : ''}" data-act="chat-react" data-ch="${esc(c.id)}" data-msg="${esc(l.id)}" data-r="${r}" aria-label="${r}">${REACTIONS[r]} ${l.reactions[r]}</button>`).join('');
     const picking = k.picker === l.id;
-    return `<div class="st-msg${mine ? ' mine' : ''}"><div class="st-meta">${esc(mine ? 'You' : l.name || 'Someone')} · ${esc(chatTime(l.created_at))}</div>
+    return `<div class="st-msg${mine ? ' mine' : ''}"><div class="st-meta"><span class="face st-face">${faceIn(l.user_id || (mine ? me : null), mine ? 'You' : l.name || '?')}</span>${esc(mine ? 'You' : l.name || 'Someone')} · ${esc(chatTime(l.created_at))}</div>
       ${l.kind === 'media' ? `<div class="st-media" style="aspect-ratio:${ratio}">${murl ? `<a href="${esc(murl)}" target="_blank" rel="noopener"><img src="${esc(murl)}" alt="${l.media && l.media.type === 'gif' ? 'GIF' : 'Photo'} from ${esc(mine ? 'you' : l.name || 'someone')}" loading="lazy"></a>` : murl === '' ? `<span>${l.media && l.media.type === 'gif' ? 'GIF' : 'Photo'} couldn't load</span>` : ''}</div>` : `<div class="st-bubble${l.kind === 'jab' ? ' jab' : ''}">${esc(body)}</div>`}
       <div class="st-reacts">${reacts}${sum.open ? `<button type="button" class="st-add" data-act="chat-pick" data-ch="${esc(c.id)}" data-msg="${esc(l.id)}" aria-label="React">${picking ? '×' : '+'}</button>` : ''}</div>
       ${picking ? `<div class="st-picker">${(sum.reaction_keys && sum.reaction_keys.length ? REACTION_ORDER.filter((r) => sum.reaction_keys.includes(r)) : REACTION_ORDER).map((r) => `<button type="button" class="st-pick${l.my_reaction === r ? ' on' : ''}" data-act="chat-react" data-ch="${esc(c.id)}" data-msg="${esc(l.id)}" data-r="${r}" aria-label="${r}">${REACTIONS[r]}</button>`).join('')}</div>` : ''}</div>`;
@@ -674,7 +675,7 @@ function daysBlock(c) {
   const label = (u, i) => (firsts[i] !== 'You' && firsts.filter((x) => x === firsts[i]).length > 1 && conn(u).last_name ? `${firsts[i]} ${String(conn(u).last_name).charAt(0)}.` : firsts[i]);
   const rows = people.map((u, i) => {
     const nm = label(u, i), r0 = stOf.get(u) || {};
-    const lead = `<th scope="row"><span class="dd-name"><span class="dd-place">${r0.place ? (r0.place <= 3 ? ['🥇', '🥈', '🥉'][r0.place - 1] : `<small>${ord(r0.place)}</small>`) : ''}</span><span class="face">${initial(nm)}</span>${esc(nm)}</span></th>`;
+    const lead = `<th scope="row"><span class="dd-name"><span class="dd-place">${r0.place ? (r0.place <= 3 ? ['🥇', '🥈', '🥉'][r0.place - 1] : `<small>${ord(r0.place)}</small>`) : ''}</span><span class="face">${faceIn(u, nm)}</span>${esc(nm)}</span></th>`;
     const tot = `<td class="dd-total">${r0.total != null ? fmtV(Number(r0.total) || 0) : ''}</td>`;
     if (!d.rows.some((r) => r.user_id === u)) return `<tr class="${u === me ? 'mine' : ''}">${lead}${tot}<td class="dd-private" colspan="${n}">Not shared</td></tr>`;
     return `<tr class="${u === me ? 'mine' : ''}">${lead}${tot}${dates.map((dt, k) => cell(byKey.get(`${u}|${dt}`), dt, k)).join('')}</tr>`;
@@ -1550,7 +1551,7 @@ function hubSamplePage(c) {
   const friends = rows.filter((r) => r.friend || r.you), myFr = friends.indexOf(mine) + 1, hasFr = friends.length > 1;
   const days = Math.max(1, parseInt((/Day (\d+)/.exec(c.who + ' ' + (c.left || '')) || [])[1], 10) || 21);
   const pod = (r, h) => r ? `<button type="button" class="hs-pod hs-pod-${r.place}${r.you ? ' mine' : ''}" data-act="hs-open" data-v="${r.place}">
-      ${place(r.place)}<span class="adv-face hs-face">${r.you && S.photo ? `<img class="face-img" src="${esc(S.photo)}" alt="">` : initial(r.name)}</span><b>${esc(r.name)}</b><span>${num(r.total)} ${u}</span><i style="height:${h}px"></i></button>` : '';
+      ${place(r.place)}<span class="adv-face hs-face">${r.you && S.photo ? `<img class="face-img" src="${esc(S.photo)}" alt="">` : '<i class="face-none"></i>'}</span><b>${esc(r.name)}</b><span>${num(r.total)} ${u}</span><i style="height:${h}px"></i></button>` : '';
   const mi = rows.indexOf(mine), ahead = mi > 0 ? rows[mi - 1] : null, behind = mi >= 0 ? rows[mi + 1] : null, gapRow = false;
   const you = mine ? `<div class="hs-you"><div class="hs-you-place"><small>Your place</small><b>${mine.place}<sup>${hsOrd(mine.place)}</sup></b><small>of ${num(b.count)}</small></div>
       <div class="hs-you-facts">${ahead ? (gapRow ? `<div><b>${num(ahead.total - mine.total)} ${u}</b> to reach ${ahead.place}${hsOrd(ahead.place)} place</div>` : `<div><b>${num(ahead.total - mine.total)} ${u}</b> to pass ${esc(ahead.name)}</div>`) : '<div><b>You lead</b></div>'}
@@ -1567,7 +1568,7 @@ function hubSamplePage(c) {
   const row = (r) => {
     const open = S.hsOpen === r.place, pct = Math.max(3, Math.round((r.total / lead.total) * 100));
     return `<div class="hs-row${r.you ? ' mine' : ''}${open ? ' open' : ''}" id="hs-${r.place}" data-act="hs-open" data-v="${r.place}" role="button" tabindex="0">
-      <div class="hs-place">${place(view === 'friends' ? friends.indexOf(r) + 1 : r.place)}</div><span class="adv-face hs-face">${r.you && S.photo ? `<img class="face-img" src="${esc(S.photo)}" alt="">` : initial(r.name)}</span>
+      <div class="hs-place">${place(view === 'friends' ? friends.indexOf(r) + 1 : r.place)}</div><span class="adv-face hs-face">${r.you && S.photo ? `<img class="face-img" src="${esc(S.photo)}" alt="">` : '<i class="face-none"></i>'}</span>
       <div class="hs-mid"><div class="hs-line"><b>${esc(r.name)}${view === 'friends' ? `<small class="hs-overall">${num(r.place)}${hsOrd(r.place)} overall</small>` : r.friend ? '<small class="hs-overall">Friend</small>' : ''}</b><span class="hs-amt">${num(r.total)} ${u}</span></div>
         <div class="track hs-track"><span style="width:${pct}%"></span></div></div>
       ${open ? `<div class="hs-more"><div><small>A day</small><b>${num(Math.round(r.total / days))}</b></div><div><small>Behind the leader</small><b>${r === lead ? 'Leader' : num(lead.total - r.total)}</b></div>
@@ -2030,7 +2031,7 @@ function adventuresPage(embed) {
   const face = (m) => m.me && S.photo ? `<span class="adv-face"><img src="${esc(S.photo)}" alt=""></span>`
     : m.avatar_url || m.photo_url ? `<span class="adv-face"><img src="${esc(m.avatar_url || m.photo_url)}" alt=""></span>`
     : m.user_id && personPhoto(m.user_id) ? `<span class="adv-face"><img src="${esc(personPhoto(m.user_id))}" alt=""></span>`
-    : `<span class="adv-face">${initial(m.me ? 'You' : m.name || '?')}</span>`;
+    : `<span class="adv-face"><i class="face-none"></i></span>`;
   const row = (r, many) => {
     const t = r.template, target = Number(t.target) || 0, total = Math.min(Number(r.total) || 0, target || Infinity), pct = advPct(r);
     const ppl = (r.members || []).filter((m) => m && m.name);
@@ -2161,7 +2162,7 @@ function cnFace(p) {
   const k = cnS(), path = p.avatar_path;
   if (path && !(path in k.photos) && API.myPhotoUrl) { k.photos[path] = null; API.myPhotoUrl(path).then((u) => { if (u) { k.photos[path] = u; render(); } }).catch(() => {}); }
   const u = path && k.photos[path];
-  return `<span class="face cn-face">${u ? `<img src="${esc(u)}" alt="">` : esc((p.first_name || 'S').slice(0, 1).toUpperCase())}</span>`;
+  return `<span class="face cn-face">${u ? `<img src="${esc(u)}" alt="">` : '<i class="face-none"></i>'}</span>`;
 }
 async function cnReload() {
   try { const o = await rpc.connectOverview(); if (o) S.overview = o; } catch { /* keep what's showing */ }
