@@ -776,7 +776,7 @@ let FACTS = null; if (!app) fetch('place-facts.json?v=next1221', { priority: 'lo
 const edge = () => more.classList.toggle('below', more.scrollHeight - more.clientHeight - more.scrollTop > 4); more.onscroll = edge; new ResizeObserver(edge).observe(more);
 const words = t => typeof t === 'string' && t.trim() !== '', factsOf = q => { const x = FACTS?.[R.r.id]?.[q.name], list = Array.isArray(x?.facts) ? x.facts.filter(f => Array.isArray(f) && words(f[0]) && words(f[1])) : []; return { about: words(x?.about) ? x.about : q.about, fact: list.length ? '' : words(x?.fact) ? x.fact : q.fact, list }; };
 function facts(list) { more.lastChild.replaceChildren(...list.flatMap(f => ['dt', 'dd'].map((k, i) => { const e = document.createElement(k); e.textContent = f[i]; return e; }))); more.scrollTop = 0; requestAnimationFrame(edge); }
-function card(q, m, now) { const f = factsOf(q); facts(f.list); const got = total >= m, el = k => stop.querySelector(k); menu(false); openCredits(false); cardArt(el('img'), q.art); el('b').textContent = q.name; el('span').textContent = q.place || ''; el('em').textContent = q.extra ? '' : (m > 0 ? `${miles(m)} along the route · ` : '') + (now ? 'You made it!' : got ? 'Reached' : `${miles(m - total)} to go`); el('p').textContent = [f.about, f.fact].filter(Boolean).join(' '); el('p').hidden = !f.about; if (!app) el('em').textContent = el('em').textContent.split(' · ').map(t => t.replace(/ /g, '\u00a0')).join('\u00a0· '); /* a second line starts after the dot */ stop.hidden = !!app; app?.({ card: { name: q.name, place: q.place || '', art: q.art || '', state: el('em').textContent, about: el('p').textContent } }); }
+function card(q, m, now) { stop.classList.remove('low'); const f = factsOf(q); facts(f.list); const got = total >= m, el = k => stop.querySelector(k); menu(false); openCredits(false); cardArt(el('img'), q.art); el('b').textContent = q.name; el('span').textContent = q.place || ''; el('em').textContent = q.extra ? '' : (m > 0 ? `${miles(m)} along the route · ` : '') + (now ? 'You made it!' : got ? 'Reached' : `${miles(m - total)} to go`); el('p').textContent = [f.about, f.fact].filter(Boolean).join(' '); el('p').hidden = !f.about; if (!app) el('em').textContent = el('em').textContent.split(' · ').map(t => t.replace(/ /g, '\u00a0')).join('\u00a0· '); /* a second line starts after the dot */ stop.hidden = !!app; app?.({ card: { name: q.name, place: q.place || '', art: q.art || '', state: el('em').textContent, about: el('p').textContent } }); }
 function traveler() { const t = { walker: 'On foot', cyclist: 'On the bike', sailboat: 'On the water' }[how]; menu(false); app?.({ card: { name: t, place: `${miles(total)} along ${R.r.name}`, art: 'side-' + how, state: $('#next').textContent, about: '' } }); if (!app) { card({ name: t, art: 'side-' + how, place: `${miles(total)} along ${R.r.name}` }, 0); stop.querySelector('em').textContent = $('#next').textContent; } }
 new C.ScreenSpaceEventHandler(s.canvas).setInputAction(e => {
   let best = 26, hit = -1; const eye = new C.EllipsoidalOccluder(C.Ellipsoid.WGS84, cam.positionWC);
@@ -802,3 +802,14 @@ const t = window.G.warmed ? 0 : await settled(); document.body.dataset.ready = t
 };
 // The test page (and the test apps) start at once; a members-only page sets GLOBE_WAIT and calls startGlobe() itself.
 if (!window.GLOBE_WAIT && !new URLSearchParams(location.search).has('wait')) window.startGlobe();
+
+// 12-24 (Ethan): the place card can drop out of the way. The chevron (or a swipe down) shrinks it to a slim bar with the
+// place's name, so the place can be looked around; a tap on the bar, the chevron again or a swipe up brings it back. Done still leaves.
+(() => { const st = $('#stop'); if (!st) return; const fold = document.createElement('button'); fold.type = 'button'; fold.className = 'fold'; fold.setAttribute('aria-label', 'Lower the card');
+  fold.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  st.append(fold); const set = low => { st.classList.toggle('low', low); fold.setAttribute('aria-label', low ? 'Raise the card' : 'Lower the card'); try { place(); } catch (e) {} };
+  fold.onclick = e => { e.stopPropagation(); set(!st.classList.contains('low')); };
+  st.addEventListener('click', e => { if (st.classList.contains('low') && !e.target.closest('button')) set(false); });
+  let y0 = null; st.addEventListener('pointerdown', e => { if (!e.target.closest('.more')) y0 = e.clientY; });
+  st.addEventListener('pointerup', e => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; if (d > 40) set(true); else if (d < -40) set(false); });
+})();
