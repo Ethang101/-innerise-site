@@ -24,7 +24,7 @@ window.GLOBE_RACE_LOADER = async () => (await import('./race.js?v=sc1223')).load
 </script>
 <script>
 // ---- the three things the website sets
-const GLOBE_DATA = '/globe-files/web/0.15-2026-12-21/';   // where the pictures, 3D and Cesium are served from (same site, members only)
+const GLOBE_DATA = '/globe-files/web/0.17-2026-12-24/';   // where the pictures, 3D and Cesium are served from (same site, members only)
 const GLOBE_BACK = '../' + (location.search.includes('demo') ? '?demo' : '');                                  // where the back arrow goes
 // The person's real Around the World race, or null when they have none. Its fields are in README.md.
 const globeRace = window.GLOBE_RACE_LOADER || (async () => { const r = await fetch('/api/globe-race', { credentials: 'same-origin' }); if (r.status === 404) return null; if (!r.ok) throw new Error('race ' + r.status); return r.json(); });
