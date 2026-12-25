@@ -21,7 +21,7 @@ export const stopState = (stop) => (/,\s*([A-Z]{2})\b/.exec(stop || '') || [])[1
 
 // tone = the studio colour behind the drawn design until photos arrive.
 export const PRODUCTS = [
-  { id: 'sunrise_tee', col: 'apparel', title: 'Sunrise Tee', tag: 'best', tone: '#DCD6CC', options: sized('sunrise_tee', 2800, 300),
+  { id: 'sunrise_tee', col: 'apparel', title: 'Sunrise Tee', tag: 'best', tone: '#DCD6CC', options: sized('sunrise_tee', 3000, 300),
     colors: [['Navy', '#1E2E44'], ['Sand', '#CDBB9C'], ['Bone', '#EEE9DF']],
     blurb: 'Heavyweight 100% cotton tee with the InneRISE sunrise.', details: ['6.5 oz ring-spun cotton', 'Relaxed fit', 'Printed in the USA'],
     art: (o) => tee({ title: 'INNERISE', sub: 'THE RISE BEGINS WITHIN', art: 'custom-sun', w: o.w }) },
@@ -90,7 +90,7 @@ export const SERIES = [
 ];
 const COLLECTIBLES = [
   ...AT_STOPS.map(([k, place, st], i) => ({ id: 'at_marker_' + k, col: 'gifts', type: 'collectibles', title: `Trail Marker: ${place}`, tone: '#D9D2C4', series: 'at_markers', seriesNo: i + 1,
-    options: one('at_marker_' + k, '3 in tall', 1600), make: 'print3d', lead: 7,
+    options: one('at_marker_' + k, '3 in tall', 2400), make: 'print3d', lead: 7,
     blurb: `A miniature Appalachian Trail marker for ${place}, ${st.charAt(0) + st.slice(1).toLowerCase()}. Piece ${i + 1} of 6.`,
     details: ['Multicolor 3D print', '3 in tall', 'Fits the AT Marker Display Stand'], art: (o) => marker({ place, sub: st, w: o.w }) })),
   { id: 'at_marker_stand', col: 'gifts', type: 'collectibles', title: 'AT Marker Display Stand', tone: '#D9D2C4', series: 'at_markers', options: one('at_marker_stand', 'Holds 6 markers', 3800), make: 'print3d', lead: 7,
@@ -99,13 +99,39 @@ const COLLECTIBLES = [
   { id: 'at_marker_set', col: 'gifts', type: 'collectibles', title: 'AT Markers: Complete Set with Stand', tag: 'new', tone: '#D9D2C4', series: 'at_markers', options: one('at_marker_set', '6 markers + stand', 10900), make: 'print3d', lead: 10,
     blurb: 'All six trail markers and the display stand, together.', details: ['6 multicolor 3D-printed markers', 'Display stand', 'Gift box'],
     art: (o) => marker({ place: 'Complete Set', sub: 'GEORGIA TO MAINE', w: o.w }) },
-  { id: 'goat_figure', col: 'emoji', type: 'collectibles', title: 'G.O.A.T. Figure', tag: 'new', tone: '#D6D9DC', options: one('goat_figure', '4 in', 2400), make: 'print3d', lead: 7,
+  { id: 'goat_figure', col: 'emoji', type: 'collectibles', title: 'G.O.A.T. Figure', tag: 'new', tone: '#D6D9DC', options: one('goat_figure', '4 in', 6800), make: 'print3d', lead: 7,
     blurb: 'The InneRISE goat, crown and all, as a multicolor 3D-printed figure.', details: ['Multicolor 3D print', '4 in tall', 'Original InneRISE character'],
     art: (o) => miniature({ art: 'reaction-goat', title: 'G.O.A.T.', w: o.w }) },
   { id: 'everest_topo', col: 'summit', type: 'collectibles', title: 'Mount Everest Topographic Model', tone: '#C8D0D6', options: [{ sku: 'everest_topo_6', label: '6 in', price_cents: 5900 }, { sku: 'everest_topo_10', label: '10 in', price_cents: 8900 }], make: 'print3d', lead: 10,
     blurb: 'Everest and its ridges in raised relief, printed from real elevation data.', details: ['Multicolor 3D print', 'Snow line and glaciers in white', 'Walnut-finish base'],
     art: (o) => miniature({ art: 'mountain-everest', title: 'MOUNT EVEREST', w: o.w }) },
 ];
+
+
+// Items in Ethan's approved store picture (12-25 20:18Z) that weren't in the catalog: everything on the wall can be bought.
+// Prices are placeholders until Ethan sets them; the server sets the real price at checkout.
+const WALL_ITEMS = [
+  ['summit_crystals', 'summit', 'gifts', 'Mountain Mineral Specimens', 4900, 'stock', 2, 'Amethyst and quartz specimens, the kind you find on a summit shelf.', ['Natural specimens, each one different', 'About 3 in', 'Gift box']],
+  ['trail_lantern', 'adventures', 'gifts', 'Trailhead Lantern', 4600, 'supplier', 6, 'A small brass camp lantern with a warm LED flame.', ['Brass finish', 'Rechargeable LED', '7 in tall']],
+  ['route66_cap', 'adventures', 'apparel', 'Route 66 Trucker Cap', 2800, 'pod', 6, 'A black trucker cap with the Route 66 shield.', ['Mesh back, snap closure', 'Embroidered shield', 'One size']],
+  ['route66_mug', 'adventures', 'drinkware', 'Route 66 Mug', 1800, 'pod', 6, 'White stoneware with the Route 66 shield.', ['15 oz stoneware', 'Dishwasher safe']],
+  ['route66_sign', 'adventures', 'collectibles', 'Route 66 Shield Sign', 2400, 'print3d', 7, 'A 3D-printed Route 66 highway shield for the wall or shelf.', ['Multicolor 3D print', '8 in tall', 'Wall hanger and stand']],
+  ['world_globe', 'gifts', 'gifts', 'Desk Globe', 6800, 'supplier', 6, 'An antique-style desk globe on a brass stand.', ['8 in globe', 'Brass meridian and stand']],
+  ['eiffel_mini', 'gifts', 'collectibles', 'Eiffel Tower Miniature', 3600, 'print3d', 7, 'A detailed 3D-printed Eiffel Tower in antique brass.', ['Multicolor 3D print', '6 in tall']],
+  ['moai_mini', 'gifts', 'collectibles', 'Moai Miniature', 4500, 'print3d', 7, 'A stone-look 3D-printed Moai from Rapa Nui.', ['Stone-finish 3D print', '6 in tall']],
+  ['brass_compass', 'gifts', 'gifts', 'Brass Explorer Compass', 3800, 'supplier', 6, 'A solid brass pocket compass with a hinged lid.', ['Solid brass', '2.5 in', 'Gift box']],
+  ['world_postcards', 'gifts', 'art', 'Around the World Postcards', 1200, 'pod', 5, 'Ten postcards of famous places from the InneRISE globe.', ['10 postcards', '4 x 6 in, matte']],
+  ['sunrise_cap', 'apparel', 'apparel', 'Sunrise Cap', 2800, 'pod', 6, 'A navy structured cap with the InneRISE sunrise.', ['Structured six-panel', 'Embroidered sunrise', 'Adjustable strap']],
+  ['flame_trophy', 'gifts', 'collectibles', 'Flame Trophy', 3900, 'print3d', 8, 'A multicolor 3D-printed flame on a stone base, for the one who never quits.', ['Multicolor 3D print', '7 in tall', 'Blank plate for a name']],
+  ['hiker_sign', 'adventures', 'collectibles', 'Hiker Crossing Sign', 2800, 'print3d', 7, 'A miniature yellow hiker-crossing trail sign on a post.', ['Multicolor 3D print', '5 in tall']],
+  ['innerise_tumbler', 'drinkware', 'drinkware', 'InneRISE Steel Tumbler', 3600, 'pod', 6, 'A black insulated steel tumbler with the InneRISE mountain mark.', ['20 oz, double-wall steel', 'Keeps cold 24 h, hot 8 h', 'Slide lid']],
+  ['innerise_hoodie', 'apparel', 'apparel', 'InneRISE Hoodie', 6200, 'pod', 7, 'An olive midweight hoodie with the InneRISE mountain and "The rise begins within".', ['Midweight fleece', 'Kangaroo pocket', 'Relaxed fit']],
+  ['everest_patch', 'summit', 'patches', 'Mount Everest Patch', 1200, 'stock', 2, 'An embroidered Everest shield patch.', ['3 in embroidered patch', 'Iron-on backing']],
+  ['at_patch', 'adventures', 'patches', 'Appalachian Trail Patch', 1200, 'stock', 2, 'An embroidered Appalachian Trail shield patch.', ['3 in embroidered patch', 'Iron-on backing']],
+  ['world_patch', 'gifts', 'patches', 'Around the World Patch', 1200, 'stock', 2, 'An embroidered round globe patch.', ['3 in embroidered patch', 'Iron-on backing']],
+  ['mountain_mug', 'drinkware', 'drinkware', 'Mountain Camp Mug', 1800, 'pod', 6, 'White enamel-look mug with a pine and mountain line.', ['15 oz', 'Dishwasher safe']],
+].map(([id, col, type, title, price, make, lead, blurb, details]) => ({ id, col, type, title, tone: '#E4DED3', options: one(id, 'One', price), make, lead, blurb, details,
+  art: (o) => miniature({ art: 'mountain-everest', title: title.toUpperCase(), w: o.w }) }));
 
 // Personalized editions: the same pieces with the member's own name, date and achievement. Only in My Achievements.
 export const EDITIONS = [
@@ -138,5 +164,5 @@ export const DEMO_TROPHIES = [
 export const money = (c) => '$' + (c / 100).toFixed(c % 100 ? 2 : 0);
 export { fmtDate };
 
-PRODUCTS.push(...COLLECTIBLES);
+PRODUCTS.push(...COLLECTIBLES, ...WALL_ITEMS);
 for (const p of PRODUCTS) { if (!p.make) { const m = MAKE_OF[p.id] || ['pod', 7]; p.make = m[0]; p.lead = m[1]; } p.avail ||= p.make === 'stock' ? 'in_stock' : 'made_to_order'; }

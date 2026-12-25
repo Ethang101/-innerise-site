@@ -7,6 +7,7 @@
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
 import * as API from './mk-api.js?v=mk1225c';
 import { LOCK } from './art.js?v=mk1225c';
+import { COLLECTION_WALL, PHONE_WALLS } from './store-theme.js?v=mk1225c';
 import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1225c';
 import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225c';
 
@@ -35,9 +36,10 @@ function renderWall(w, gridHref) {
   return `<section class="wall" style="aspect-ratio:${w.ratio}">
     <img class="bg" src="${w.bg}${V}" alt="" onerror="this.onerror=null;${w.standin ? `this.src='${w.standin}${V}';this.parentNode.classList.add('standin')` : `this.parentNode.classList.add('nowall')`}">
     ${(w.season || []).filter(inSeason).map((t) => `<img class="season" style="${pos(t.at)}" src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`).join('')}
-    ${w.items.map((t) => `<a class="spot" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}"><img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()"><span class="ptag">${esc(label(t))}</span></a>`).join('')}
+    ${w.items.map((t) => `<a class="spot" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}"><img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()"><span class="ptag">${esc(label(t))}</span>${t.product && P(t.product) ? `<span class="shelftag">${money(minPrice(P(t.product))).replace('.00', '')}</span>` : ''}</a>`).join('')}
+    ${(w.banners || []).map((t) => `<a class="sign banner" style="${pos(t.at)}" href="${link(t.href)}" aria-label="${esc(t.label)}"><span>${esc(t.label)}</span></a>`).join('')}
     ${(w.signs || []).map((t) => `<a class="sign" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(storeName(t.go))}"><span>${esc(storeName(t.go))}</span></a>`).join('')}
-    <a class="viewswitch" href="${gridHref}">Grid view</a></section>`;
+    ${gridHref ? `<a class="viewswitch" href="${gridHref}">Grid view</a>` : ''}</section>`;
 }
 const dimg = (d) => `<img src="${IMG}store/display-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/display-${d.id}.webp${V}';this.onerror=function(){this.remove()}">`;
 const colName = (c) => (COLLECTIONS.find((x) => x[0] === c) || [, ''])[1];
@@ -51,7 +53,7 @@ const IMG = 'images/', V = '?v=mk1225c';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
-const tile = (tone, svg, cls = 'im', slot = '', extra = '') => `<div class="${cls}" style="background:${tone}"><div class="art">${uniq(svg)}</div>${slot ? `<img src="${IMG}${slot}.webp${V}" alt="" loading="lazy" decoding="async" onload="this.parentNode.classList.add('has-photo')" onerror="this.remove()">` : ''}${extra}</div>`;
+const tile = (tone, svg, cls = 'im', slot = '', extra = '') => `<div class="${cls}" style="background:${tone}"><div class="art">${uniq(svg)}</div>${slot ? `<img src="${IMG}${slot}.webp${V}" alt="" loading="lazy" decoding="async" onload="this.parentNode.classList.add('has-photo')" onerror="${/-1$/.test(slot) ? `this.onerror=function(){this.remove()};this.classList.add('standin');this.src='${IMG}standin/${slot.split('-')[0]}-1.webp${V}'` : 'this.remove()'}">` : ''}${extra}</div>`;
 // Personalized editions: the name and date are printed by the page on top of the photo, so they are always spelled right.
 const engrave = (e, name, date) => e.engrave ? `<div class="engrave" style="left:${e.engrave.x}%;top:${e.engrave.y}%;width:${e.engrave.w}%;color:${e.engrave.color}"><b>${esc(name || 'Your name')}</b><span>${esc(date ? (e.engrave.prefix || '') + fmtDate(date) : '')}</span></div>` : '';
 const backRow = () => from ? `<div class="wrapx backapp"><a href="innerise://" aria-label="Back to the InneRISE app"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15202B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>Back to ${FROM[from]} in the InneRISE app</div>` : '';
@@ -76,17 +78,12 @@ const views = {
       <a class="textlink" href="${deptHref(d)}">${shopLabel(d)}</a></div>`; }).join('')}
       <a class="btn full" href="${link('?c=all')}">Shop all products</a></section>`;
     const tileRow = (list, cls) => `<div class="storerow ${cls}">${list.map((d) => `<a href="${deptHref(d)}"><div class="im">${(() => { const f = P(d.featured[0]); return f ? `<div class="art">${uniq(f.art({ w: 120 }))}</div>` : `<div class="art soon">Coming soon</div>`; })()}<img src="${IMG}store/tile-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/tile-${d.id}.webp${V}';this.onerror=function(){this.remove()}"></div><span>${esc(d.name)}</span>${d.status === 'coming' && P(d.featured[0]) ? '<small>Coming soon</small>' : ''}</a>`).join('')}</div>`;
-    const fresh = PRODUCTS.filter((p) => p.tag === 'new');
-    return `${backRow()}${renderWall(WALL, link('?c=all'))}${displays}
-    <section class="shopwall home" style="${WOOD()}"><div class="wallinner">
-      <div class="plank main"><span>Departments</span></div>
-      <div class="destsigns depts">${DEPARTMENTS.map((d) => `<a class="plank small" href="${deptHref(d)}"><span>${esc(d.name)}</span>${d.status === 'coming' ? '<small>Coming soon</small>' : ''}</a>`).join('')}</div>
-      <div class="plank main"><span>Best sellers</span></div>${shelves(best)}
-      <div class="plank main"><span>New arrivals</span></div>${shelves(fresh)}
-      <div class="plank main"><span>Featured: ${esc(feat.title)}</span></div>${shelves([feat, P('summit_set'), P('everest_topo'), P('everest_print')].filter(Boolean))}
-      <div class="plank main"><span>Everything in the store</span></div>${shelves(PRODUCTS)}
-      <a class="viewswitch" href="${link('?c=all')}">Grid view</a>
-    </div></section>`;
+    const tiles = `<section class="tilerow-wall" style="${WOOD()}"><div class="tilerow">${main.map((d) => `<a href="${deptHref(d)}"><img src="${IMG}store/tile-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/${d.standins?.tile || 'tile-' + d.id}.webp${V}'"><span>${esc(d.name)} ›</span></a>`).join('')}</div></section>`;
+    const phoneWalls = `<section class="phonewalls" id="collections-phone" style="${WOOD()}"><div class="plank main"><span>Discover Our Collections</span></div>
+      <div class="cabinets">${PHONE_WALLS.filter((w) => !w.id.startsWith('new')).map((w) => `<div class="cab">${renderWall(w, '')}<a class="cabname" href="${deptHref(D(w.id))}">${esc(storeName(w.id))} ›</a></div>`).join('')}</div>
+      <div class="plank main"><span>New Arrivals</span></div>${PHONE_WALLS.filter((w) => w.id.startsWith('new')).map((w) => renderWall(w, '')).join('')}
+      <a class="viewswitch" href="${link('?c=all')}">Grid view</a></section>`;
+    return `${backRow()}${renderWall(WALL, link('?c=all'))}${displays}${tiles}<div class="themewall" id="collections">${renderWall(COLLECTION_WALL, link('?c=all'))}</div>${phoneWalls}`;
   },
 
   store() {
@@ -111,6 +108,7 @@ const views = {
   collection() {
     const type = q.get('type') || (TYPE_NAMES.some((t) => t[0] === q.get('c')) ? q.get('c') : ''), term = (q.get('q') || '').trim().toLowerCase(), sort = q.get('sort') || '';
     let list = PRODUCTS.filter((p) => (!type || typeOf(p) === type) && (!term || (p.title + ' ' + p.blurb + ' ' + colName(p.col)).toLowerCase().includes(term)));
+    if (sort === 'new') list = [...list.filter((p) => p.tag === 'new'), ...list.filter((p) => p.tag !== 'new')];
     if (sort === 'low') list = [...list].sort((x, y) => minPrice(x) - minPrice(y));
     if (sort === 'high') list = [...list].sort((x, y) => minPrice(y) - minPrice(x));
     const u = (o) => { const p = new URLSearchParams({ c: 'all' }); const v = { type, q: q.get('q') || '', sort, ...o }; for (const k in v) if (v[k]) p.set(k, v[k]); return link('?' + p.toString()); };
@@ -186,7 +184,7 @@ const views = {
 const PER = () => (matchMedia('(max-width: 820px)').matches ? 2 : 4);
 const chunk = (l, n) => { const r = []; for (let k = 0; k < l.length; k += n) r.push(l.slice(k, k + n)); return r; };
 const piece = (p) => `<a class="piece" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ' · ' + minPriceLabel(p))}">
-  <div class="pic"><div class="art">${uniq(p.art({ w: 220 }))}</div><img src="${IMG}store/items/${p.id}.webp${V}" alt="" onerror="this.remove()" onload="this.parentNode.classList.add('has-photo')"></div>
+  <div class="pic"><div class="art">${uniq(p.art({ w: 220 }))}</div><img src="${IMG}store/items/${p.id}.webp${V}" alt="" onerror="this.onerror=function(){this.remove()};this.src='${IMG}standin/${p.id}-1.webp${V}'" onload="this.parentNode.classList.add('has-photo')"></div>
   <span class="ptag">${esc(p.title)} · ${minPriceLabel(p)}</span></a>`;
 const shelves = (list) => chunk(list, PER()).map((r) => `<div class="shelfrow" style="--n:${PER()}">${r.map(piece).join('')}</div>`).join('');
 const WOOD = () => `--wood:url(${IMG}store/standin/wall-wood.webp${V});--shelf:url(${IMG}store/standin/shelf.png${V})`;
@@ -210,7 +208,7 @@ function shopnav(active) {
   const n = API.bag.get().reduce((a, l) => a + l.qty, 0);
   const items = [['all', 'Shop all', '?c=all'], ['apparel', 'Apparel', '?c=all&type=apparel'], ['drinkware', 'Drinkware', '?c=all&type=drinkware'], ['patches', 'Patches', '?c=all&type=patches'], ['stores', 'Collections', './#collections'], ['ach', 'Earned by You', '?v=achievements']];
   return `<nav class="shopnav" aria-label="Shop"><div class="wrapx"><a class="brand" href="${link('./')}">MARKETPLACE</a>
-    <div class="cats">${items.map(([k, nm, h]) => `<a href="${link(h)}" class="${active === k ? 'on' : ''}">${nm}</a>`).join('')}</div>
+    <div class="cats">${items.map(([k, nm, h]) => `<a href="${h.includes('#') ? link('./') + '#collections' : link(h)}" class="${active === k ? 'on' : ''}">${nm}</a>`).join('')}</div>
     <div class="tools"><a href="${link('?c=all&focus=1')}" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></a><a href="${link('?v=orders')}">Orders</a><a href="${link('?v=bag')}">Bag${n ? `<span class="count">${n}</span>` : ''}</a></div></div></nav>`;
 }
 
@@ -251,6 +249,34 @@ function wire(view) {
     });
   }
 }
+
+// Quick view (Ethan 12-25 20:23Z): clicking a product on any wall opens it over the store, with Add to bag.
+function quickView(id) {
+  const p = P(id); if (!p) return false;
+  let dlg = document.getElementById('qv');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'qv'; dlg.className = 'qv'; document.body.appendChild(dlg);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); }
+  const multi = p.options.length > 1; let sku = p.options[multi ? Math.min(1, p.options.length - 1) : 0].sku, n = 1;
+  dlg.innerHTML = `<div class="qvbox"><button class="qvx" type="button" aria-label="Close">✕</button>
+    ${tile(p.tone, p.art({ w: 360 }), 'im qvimg', mainSlot(p))}
+    <div class="qvcopy"><h2>${esc(p.title)}</h2><div class="price" id="qvprice">${money(p.options.find((o) => o.sku === sku).price_cents)}</div><p>${esc(p.blurb)}</p>
+      ${multi ? `<div class="choices">${p.options.map((o) => `<button type="button" class="${o.sku === sku ? 'on' : ''}" data-qsku="${o.sku}">${esc(o.label)}</button>`).join('')}</div>` : ''}
+      <div class="qty"><button type="button" data-q="-1" aria-label="One fewer">−</button><span id="qvn">1</span><button type="button" data-q="1" aria-label="One more">+</button></div>
+      <button class="btn full" type="button" id="qvadd">Add to bag</button>
+      <p class="note" id="qvmsg" aria-live="polite">${p.avail === 'in_stock' ? 'In stock' : 'Made to order'} · ships in about ${p.lead} days</p>
+      <div class="qvlinks"><button type="button" class="textlink qvclose">Continue shopping</button><a class="textlink" href="${link('?item=' + p.id)}">Full details</a></div></div></div>`;
+  dlg.querySelector('.qvx').onclick = dlg.querySelector('.qvclose').onclick = () => dlg.close();
+  dlg.querySelectorAll('[data-qsku]').forEach((b) => b.onclick = () => { sku = b.dataset.qsku; dlg.querySelectorAll('[data-qsku]').forEach((x) => x.classList.toggle('on', x === b)); dlg.querySelector('#qvprice').textContent = money(p.options.find((o) => o.sku === sku).price_cents); });
+  dlg.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => { n = Math.max(1, Math.min(20, n + Number(b.dataset.q))); dlg.querySelector('#qvn').textContent = n; });
+  dlg.querySelector('#qvadd').onclick = () => { API.bag.add({ sku, qty: n, personalization: p.colors ? { color: p.colors[0][0] } : {} });
+    dlg.querySelector('#qvmsg').innerHTML = `Added to your bag. <a href="${link('?v=bag')}">View bag</a>`;
+    const c = document.querySelector('.shopnav .tools a[href*="v=bag"]'); if (c) c.innerHTML = 'Bag<span class="count">' + API.bag.get().reduce((s, l) => s + l.qty, 0) + '</span>'; };
+  dlg.showModal(); return true;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a.spot, a.piece'); if (!a || e.metaKey || e.ctrlKey) return;
+  const m = /[?&]item=([a-z0-9_]+)/.exec(a.getAttribute('href') || ''); if (m && quickView(m[1])) e.preventDefault();
+});
 
 let current = 'home';
 async function render(v) {
