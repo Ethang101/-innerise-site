@@ -634,7 +634,7 @@ function challengeDetail(c) {
   if (!c) return `${back}${pageHead('Challenge', '')}<section class="glass card"><p>This Challenge isn't in your list any more.</p></section>`;
   // When results lock (Ethan 12-23 3:13 PM): late syncs count until 7 PM the day after a Challenge ends.
   const fin = '<p class="ch-final">Final results at 7 PM the day after it ends. Make sure your devices sync by then.</p>';
-  return `${back}${pageHead(c.title, leftWords(c))}<div class="ch-detail">${challengeCard(c)}${fin}${daysBlock(c)}</div>`;
+  return `${back}${pageHead(c.title, leftWords(c))}${holidayBanner()}<div class="ch-detail">${challengeCard(c)}${fin}${daysBlock(c)}</div>`;
 }
 function daysBlock(c) {
   const d = S.days[c.id] || { loading: true };
@@ -1956,6 +1956,27 @@ function hubSubNav() {
   const tab = param('ch') ? 'friends' : hubTab(), d = hubData();
   return `<div class="nav-sub">${HUB_TABS.filter(([k]) => k !== 'overview').map(([k, w, pic]) => `<a class="nav-sub-link${k === tab ? ' is-on' : ''}" href="${esc(hubUrl(k))}"${k === tab ? ' aria-current="true"' : ''}>${hubArt(pic, 'nav-sub-art')}<span>${esc(w)}</span>${k !== 'overview' ? `<small>${d.count[k]}</small>` : ''}</a>`).join('')}</div>`;
 }
+// A greeting at the top of Challenges on holidays, by the person's own local date (Ethan 12-24 11:21 PM: "after midnight ... Merry Christmas ... and we got to do that for every holiday")
+function holidayToday(d = new Date()) {
+  const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+  const nth = (mon, wd, n) => { const f = new Date(y, mon - 1, 1).getDay(); return 1 + ((wd - f + 7) % 7) + (n - 1) * 7; };
+  const last = (mon, wd) => { const e = new Date(y, mon, 0); return e.getDate() - ((e.getDay() - wd + 7) % 7); };
+  const easter = (() => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, mm = Math.floor((a + 11 * h + 22 * l) / 451); const mo = Math.floor((h + l - 7 * mm + 114) / 31); return [mo, ((h + l - 7 * mm + 114) % 31) + 1]; })();
+  const list = [
+    [1, 1, 'Happy New Year!', 'couples-x-wrapped-gift'], [2, 14, "Happy Valentine's Day!", null], [3, 17, "Happy St. Patrick's Day!", null],
+    [easter[0], easter[1], 'Happy Easter!', null], [5, nth(5, 0, 2), "Happy Mother's Day!", null], [5, last(5, 1), 'Honoring all who served this Memorial Day', null],
+    [6, nth(6, 0, 3), "Happy Father's Day!", null], [7, 4, 'Happy Fourth of July!', null], [9, nth(9, 1, 1), 'Happy Labor Day!', null],
+    [10, 31, 'Happy Halloween!', null], [11, nth(11, 4, 4), 'Happy Thanksgiving!', null], [12, 24, 'Merry Christmas Eve!', 'couples-x-wrapped-gift'],
+    [12, 25, 'Merry Christmas!', 'couples-x-wrapped-gift'], [12, 31, "Happy New Year's Eve!", null],
+  ];
+  const h = list.find(([mo, dy]) => mo === m && dy === day);
+  return h ? { text: h[2], art: h[3] } : null;
+}
+function holidayBanner() {
+  const h = holidayToday(); if (!h) return '';
+  return `<div class="glass card holiday-hi" role="note">${h.art ? `<img src="../assets/app-art/${esc(h.art)}.webp" alt="" width="56" height="56">` : ''}<b>${esc(h.text)}</b></div>`;
+}
+
 function hubPage() {
   const chId = param('ch');
   if (chId && section() === 'challenges') return challengeDetail(((S.overview || {}).challenges || []).find((c) => String(c.id) === chId));
@@ -1970,6 +1991,7 @@ function hubPage() {
   return `<div class="hub-shell"><header class="page-head hub-head"><div class="page-head-text"><h1 class="page-title">Challenges &amp; Adventures</h1></div>
       <div class="hub-acts"><a class="btn stat-edit${tab === 'find' ? ' is-on' : ''}" href="${esc(hubUrl('find'))}">Find an adventure</a><a class="btn stat-edit${tab === 'create' ? ' is-on' : ''}" href="${esc(hubUrl('create'))}">Create a Challenge</a></div></header>
     ${S.note ? `<p class="form-error" role="alert">${esc(S.note)}</p>` : ''}
+    ${holidayBanner()}
     <div class="hub-body"><div class="hx-mnav" style="--m:3">${HUB_TABS.filter(([k]) => k !== 'overview').map(navBtn('hx-mnav')).join('')}</div>
       <div class="hub-main"><h2 class="hub-h2">${esc(t[1])}</h2>${body}</div></div></div>`;
 }

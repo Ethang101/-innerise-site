@@ -670,3 +670,7 @@ a.mc-day-link:hover { text-decoration: underline; }
 .mc-nm { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .face.nm-face { width: 43px; height: 43px; }
 .face.nm-face:has(> .face-none) { display: none; }
+/* holiday greeting at the top of Challenges (Ethan 12-24 11:21 PM) */
+.holiday-hi { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 18px; margin: 0 0 16px; }
+.holiday-hi img { width: 56px; height: 56px; object-fit: contain; flex: none; background: none; border: 0; }
+.holiday-hi b { font-family: var(--serif); font-size: 24px; font-weight: 700; color: #fff; }
