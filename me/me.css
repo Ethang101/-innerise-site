@@ -666,3 +666,7 @@ a.mc-day-link:hover { text-decoration: underline; }
 .face.st-face { width: 18px; height: 18px; font-size: 10px; flex: none; }
 /* 12-24 8:01 PM (Ethan): people with no photo or emoji keep an empty space so rows line up */
 .face:has(> .face-none), .adv-face:has(> .face-none) { background: none !important; box-shadow: none !important; border: 0 !important; }
+/* Ethan 12-24 7:39 PM: in standings the photo sits right after the name, about 12% bigger; no photo = no gap */
+.mc-nm { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.face.nm-face { width: 43px; height: 43px; }
+.face.nm-face:has(> .face-none) { display: none; }

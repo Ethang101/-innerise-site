@@ -459,8 +459,7 @@ function challengeCard(c) {
       const mine = r.user_id === me;
       const behind = !mine || r.place === 1 ? '' : `<span class="mc-gap">${num(lead.total - r.total)} behind ${esc(nameOf(lead.user_id))}</span>`;
       return `<div class="mc-row${mine ? ' mine' : ''}">${place(r.place)}
-        <span class="face">${faceIn(r.user_id, n)}${r.place === 1 ? CROWN : ''}</span>
-        <span class="mc-name">${esc(n)}${behind}</span><span class="mc-total">${num(r.total)}</span>${section() === 'challenges' ? daySquares(c, r.user_id) : ''}</div>`;
+        <span class="mc-name"><span class="mc-nm">${esc(n)}<span class="face nm-face">${faceIn(r.user_id, n)}${r.place === 1 ? CROWN : ''}</span></span>${behind}</span><span class="mc-total">${num(r.total)}</span>${section() === 'challenges' ? daySquares(c, r.user_id) : ''}</div>`;
     }).join('')}${rows.length > shown.length ? `<a class="mc-more" href="${esc(challengeUrl(c.id))}">See all ${rows.length}</a>` : ''}</div>`;
   } else if (st.loading) {
     board = '<div class="mc-board mc-wait">Loading standings…</div>';
@@ -675,7 +674,7 @@ function daysBlock(c) {
   const label = (u, i) => (firsts[i] !== 'You' && firsts.filter((x) => x === firsts[i]).length > 1 && conn(u).last_name ? `${firsts[i]} ${String(conn(u).last_name).charAt(0)}.` : firsts[i]);
   const rows = people.map((u, i) => {
     const nm = label(u, i), r0 = stOf.get(u) || {};
-    const lead = `<th scope="row"><span class="dd-name"><span class="dd-place">${r0.place ? (r0.place <= 3 ? ['🥇', '🥈', '🥉'][r0.place - 1] : `<small>${ord(r0.place)}</small>`) : ''}</span><span class="face">${faceIn(u, nm)}</span>${esc(nm)}</span></th>`;
+    const lead = `<th scope="row"><span class="dd-name"><span class="dd-place">${r0.place ? (r0.place <= 3 ? ['🥇', '🥈', '🥉'][r0.place - 1] : `<small>${ord(r0.place)}</small>`) : ''}</span>${esc(nm)}<span class="face nm-face">${faceIn(u, nm)}</span></span></th>`;
     const tot = `<td class="dd-total">${r0.total != null ? fmtV(Number(r0.total) || 0) : ''}</td>`;
     if (!d.rows.some((r) => r.user_id === u)) return `<tr class="${u === me ? 'mine' : ''}">${lead}${tot}<td class="dd-private" colspan="${n}">Not shared</td></tr>`;
     return `<tr class="${u === me ? 'mine' : ''}">${lead}${tot}${dates.map((dt, k) => cell(byKey.get(`${u}|${dt}`), dt, k)).join('')}</tr>`;
