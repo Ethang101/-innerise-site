@@ -2830,3 +2830,31 @@ window.addEventListener('innerise:world', () => { if (section() === 'account') r
 // Around the World ZIP box: keep what's typed across redraws, Enter saves.
 document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-zip]') && S.atwZip) S.atwZip.zip = e.target.value; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-zip]')) { e.preventDefault(); atwZipSave(); } });
+
+/* Hold a picture to see it bigger (Ethan 12-25 11:44 AM, look approved 3:06 PM): press and hold any
+   person's photo or emoji for ~1/3 s; it pops up big in the middle, the page dims; let go or tap closes.
+   A quick tap still does what it did. Only what the small face already shows can be enlarged. */
+(() => {
+  let timer = null, shown = null, startX = 0, startY = 0, swallow = false;
+  const close = () => { if (shown) { shown.remove(); shown = null; } };
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  document.addEventListener('pointerdown', (e) => {
+    const img = e.target.closest?.('.face img, .adv-face img');
+    if (!img || !img.currentSrc) return;
+    startX = e.clientX; startY = e.clientY; cancel();
+    timer = setTimeout(() => {
+      timer = null; close(); swallow = true;
+      shown = document.createElement('div');
+      shown.className = 'face-zoom';
+      shown.innerHTML = `<img src="${esc(img.currentSrc)}" alt="">`;
+      shown.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); close(); });
+      document.body.appendChild(shown);
+    }, 350);
+  }, { passive: true });
+  document.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel(); }, { passive: true });
+  const up = () => { cancel(); if (shown) close(); };
+  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  document.addEventListener('click', (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.face img, .adv-face img')) e.preventDefault(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+})();

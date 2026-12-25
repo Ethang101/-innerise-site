@@ -682,3 +682,11 @@ a.mc-day-link:hover { text-decoration: underline; }
 .face.mc-face { width: 46px; height: 46px; flex: 0 0 46px; }
 .face.mc-face:has(> .face-none) { visibility: hidden; }
 .mc-nm .crown { width: 20px; height: 15px; flex: none; transform: rotate(12deg); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+
+/* Hold a picture to see it bigger (12-25) */
+.face img, .adv-face img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.face-zoom { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); animation: fz-in .14s ease-out; }
+.face-zoom img { width: min(72vw, 320px); height: min(72vw, 320px); object-fit: cover; border-radius: 50%; animation: fz-pop .16s ease-out; }
+@keyframes fz-in { from { opacity: 0 } }
+@keyframes fz-pop { from { transform: scale(.4) } }
+@media (prefers-reduced-motion: reduce) { .face-zoom, .face-zoom img { animation: none; } }
