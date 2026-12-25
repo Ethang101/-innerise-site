@@ -467,8 +467,8 @@ function challengeCard(c) {
   const chatOpen = !invited && section() === 'challenges' && S.chat[c.id] && S.chat[c.id].open;
   // on the dashboard a Challenge card opens the full Challenge (Ethan 12-23 12:36 PM)
   const tap = !invited && section() !== 'challenges';
-  return `<article class="mc-card${invited ? ' invited' : ''}${chatOpen ? ' chat-open' : ''}${tap ? ' mc-tap' : ''}" id="ch-${esc(c.id)}"${tap ? ` data-open="${esc(challengeUrl(c.id))}" role="link" tabindex="0" aria-label="Open ${esc(c.title)}"` : ''}>
-    <div class="mc-head">${art(challengeArt(c), 'mc-art')}
+  return `<article class="mc-card${invited ? ' invited' : ''}${chatOpen ? ' chat-open' : ''}${tap ? ' mc-tap' : ''}${isXmas() && !invited ? ' xmas' : ''}" id="ch-${esc(c.id)}"${tap ? ` data-open="${esc(challengeUrl(c.id))}" role="link" tabindex="0" aria-label="Open ${esc(c.title)}"` : ''}>
+    ${isXmas() && !invited ? xmasLights() : ''}<div class="mc-head">${art(challengeArt(c), 'mc-art')}
       <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
         <div class="mc-sub">${esc(how)}</div></div>
       ${invited ? '<span class="tag tag-gold">Invitation</span>' : `<span class="mc-left">${icon('clock')}<span>${esc(leftWords(c))}</span></span>`}</div>
@@ -1972,10 +1972,24 @@ function holidayToday(d = new Date()) {
   const h = list.find(([mo, dy]) => mo === m && dy === day);
   return h ? { text: h[2], art: h[3] } : null;
 }
+// Christmas look (Ethan 12-24 11:35 PM picked "Evergreen garland": bigger lights over the time, blinking colors).
+// Other holidays wait for their own art; the plain gift card was turned down.
+const isXmas = () => { const h = holidayToday(); return !!h && /Christmas/.test(h.text); };
+const XL_COLS = ['r', 'g', 'y', 'b', 'w'];
+function xmasLights(n = 4) {
+  // one wire in shallow swags, bulbs hang from it; each bulb takes its turn changing color
+  const w = 1000, sag = 40, seg = w / n; let d = 'M0 8';
+  for (let i = 0; i < n; i++) d += ` Q${(i + 0.5) * seg} ${8 + sag * 2} ${(i + 1) * seg} 8`;
+  const bulbs = []; for (let i = 0; i < n; i++) for (const t of [0.2, 0.5, 0.8]) {
+    const x = (i + t) * seg, y = 8 + sag * 4 * t * (1 - t);
+    const k = bulbs.length; bulbs.push(`<i class="xb xb-${XL_COLS[k % 5]}" style="left:${(x / w * 100).toFixed(2)}%;top:${(y + 3).toFixed(1)}px;--d:${((k * 0.37) % 3).toFixed(2)}s"></i>`);
+  }
+  return `<div class="xmas-lights" aria-hidden="true"><svg viewBox="0 0 ${w} 40" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#173f24" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>${bulbs.join('')}</div>`;
+}
 function holidayBanner() {
-  return '';   // held: Ethan 12-24 11:24 PM, the gift look is "lame"; a real Merry Christmas banner comes after he picks one
-  const h = holidayToday(); if (!h) return '';
-  return `<div class="glass card holiday-hi" role="note">${h.art ? `<img src="../assets/app-art/${esc(h.art)}.webp" alt="" width="56" height="56">` : ''}<b>${esc(h.text)}</b></div>`;
+  if (!isXmas()) return '';
+  const flakes = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37.3) % 100}%;top:${28 + ((i * 53) % 66)}%;--s:${2 + (i % 3)}px"></i>`).join('');
+  return `<div class="xmas-banner" role="note"><div class="xb-snow" aria-hidden="true">${flakes}</div><img class="xb-garland" src="../assets/holiday/garland.webp" alt="" width="800" height="120"><img class="xb-bow xb-bow-l" src="../assets/holiday/bow.svg" alt=""><img class="xb-bow xb-bow-r" src="../assets/holiday/bow.svg" alt="">${xmasLights(3).replace('xmas-lights', 'xmas-lights xb-on-garland')}<b class="xb-title">Merry Christmas</b></div>`;
 }
 
 function hubPage() {

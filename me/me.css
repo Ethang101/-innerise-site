@@ -671,6 +671,26 @@ a.mc-day-link:hover { text-decoration: underline; }
 .face.nm-face { width: 43px; height: 43px; }
 .face.nm-face:has(> .face-none) { display: none; }
 /* holiday greeting at the top of Challenges (Ethan 12-24 11:21 PM) */
-.holiday-hi { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 18px; margin: 0 0 16px; }
-.holiday-hi img { width: 56px; height: 56px; object-fit: contain; flex: none; background: none; border: 0; }
-.holiday-hi b { font-family: var(--serif); font-size: 24px; font-weight: 700; color: #fff; }
+@font-face { font-family: 'Great Vibes'; src: url('../assets/fonts/GreatVibes.woff2') format('woff2'); font-display: swap; }
+/* Christmas: Evergreen garland banner + lights draped across every Challenge (Ethan 12-24 11:35 PM) */
+.xmas-banner { position: relative; overflow: hidden; border-radius: 26px; margin: 0 0 18px; min-height: 250px; display: flex; align-items: flex-end; justify-content: center; padding: 0 16px 26px;
+  background: radial-gradient(120% 90% at 50% 100%, #2c5a7a 0%, #193a57 45%, #0f2540 100%); box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18); }
+.xb-garland { position: absolute; left: -2%; top: -6px; width: 104%; height: auto; pointer-events: none; }
+.xb-title { position: relative; font-family: 'Great Vibes', var(--serif); font-weight: 400; font-size: clamp(52px, 13vw, 92px); line-height: 1; color: #fff6df;
+  text-shadow: 0 0 18px rgba(255, 214, 140, .55), 0 2px 0 rgba(120, 80, 20, .6); letter-spacing: .5px; white-space: nowrap; }
+.xb-snow i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: .55; }
+.xmas-lights { position: absolute; left: 0; right: 0; top: -14px; height: 110px; pointer-events: none; z-index: 3; }
+.xmas-lights svg { position: absolute; inset: 0 0 auto 0; width: 100%; height: 40px; overflow: visible; }
+.xmas-lights.xb-on-garland { top: 14px; }
+.xb { position: absolute; width: 30px; height: 46px; margin-left: -15px; border-radius: 50% 50% 48% 48% / 42% 42% 58% 58%; background: var(--c);
+  box-shadow: 0 0 16px 5px var(--c), 0 0 40px 12px color-mix(in srgb, var(--c) 45%, transparent); animation: xb-blink 3s var(--d) infinite steps(1); }
+.xb::before { content: ''; position: absolute; left: 8px; top: -10px; width: 14px; height: 12px; border-radius: 2px; background: #3c4a3f; }
+.xb::after { content: ''; position: absolute; left: 7px; top: 8px; width: 7px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.75); }
+.xb-r { --c: #ff3b3b; } .xb-g { --c: #2fd36b; } .xb-y { --c: #ffd23f; } .xb-b { --c: #3fa9ff; } .xb-w { --c: #fff4d6; }
+@keyframes xb-blink { 0% { --c: #ff3b3b; } 20% { --c: #2fd36b; } 40% { --c: #ffd23f; } 60% { --c: #3fa9ff; } 80% { --c: #fff4d6; } }
+@property --c { syntax: '<color>'; inherits: true; initial-value: #ff3b3b; }
+@media (prefers-reduced-motion: reduce) { .xb { animation: none; } }
+.mc-card.xmas { position: relative; overflow: visible; padding-top: 92px; }
+.xb-bow { position: absolute; top: -10px; width: 130px; height: auto; z-index: 4; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+.xb-bow-l { left: -14px; transform: rotate(-12deg); } .xb-bow-r { right: -14px; transform: rotate(12deg); }
+.xmas-lights.xb-on-garland { top: 40px; }
