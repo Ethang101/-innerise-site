@@ -673,14 +673,7 @@ a.mc-day-link:hover { text-decoration: underline; }
 /* holiday greeting at the top of Challenges (Ethan 12-24 11:21 PM) */
 @font-face { font-family: 'Great Vibes'; src: url('../assets/fonts/GreatVibes.woff2') format('woff2'); font-display: swap; }
 /* Christmas: Ethan's own art slots (12-25 12:00 AM); his pictures are shown as they are */
-.xmas-banner { margin: 0 auto 18px; max-width: 600px; }
-.xmas-banner img { display: block; width: 100%; height: auto; }
+.xmas-banner { margin: -6px auto 0; max-width: 520px; pointer-events: none; }
+.xmas-banner img, .xmas-lights img { display: block; width: 100%; height: auto; }
 .mc-card.xmas { position: relative; overflow: visible; }
-.xmas-lights { position: relative; margin: -14px -8px 6px; pointer-events: none; }
-.xmas-lights img { display: block; width: 100%; height: auto; }
-.xl-glow { position: absolute; inset: 0; mix-blend-mode: screen; opacity: .55; pointer-events: none;
-  background: linear-gradient(90deg, transparent 0%, rgba(255,60,60,.6) 10%, transparent 20%, rgba(60,220,110,.6) 30%, transparent 40%, rgba(255,210,60,.6) 50%, transparent 60%, rgba(70,170,255,.6) 70%, transparent 80%, rgba(255,245,220,.6) 90%, transparent 100%);
-  background-size: 200% 100%; -webkit-mask: url(../assets/holiday/christmas-lights.png) center / 100% 100% no-repeat; mask: url(../assets/holiday/christmas-lights.png) center / 100% 100% no-repeat;
-  animation: xl-move 6s linear infinite; }
-@keyframes xl-move { to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .xl-glow { animation: none; } }
+.xmas-lights { position: relative; margin: -4px -6px 4px; pointer-events: none; }

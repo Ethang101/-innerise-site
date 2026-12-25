@@ -468,7 +468,7 @@ function challengeCard(c) {
   // on the dashboard a Challenge card opens the full Challenge (Ethan 12-23 12:36 PM)
   const tap = !invited && section() !== 'challenges';
   return `<article class="mc-card${invited ? ' invited' : ''}${chatOpen ? ' chat-open' : ''}${tap ? ' mc-tap' : ''}${isXmas() && !invited ? ' xmas' : ''}" id="ch-${esc(c.id)}"${tap ? ` data-open="${esc(challengeUrl(c.id))}" role="link" tabindex="0" aria-label="Open ${esc(c.title)}"` : ''}>
-    ${isXmas() && !invited ? xmasLights() : ''}<div class="mc-head">${art(challengeArt(c), 'mc-art')}
+    ${isXmas() && !invited ? holidayBanner() + xmasLights() : ''}<div class="mc-head">${art(challengeArt(c), 'mc-art')}
       <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
         <div class="mc-sub">${esc(how)}</div></div>
       ${invited ? '<span class="tag tag-gold">Invitation</span>' : `<span class="mc-left">${icon('clock')}<span>${esc(leftWords(c))}</span></span>`}</div>
@@ -634,7 +634,7 @@ function challengeDetail(c) {
   if (!c) return `${back}${pageHead('Challenge', '')}<section class="glass card"><p>This Challenge isn't in your list any more.</p></section>`;
   // When results lock (Ethan 12-23 3:13 PM): late syncs count until 7 PM the day after a Challenge ends.
   const fin = '<p class="ch-final">Final results at 7 PM the day after it ends. Make sure your devices sync by then.</p>';
-  return `${back}${pageHead(c.title, leftWords(c))}${holidayBanner()}<div class="ch-detail">${challengeCard(c)}${fin}${daysBlock(c)}</div>`;
+  return `${back}${pageHead(c.title, leftWords(c))}<div class="ch-detail">${challengeCard(c)}${fin}${daysBlock(c)}</div>`;
 }
 function daysBlock(c) {
   const d = S.days[c.id] || { loading: true };
@@ -1974,14 +1974,18 @@ function holidayToday(d = new Date()) {
 }
 // Christmas: slots for Ethan's own art (12-25 12:00 AM), used exactly as he makes it. Nothing shows until both files exist
 // and XMAS_ART is switched on after his yes. Blinking = a moving glow over his lights; his picture itself never changes.
-const XMAS_ART = false;
+const XMAS_ART = true;   // Ethan 12-25 7:36 AM: approved look, his bow, on every Challenge
 const isXmas = () => { const h = holidayToday(); return XMAS_ART && !!h && /Christmas/.test(h.text); };
 function xmasLights() {
-  return `<div class="xmas-lights" aria-hidden="true"><img src="../assets/holiday/christmas-lights.png" alt=""><span class="xl-glow"></span></div>`;
+  return `<div class="xmas-lights" aria-hidden="true">${xmasPic('christmas-lights', '')}</div>`;
 }
 function holidayBanner() {
   if (!isXmas()) return '';
-  return `<div class="xmas-banner" role="note"><img src="../assets/holiday/christmas-banner.png" alt="Merry Christmas"></div>`;
+  return `<div class="xmas-banner" role="note">${xmasPic('christmas-banner', 'Merry Christmas')}</div>`;
+}
+// blinking art (animated WebP from the approved APNG); a still picture when Reduce Motion is on
+function xmasPic(n, alt) {
+  return `<picture><source srcset="../assets/holiday/${n}.png" media="(prefers-reduced-motion: reduce)"><img src="../assets/holiday/${n}.webp?v=x1225" alt="${alt}" decoding="async"></picture>`;
 }
 
 function hubPage() {
@@ -1998,7 +2002,6 @@ function hubPage() {
   return `<div class="hub-shell"><header class="page-head hub-head"><div class="page-head-text"><h1 class="page-title">Challenges &amp; Adventures</h1></div>
       <div class="hub-acts"><a class="btn stat-edit${tab === 'find' ? ' is-on' : ''}" href="${esc(hubUrl('find'))}">Find an adventure</a><a class="btn stat-edit${tab === 'create' ? ' is-on' : ''}" href="${esc(hubUrl('create'))}">Create a Challenge</a></div></header>
     ${S.note ? `<p class="form-error" role="alert">${esc(S.note)}</p>` : ''}
-    ${holidayBanner()}
     <div class="hub-body"><div class="hx-mnav" style="--m:3">${HUB_TABS.filter(([k]) => k !== 'overview').map(navBtn('hx-mnav')).join('')}</div>
       <div class="hub-main"><h2 class="hub-h2">${esc(t[1])}</h2>${body}</div></div></div>`;
 }
