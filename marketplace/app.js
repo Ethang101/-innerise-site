@@ -30,8 +30,8 @@ const pos = (at) => `left:${at.x}%;top:${at.y}%;width:${at.w}%;height:${at.h}%`;
 const inSeason = (s) => { const t = new Date(), md = String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); return s.from <= s.to ? md >= s.from && md <= s.to : md >= s.from || md <= s.to; };
 // One store wall, any department: empty store picture + merchandise pieces + signs + seasonal pieces.
 function renderWall(w, gridHref) {
-  const href = (t) => t.href ? link(t.href) : t.product ? link('?item=' + t.product) : isType(t.go) ? link('?c=all&type=' + t.go) : D(t.go) ? deptHref(D(t.go)) : link('?c=all');
-  const label = (t) => t.label ? t.label : t.product ? `${P(t.product).title} · ${minPriceLabel(P(t.product))}` : isType(t.go) ? TYPE_NAMES.find((x) => x[0] === t.go)[1] : storeName(t.go);
+  const href = (t) => t.product ? link('?item=' + t.product) : isType(t.go) ? link('?c=all&type=' + t.go) : D(t.go) ? deptHref(D(t.go)) : link('?c=all');
+  const label = (t) => t.product ? `${P(t.product).title} · ${minPriceLabel(P(t.product))}` : isType(t.go) ? TYPE_NAMES.find((x) => x[0] === t.go)[1] : storeName(t.go);
   return `<section class="wall" style="aspect-ratio:${w.ratio}">
     <img class="bg" src="${w.bg}${V}" alt="" onerror="this.onerror=null;${w.standin ? `this.src='${w.standin}${V}';this.parentNode.classList.add('standin')` : `this.parentNode.classList.add('nowall')`}">
     ${(w.season || []).filter(inSeason).map((t) => `<img class="season" style="${pos(t.at)}" src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`).join('')}
@@ -39,7 +39,7 @@ function renderWall(w, gridHref) {
     ${(w.signs || []).map((t) => `<a class="sign" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(storeName(t.go))}"><span>${esc(storeName(t.go))}</span></a>`).join('')}
     <a class="viewswitch" href="${gridHref}">Grid view</a></section>`;
 }
-const dimg = (d) => `<img src="${IMG}store/display-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/${d.standins?.display || 'display-' + d.id}.webp${V}';this.onerror=function(){this.remove()}">`;
+const dimg = (d) => `<img src="${IMG}store/display-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/display-${d.id}.webp${V}';this.onerror=function(){this.remove()}">`;
 const colName = (c) => (COLLECTIONS.find((x) => x[0] === c) || [, ''])[1];
 const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const mainSlot = (p) => p.colors ? `${p.id}-${slug(p.colors[0][0])}-1` : p.id + '-1';
@@ -75,7 +75,7 @@ const views = {
       ${ids.length ? `<div class="drow">${ids.map(P).filter(Boolean).map((p) => `<a href="${link('?item=' + p.id)}">${tile(p.tone, p.art({ w: 140 }), 'im', mainSlot(p))}<b>${esc(p.title)}</b><span>${minPriceLabel(p)}</span></a>`).join('')}</div>` : ''}
       <a class="textlink" href="${deptHref(d)}">${shopLabel(d)}</a></div>`; }).join('')}
       <a class="btn full" href="${link('?c=all')}">Shop all products</a></section>`;
-    const tileRow = (list, cls) => `<div class="storerow ${cls}">${list.map((d) => `<a href="${deptHref(d)}"><div class="im">${(() => { const f = P(d.featured[0]); return f ? `<div class="art">${uniq(f.art({ w: 120 }))}</div>` : `<div class="art soon">Coming soon</div>`; })()}<img src="${IMG}store/tile-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/${d.standins?.tile || 'tile-' + d.id}.webp${V}';this.onerror=function(){this.remove()}"></div><span>${esc(d.name)}</span>${d.status === 'coming' && P(d.featured[0]) ? '<small>Coming soon</small>' : ''}</a>`).join('')}</div>`;
+    const tileRow = (list, cls) => `<div class="storerow ${cls}">${list.map((d) => `<a href="${deptHref(d)}"><div class="im">${(() => { const f = P(d.featured[0]); return f ? `<div class="art">${uniq(f.art({ w: 120 }))}</div>` : `<div class="art soon">Coming soon</div>`; })()}<img src="${IMG}store/tile-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/tile-${d.id}.webp${V}';this.onerror=function(){this.remove()}"></div><span>${esc(d.name)}</span>${d.status === 'coming' && P(d.featured[0]) ? '<small>Coming soon</small>' : ''}</a>`).join('')}</div>`;
     return `${backRow()}${renderWall(WALL, link('?c=all'))}${displays}
     <div class="wrapx">
       <section class="section" id="collections"><div class="sec-head"><h2>Departments</h2><a class="textlink" href="${link('?c=all')}">Grid view</a></div>${tileRow(main, 'main')}</section>
@@ -95,7 +95,7 @@ const views = {
     const feat = [];
     const head = `<section class="storehead">${dimg(d)}<div class="wrapx"><div class="crumbs light"><a href="${link('./')}">Marketplace</a> / ${esc(d.name)}</div><h1>${esc(d.name)}</h1><p>${esc(d.blurb)}</p></div></section>`;
     const du = (x) => link('?store=' + d.id + (x ? '&d=' + x : ''));
-    return `${backRow()}${d.wall ? `<div class="deptwall">${renderWall(d.wall, link('?c=all'))}<div class="wrapx depttitle"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / ${esc(d.name)}</div><h1 class="page-title">${esc(d.name)}</h1><p>${esc(d.blurb)}</p></div></div><div class="nowall-head">${head}</div>` : head}
+    return `${backRow()}${d.wall ? `<div class="deptwall">${renderWall(d.wall, link('?c=all'))}</div><div class="nowall-head">${head}</div>` : head}
       <div class="wrapx">${d.destinations.length > 1 ? `<div class="filters" style="margin-top:28px"><a class="${dest ? '' : 'on'}" href="${du('')}">All</a>${d.destinations.map(([x, nm]) => `<a class="${dest && dest[0] === x ? 'on' : ''}" href="${du(x)}">${esc(nm)}</a>`).join('')}</div>` : ''}
         ${feat.length ? `<section class="section" style="margin-top:28px"><div class="sec-head"><h2>Featured</h2></div><div class="grid">${feat.map(card).join('')}</div></section>` : ''}
         ${list.length ? `<section class="section" style="margin-top:28px"><div class="sec-head"><h2>${esc(dest ? dest[1] : 'Everything in ' + d.name)}</h2><a class="textlink" href="${link('?c=all')}">Grid view of everything</a></div><div class="grid">${list.map(card).join('')}</div></section>`

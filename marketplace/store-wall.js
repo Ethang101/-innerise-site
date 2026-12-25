@@ -40,37 +40,19 @@ export const WALL = {
 //   wall: that department's own store wall, same format as WALL (empty store picture + pieces + signs). Until its
 //         picture exists the department page opens with its display picture instead.
 //   destinations: the department's own categories (by mountain, by state, by country...).
-//   standins: other stand-in picture names (until the real pictures exist).
 //   onMain: sign number on the main store wall; departments without one are listed below the main wall.
 //   status: 'open' or 'coming'.
 export const DEPARTMENTS = [
   { id: 'summit', name: 'The Summit Wall', onMain: 1, status: 'open', blurb: 'Glassware, apparel, prints, models and gifts, organized by mountain.',
     featured: ['everest_glass', 'everest_topo'],
     destinations: [['everest', 'Mount Everest', ['everest_glass', 'everest_print', 'everest_topo', 'everest_miniature', 'summit_hoodie']], ['set', 'Summit sets', ['summit_set']]],
-    wall: { bg: 'images/store/wall-summit.webp', standin: 'images/store/standin/wall-summit.webp', ratio: 2.3246,
-      items: [
-        { slot: 'summit-shelves-left', go: 'apparel', at: { x: 0.00, y: 5.27, w: 25.66, h: 73.68 } },
-        { slot: 'summit-shelves-right', go: 'apparel', at: { x: 72.45, y: 5.27, w: 28.68, h: 73.68 } },
-        { slot: 'summit-tees-left', product: 'sunrise_tee', at: { x: 26.04, y: 29.83, w: 15.09, h: 19.30 } },
-        { slot: 'summit-tees-right', product: 'summit_hoodie', at: { x: 58.87, y: 29.83, w: 13.58, h: 19.30 } },
-        { slot: 'summit-caps', go: 'apparel', at: { x: 47.55, y: 40.35, w: 6.42, h: 14.03 } },
-        { slot: 'summit-table', go: 'patches', at: { x: 33.58, y: 66.67, w: 31.70, h: 19.30 } },
-      ] },
-    standins: { display: 'display-summit-s' } },
+    wall: null },
   { id: 'trails', name: 'Trails & Adventures', onMain: 2, status: 'open', blurb: 'The Appalachian Trail and the long trails of InneRISE Virtual Adventures.',
     featured: ['at_marker_set'],
     destinations: [['at', 'Appalachian Trail', ['at_tee', 'at_print', 'at_marker_set', 'at_marker_stand', 'at_marker_springer', 'at_marker_maxpatch', 'at_marker_mcafee', 'at_marker_harpers', 'at_marker_greylock', 'at_marker_katahdin']]],
     wall: null },
   { id: 'routes', name: 'Historic Routes', onMain: 3, status: 'open', blurb: 'Route 66 and the great roads. Patches by state, tees for the road.',
-    featured: ['route66_patches'], destinations: [['route66', 'Route 66', ['route66_tee', 'route66_patches']]], wall: { bg: 'images/store/wall-routes.webp', standin: 'images/store/standin/wall-routes.webp', ratio: 2.1702,
-      items: [
-        { slot: 'routes-caps', product: 'route66_tee', at: { x: 1.57, y: 40.43, w: 22.55, h: 42.55 } },
-        { slot: 'routes-mugs', go: 'drinkware', at: { x: 36.38, y: 51.06, w: 34.32, h: 21.28 } },
-        { slot: 'routes-shield', product: 'route66_patches', at: { x: 46.18, y: 34.04, w: 8.33, h: 19.15 } },
-        { slot: 'routes-bin', href: '?store=routes&d=route66', label: 'Route 66', at: { x: 17.25, y: 87.23, w: 27.45, h: 12.77 } },
-        { slot: 'routes-postcards', href: '?store=routes&d=route66', label: 'Route 66 by state', at: { x: 83.92, y: 0.00, w: 13.24, h: 55.32 } },
-      ] },
-    standins: { display: 'display-routes-r', tile: 'tile-routes-r' } },
+    featured: ['route66_patches'], destinations: [['route66', 'Route 66', ['route66_tee', 'route66_patches']]], wall: null },
   { id: 'world', name: 'Around the World', onMain: 4, status: 'coming', blurb: 'Countries, cities and landmarks from the InneRISE globe.', featured: [], destinations: [], wall: null },
   { id: 'originals', name: 'InneRISE Originals', onMain: 5, status: 'open', blurb: 'Our own apparel, drinkware, emojis and characters.',
     featured: ['goat_figure'], destinations: [['wear', 'Apparel', ['sunrise_tee', 'goat_tee']], ['drink', 'Drinkware', ['sunrise_mug', 'achievement_mug_stack']], ['chars', 'Emojis & characters', ['goat_figure', 'smack_stickers']]], wall: null },
