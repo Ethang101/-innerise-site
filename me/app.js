@@ -1973,6 +1973,7 @@ function holidayToday(d = new Date()) {
   return h ? { text: h[2], art: h[3] } : null;
 }
 function holidayBanner() {
+  return '';   // held: Ethan 12-24 11:24 PM, the gift look is "lame"; a real Merry Christmas banner comes after he picks one
   const h = holidayToday(); if (!h) return '';
   return `<div class="glass card holiday-hi" role="note">${h.art ? `<img src="../assets/app-art/${esc(h.art)}.webp" alt="" width="56" height="56">` : ''}<b>${esc(h.text)}</b></div>`;
 }
