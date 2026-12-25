@@ -805,9 +805,9 @@ if (!window.GLOBE_WAIT && !new URLSearchParams(location.search).has('wait')) win
 
 // 12-24 (Ethan): the place card can drop out of the way. The chevron (or a swipe down) shrinks it to a slim bar with the
 // place's name, so the place can be looked around; a tap on the bar, the chevron again or a swipe up brings it back. Done still leaves.
-(() => { const st = $('#stop'); if (!st) return; const fold = document.createElement('button'); fold.type = 'button'; fold.className = 'fold'; fold.setAttribute('aria-label', 'Lower the card');
+(() => { const st = document.querySelector('#stop'); if (!st) return; const fold = document.createElement('button'); fold.type = 'button'; fold.className = 'fold'; fold.setAttribute('aria-label', 'Lower the card');
   fold.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  st.append(fold); const set = low => { st.classList.toggle('low', low); fold.setAttribute('aria-label', low ? 'Raise the card' : 'Lower the card'); try { place(); } catch (e) {} };
+  st.append(fold); const set = low => { st.classList.toggle('low', low); fold.setAttribute('aria-label', low ? 'Raise the card' : 'Lower the card'); dispatchEvent(new Event('resize')); };
   fold.onclick = e => { e.stopPropagation(); set(!st.classList.contains('low')); };
   st.addEventListener('click', e => { if (st.classList.contains('low') && !e.target.closest('button')) set(false); });
   let y0 = null; st.addEventListener('pointerdown', e => { if (!e.target.closest('.more')) y0 = e.clientY; });

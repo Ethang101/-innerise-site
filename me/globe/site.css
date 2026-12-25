@@ -31,3 +31,5 @@ body #hint{display:block;left:434px;right:76px;top:calc(var(--top,env(safe-area-
 
 /* the back arrow is always there (Ethan 12-21 4:21 PM: no way out without the browser's Back). At a place it flies back to the globe; on the globe it goes back to Adventures. */
 body.visit #back{visibility:visible}
+/* the card arrow is a plain arrow, no circle behind it (Ethan 12-24 3:54 PM) */
+#stop button.fold{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
