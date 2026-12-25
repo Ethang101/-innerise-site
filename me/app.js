@@ -1972,25 +1972,24 @@ function holidayToday(d = new Date()) {
   const h = list.find(([mo, dy]) => mo === m && dy === day);
   return h ? { text: h[2], art: h[3] } : null;
 }
-// Christmas look (Ethan 12-24 11:35 PM picked "Evergreen garland": bigger lights over the time, blinking colors).
-// Other holidays wait for their own art; the plain gift card was turned down.
-const isXmas = () => false;   // held: Ethan 12-24 11:41 PM rejected this drawing; the look 2 artwork itself, scaled up, replaces it
-const isXmasDay = () => { const h = holidayToday(); return !!h && /Christmas/.test(h.text); };
-const XL_COLS = ['r', 'g', 'y', 'b', 'w'];
-function xmasLights(n = 4) {
-  // one wire in shallow swags, bulbs hang from it; each bulb takes its turn changing color
-  const w = 1000, sag = 40, seg = w / n; let d = 'M0 8';
-  for (let i = 0; i < n; i++) d += ` Q${(i + 0.5) * seg} ${8 + sag * 2} ${(i + 1) * seg} 8`;
-  const bulbs = []; for (let i = 0; i < n; i++) for (const t of [0.2, 0.5, 0.8]) {
-    const x = (i + t) * seg, y = 8 + sag * 4 * t * (1 - t);
-    const k = bulbs.length; bulbs.push(`<i class="xb xb-${XL_COLS[k % 5]}" style="left:${(x / w * 100).toFixed(2)}%;top:${(y + 3).toFixed(1)}px;--d:${((k * 0.37) % 3).toFixed(2)}s"></i>`);
-  }
-  return `<div class="xmas-lights" aria-hidden="true"><svg viewBox="0 0 ${w} 40" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#173f24" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>${bulbs.join('')}</div>`;
+// Christmas look = Ethan's pick, look 2 Evergreen garland, the app's own art (iPhone 75 HolidayArt), with his sizes:
+// bows 10x, lights 5x, bulbs blinking colors one at a time (Ethan 12-24 11:35-11:41 PM). Christmas Eve + Day, local date.
+const isXmas = () => { const h = holidayToday(); return !!h && /Christmas/.test(h.text); };
+const XL_COLS = ['red', 'green', 'gold', 'blue', 'white'];
+function xmasLights() {
+  // 5 bulbs from each corner along the wire, as in the app; % of the card width so it scales
+  const xs = [5.5, 17, 28.5, 40, 51.5].map((v) => v * 0.6);   // left run 3..31%
+  const pts = [...xs.map((x, i) => [x, i]), ...xs.map((x, i) => [100 - x, i])];
+  const bulbs = pts.map(([x, i], k) => {
+    const y = 22 + i * 3, start = (k * 2 + (x > 50 ? 1 : 0)) % 5;
+    const imgs = XL_COLS.map((c, n) => `<img src="../assets/holiday/bulb-${c}.webp" alt="" style="animation-delay:${(-((n - start + 5) % 5) * 0.9 - k * 0.45).toFixed(2)}s">`).join('');
+    return `<span class="xb" style="left:${x.toFixed(2)}%;top:${y}px">${imgs}</span>`;
+  }).join('');
+  return `<div class="xmas-lights" aria-hidden="true"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M3 14 Q25 34 50 6 Q75 34 97 14" fill="none" stroke="#1f3d27" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>${bulbs}<img class="xb-bow xb-bow-l" src="../assets/holiday/bow-small.webp" alt=""><img class="xb-bow xb-bow-r" src="../assets/holiday/bow-small.webp" alt=""></div>`;
 }
 function holidayBanner() {
   if (!isXmas()) return '';
-  const flakes = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37.3) % 100}%;top:${28 + ((i * 53) % 66)}%;--s:${2 + (i % 3)}px"></i>`).join('');
-  return `<div class="xmas-banner" role="note"><div class="xb-snow" aria-hidden="true">${flakes}</div><img class="xb-garland" src="../assets/holiday/garland.webp" alt="" width="800" height="120"><img class="xb-bow xb-bow-l" src="../assets/holiday/bow.svg" alt=""><img class="xb-bow xb-bow-r" src="../assets/holiday/bow.svg" alt="">${xmasLights(3).replace('xmas-lights', 'xmas-lights xb-on-garland')}<b class="xb-title">Merry Christmas</b></div>`;
+  return `<div class="xmas-banner" role="note"><img src="../assets/holiday/xmas-banner.webp" alt="Merry Christmas" width="362" height="315"></div>`;
 }
 
 function hubPage() {
