@@ -36,7 +36,7 @@ function renderWall(w, gridHref) {
   return `<section class="wall" style="aspect-ratio:${w.ratio}">
     <img class="bg" src="${w.bg}${V}" alt="" onerror="this.onerror=null;${w.standin ? `this.src='${w.standin}${V}';this.parentNode.classList.add('standin')` : `this.parentNode.classList.add('nowall')`}">
     ${(w.season || []).filter(inSeason).map((t) => `<img class="season" style="${pos(t.at)}" src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`).join('')}
-    ${w.items.map((t) => `<a class="spot" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}"><img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()"><span class="ptag">${esc(label(t))}</span>${t.product && P(t.product) ? `<span class="shelftag">${money(minPrice(P(t.product))).replace('.00', '')}</span>` : ''}</a>`).join('')}
+    ${w.items.map((t) => `<a class="spot${t.at.h > 35 ? ' tall' : ''}" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}"><img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()"><span class="ptag">${esc(label(t))}</span>${t.product && P(t.product) ? `<span class="shelftag">${money(minPrice(P(t.product))).replace('.00', '')}</span>` : ''}</a>`).join('')}
     ${(w.banners || []).map((t) => `<a class="sign banner" style="${pos(t.at)}" href="${link(t.href)}" aria-label="${esc(t.label)}"><span>${esc(t.label)}</span></a>`).join('')}
     ${(w.signs || []).map((t) => `<a class="sign" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(storeName(t.go))}"><span>${esc(storeName(t.go))}</span></a>`).join('')}
     ${gridHref ? `<a class="viewswitch" href="${gridHref}">Grid view</a>` : ''}</section>`;

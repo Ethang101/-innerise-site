@@ -369,3 +369,4 @@ footer.shopfoot{margin-top:0}
   .phonestore .wall.standin .sign span{display:none}
   .phonestore .sign.banner span{display:none}
 }
+.wall .spot.tall .shelftag{top:6%;bottom:auto;left:80%;transform:translate(-50%,0)}
