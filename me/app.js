@@ -2839,7 +2839,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.
   const close = () => { if (shown) { shown.remove(); shown = null; } };
   const cancel = () => { clearTimeout(timer); timer = null; };
   document.addEventListener('pointerdown', (e) => {
-    const img = e.target.closest?.('.face img, .adv-face img');
+    const host = e.target.closest?.('.face, .adv-face'); const img = host && host.querySelector('img');
     if (!img || !img.currentSrc) return;
     startX = e.clientX; startY = e.clientY; cancel();
     timer = setTimeout(() => {
@@ -2855,6 +2855,6 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.
   const up = () => { cancel(); if (shown) close(); };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
   document.addEventListener('click', (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
-  document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.face img, .adv-face img')) e.preventDefault(); });
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.face, .adv-face')) e.preventDefault(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 })();
