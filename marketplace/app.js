@@ -7,7 +7,7 @@
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
 import * as API from './mk-api.js?v=mk1225c';
 import { LOCK } from './art.js?v=mk1225c';
-import { COLLECTION_WALL, PHONE_WALLS } from './store-theme.js?v=mk1225c';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1225c';
 import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1225c';
 import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225c';
 
@@ -79,11 +79,16 @@ const views = {
       <a class="btn full" href="${link('?c=all')}">Shop all products</a></section>`;
     const tileRow = (list, cls) => `<div class="storerow ${cls}">${list.map((d) => `<a href="${deptHref(d)}"><div class="im">${(() => { const f = P(d.featured[0]); return f ? `<div class="art">${uniq(f.art({ w: 120 }))}</div>` : `<div class="art soon">Coming soon</div>`; })()}<img src="${IMG}store/tile-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/tile-${d.id}.webp${V}';this.onerror=function(){this.remove()}"></div><span>${esc(d.name)}</span>${d.status === 'coming' && P(d.featured[0]) ? '<small>Coming soon</small>' : ''}</a>`).join('')}</div>`;
     const tiles = `<section class="tilerow-wall" style="${WOOD()}"><div class="tilerow">${main.map((d) => `<a href="${deptHref(d)}"><img src="${IMG}store/tile-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/${d.standins?.tile || 'tile-' + d.id}.webp${V}'"><span>${esc(d.name)} ›</span></a>`).join('')}</div></section>`;
-    const phoneWalls = `<section class="phonewalls" id="collections-phone" style="${WOOD()}"><div class="plank main"><span>Discover Our Collections</span></div>
-      <div class="cabinets">${PHONE_WALLS.filter((w) => !w.id.startsWith('new')).map((w) => `<div class="cab">${renderWall(w, '')}<a class="cabname" href="${deptHref(D(w.id))}">${esc(storeName(w.id))} ›</a></div>`).join('')}</div>
-      <div class="plank main"><span>New Arrivals</span></div>${PHONE_WALLS.filter((w) => w.id.startsWith('new')).map((w) => renderWall(w, '')).join('')}
-      <a class="viewswitch" href="${link('?c=all')}">Grid view</a></section>`;
-    return `${backRow()}${renderWall(WALL, link('?c=all'))}${displays}${tiles}<div class="themewall" id="collections">${renderWall(COLLECTION_WALL, link('?c=all'))}</div>${phoneWalls}`;
+    const stackPiece = (w) => renderWall(w, '');
+    const ph = PHONE_STORE, at = (k) => ph.filter((w) => w.id.startsWith(k));
+    const phoneWalls = `<section class="phonestore" id="collections-phone">
+      ${at('main').map(stackPiece).join('')}
+      <div class="phonetiles">${tiles}</div>
+      ${at('banner-collections').map(stackPiece).join('')}
+      <div class="phonecabs">${at('cab-').map(stackPiece).join('')}</div>
+      ${at('banner-new').map(stackPiece).join('')}${at('new-').map(stackPiece).join('')}
+    </section>`;
+    return `${backRow()}<div class="deskstore">${renderWall(WALL, link('?c=all'))}${tiles}<div class="themewall" id="collections">${renderWall(COLLECTION_WALL, link('?c=all'))}</div></div>${phoneWalls}`;
   },
 
   store() {
