@@ -110,3 +110,18 @@ export function miniature({ art = 'mountain-everest', title = 'MOUNT EVEREST', w
 export function sticker(art = 'reaction-goat', w = 150) {
   return `<img src="${A(art)}" alt="" style="width:${w}px;filter:drop-shadow(0 0 0 #fff) drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 8px 14px rgba(0,0,0,.4))">`;
 }
+
+// Trail marker collectible (placeholder drawing until real photos): a small wooden post with a white blaze and its place.
+export function marker({ place = 'Springer Mountain', sub = 'GEORGIA', w = 200 } = {}) {
+  return `<svg viewBox="0 0 200 240" width="${w}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${place} trail marker">
+  <defs><linearGradient id="wd" x1="0" x2="1"><stop offset="0" stop-color="#6B4A2E"/><stop offset=".5" stop-color="#8A6440"/><stop offset="1" stop-color="#5A3D25"/></linearGradient></defs>
+  <ellipse cx="100" cy="222" rx="66" ry="8" fill="#000" opacity=".3"/>
+  <rect x="38" y="196" width="124" height="22" rx="3" fill="#2E2A26"/>
+  <rect x="84" y="40" width="32" height="160" rx="3" fill="url(#wd)"/>
+  <rect x="94" y="52" width="12" height="26" fill="#F4F1EA"/>
+  <rect x="26" y="96" width="148" height="44" rx="4" fill="url(#wd)"/>
+  <text x="100" y="117" text-anchor="middle" font-family="Plus Jakarta Sans,Inter,sans-serif" font-size="12.5" font-weight="800" fill="#F4E6C8">${place.toUpperCase()}</text>
+  <text x="100" y="132" text-anchor="middle" font-family="Plus Jakarta Sans,Inter,sans-serif" font-size="8.5" font-weight="700" letter-spacing="2" fill="#E2CFA8">${sub}</text>
+  <text x="100" y="211" text-anchor="middle" font-family="Plus Jakarta Sans,Inter,sans-serif" font-size="7.5" font-weight="700" letter-spacing="2" fill="#C9B48A">APPALACHIAN TRAIL</text>
+</svg>`;
+}

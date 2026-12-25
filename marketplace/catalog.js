@@ -2,7 +2,7 @@
 // (mk_products / mk_skus); this file is what the store shows and the preview's copy of the catalog.
 // Photos: drop real product photos in marketplace/photos/<product id>-1.webp (-2, -3 ...) and list them in `photos`.
 // Until then each product shows its drawn design on a plain studio colour.
-import { summitGlass, mugStack, framedMap, patch, tee, sticker, miniature } from './art.js?v=mk1225c';
+import { summitGlass, mugStack, framedMap, patch, tee, sticker, miniature, marker } from './art.js?v=mk1225c';
 
 export const COLLECTIONS = [
   ['apparel', 'Apparel'], ['drinkware', 'Drinkware'], ['summit', 'Summit Collection'], ['adventures', 'Virtual Adventures'],
@@ -67,6 +67,46 @@ export const PRODUCTS = [
     art: (o) => miniature({ art: 'mountain-everest', title: 'MOUNT EVEREST', w: o.w }) },
 ];
 
+
+// How each product is made and shipped. A product can change method later (e.g. supplier -> our own 3D printing)
+// without touching the store pages; the server routes each order line to the right maker (mk_fulfillment_options).
+export const MAKE = {
+  print3d: 'Made to order in the InneRISE workshop on our 3D printers',
+  stock: 'In stock at the InneRISE warehouse',
+  custom: 'Made to order for you',
+  supplier: 'Made by one of our partner makers',
+  pod: 'Printed to order by one of our partner makers',
+};
+const MAKE_OF = { sunrise_tee: ['pod', 6], summit_hoodie: ['pod', 7], route66_tee: ['pod', 6], at_tee: ['pod', 6], goat_tee: ['pod', 6],
+  everest_glass: ['stock', 2], summit_set: ['stock', 2], everest_print: ['pod', 6], at_print: ['pod', 6], sunrise_mug: ['pod', 6],
+  achievement_mug_stack: ['pod', 7], smack_stickers: ['stock', 2], route66_patches: ['stock', 2], everest_miniature: ['custom', 14] };
+
+// Collectible series: single pieces, the complete set, and a display stand to add pieces to over time.
+const AT_STOPS = [['springer', 'Springer Mountain', 'GEORGIA'], ['maxpatch', 'Max Patch', 'NORTH CAROLINA'], ['mcafee', 'McAfee Knob', 'VIRGINIA'],
+  ['harpers', 'Harpers Ferry', 'WEST VIRGINIA'], ['greylock', 'Mount Greylock', 'MASSACHUSETTS'], ['katahdin', 'Mount Katahdin', 'MAINE']];
+export const SERIES = [
+  { id: 'at_markers', title: 'Appalachian Trail Markers', blurb: 'Six places along the trail, Georgia to Maine. Collect them one at a time or as a set.',
+    pieces: AT_STOPS.map(([k]) => 'at_marker_' + k), stand: 'at_marker_stand', set: 'at_marker_set' },
+];
+const COLLECTIBLES = [
+  ...AT_STOPS.map(([k, place, st], i) => ({ id: 'at_marker_' + k, col: 'gifts', type: 'collectibles', title: `Trail Marker: ${place}`, tone: '#D9D2C4', series: 'at_markers', seriesNo: i + 1,
+    options: one('at_marker_' + k, '3 in tall', 1600), make: 'print3d', lead: 7,
+    blurb: `A miniature Appalachian Trail marker for ${place}, ${st.charAt(0) + st.slice(1).toLowerCase()}. Piece ${i + 1} of 6.`,
+    details: ['Multicolor 3D print', '3 in tall', 'Fits the AT Marker Display Stand'], art: (o) => marker({ place, sub: st, w: o.w }) })),
+  { id: 'at_marker_stand', col: 'gifts', type: 'collectibles', title: 'AT Marker Display Stand', tone: '#D9D2C4', series: 'at_markers', options: one('at_marker_stand', 'Holds 6 markers', 3800), make: 'print3d', lead: 7,
+    blurb: 'A walnut-finish stand with six slots, Georgia to Maine. Add markers as you collect them.', details: ['Holds all 6 trail markers', '14 in wide', 'Engraved trail line'],
+    art: (o) => marker({ place: 'Display Stand', sub: 'HOLDS 6 MARKERS', w: o.w }) },
+  { id: 'at_marker_set', col: 'gifts', type: 'collectibles', title: 'AT Markers: Complete Set with Stand', tag: 'new', tone: '#D9D2C4', series: 'at_markers', options: one('at_marker_set', '6 markers + stand', 10900), make: 'print3d', lead: 10,
+    blurb: 'All six trail markers and the display stand, together.', details: ['6 multicolor 3D-printed markers', 'Display stand', 'Gift box'],
+    art: (o) => marker({ place: 'Complete Set', sub: 'GEORGIA TO MAINE', w: o.w }) },
+  { id: 'goat_figure', col: 'emoji', type: 'collectibles', title: 'G.O.A.T. Figure', tag: 'new', tone: '#D6D9DC', options: one('goat_figure', '4 in', 2400), make: 'print3d', lead: 7,
+    blurb: 'The InneRISE goat, crown and all, as a multicolor 3D-printed figure.', details: ['Multicolor 3D print', '4 in tall', 'Original InneRISE character'],
+    art: (o) => miniature({ art: 'reaction-goat', title: 'G.O.A.T.', w: o.w }) },
+  { id: 'everest_topo', col: 'summit', type: 'collectibles', title: 'Mount Everest Topographic Model', tone: '#C8D0D6', options: [{ sku: 'everest_topo_6', label: '6 in', price_cents: 5900 }, { sku: 'everest_topo_10', label: '10 in', price_cents: 8900 }], make: 'print3d', lead: 10,
+    blurb: 'Everest and its ridges in raised relief, printed from real elevation data.', details: ['Multicolor 3D print', 'Snow line and glaciers in white', 'Walnut-finish base'],
+    art: (o) => miniature({ art: 'mountain-everest', title: 'MOUNT EVEREST', w: o.w }) },
+];
+
 // Personalized editions: the same pieces with the member's own name, date and achievement. Only in My Achievements.
 export const EDITIONS = [
   { id: 'everest_glass_personal', engrave: { x: 50, y: 44, w: 44, color: '#3E4954', prefix: 'Summited ' }, of: 'everest_glass', title: 'Mount Everest Summit Glass, personalized', price_cents: 4200,
@@ -97,3 +137,6 @@ export const DEMO_TROPHIES = [
 ];
 export const money = (c) => '$' + (c / 100).toFixed(c % 100 ? 2 : 0);
 export { fmtDate };
+
+PRODUCTS.push(...COLLECTIBLES);
+for (const p of PRODUCTS) { if (!p.make) { const m = MAKE_OF[p.id] || ['pod', 7]; p.make = m[0]; p.lead = m[1]; } p.avail ||= p.make === 'stock' ? 'in_stock' : 'made_to_order'; }

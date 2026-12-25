@@ -7,8 +7,8 @@
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
 import * as API from './mk-api.js?v=mk1225c';
 import { LOCK } from './art.js?v=mk1225c';
-import { WALL, STORES, TYPES, TYPE_NAMES } from './store-wall.js?v=mk1225c';
-import { PRODUCTS, EDITIONS, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225c';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1225c';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225c';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -22,7 +22,24 @@ const P = (id) => PRODUCTS.find((p) => p.id === id);
 const E = (id) => EDITIONS.find((e) => e.id === id);
 const minPrice = (p) => Math.min(...p.options.map((o) => o.price_cents));
 const minPriceLabel = (p) => (new Set(p.options.map((o) => o.price_cents)).size > 1 ? 'From ' : '') + money(minPrice(p));
-const storeName = (k) => (STORES.find((x) => x[0] === k) || [, k])[1];
+const D = (k) => DEPARTMENTS.find((d) => d.id === k);
+const storeName = (k) => D(k)?.name || k;
+const deptHref = (d) => link(d.opens || '?store=' + d.id);
+const isType = (k) => TYPE_NAMES.some((x) => x[0] === k);
+const pos = (at) => `left:${at.x}%;top:${at.y}%;width:${at.w}%;height:${at.h}%`;
+const inSeason = (s) => { const t = new Date(), md = String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); return s.from <= s.to ? md >= s.from && md <= s.to : md >= s.from || md <= s.to; };
+// One store wall, any department: empty store picture + merchandise pieces + signs + seasonal pieces.
+function renderWall(w, gridHref) {
+  const href = (t) => t.product ? link('?item=' + t.product) : isType(t.go) ? link('?c=all&type=' + t.go) : D(t.go) ? deptHref(D(t.go)) : link('?c=all');
+  const label = (t) => t.product ? `${P(t.product).title} · ${minPriceLabel(P(t.product))}` : isType(t.go) ? TYPE_NAMES.find((x) => x[0] === t.go)[1] : storeName(t.go);
+  return `<section class="wall" style="aspect-ratio:${w.ratio}">
+    <img class="bg" src="${w.bg}${V}" alt="" onerror="this.onerror=null;${w.standin ? `this.src='${w.standin}${V}';this.parentNode.classList.add('standin')` : `this.parentNode.classList.add('nowall')`}">
+    ${(w.season || []).filter(inSeason).map((t) => `<img class="season" style="${pos(t.at)}" src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`).join('')}
+    ${w.items.map((t) => `<a class="spot" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}"><img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()"><span class="ptag">${esc(label(t))}</span></a>`).join('')}
+    ${(w.signs || []).map((t) => `<a class="sign" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(storeName(t.go))}"><span>${esc(storeName(t.go))}</span></a>`).join('')}
+    <a class="viewswitch" href="${gridHref}">Grid view</a></section>`;
+}
+const dimg = (d) => `<img src="${IMG}store/display-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/display-${d.id}.webp${V}';this.onerror=function(){this.remove()}">`;
 const colName = (c) => (COLLECTIONS.find((x) => x[0] === c) || [, ''])[1];
 const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const mainSlot = (p) => p.colors ? `${p.id}-${slug(p.colors[0][0])}-1` : p.id + '-1';
@@ -31,7 +48,10 @@ const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
 const IMG = 'images/', V = '?v=mk1225c';
-const tile = (tone, svg, cls = 'im', slot = '', extra = '') => `<div class="${cls}" style="background:${tone}"><div class="art">${svg}</div>${slot ? `<img src="${IMG}${slot}.webp${V}" alt="" loading="lazy" decoding="async" onload="this.parentNode.classList.add('has-photo')" onerror="this.remove()">` : ''}${extra}</div>`;
+// Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
+let uid = 0;
+const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
+const tile = (tone, svg, cls = 'im', slot = '', extra = '') => `<div class="${cls}" style="background:${tone}"><div class="art">${uniq(svg)}</div>${slot ? `<img src="${IMG}${slot}.webp${V}" alt="" loading="lazy" decoding="async" onload="this.parentNode.classList.add('has-photo')" onerror="this.remove()">` : ''}${extra}</div>`;
 // Personalized editions: the name and date are printed by the page on top of the photo, so they are always spelled right.
 const engrave = (e, name, date) => e.engrave ? `<div class="engrave" style="left:${e.engrave.x}%;top:${e.engrave.y}%;width:${e.engrave.w}%;color:${e.engrave.color}"><b>${esc(name || 'Your name')}</b><span>${esc(date ? (e.engrave.prefix || '') + fmtDate(date) : '')}</span></div>` : '';
 const backRow = () => from ? `<div class="wrapx backapp"><a href="innerise://" aria-label="Back to the InneRISE app"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15202B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>Back to ${FROM[from]} in the InneRISE app</div>` : '';
@@ -48,25 +68,18 @@ function card(p) {
 const views = {
   home() {
     const feat = P('everest_glass'), best = PRODUCTS.filter((p) => p.tag === 'best');
-    const href = (t) => t.product ? link('?item=' + t.product) : t.go === 'earned' ? link('?v=achievements') : TYPE_NAMES.some((x) => x[0] === t.go) ? link('?c=all&type=' + t.go) : link('?store=' + t.go);
-    const label = (t) => t.product ? `${P(t.product).title} · ${minPriceLabel(P(t.product))}` : (TYPE_NAMES.find((x) => x[0] === t.go) || [, storeName(t.go)])[1];
-    const pos = (at) => `left:${at.x}%;top:${at.y}%;width:${at.w}%;height:${at.h}%`;
-    const wall = `<section class="wall" id="wall" style="aspect-ratio:${WALL.ratio}">
-      <img class="bg" src="${WALL.bg}${V}" alt="" onerror="this.onerror=null;this.src='${WALL.standin}${V}';this.parentNode.classList.add('standin')">
-      ${WALL.items.map((t) => `<a class="spot" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}"><img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()"><span class="ptag">${esc(label(t))}</span></a>`).join('')}
-      ${WALL.signs.map((t) => `<a class="sign" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(t.label)}"><span>${esc(t.label)}</span></a>`).join('')}
-      <a class="viewswitch" href="${link('?c=all')}">Grid view</a>
-    </section>`;
-    const displays = `<section class="displays">${STORES.map(([k, n, blurb, ids]) => `<div class="display">
-      <a class="dimg" href="${k === 'earned' ? link('?v=achievements') : link('?store=' + k)}"><img src="${IMG}store/display-${k}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/display-${k}.webp${V}'"></a>
-      <div class="dcopy"><h2>${esc(n)}</h2><p>${esc(blurb)}</p></div>
-      ${ids.length ? `<div class="drow">${ids.map((id) => P(id)).map((p) => `<a href="${link('?item=' + p.id)}">${tile(p.tone, p.art({ w: 140 }), 'im', mainSlot(p))}<b>${esc(p.title)}</b><span>${minPriceLabel(p)}</span></a>`).join('')}</div>` : ''}
-      <a class="textlink" href="${k === 'earned' ? link('?v=achievements') : link('?store=' + k)}">${k === 'world' ? 'See what\'s coming' : k === 'earned' ? (S.me ? 'See my achievements' : 'Members: sign in') : 'Shop ' + esc(n.replace(/^The /, ''))}</a></div>`).join('')}
+    const main = DEPARTMENTS.filter((d) => d.onMain).sort((x, y) => x.onMain - y.onMain), more = DEPARTMENTS.filter((d) => !d.onMain);
+    const shopLabel = (d) => d.status === 'coming' ? 'Coming soon' : d.id === 'earned' ? (S.me ? 'See my achievements' : 'Members: sign in') : 'Shop ' + d.name.replace(/^The /, '');
+    const displays = `<section class="displays">${main.map((d) => { const ids = (d.featured.length ? d.featured : deptProducts(d)).concat(deptProducts(d)).filter((x, i, arr) => arr.indexOf(x) === i).slice(0, 6);
+      return `<div class="display"><a class="dimg" href="${deptHref(d)}">${dimg(d)}</a><div class="dcopy"><h2>${esc(d.name)}</h2><p>${esc(d.blurb)}</p></div>
+      ${ids.length ? `<div class="drow">${ids.map(P).filter(Boolean).map((p) => `<a href="${link('?item=' + p.id)}">${tile(p.tone, p.art({ w: 140 }), 'im', mainSlot(p))}<b>${esc(p.title)}</b><span>${minPriceLabel(p)}</span></a>`).join('')}</div>` : ''}
+      <a class="textlink" href="${deptHref(d)}">${shopLabel(d)}</a></div>`; }).join('')}
       <a class="btn full" href="${link('?c=all')}">Shop all products</a></section>`;
-    return `${backRow()}${wall}${displays}
+    const tileRow = (list, cls) => `<div class="storerow ${cls}">${list.map((d) => `<a href="${deptHref(d)}"><div class="im">${(() => { const f = P(d.featured[0]); return f ? `<div class="art">${uniq(f.art({ w: 120 }))}</div>` : `<div class="art soon">Coming soon</div>`; })()}<img src="${IMG}store/tile-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/tile-${d.id}.webp${V}';this.onerror=function(){this.remove()}"></div><span>${esc(d.name)}</span>${d.status === 'coming' && P(d.featured[0]) ? '<small>Coming soon</small>' : ''}</a>`).join('')}</div>`;
+    return `${backRow()}${renderWall(WALL, link('?c=all'))}${displays}
     <div class="wrapx">
-      <section class="section" id="collections"><div class="sec-head"><h2>Shop by collection</h2><a class="textlink" href="${link('?c=all')}">Grid view</a></div>
-        <div class="storerow">${STORES.map(([k, n]) => `<a href="${k === 'earned' ? link('?v=achievements') : link('?store=' + k)}"><div class="im"><img src="${IMG}store/tile-${k}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/tile-${k}.webp${V}'"></div><span>${esc(n)}</span></a>`).join('')}</div></section>
+      <section class="section" id="collections"><div class="sec-head"><h2>Departments</h2><a class="textlink" href="${link('?c=all')}">Grid view</a></div>${tileRow(main, 'main')}</section>
+      <section class="section"><div class="sec-head"><h2>More departments</h2></div>${tileRow(more, 'more')}</section>
       <section class="section"><div class="sec-head"><h2>Best sellers</h2><a class="textlink" href="${link('?c=all')}">Shop all</a></div><div class="grid">${best.slice(0, 4).map(card).join('')}</div></section>
       <section class="section"><div class="feature">${tile('#9FB0BE', feat.art({ w: 400 }), 'im', 'feature-' + feat.id)}
         <div class="copy"><div class="kicker" style="color:var(--ink-2)">Featured</div><h2>${esc(feat.title)}</h2><div class="price">${money(minPrice(feat))}</div>
@@ -76,18 +89,22 @@ const views = {
   },
 
   store() {
-    const k = q.get('store'), st = STORES.find((x) => x[0] === k);
-    if (!st) return views.collection();
-    const [, n, blurb, ids] = st, list = ids.map(P);
-    return `${backRow()}<section class="storehead"><img src="${IMG}store/display-${k}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/display-${k}.webp${V}'">
-      <div class="wrapx"><div class="crumbs light"><a href="${link('./')}">Marketplace</a> / ${esc(n)}</div><h1>${esc(n)}</h1><p>${esc(blurb)}</p></div></section>
-      <div class="wrapx">${list.length ? `<div class="sec-head" style="margin-top:36px"><h2>${list.length} products</h2><a class="textlink" href="${link('?c=all')}">Grid view of everything</a></div><div class="grid">${list.map(card).join('')}</div>`
-        : `<div class="empty">${k === 'world' ? 'Around the World merchandise is on its way: countries, cities and landmarks from the InneRISE globe.' : 'Nothing here yet.'} <a href="${link('?c=all')}">Shop all products</a></div>`}</div>`;
+    const d = D(q.get('store'));
+    if (!d) return views.collection();
+    const dest = d.destinations.find((x) => x[0] === q.get('d')), ids = dest ? dest[2] : [...new Set([...d.featured, ...deptProducts(d)])], list = ids.map(P).filter(Boolean);
+    const feat = [];
+    const head = `<section class="storehead">${dimg(d)}<div class="wrapx"><div class="crumbs light"><a href="${link('./')}">Marketplace</a> / ${esc(d.name)}</div><h1>${esc(d.name)}</h1><p>${esc(d.blurb)}</p></div></section>`;
+    const du = (x) => link('?store=' + d.id + (x ? '&d=' + x : ''));
+    return `${backRow()}${d.wall ? `<div class="deptwall">${renderWall(d.wall, link('?c=all'))}</div><div class="nowall-head">${head}</div>` : head}
+      <div class="wrapx">${d.destinations.length > 1 ? `<div class="filters" style="margin-top:28px"><a class="${dest ? '' : 'on'}" href="${du('')}">All</a>${d.destinations.map(([x, nm]) => `<a class="${dest && dest[0] === x ? 'on' : ''}" href="${du(x)}">${esc(nm)}</a>`).join('')}</div>` : ''}
+        ${feat.length ? `<section class="section" style="margin-top:28px"><div class="sec-head"><h2>Featured</h2></div><div class="grid">${feat.map(card).join('')}</div></section>` : ''}
+        ${list.length ? `<section class="section" style="margin-top:28px"><div class="sec-head"><h2>${esc(dest ? dest[1] : 'Everything in ' + d.name)}</h2><a class="textlink" href="${link('?c=all')}">Grid view of everything</a></div><div class="grid">${list.map(card).join('')}</div></section>`
+          : `<div class="empty">${esc(d.name)} is on its way. <a href="${link('?c=all')}">Shop all products</a></div>`}</div>`;
   },
 
   collection() {
     const type = q.get('type') || (TYPE_NAMES.some((t) => t[0] === q.get('c')) ? q.get('c') : ''), term = (q.get('q') || '').trim().toLowerCase(), sort = q.get('sort') || '';
-    let list = PRODUCTS.filter((p) => (!type || TYPES[p.id] === type) && (!term || (p.title + ' ' + p.blurb + ' ' + colName(p.col)).toLowerCase().includes(term)));
+    let list = PRODUCTS.filter((p) => (!type || typeOf(p) === type) && (!term || (p.title + ' ' + p.blurb + ' ' + colName(p.col)).toLowerCase().includes(term)));
     if (sort === 'low') list = [...list].sort((x, y) => minPrice(x) - minPrice(y));
     if (sort === 'high') list = [...list].sort((x, y) => minPrice(y) - minPrice(x));
     const u = (o) => { const p = new URLSearchParams({ c: 'all' }); const v = { type, q: q.get('q') || '', sort, ...o }; for (const k in v) if (v[k]) p.set(k, v[k]); return link('?' + p.toString()); };
@@ -111,7 +128,9 @@ const views = {
         ${p.colors ? `<div class="opt"><label>Color <span id="colorname">${esc(p.colors[0][0])}</span></label><div class="choices colors">${p.colors.map(([n, c], i) => `<button type="button" class="${i ? '' : 'on'}" data-color="${esc(n)}" aria-label="${esc(n)}" style="background:${c}"></button>`).join('')}</div></div>` : ''}
         ${multi ? `<div class="opt"><label>${p.options[0].label.match(/^\d/) ? 'Size' : 'Size'}</label><div class="choices">${p.options.map((o, i) => `<button type="button" class="${i === 1 ? 'on' : ''}" data-sku="${o.sku}">${esc(o.label)}</button>`).join('')}</div></div>` : `<div class="opt"><label>${esc(p.options[0].label)}</label></div>`}
         <div class="buyrow"><div class="qty"><button type="button" id="minus" aria-label="One fewer">−</button><span id="n">1</span><button type="button" id="plus" aria-label="One more">+</button></div><button class="btn full" type="button" id="add">Add to bag</button></div>
-        <p class="note" id="added" aria-live="polite">Ships in about a week. Free standard shipping over $75.</p>
+        <p class="note avail"><b>${p.avail === 'in_stock' ? 'In stock' : p.avail === 'preorder' ? 'Pre-order' : p.avail === 'sold_out' ? 'Sold out' : 'Made to order'}</b> · ${esc(MAKE[p.make] || '')}. Ships in about ${p.lead} ${p.lead === 1 ? 'day' : 'days'}. Free standard shipping over $75.</p>
+        <p class="note" id="added" aria-live="polite"></p>
+        ${seriesBlock(p)}
         ${ed ? `<div class="member"><b>Personalized edition</b>${t ? `You've earned it. <a href="${link('?v=achievements')}">Order yours with your name and date</a>.` : `Members who ${esc(ed.how.replace(/\.$/, '').replace(/^\w/, (m) => m.toLowerCase()))} can order it with their name and date.`}</div>` : ''}
         <ul class="details">${p.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div></div></div>`;
   },
@@ -155,6 +174,12 @@ const views = {
           ${(o.lines || []).map((l) => `<div class="sub">${l.qty} × ${esc(l.title)}${l.option ? ' · ' + esc(l.option) : ''}</div>`).join('')}</div>`; }).join('')}</div>`;
   },
 };
+
+function seriesBlock(p) {
+  const s = p.series && SERIES.find((x) => x.id === p.series); if (!s) return '';
+  const all = [...s.pieces, s.stand, s.set].map(P).filter(Boolean);
+  return `<div class="series"><b>${esc(s.title)}</b><span>${esc(s.blurb)}</span><div class="srow">${all.map((x) => `<a class="${x.id === p.id ? 'on' : ''}" href="${link('?item=' + x.id)}">${tile(x.tone, x.art({ w: 90 }), 'im', mainSlot(x))}<small>${esc(x.title.replace(/^Trail Marker: /, '').replace(/^AT Markers: /, ''))}</small></a>`).join('')}</div></div>`;
+}
 
 function lineInfo(l) {
   for (const p of PRODUCTS) { const o = p.options.find((x) => x.sku === l.sku);
@@ -214,7 +239,7 @@ function wire(view) {
 let current = 'home';
 async function render(v) {
   current = v;
-  const active = v === 'collection' ? (q.get('type') || 'all') : v === 'achievements' ? 'ach' : v === 'store' ? 'stores' : v === 'item' ? TYPES[q.get('item')] : '';
+  const active = v === 'collection' ? (q.get('type') || 'all') : v === 'achievements' ? 'ach' : v === 'store' ? 'stores' : v === 'item' ? (P(q.get('item')) ? typeOf(P(q.get('item'))) : '') : '';
   const body = v === 'orders' ? views.orders(S.me ? await API.myOrders().catch(() => []) : []) : views[v]();
   el.innerHTML = shopnav(active) + body + previewTag() + `<footer class="shopfoot"><div class="wrapx"><span>InneRISE Marketplace · Shortbus Design Group, LLC</span><span>Questions about an order? <a href="../support/index.html">Support</a></span></div></footer>`;
   wire(v);
