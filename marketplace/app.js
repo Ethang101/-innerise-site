@@ -93,7 +93,8 @@ const views = {
     if (!d) return views.collection();
     const dest = d.destinations.find((x) => x[0] === q.get('d')), ids = dest ? dest[2] : [...new Set([...d.featured, ...deptProducts(d)])], list = ids.map(P).filter(Boolean);
     const feat = [];
-    const head = `<section class="storehead">${dimg(d)}<div class="wrapx"><div class="crumbs light"><a href="${link('./')}">Marketplace</a> / ${esc(d.name)}</div><h1>${esc(d.name)}</h1><p>${esc(d.blurb)}</p></div></section>`;
+    // No banner picture: a department opens with its own purpose-built wall once Ethan's picture for it exists (d.wall); until then a plain title.
+    const head = `<div class="wrapx depttitle"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / ${esc(d.name)}</div><h1 class="page-title">${esc(d.name)}</h1><p>${esc(d.blurb)}</p></div>`;
     const du = (x) => link('?store=' + d.id + (x ? '&d=' + x : ''));
     return `${backRow()}${d.wall ? `<div class="deptwall">${renderWall(d.wall, link('?c=all'))}</div><div class="nowall-head">${head}</div>` : head}
       <div class="wrapx">${d.destinations.length > 1 ? `<div class="filters" style="margin-top:28px"><a class="${dest ? '' : 'on'}" href="${du('')}">All</a>${d.destinations.map(([x, nm]) => `<a class="${dest && dest[0] === x ? 'on' : ''}" href="${du(x)}">${esc(nm)}</a>`).join('')}</div>` : ''}
