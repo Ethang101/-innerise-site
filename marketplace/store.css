@@ -387,3 +387,68 @@ footer.shopfoot{margin-top:0}
   .qvcopy{gap:10px}
 }
 @media (max-width:820px){ .qvimg{position:relative} .qvimg img{left:50% !important;transform:translateX(-50%);height:100%;width:auto} }
+
+/* Cabinet walls, built from the approved store picture's own wood (Ethan 12-25 21:10Z) */
+#view:has(.cabpage){background:#1E150E}
+.cabpage{position:relative;background:#22160D;padding:26px 0 70px;min-height:calc(100vh - 140px)}
+.cabpage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,190,120,.10),rgba(0,0,0,0) 60%);pointer-events:none}
+.cabinner{position:relative;max-width:1240px;margin:0 auto;padding:0 24px}
+.cabpage .crumbs{margin:0 0 8px}
+.cabpage .viewswitch{position:absolute;right:24px;top:0;background:#F6F3EE;color:var(--ink);text-decoration:none;font-size:12.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:10px 16px;border-radius:4px}
+.carved{display:block;width:max-content;max-width:100%;margin:22px auto 18px;height:64px;box-sizing:border-box;padding:0 64px 0 150px;
+  border-style:solid;border-width:0 58px 0 130px;border-image:var(--tex) 0 144 0 324 fill / 0 58px 0 130px stretch;text-decoration:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.carved span{display:block;line-height:64px;margin-left:-150px;margin-right:-64px;padding:0 6px;color:#F3E6CF;font-weight:800;font-size:28px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;text-shadow:0 2px 0 rgba(40,20,8,.75),0 -1px 0 rgba(255,240,210,.25)}
+.woodsigns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 12px;margin:0 auto 26px;max-width:980px}
+.woodsign{display:block;height:42px;box-sizing:border-box;border-style:solid;border-width:0 15px 0 18px;border-image:var(--tex) 0 51 0 63 fill / 0 15px 0 18px stretch;text-decoration:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.woodsign span{display:block;line-height:42px;padding:0 6px;color:#2A1A0E;font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.woodsign.on{filter:drop-shadow(0 4px 8px rgba(0,0,0,.45)) brightness(1.15)}
+.woodsign.on span{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.cabinet{display:grid;grid-template-columns:repeat(4,1fr);background:#2A1A0F;padding:0 14px;box-shadow:0 20px 50px rgba(0,0,0,.5);
+  border-top:14px solid #3A2414}
+.cubby{position:relative;display:block;aspect-ratio:1/1.08;background:var(--back) center top/100% 100% no-repeat;text-decoration:none;overflow:hidden}
+.cubby::before,.cubby::after{content:"";position:absolute;pointer-events:none}
+.cubby::before{top:0;bottom:0;right:-1px;width:16px;background:var(--post) center/100% 100% no-repeat;z-index:3;box-shadow:-4px 0 10px rgba(0,0,0,.45)}
+.cubby:nth-child(4n+1){box-shadow:inset 16px 0 0 #2A1A0F}
+.cubby::after{left:0;right:0;bottom:0;height:26px;background:var(--shelfx) center/100% 100% no-repeat;z-index:2;box-shadow:0 -6px 12px rgba(0,0,0,.35)}
+.cpic{position:absolute;left:12%;right:12%;top:16%;bottom:30px;display:block}
+.cpic .im{width:100%;height:100%;background:transparent !important}
+.cpic .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom;
+  -webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 55%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 72% 70% at 50% 55%,#000 62%,transparent 100%);filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+.cpic .im.has-photo>.art{visibility:hidden}
+.cubby:hover .cpic{transform:translateY(-3px);transition:transform .2s ease}
+.clabel{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);z-index:4;display:flex;gap:6px;align-items:baseline;max-width:88%;background:#F6F3EE;color:var(--ink);padding:3px 8px;border-radius:2px;box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:11.5px;white-space:nowrap}
+.clabel b{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.clabel i{font-style:normal;font-weight:800}
+.carvednote{padding:40px 0}
+@media (max-width:820px){
+  .cabinner{padding:0 10px}
+  .cabpage .viewswitch{right:10px;font-size:11px;padding:8px 12px}
+  .carved{height:48px;padding:0 40px 0 96px;border-width:0 40px 0 90px;border-image-width:0 40px 0 90px;margin-top:40px}
+  .carved span{line-height:48px;font-size:19px;margin-left:-96px;margin-right:-40px}
+  .woodsigns{gap:8px}
+  .woodsign{height:36px}
+  .woodsign span{line-height:36px;font-size:11px}
+  .cabinet{grid-template-columns:repeat(2,1fr);padding:0 8px;border-top-width:10px}
+  .cubby:nth-child(4n+1){box-shadow:none}
+  .cubby:nth-child(2n+1){box-shadow:inset 10px 0 0 #2A1A0F}
+  .cubby::before{width:10px}
+  .clabel{font-size:10px;padding:2px 6px}
+}
+
+.cubby{background:linear-gradient(180deg,rgba(20,12,6,0) 0%,rgba(20,12,6,.35) 55%,rgba(20,12,6,.55) 100%),var(--back) center top/100% auto repeat-y}
+.cpic .im img{inset:auto;left:50%;bottom:0;transform:translateX(-50%);width:auto;height:auto;max-width:100%;max-height:100%;object-fit:initial;
+  -webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);
+  -webkit-mask-size:100% 100%;mask-size:100% 100%}
+.cpic .im img{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,rgba(0,0,0,.6) 78%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 58%,rgba(0,0,0,.6) 78%,transparent 100%)}
+.cubby.empty{pointer-events:none}
+.cpic{left:7%;right:7%;top:11%;bottom:28px}
+
+.cabpage{background:linear-gradient(180deg,rgba(18,11,6,.55),rgba(18,11,6,.78) 40%,rgba(18,11,6,.9)),var(--back) center top/1400px auto repeat}
+@media (max-width:820px){
+  .cabpage{padding-top:14px;background-size:auto,900px auto}
+  .cabpage .crumbs{font-size:12px}
+  .carved{margin:26px auto 12px}
+  .woodsigns{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -10px 16px;padding:4px 10px 8px}
+  .woodsigns::-webkit-scrollbar{display:none}
+  .woodsign{flex:0 0 auto}
+}

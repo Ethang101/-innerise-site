@@ -97,17 +97,9 @@ const views = {
     const dest = d.destinations.find((x) => x[0] === q.get('d')), ids = dest ? dest[2] : [...new Set([...d.featured, ...deptProducts(d)])], list = ids.map(P).filter(Boolean);
     const du = (x) => link('?store=' + d.id + (x ? '&d=' + x : ''));
     if (d.wall) return `${backRow()}${renderWall(d.wall, link('?c=all'))}`;
-    // Until the department's own wall picture exists: a store wall built from wood and shelves, with the real catalog on it.
-    const per = PER(), rows = chunk(list, per);
-    return `${backRow()}<section class="shopwall" style="${WOOD()}">
-      <div class="wallinner">
-        <div class="crumbs light"><a href="${link('./')}">Marketplace</a> / ${esc(d.name)}</div>
-        <div class="plank main"><span>${esc(d.name)}</span></div>
-        ${d.destinations.length > 1 ? `<div class="destsigns">${[['', 'Everything'], ...d.destinations.map(([x, nm]) => [x, nm])].map(([x, nm]) => `<a class="plank small${(dest ? dest[0] : '') === x ? ' on' : ''}" href="${du(x)}"><span>${esc(nm)}</span></a>`).join('')}</div>` : ''}
-        ${rows.length ? shelves(list)
-          : `<div class="plank note"><span>Coming soon</span></div>`}
-        <a class="viewswitch" href="${link('?c=all')}">Grid view</a>
-      </div></section>`;
+    // Until the department's own wall picture exists: a cabinet wall built from the approved store's own wood, with the real catalog on it.
+    const signs = d.destinations.length > 1 ? [['Everything', du(''), !dest], ...d.destinations.map(([x, nm]) => [nm, du(x), dest && dest[0] === x])] : [];
+    return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(d.name)}`, title: d.name, signs, list, gridHref: link('?c=all&grid=1') });
   },
 
   collection() {
@@ -116,10 +108,14 @@ const views = {
     if (sort === 'new') list = [...list.filter((p) => p.tag === 'new'), ...list.filter((p) => p.tag !== 'new')];
     if (sort === 'low') list = [...list].sort((x, y) => minPrice(x) - minPrice(y));
     if (sort === 'high') list = [...list].sort((x, y) => minPrice(y) - minPrice(x));
-    const u = (o) => { const p = new URLSearchParams({ c: 'all' }); const v = { type, q: q.get('q') || '', sort, ...o }; for (const k in v) if (v[k]) p.set(k, v[k]); return link('?' + p.toString()); };
+    const u = (o) => { const p = new URLSearchParams({ c: 'all' }); const v = { type, q: q.get('q') || '', sort, grid: q.get('grid') || '', ...o }; for (const k in v) if (v[k]) p.set(k, v[k]); return link('?' + p.toString()); };
     const title = type ? TYPE_NAMES.find((t) => t[0] === type)[1] : term ? `Results for “${q.get('q')}”` : 'Shop all';
+    if (!q.get('grid')) {
+      const signs = [['All', u({ type: '' }), !type], ...TYPE_NAMES.map(([t, nm]) => [nm, u({ type: t }), type === t])];
+      return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(title)}`, title, signs, list, gridHref: u({ grid: '1' }) });
+    }
     return `${backRow()}<div class="wrapx"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / ${esc(title)}</div>
-      <div class="gridhead"><h1 class="page-title">${esc(title)}</h1><a class="textlink" href="${link('./')}">Store view</a></div>
+      <div class="gridhead"><h1 class="page-title">${esc(title)}</h1><a class="textlink" href="${u({ grid: '' })}">Store view</a></div>
       <form class="tools-row" id="search" role="search"><input type="search" name="q" placeholder="Search the Marketplace" value="${esc(q.get('q') || '')}" aria-label="Search"><button class="btn" type="submit">Search</button></form>
       <div class="filters"><a class="${type ? '' : 'on'}" href="${u({ type: '' })}">All</a>${TYPE_NAMES.map(([t, nm]) => `<a class="${type === t ? 'on' : ''}" href="${u({ type: t })}">${esc(nm)}</a>`).join('')}
         <span class="sortby">Sort: <a class="${sort ? '' : 'on'}" href="${u({ sort: '' })}">Featured</a> <a class="${sort === 'low' ? 'on' : ''}" href="${u({ sort: 'low' })}">Price, low</a> <a class="${sort === 'high' ? 'on' : ''}" href="${u({ sort: 'high' })}">Price, high</a></span></div>
@@ -184,6 +180,27 @@ const views = {
   },
 };
 
+
+// Cabinet walls (Ethan 12-25 21:10Z: same look as the main store on Apparel, Drinkware, Patches, Collections, every page).
+// Built from real pieces of his approved store picture: carved banner, plank back wall with spotlight, posts, shelf boards.
+const TEX = (n) => `${IMG}store/standin/tex-${n}.webp${V}`;
+const HAS_PIC = new Set(['everest_glass','summit_set','summit_hoodie','summit_crystals','everest_topo','everest_print','everest_miniature','at_tee','at_print','at_marker_set','at_marker_springer','at_marker_maxpatch','at_marker_mcafee','at_marker_harpers','at_marker_greylock','at_marker_katahdin','at_marker_stand','trail_lantern','hiker_sign','route66_patches','route66_cap','route66_mug','route66_sign','world_globe','world_patch','eiffel_mini','moai_mini','brass_compass','world_postcards','sunrise_tee','sunrise_mug','sunrise_cap','mountain_mug','innerise_tumbler','innerise_hoodie','everest_patch','at_patch','goat_figure','flame_trophy','champion_mug']);
+const carved = (text, href) => `<${href ? `a href="${href}"` : 'div'} class="carved" style="--tex:url(${TEX('banner')})"><span>${esc(text)}</span></${href ? 'a' : 'div'}>`;
+const woodSign = (text, href, on) => `<a class="woodsign${on ? ' on' : ''}" href="${href}" style="--tex:url(${TEX('sign')})"><span>${esc(text)}</span></a>`;
+const cubby = (p) => `<a class="cubby" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">
+    <span class="cpic">${tile(p.tone, p.art({ w: 300 }), 'im', mainSlot(p))}</span>
+    <span class="clabel"><b>${esc(p.title)}</b><i>${esc(minPriceLabel(p))}</i></span></a>`;
+const cabinet = (list) => {
+  const shown = list.filter((p) => HAS_PIC.has(p.id));
+  return shown.length ? `<div class="cabinet" style="--back:url(${TEX('back')});--shelfx:url(${TEX('shelf')});--post:url(${TEX('post')})">${shown.map(cubby).join('')}${'<span class="cubby empty"></span>'.repeat((PER() - shown.length % PER()) % PER())}</div>`
+    : `<div class="carvednote">${carved('Coming soon')}</div>`;
+};
+const cabinetPage = ({ crumbs, title, signs, list, gridHref }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
+    <div class="cabinner"><div class="crumbs light">${crumbs}</div>
+      <a class="viewswitch" href="${gridHref}">Grid view</a>
+      ${carved(title)}
+      ${signs && signs.length ? `<div class="woodsigns">${signs.map(([t, h, on]) => woodSign(t, h, on)).join('')}</div>` : ''}
+      ${cabinet(list)}</div></section>`;
 
 // Shelves: products standing on wooden shelves, any number of rows, used on every wall of the store.
 const PER = () => (matchMedia('(max-width: 820px)').matches ? 2 : 4);
@@ -279,7 +296,7 @@ function quickView(id) {
   dlg.showModal(); return true;
 }
 document.addEventListener('click', (e) => {
-  const a = e.target.closest('a.spot, a.piece'); if (!a || e.metaKey || e.ctrlKey) return;
+  const a = e.target.closest('a.spot, a.piece, a.cubby'); if (!a || e.metaKey || e.ctrlKey) return;
   const m = /[?&]item=([a-z0-9_]+)/.exec(a.getAttribute('href') || ''); if (m && quickView(m[1])) e.preventDefault();
 });
 
