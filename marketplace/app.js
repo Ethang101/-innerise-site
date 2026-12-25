@@ -76,36 +76,31 @@ const views = {
       <a class="textlink" href="${deptHref(d)}">${shopLabel(d)}</a></div>`; }).join('')}
       <a class="btn full" href="${link('?c=all')}">Shop all products</a></section>`;
     const tileRow = (list, cls) => `<div class="storerow ${cls}">${list.map((d) => `<a href="${deptHref(d)}"><div class="im">${(() => { const f = P(d.featured[0]); return f ? `<div class="art">${uniq(f.art({ w: 120 }))}</div>` : `<div class="art soon">Coming soon</div>`; })()}<img src="${IMG}store/tile-${d.id}.webp${V}" alt="" onerror="this.onerror=null;this.src='${IMG}store/standin/tile-${d.id}.webp${V}';this.onerror=function(){this.remove()}"></div><span>${esc(d.name)}</span>${d.status === 'coming' && P(d.featured[0]) ? '<small>Coming soon</small>' : ''}</a>`).join('')}</div>`;
-    const fresh = PRODUCTS.filter((p) => p.tag === 'new');
     return `${backRow()}${renderWall(WALL, link('?c=all'))}${displays}
-    <section class="shopwall home" style="${WOOD()}"><div class="wallinner">
-      <div class="plank main"><span>Departments</span></div>
-      <div class="destsigns depts">${DEPARTMENTS.map((d) => `<a class="plank small" href="${deptHref(d)}"><span>${esc(d.name)}</span>${d.status === 'coming' ? '<small>Coming soon</small>' : ''}</a>`).join('')}</div>
-      <div class="plank main"><span>Best sellers</span></div>${shelves(best)}
-      <div class="plank main"><span>New arrivals</span></div>${shelves(fresh)}
-      <div class="plank main"><span>Featured: ${esc(feat.title)}</span></div>${shelves([feat, P('summit_set'), P('everest_topo'), P('everest_print')].filter(Boolean))}
-      <div class="plank main"><span>Everything in the store</span></div>${shelves(PRODUCTS)}
-      <a class="viewswitch" href="${link('?c=all')}">Grid view</a>
-    </div></section>`;
+    <div class="wrapx">
+      <section class="section" id="collections"><div class="sec-head"><h2>Departments</h2><a class="textlink" href="${link('?c=all')}">Grid view</a></div>${tileRow(main, 'main')}</section>
+      <section class="section"><div class="sec-head"><h2>More departments</h2></div>${tileRow(more, 'more')}</section>
+      <section class="section"><div class="sec-head"><h2>Best sellers</h2><a class="textlink" href="${link('?c=all')}">Shop all</a></div><div class="grid">${best.slice(0, 4).map(card).join('')}</div></section>
+      <section class="section"><div class="feature">${tile('#9FB0BE', feat.art({ w: 400 }), 'im', 'feature-' + feat.id)}
+        <div class="copy"><div class="kicker" style="color:var(--ink-2)">Featured</div><h2>${esc(feat.title)}</h2><div class="price">${money(minPrice(feat))}</div>
+          <p style="margin:0;color:var(--ink-2)">${esc(feat.blurb)}</p><ul>${feat.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
+          <div><a class="btn" href="${link('?item=' + feat.id)}">Shop now</a></div></div></div></section>
+    </div>`;
   },
 
   store() {
     const d = D(q.get('store'));
     if (!d) return views.collection();
     const dest = d.destinations.find((x) => x[0] === q.get('d')), ids = dest ? dest[2] : [...new Set([...d.featured, ...deptProducts(d)])], list = ids.map(P).filter(Boolean);
+    const feat = [];
+    // No banner picture: a department opens with its own purpose-built wall once Ethan's picture for it exists (d.wall); until then a plain title.
+    const head = `<div class="wrapx depttitle"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / ${esc(d.name)}</div><h1 class="page-title">${esc(d.name)}</h1><p>${esc(d.blurb)}</p></div>`;
     const du = (x) => link('?store=' + d.id + (x ? '&d=' + x : ''));
-    if (d.wall) return `${backRow()}${renderWall(d.wall, link('?c=all'))}`;
-    // Until the department's own wall picture exists: a store wall built from wood and shelves, with the real catalog on it.
-    const per = PER(), rows = chunk(list, per);
-    return `${backRow()}<section class="shopwall" style="${WOOD()}">
-      <div class="wallinner">
-        <div class="crumbs light"><a href="${link('./')}">Marketplace</a> / ${esc(d.name)}</div>
-        <div class="plank main"><span>${esc(d.name)}</span></div>
-        ${d.destinations.length > 1 ? `<div class="destsigns">${[['', 'Everything'], ...d.destinations.map(([x, nm]) => [x, nm])].map(([x, nm]) => `<a class="plank small${(dest ? dest[0] : '') === x ? ' on' : ''}" href="${du(x)}"><span>${esc(nm)}</span></a>`).join('')}</div>` : ''}
-        ${rows.length ? shelves(list)
-          : `<div class="plank note"><span>Coming soon</span></div>`}
-        <a class="viewswitch" href="${link('?c=all')}">Grid view</a>
-      </div></section>`;
+    return `${backRow()}${d.wall ? `<div class="deptwall">${renderWall(d.wall, link('?c=all'))}</div><div class="nowall-head">${head}</div>` : head}
+      <div class="wrapx">${d.destinations.length > 1 ? `<div class="filters" style="margin-top:28px"><a class="${dest ? '' : 'on'}" href="${du('')}">All</a>${d.destinations.map(([x, nm]) => `<a class="${dest && dest[0] === x ? 'on' : ''}" href="${du(x)}">${esc(nm)}</a>`).join('')}</div>` : ''}
+        ${feat.length ? `<section class="section" style="margin-top:28px"><div class="sec-head"><h2>Featured</h2></div><div class="grid">${feat.map(card).join('')}</div></section>` : ''}
+        ${list.length ? `<section class="section" style="margin-top:28px"><div class="sec-head"><h2>${esc(dest ? dest[1] : 'Everything in ' + d.name)}</h2><a class="textlink" href="${link('?c=all')}">Grid view of everything</a></div><div class="grid">${list.map(card).join('')}</div></section>`
+          : `<div class="empty">${esc(d.name)} is on its way. <a href="${link('?c=all')}">Shop all products</a></div>`}</div>`;
   },
 
   collection() {
@@ -180,16 +175,6 @@ const views = {
           ${(o.lines || []).map((l) => `<div class="sub">${l.qty} × ${esc(l.title)}${l.option ? ' · ' + esc(l.option) : ''}</div>`).join('')}</div>`; }).join('')}</div>`;
   },
 };
-
-
-// Shelves: products standing on wooden shelves, any number of rows, used on every wall of the store.
-const PER = () => (matchMedia('(max-width: 820px)').matches ? 2 : 4);
-const chunk = (l, n) => { const r = []; for (let k = 0; k < l.length; k += n) r.push(l.slice(k, k + n)); return r; };
-const piece = (p) => `<a class="piece" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ' · ' + minPriceLabel(p))}">
-  <div class="pic"><div class="art">${uniq(p.art({ w: 220 }))}</div><img src="${IMG}store/items/${p.id}.webp${V}" alt="" onerror="this.remove()" onload="this.parentNode.classList.add('has-photo')"></div>
-  <span class="ptag">${esc(p.title)} · ${minPriceLabel(p)}</span></a>`;
-const shelves = (list) => chunk(list, PER()).map((r) => `<div class="shelfrow" style="--n:${PER()}">${r.map(piece).join('')}</div>`).join('');
-const WOOD = () => `--wood:url(${IMG}store/standin/wall-wood.webp${V});--shelf:url(${IMG}store/standin/shelf.png${V})`;
 
 function seriesBlock(p) {
   const s = p.series && SERIES.find((x) => x.id === p.series); if (!s) return '';
