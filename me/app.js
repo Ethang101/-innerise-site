@@ -1972,24 +1972,16 @@ function holidayToday(d = new Date()) {
   const h = list.find(([mo, dy]) => mo === m && dy === day);
   return h ? { text: h[2], art: h[3] } : null;
 }
-// Christmas look = Ethan's pick, look 2 Evergreen garland, the app's own art (iPhone 75 HolidayArt), with his sizes:
-// bows 10x, lights 5x, bulbs blinking colors one at a time (Ethan 12-24 11:35-11:41 PM). Christmas Eve + Day, local date.
-const isXmas = () => { const h = holidayToday(); return !!h && /Christmas/.test(h.text); };
-const XL_COLS = ['red', 'green', 'gold', 'blue', 'white'];
+// Christmas: slots for Ethan's own art (12-25 12:00 AM), used exactly as he makes it. Nothing shows until both files exist
+// and XMAS_ART is switched on after his yes. Blinking = a moving glow over his lights; his picture itself never changes.
+const XMAS_ART = false;
+const isXmas = () => { const h = holidayToday(); return XMAS_ART && !!h && /Christmas/.test(h.text); };
 function xmasLights() {
-  // 5 bulbs from each corner along the wire, as in the app; % of the card width so it scales
-  const xs = [5.5, 17, 28.5, 40, 51.5].map((v) => v * 0.6);   // left run 3..31%
-  const pts = [...xs.map((x, i) => [x, i]), ...xs.map((x, i) => [100 - x, i])];
-  const bulbs = pts.map(([x, i], k) => {
-    const y = 22 + i * 3, start = (k * 2 + (x > 50 ? 1 : 0)) % 5;
-    const imgs = XL_COLS.map((c, n) => `<img src="../assets/holiday/bulb-${c}.webp" alt="" style="animation-delay:${(-((n - start + 5) % 5) * 0.9 - k * 0.45).toFixed(2)}s">`).join('');
-    return `<span class="xb" style="left:${x.toFixed(2)}%;top:${y}px">${imgs}</span>`;
-  }).join('');
-  return `<div class="xmas-lights" aria-hidden="true"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M3 14 Q25 34 50 6 Q75 34 97 14" fill="none" stroke="#1f3d27" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>${bulbs}<img class="xb-bow xb-bow-l" src="../assets/holiday/bow-small.webp" alt=""><img class="xb-bow xb-bow-r" src="../assets/holiday/bow-small.webp" alt=""></div>`;
+  return `<div class="xmas-lights" aria-hidden="true"><img src="../assets/holiday/christmas-lights.png" alt=""><span class="xl-glow"></span></div>`;
 }
 function holidayBanner() {
   if (!isXmas()) return '';
-  return `<div class="xmas-banner" role="note"><img src="../assets/holiday/xmas-banner.webp" alt="Merry Christmas" width="362" height="315"></div>`;
+  return `<div class="xmas-banner" role="note"><img src="../assets/holiday/christmas-banner.png" alt="Merry Christmas"></div>`;
 }
 
 function hubPage() {

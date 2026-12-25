@@ -672,15 +672,15 @@ a.mc-day-link:hover { text-decoration: underline; }
 .face.nm-face:has(> .face-none) { display: none; }
 /* holiday greeting at the top of Challenges (Ethan 12-24 11:21 PM) */
 @font-face { font-family: 'Great Vibes'; src: url('../assets/fonts/GreatVibes.woff2') format('woff2'); font-display: swap; }
-/* Christmas: Ethan's look 2 Evergreen garland, the app's own art, his sizes (12-24 11:35-11:41 PM) */
+/* Christmas: Ethan's own art slots (12-25 12:00 AM); his pictures are shown as they are */
 .xmas-banner { margin: 0 auto 18px; max-width: 600px; }
-.xmas-banner img { display: block; width: 100%; height: auto; border-radius: 26px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-.mc-card.xmas { position: relative; overflow: visible; padding-top: 108px; }
-.xmas-lights { position: absolute; left: 0; right: 0; top: -6px; height: 110px; pointer-events: none; z-index: 3; }
-.xmas-lights svg { position: absolute; left: 0; top: 0; width: 100%; height: 40px; overflow: visible; }
-.xb { position: absolute; width: 104px; height: 104px; margin: -30px 0 0 -52px; }
-.xb img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: xb-turn 4.5s infinite; }
-@keyframes xb-turn { 0% { opacity: 0; } 4% { opacity: 1; } 20% { opacity: 1; } 24% { opacity: 0; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .xb img { animation: none; } .xb img:first-child { opacity: 1; } }
-.xb-bow { position: absolute; top: -10px; width: 30px; height: 30px; }
-.xb-bow-l { left: 2px; } .xb-bow-r { right: 2px; }
+.xmas-banner img { display: block; width: 100%; height: auto; }
+.mc-card.xmas { position: relative; overflow: visible; }
+.xmas-lights { position: relative; margin: -14px -8px 6px; pointer-events: none; }
+.xmas-lights img { display: block; width: 100%; height: auto; }
+.xl-glow { position: absolute; inset: 0; mix-blend-mode: screen; opacity: .55; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,60,60,.6) 10%, transparent 20%, rgba(60,220,110,.6) 30%, transparent 40%, rgba(255,210,60,.6) 50%, transparent 60%, rgba(70,170,255,.6) 70%, transparent 80%, rgba(255,245,220,.6) 90%, transparent 100%);
+  background-size: 200% 100%; -webkit-mask: url(../assets/holiday/christmas-lights.png) center / 100% 100% no-repeat; mask: url(../assets/holiday/christmas-lights.png) center / 100% 100% no-repeat;
+  animation: xl-move 6s linear infinite; }
+@keyframes xl-move { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .xl-glow { animation: none; } }
