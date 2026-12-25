@@ -1,204 +1,209 @@
-// InneRISE Marketplace (Phase 1). Earn it. Collect it. Display it.
-// Views by address so the iPhone and Android apps can open the right page directly:
-//   /marketplace/                         home
-//   /marketplace/?item=<product id>       one piece (e.g. everest_summit_glass)
-//   /marketplace/?v=route66               Route 66 state patches
-//   /marketplace/?v=bag                   bag and checkout
-//   /marketplace/?v=orders                My orders
+// InneRISE Marketplace storefront (Ethan 12-25: bright retail store, open to everyone, personalized editions in
+// My Achievements). Addresses, so the apps can open the right page directly:
+//   /marketplace/                     store home          /marketplace/?c=<collection>    one collection
+//   /marketplace/?item=<product>      one product         /marketplace/?v=achievements    My Achievements (members)
+//   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
-// No pop-ups, no prompts to buy, nothing ordered without the person pressing Checkout.
-import * as API from './mk-api.js?v=mk1225b';
-import { A, LOCK } from './art.js?v=mk1225b';
-import { PRODUCTS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225b';
+// No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
+import * as API from './mk-api.js?v=mk1225c';
+import { LOCK } from './art.js?v=mk1225c';
+import { PRODUCTS, EDITIONS, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225c';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FROM = { 'trophy-room': 'your Trophy Room', profile: 'your Profile', adventure: 'your adventure', results: 'your results', emoji: 'your emojis', year: 'your Year in Review' };
 const from = FROM[q.get('from')] ? q.get('from') : null;
-const keep = (href) => from ? href + (href.includes('?') ? '&' : '?') + 'from=' + from : href;
-const demoQ = () => (API.isDemo() && q.has('demo') ? '&demo' : '');
-const link = (h) => keep(h + (h.includes('?') ? demoQ() : (demoQ() ? '?' + demoQ().slice(1) : '')));
+const link = (h) => { let u = h; if (q.has('demo')) u += (u.includes('?') ? '&' : '?') + 'demo'; if (from) u += (u.includes('?') ? '&' : '?') + 'from=' + from; return u; };
+let S = { me: null, trophies: [] };
 
-let S = { me: null, cat: null, trophies: [] };
-const product = (id) => S.cat.products.find((p) => p.id === id);
-const skusOf = (id) => S.cat.skus.filter((s) => s.product_id === id).sort((a, b) => a.price_cents - b.price_cents);
-const sku = (id) => S.cat.skus.find((s) => s.id === id);
-const fromPrice = (id) => { const s = skusOf(id); return s.length ? money(s[0].price_cents) : ''; };
-const earned = (p) => p.kind === 'open' ? [] : API.earnedBy(p.requires, S.trophies);
-const unlocked = (p) => p.kind === 'open' || earned(p).length > 0;
+const P = (id) => PRODUCTS.find((p) => p.id === id);
+const E = (id) => EDITIONS.find((e) => e.id === id);
+const minPrice = (p) => Math.min(...p.options.map((o) => o.price_cents));
+const colName = (c) => (COLLECTIONS.find((x) => x[0] === c) || [, ''])[1];
+const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const mainSlot = (p) => p.colors ? `${p.id}-${slug(p.colors[0][0])}-1` : p.id + '-1';
 const firstName = () => (S.me?.name || '').trim();
+const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
+// Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
+// with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
+const IMG = 'images/', V = '?v=mk1225c';
+const tile = (tone, svg, cls = 'im', slot = '', extra = '') => `<div class="${cls}" style="background:${tone}"><div class="art">${svg}</div>${slot ? `<img src="${IMG}${slot}.webp${V}" alt="" loading="lazy" decoding="async" onload="this.parentNode.classList.add('has-photo')" onerror="this.remove()">` : ''}${extra}</div>`;
+// Personalized editions: the name and date are printed by the page on top of the photo, so they are always spelled right.
+const engrave = (e, name, date) => e.engrave ? `<div class="engrave" style="left:${e.engrave.x}%;top:${e.engrave.y}%;width:${e.engrave.w}%;color:${e.engrave.color}"><b>${esc(name || 'Your name')}</b><span>${esc(date ? (e.engrave.prefix || '') + fmtDate(date) : '')}</span></div>` : '';
+const backRow = () => from ? `<div class="wrapx backapp"><a href="innerise://" aria-label="Back to the InneRISE app"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#15202B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>Back to ${FROM[from]} in the InneRISE app</div>` : '';
+const previewTag = () => API.isDemo() ? `<div class="preview-tag">PREVIEW · SAMPLE MEMBER AND PRICES · CHECKOUT IS OFF</div>` : '';
 
-function backRow() {
-  if (!from) return '';
-  return `<div class="from-app"><a class="back" href="innerise://" aria-label="Back to the InneRISE app"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a><span>Back to ${FROM[from]} in the InneRISE app</span></div>`;
-}
-const demoTag = () => API.isDemo() ? `<div class="mock-tag">PREVIEW · SAMPLE PERSON, DATES AND PRICES · CHECKOUT IS OFF</div>` : '';
-const crumbs = (...parts) => `<div class="crumbs"><a href="${link('./')}">Marketplace</a>${parts.map((p) => ' · ' + p).join('')}</div>`;
-const bagCount = () => API.bag.get().reduce((n, l) => n + l.qty, 0);
-
-function card(p, w = 150) {
-  const ok = unlocked(p), P = PRODUCTS[p.id] || {}, t = earned(p)[0];
-  const art = (P.art || (() => ''))({ w, name: firstName(), date: t?.earned_on, state: stopState(t?.details?.stop) });
-  const href = p.id === 'route66_stop_patch' ? link('?v=route66') : link('?item=' + p.id);
-  const state = p.kind === 'open' ? `<span class="state">${fromPrice(p.id)}</span>` : ok ? `<span class="state ${P.line === 'green' ? 'green' : 'gold'}">Unlocked</span>` : `<span class="state quiet">Locked</span>`;
-  const sub = p.kind === 'open' ? '' : ok ? `<p class="quiet">${t ? 'Earned ' + esc(fmtDate(t.earned_on)) : ''}</p>` : `<p class="quiet">${esc(P.how || '')}</p>`;
-  return `<a class="glass item${ok ? ' line-' + (P.line || 'orange') : ''}" href="${href}"><div class="art${ok ? '' : ' locked'}">${art}${ok ? '' : LOCK}</div><div class="meta"><h3>${esc(p.title)}</h3>${state}</div>${sub}</a>`;
+function card(p) {
+  const tag = p.tag === 'new' ? 'New' : p.tag === 'best' ? 'Best seller' : '';
+  return `<a class="card" href="${link('?item=' + p.id)}">${tile(p.tone, p.art({ w: 320 }), 'im', mainSlot(p), tag ? `<span class="tag">${tag}</span>` : '')}
+    <div class="row"><h3>${esc(p.title)}</h3><span class="price">${p.options.length > 1 && new Set(p.options.map((o) => o.price_cents)).size > 1 ? 'From ' : ''}${money(minPrice(p))}</span></div>
+    <div class="sub">${esc(colName(p.col))}</div>
+    ${p.colors ? `<div class="swatches">${p.colors.map(([n, c]) => `<i title="${esc(n)}" style="background:${c}"></i>`).join('')}</div>` : ''}</a>`;
 }
 
 const views = {
   home() {
-    const earnedP = S.cat.products.filter((p) => p.kind === 'earned');
-    const mine = earnedP.filter(unlocked), rest = earnedP.filter((p) => !unlocked(p));
-    const open = S.cat.products.filter((p) => p.kind === 'open');
-    const hero = mine.find((p) => p.id === 'everest_summit_glass') || mine[0];
+    const feat = P('everest_glass'), best = PRODUCTS.filter((p) => p.tag === 'best'), fresh = PRODUCTS.filter((p) => p.tag === 'new');
+    const catArt = { apparel: P('sunrise_tee'), drinkware: P('sunrise_mug'), summit: P('everest_glass'), adventures: P('route66_patches'), emoji: P('smack_stickers'), gifts: P('everest_miniature') };
     return `${backRow()}
-    <section class="glass hero">
-      <div>
-        <div class="eyebrow">InneRISE Marketplace</div>
-        <h1 class="tagline" style="margin-top:10px"><span>Earn it.</span><span>Collect it.</span><span class="t2">Display it.</span></h1>
-        <p class="sub">Keepsakes made from what you actually did: your mountains, your trails, your Challenge wins. Your digital trophies are yours forever, whether you order anything or not.</p>
-        <div class="btns">${mine.length ? `<a class="btn go" href="#earned">See what you've earned</a>` : S.me ? '' : `<a class="btn go" href="/me/">Sign in to see what you've earned</a>`}<a class="btn" href="#open">Browse</a></div>
-      </div>
-      <div class="stage">${(PRODUCTS[hero?.id || 'everest_summit_glass'].art)({ w: 270, name: firstName(), date: hero ? earned(hero)[0]?.earned_on : null })}</div>
+    <section class="hero" id="hero">
+      <div class="wrapx"><div><div class="kicker">The Summit Collection</div><h1>Bring the<br>summit home.</h1>
+        <p>Glassware, prints and gear for the mountains, trails and wins you've worked for. Made to be used and kept.</p>
+        <a class="btn light" href="${link('?c=summit')}">Shop the collection</a></div>
+        <div class="shot">${feat.art({ w: 360 })}</div></div>
     </section>
-    ${mine.length ? `<div class="sec-head" id="earned"><h2>Earned by you</h2><span class="quiet">${mine.length} unlocked</span></div><div class="grid3">${mine.map((p) => card(p)).join('')}</div>` : ''}
-    ${rest.length ? `<div class="sec-head"><h2>Still to earn</h2></div><div class="grid3">${rest.map((p) => card(p)).join('')}</div>` : ''}
-    <div class="sec-head" id="open"><h2>Open to everyone</h2></div>
-    <div class="grid4">${open.map((p) => card(p, 170)).join('')}</div>
-    <div class="glass note"><img src="${A('protection-privacy')}" alt=""><div><h3>Only you see what you've earned</h3><p class="quiet">Earned pieces use your verified InneRISE record. Nothing is shared, and your name only goes on a piece if you put it there.</p></div></div>`;
+    <div class="wrapx">
+      <section class="section"><div class="catrow">${COLLECTIONS.map(([c, n]) => `<a href="${link('?c=' + c)}">${tile(catArt[c].tone, catArt[c].art({ w: 160 }), 'im', 'cat-' + c)}<span>${esc(n)}</span></a>`).join('')}</div></section>
+      <section class="section"><div class="sec-head"><h2>Best sellers</h2><a class="textlink" href="${link('?c=all')}">Shop all</a></div><div class="grid">${best.slice(0, 4).map(card).join('')}</div></section>
+      <section class="section"><div class="feature">${tile('#9FB0BE', feat.art({ w: 400 }), 'im', 'feature-' + feat.id)}
+        <div class="copy"><div class="kicker" style="color:var(--ink-2)">Featured</div><h2>${esc(feat.title)}</h2><div class="price">${money(minPrice(feat))}</div>
+          <p style="margin:0;color:var(--ink-2)">${esc(feat.blurb)}</p><ul>${feat.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
+          <div><a class="btn" href="${link('?item=' + feat.id)}">Shop now</a></div></div></div></section>
+      <section class="section"><div class="sec-head"><h2>New arrivals</h2></div><div class="grid">${fresh.concat(PRODUCTS.filter((p) => !p.tag)).slice(0, 4).map(card).join('')}</div></section>
+    </div>
+    <section class="earned"><div class="copy"><div class="kicker" style="color:var(--accent)">Earned by you</div><h2>Finished it? Put your name on it.</h2>
+      <p>Members who complete a Virtual Adventure, a climb or a Challenge can order personalized editions with their name, date and achievement.</p>
+      <a class="btn light" href="${link('?v=achievements')}">${S.me ? 'See my achievements' : 'Members: sign in'}</a></div>
+      ${tile('#1E2C3A', E('everest_glass_personal').art({ w: 330, name: firstName() || 'Alex Rivera', date: '2026-12-02' }), 'im', 'earned-band')}</section>`;
+  },
+
+  collection() {
+    const c = q.get('c'), list = c && c !== 'all' ? PRODUCTS.filter((p) => p.col === c) : PRODUCTS;
+    return `${backRow()}<div class="wrapx"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / ${esc(c && c !== 'all' ? colName(c) : 'Shop all')}</div>
+      <h1 class="page-title">${esc(c && c !== 'all' ? colName(c) : 'Shop all')}</h1><div class="grid">${list.map(card).join('')}</div></div>`;
   },
 
   item() {
-    const p = product(q.get('item'));
-    if (!p) return `${crumbs('Not found')}<div class="glass panel"><h2>That piece isn't available.</h2><p class="quiet"><a href="${link('./')}">Back to the Marketplace</a></p></div>`;
-    const P = PRODUCTS[p.id] || {}, ok = unlocked(p), t = earned(p)[0], opts = skusOf(p.id);
-    const name = firstName();
-    const art = (w, n = name) => P.art({ w, name: n, date: t?.earned_on, state: stopState(t?.details?.stop) });
-    return `${backRow()}${crumbs(esc(p.collection), esc(p.title))}
-    <div class="product">
-      <div class="glass preview"><div class="stage${ok ? '' : ' locked'}" id="stage">${art(330)}${ok ? '' : LOCK}</div>
-        <div class="cap"><span>${P.personalize && ok ? 'Live preview of your piece' : esc(P.blurb || '')}</span></div></div>
-      <div class="glass panel line-${ok ? P.line || 'orange' : 'none'}">
-        <div><div class="eyebrow" style="color:var(--gold)">${esc(p.collection)}</div><h1 style="font-size:34px;margin-top:8px">${esc(p.title)}</h1></div>
-        ${p.kind === 'earned' ? (ok ? `<div class="verified"><img src="${A('result-winner')}" alt=""><div><b>Earned.</b> ${t ? esc(fmtDate(t.earned_on)) + '. ' : ''}Verified from your InneRISE record.</div></div>`
-                                    : `<div class="verified"><img src="${A('protection-privacy')}" alt=""><div><b>Not unlocked yet.</b> ${esc(P.how || '')}</div></div>`) : ''}
-        <p class="quiet">${esc(P.blurb || '')}</p>
-        ${ok && P.personalize ? `<div class="field"><label for="nm">Name on it</label><input class="input" id="nm" maxlength="40" value="${esc(name)}" placeholder="Your name"></div>` : ''}
-        ${opts.length > 1 ? `<div class="field"><label>Size</label><div class="seg" role="radiogroup">${opts.map((o, i) => `<button type="button" role="radio" class="${i === 1 || opts.length === 1 ? 'on' : ''}" data-sku="${o.id}">${esc(o.option_label)}</button>`).join('')}</div></div>` : ''}
-        <div class="divide"></div>
-        <div class="price"><b id="price">${money((opts[opts.length > 1 ? 1 : 0] || opts[0])?.price_cents || 0)}</b><span class="fine">${opts.length === 1 ? esc(opts[0].option_label) + ' · ' : ''}Ships in about a week</span></div>
-        ${ok ? `<div class="btns"><button class="btn go" style="flex:1" id="add" type="button">Add to bag</button></div><p class="fine" id="added" aria-live="polite"></p>` : ''}
-        <p class="fine">${p.kind === 'earned' ? 'Your trophy stays in your Trophy Room whether you order this or not.' : ''}</p>
-      </div>
-    </div>`;
+    const p = P(q.get('item'));
+    if (!p) return `<div class="wrapx"><div class="empty">That product isn't available. <a href="${link('./')}">Back to the Marketplace</a></div></div>`;
+    const multi = p.options.length > 1, ed = p.personal ? E(p.personal) : null, t = ed ? earnedFor(ed)[0] : null;
+    return `${backRow()}<div class="wrapx"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / <a href="${link('?c=' + p.col)}">${esc(colName(p.col))}</a> / ${esc(p.title)}</div>
+    <div class="pdp"><div>${tile(p.tone, p.art({ w: 520 }), 'main', mainSlot(p))}<div class="thumbs">${[1, 2, 3, 4].map((i) => `<button type="button" class="th" data-th="${i}" aria-label="Picture ${i}">${tile(p.tone, '', 'im', i === 1 ? mainSlot(p) : p.id + '-' + i)}</button>`).join('')}</div><p class="imgnote">Pictures are design previews. The finished product may look different.</p></div>
+      <div><div class="kicker" style="color:var(--ink-3)">${esc(colName(p.col))}</div><h1>${esc(p.title)}</h1><div class="price" id="price">${money(p.options[multi ? 1 : 0].price_cents)}</div>
+        <p class="blurb">${esc(p.blurb)}</p>
+        ${p.colors ? `<div class="opt"><label>Color <span id="colorname">${esc(p.colors[0][0])}</span></label><div class="choices colors">${p.colors.map(([n, c], i) => `<button type="button" class="${i ? '' : 'on'}" data-color="${esc(n)}" aria-label="${esc(n)}" style="background:${c}"></button>`).join('')}</div></div>` : ''}
+        ${multi ? `<div class="opt"><label>${p.options[0].label.match(/^\d/) ? 'Size' : 'Size'}</label><div class="choices">${p.options.map((o, i) => `<button type="button" class="${i === 1 ? 'on' : ''}" data-sku="${o.sku}">${esc(o.label)}</button>`).join('')}</div></div>` : `<div class="opt"><label>${esc(p.options[0].label)}</label></div>`}
+        <div class="buyrow"><div class="qty"><button type="button" id="minus" aria-label="One fewer">−</button><span id="n">1</span><button type="button" id="plus" aria-label="One more">+</button></div><button class="btn full" type="button" id="add">Add to bag</button></div>
+        <p class="note" id="added" aria-live="polite">Ships in about a week. Free standard shipping over $75.</p>
+        ${ed ? `<div class="member"><b>Personalized edition</b>${t ? `You've earned it. <a href="${link('?v=achievements')}">Order yours with your name and date</a>.` : `Members who ${esc(ed.how.replace(/\.$/, '').replace(/^\w/, (m) => m.toLowerCase()))} can order it with their name and date.`}</div>` : ''}
+        <ul class="details">${p.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div></div></div>`;
   },
 
-  route66() {
-    const p = product('route66_stop_patch'), fin = product('route66_finisher_patch');
-    const got = new Map(earned(p || { requires: { kind: 'adventure_stop', key_prefix: 'route_66:' } }).map((t) => [stopState(t.details?.stop), t]));
-    const n = STATES66.filter(([s]) => got.has(s)).length, price = skusOf('route66_stop_patch')[0];
-    const finOk = fin && unlocked(fin);
-    return `${backRow()}${crumbs('Stickers and patches', 'Route 66')}
-    <section class="glass hero r66hero">
-      <div><div class="eyebrow">Virtual Adventure · Route 66</div><h1 style="font-size:36px;margin-top:8px">A patch for every state you cross</h1>
-        <p class="sub" style="margin:12px 0 18px">Each state unlocks when your verified miles carry you into it. Finish in Santa Monica to unlock the gold finisher patch.</p>
-        <div class="bar" style="max-width:460px"><i style="width:${(n / 8 * 100).toFixed(3)}%"></i></div><p class="quiet" style="margin-top:8px">${n} of 8 states</p></div>
-      <div class="stage" style="height:220px"><div class="${finOk ? '' : 'locked'}">${PRODUCTS.route66_finisher_patch.art({ w: 210 })}${finOk ? '' : LOCK}</div></div>
-    </section>
-    <div class="sec-head"><h2>Your patches</h2><span class="quiet">${price ? money(price.price_cents) + ' each' : ''}</span></div>
-    <div class="patches">${STATES66.map(([s, label]) => { const t = got.get(s);
-      return `<div class="glass patch${t ? ' line-green' : ' locked'}"><div class="a">${PRODUCTS.route66_stop_patch.art({ w: 140, state: s })}${t ? '' : LOCK}</div><b>${label}</b><span>${t ? 'Unlocked ' + esc(fmtDate(t.earned_on).replace(/, \d{4}$/, '')) : 'Not reached yet'}</span></div>`; }).join('')}</div>
-    ${n && price ? `<div class="glass panel row-panel"><div><h3>Add the ${n} patch${n > 1 ? 'es' : ''} you've unlocked</h3><p class="quiet">New states show up here when you reach them. We never order anything for you.</p></div>
-      <div class="btns"><button class="btn go" type="button" id="add66">Add ${n} · ${money(price.price_cents * n)}</button></div></div><p class="fine" id="added" aria-live="polite"></p>` : ''}`;
+  achievements() {
+    if (!S.me) return `<div class="wrapx"><h1 class="page-title" style="margin-top:36px">My Achievements</h1><div class="empty">Sign in with your InneRISE account to see the personalized editions you've earned. <a href="/me/">Sign in</a></div></div>`;
+    const got = EDITIONS.filter((e) => earnedFor(e).length), todo = EDITIONS.filter((e) => !earnedFor(e).length);
+    const edCard = (e, ok) => { const t = earnedFor(e)[0], base = P(e.of);
+      const art = e.perState ? e.art({ w: 300, state: stopState(t?.details?.stop) }) : e.art({ w: 300, name: firstName() || 'Alex Rivera', date: t?.earned_on });
+      return `<div class="card${ok ? '' : ' locked'}">${tile(base.tone, art, 'im', e.perState ? `${e.id}-${slug(stopState(t?.details?.stop) || 'IL')}` : e.id + '-1', (e.perState ? '' : engrave(e, firstName() || 'Alex Rivera', t?.earned_on)) + (ok ? '' : LOCK))}
+        <div class="row"><h3>${esc(e.title)}</h3><span class="price">${money(e.price_cents)}</span></div>
+        <div class="sub">${ok ? (e.perState ? `${earnedFor(e).length} states unlocked` : 'Earned ' + esc(fmtDate(t.earned_on))) : esc(e.how)}</div>
+        ${ok ? `<div style="margin-top:12px"><button class="btn" type="button" data-ed="${e.id}">Add to bag</button></div>` : ''}</div>`; };
+    return `${backRow()}<div class="wrapx"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / My Achievements</div>
+      <div class="ach-intro"><div><h1 class="page-title" style="margin-bottom:10px">My Achievements</h1><p>Personalized editions with your name, date and achievement, verified from your InneRISE record. Your trophies are yours whether you order anything or not.</p></div></div>
+      ${got.length ? `<div class="sec-head"><h2>Ready for you</h2></div><div class="grid">${got.map((e) => edCard(e, true)).join('')}</div>` : ''}
+      ${todo.length ? `<section class="section"><div class="sec-head"><h2>Still to earn</h2></div><div class="grid">${todo.map((e) => edCard(e, false)).join('')}</div></section>` : ''}
+      <p class="note" id="added" aria-live="polite"></p></div>`;
   },
 
   bag() {
-    const lines = API.bag.get().filter((l) => sku(l.sku));
-    if (!lines.length) return `${backRow()}${crumbs('Bag')}<div class="glass panel"><h2>Your bag is empty.</h2><p class="quiet"><a href="${link('./')}">Back to the Marketplace</a></p></div>`;
-    const sub = lines.reduce((n, l) => n + sku(l.sku).price_cents * l.qty, 0);
-    return `${backRow()}${crumbs('Bag')}<h1 style="font-size:34px;margin:4px 4px 18px">Your bag</h1>
-    <div class="glass order"><div class="lines">${lines.map((l, i) => { const s = sku(l.sku), p = product(s.product_id), P = PRODUCTS[p.id] || {};
-      const extra = [s.option_label, l.personalization?.name, l.personalization?.state && STATES66.find((x) => x[0] === l.personalization.state)?.[1]].filter(Boolean).map(esc).join(' · ');
-      return `<div class="ln"><div class="th">${P.art ? P.art({ w: 46, name: l.personalization?.name, state: l.personalization?.state }) : ''}</div><div><b>${esc(p.title)}</b><span>${extra}</span></div>
-        <div class="p">${money(s.price_cents * l.qty)}<div class="qty"><button type="button" class="btn slim" data-dec="${i}" aria-label="One fewer">−</button><span>${l.qty}</span><button type="button" class="btn slim" data-inc="${i}" aria-label="One more">+</button></div></div></div>`; }).join('')}</div>
-      <div class="divide"></div>
-      <div class="order-top"><span class="quiet">Subtotal ${money(sub)} · shipping and tax at checkout${sub >= 7500 ? ' · standard shipping free' : ''}</span>
-        <div class="btns"><button class="btn go" type="button" id="checkout">Checkout</button></div></div>
-      <p class="fine" id="msg" aria-live="polite">${API.isDemo() ? 'Preview: checkout is off and nothing can be charged.' : 'Payments are in test mode. No real card is charged.'}</p></div>`;
+    const lines = API.bag.get().map((l) => ({ ...l, info: lineInfo(l) })).filter((l) => l.info);
+    if (!lines.length) return `<div class="wrapx"><h1 class="page-title" style="margin-top:36px">Your bag</h1><div class="empty">Your bag is empty. <a href="${link('./')}">Keep shopping</a></div></div>`;
+    const sub = lines.reduce((n, l) => n + l.info.price * l.qty, 0), ship = sub >= 7500 ? 0 : 595;
+    return `${backRow()}<div class="wrapx"><h1 class="page-title" style="margin-top:36px">Your bag</h1><div class="bag"><div>${lines.map((l, i) => `
+      <div class="line">${tile(l.info.tone, l.info.art, 'im', l.info.slot, l.info.extra || '')}<div><h3>${esc(l.info.title)}</h3><div class="sub">${esc(l.info.sub)}</div></div>
+        <div class="rt"><b>${money(l.info.price * l.qty)}</b><div class="qty"><button type="button" data-dec="${i}" aria-label="One fewer">−</button><span>${l.qty}</span><button type="button" data-inc="${i}" aria-label="One more">+</button></div><button class="remove" type="button" data-rm="${i}">Remove</button></div></div>`).join('')}</div>
+      <aside class="summary"><div class="r"><span>Subtotal</span><b>${money(sub)}</b></div><div class="r"><span>Standard shipping</span><span>${ship ? money(ship) : 'Free'}</span></div>
+        <div class="r"><span>Tax</span><span>At checkout</span></div><div class="r t"><span>Estimated total</span><span>${money(sub + ship)}</span></div>
+        <button class="btn full" type="button" id="checkout" style="margin-top:14px">Checkout</button>
+        <p class="msg" id="msg" aria-live="polite">${API.isDemo() ? 'Preview: checkout is off and nothing can be charged.' : 'No account needed. Payments are in test mode; no real card is charged.'}</p></aside></div></div>`;
   },
 
   orders(list) {
-    const st = { paid: [1, 'Ordered'], in_production: [2, 'Made for you'], shipped: [3, 'Shipped'], delivered: [4, 'Delivered'], cancelled: [0, 'Cancelled'], refunded: [0, 'Refunded'] };
-    const paidNow = q.get('paid');
-    return `${backRow()}${crumbs('My orders')}<h1 style="font-size:34px;margin:4px 4px 18px">My orders</h1>
-    ${paidNow ? `<div class="glass panel line-green"><h3>Thank you. Your order is in.</h3><p class="quiet">It can take a minute to show here.</p></div>` : ''}
-    ${!list.length ? `<div class="glass panel"><p class="quiet">${API.isDemo() ? 'Orders show here once checkout is switched on.' : 'No orders yet.'}</p></div>` : list.map((o) => { const [n, label] = st[o.status] || [1, 'Ordered'];
-      return `<div class="glass order${n ? ' line-blue' : ''}"><div class="order-top"><h2>Order ${esc(o.id.slice(0, 8).toUpperCase())}</h2><span class="quiet">Placed ${esc(fmtDate(String(o.paid_at || o.created_at).slice(0, 10)))}${o.test_mode ? ' · test' : ''}</span></div>
-        ${n ? `<div class="steps-line"><div class="t">Step ${n} of 4 · ${label}</div><div class="bar"><i style="width:${((n - 1) / 3 * 100).toFixed(3)}%"></i></div><div class="steps4">${['Ordered', 'Made for you', 'Shipped', 'Delivered'].map((s, i) => `<span class="${i === n - 1 ? 'on' : ''}">${s}</span>`).join('')}</div></div>` : `<div class="steps-line"><div class="t">${label}</div></div>`}
-        <div class="divide"></div><div class="lines">${(o.lines || []).map((l) => `<div class="ln"><div class="th">${PRODUCTS[String(l.sku).replace(/_(one|s|m|l|xl|12x16)$/, '')]?.art?.({ w: 46, name: l.personalization?.name, state: l.personalization?.state }) || ''}</div><div><b>${esc(l.title)}</b><span>${esc([l.option, l.personalization?.name].filter(Boolean).join(' · '))}</span></div><div class="p">× ${l.qty}</div></div>`).join('')}</div>
-        ${(o.shipments || []).filter((s) => s.tracking).map((s) => `<p class="fine">${esc(s.carrier || '')} ${esc(s.tracking)}</p>`).join('')}</div>`; }).join('')}`;
+    const st = { paid: [1, 'Ordered'], held: [1, 'Ordered'], in_production: [2, 'Being made'], shipped: [3, 'Shipped'], delivered: [4, 'Delivered'], cancelled: [0, 'Cancelled'], refunded: [0, 'Refunded'] };
+    return `<div class="wrapx"><h1 class="page-title" style="margin-top:36px">My orders</h1>
+      ${q.get('paid') ? `<div class="order"><b>Thank you. Your order is in.</b><div class="sub">It can take a minute to show here. A receipt is on its way to your email.</div></div>` : ''}
+      ${!S.me ? `<div class="empty">Sign in to see orders on your InneRISE account. Guest orders are in the email Stripe sent you.</div>` : !list.length ? `<div class="empty">No orders yet.</div>` : list.map((o) => { const [n, label] = st[o.status] || [1, 'Ordered'];
+        return `<div class="order"><div class="top"><h2>Order ${esc(o.id.slice(0, 8).toUpperCase())}</h2><span class="sub">${esc(fmtDate(String(o.paid_at || o.created_at).slice(0, 10)))}${o.test_mode ? ' · test' : ''}</span></div>
+          ${n ? `<div class="steps">Step ${n} of 4 · ${label}<div class="bar"><i style="width:${(n / 4 * 100).toFixed(2)}%"></i></div></div>` : `<div class="steps">${label}</div>`}
+          ${(o.lines || []).map((l) => `<div class="sub">${l.qty} × ${esc(l.title)}${l.option ? ' · ' + esc(l.option) : ''}</div>`).join('')}</div>`; }).join('')}</div>`;
   },
 };
 
+function lineInfo(l) {
+  for (const p of PRODUCTS) { const o = p.options.find((x) => x.sku === l.sku);
+    if (o) return { title: p.title, price: o.price_cents, tone: p.tone, art: p.art({ w: 110 }), slot: p.colors && l.personalization?.color ? `${p.id}-${slug(l.personalization.color)}-1` : p.id + '-1', sub: [o.label, l.personalization?.color].filter(Boolean).join(' · ') }; }
+  const e = E(l.sku);
+  if (e) { const base = P(e.of); return { title: e.title, price: e.price_cents, tone: base.tone, slot: e.perState ? `${e.id}-${slug(l.personalization?.state || 'IL')}` : e.id + '-1', extra: e.perState ? '' : engrave(e, l.personalization?.name, l.personalization?.date), art: e.perState ? e.art({ w: 110, state: l.personalization?.state }) : e.art({ w: 110, name: l.personalization?.name, date: l.personalization?.date }),
+    sub: [l.personalization?.name, l.personalization?.state && STATES66.find((x) => x[0] === l.personalization.state)?.[1]].filter(Boolean).join(' · ') }; }
+  return null;
+}
+
+const SHORT = { summit: 'Summit Collection', adventures: 'Adventures', emoji: 'Emoji', gifts: 'Gifts' };
+function shopnav(active) {
+  const n = API.bag.get().reduce((a, l) => a + l.qty, 0);
+  return `<nav class="shopnav" aria-label="Shop"><div class="wrapx"><a class="brand" href="${link('./')}">MARKETPLACE</a>
+    <div class="cats"><a href="${link('?c=all')}" class="${active === 'all' ? 'on' : ''}">Shop all</a>${COLLECTIONS.map(([c, nm]) => `<a href="${link('?c=' + c)}" class="${active === c ? 'on' : ''}">${esc(SHORT[c] || nm)}</a>`).join('')}<a href="${link('?v=achievements')}" class="${active === 'ach' ? 'on' : ''}">My Achievements</a></div>
+    <div class="tools"><a href="${link('?v=orders')}">Orders</a><a href="${link('?v=bag')}">Bag${n ? `<span class="count">${n}</span>` : ''}</a></div></div></nav>`;
+}
+
 function wire(view) {
-  const bagLink = document.getElementById('bag-link');
-  if (bagLink) { const n = bagCount(); bagLink.textContent = n ? `Bag (${n})` : 'Bag'; bagLink.href = link('?v=bag'); }
-  const ord = document.getElementById('orders-link'); if (ord) ord.href = link('?v=orders');
   if (view === 'item') {
-    const p = product(q.get('item')); if (!p) return;
-    const opts = skusOf(p.id); let chosen = (opts[opts.length > 1 ? 1 : 0] || opts[0])?.id;
-    el.querySelectorAll('[data-sku]').forEach((b) => b.addEventListener('click', () => {
-      el.querySelectorAll('[data-sku]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
-      chosen = b.dataset.sku; document.getElementById('price').textContent = money(sku(chosen).price_cents); }));
-    const nm = document.getElementById('nm'), P = PRODUCTS[p.id], t = earned(p)[0];
-    if (nm) nm.addEventListener('input', () => { document.getElementById('stage').innerHTML = P.art({ w: 330, name: nm.value.trim() || 'Your name', date: t?.earned_on }); });
-    document.getElementById('add')?.addEventListener('click', () => {
-      const personalization = nm ? { name: nm.value.trim().slice(0, 40) } : {};
-      if (t?.earned_on && P.personalize) personalization.date = t.earned_on;
-      API.bag.add({ sku: chosen, qty: 1, personalization });
-      document.getElementById('added').innerHTML = `Added. <a href="${link('?v=bag')}">View bag</a>`; wire('none');
-    });
+    const p = P(q.get('item')); if (!p) return; let sku = p.options[p.options.length > 1 ? 1 : 0].sku, color = p.colors?.[0][0], n = 1;
+    el.querySelectorAll('[data-sku]').forEach((b) => b.addEventListener('click', () => { el.querySelectorAll('[data-sku]').forEach((x) => x.classList.toggle('on', x === b)); sku = b.dataset.sku;
+      document.getElementById('price').textContent = money(p.options.find((o) => o.sku === sku).price_cents); }));
+    el.querySelectorAll('[data-color]').forEach((b) => b.addEventListener('click', () => { el.querySelectorAll('[data-color]').forEach((x) => x.classList.toggle('on', x === b)); color = b.dataset.color; document.getElementById('colorname').textContent = color; setMain(`${p.id}-${slug(color)}-1`); }));
+    const setMain = (slot) => { const m = el.querySelector('.pdp .main'); m.classList.remove('has-photo'); m.querySelector('img')?.remove();
+      const im = new Image(); im.alt = ''; im.onload = () => m.classList.add('has-photo'); im.onerror = () => im.remove(); im.src = IMG + slot + '.webp' + V; m.appendChild(im); };
+    el.querySelectorAll('[data-th]').forEach((b) => b.addEventListener('click', () => setMain(b.dataset.th === '1' ? mainSlot(p) : p.id + '-' + b.dataset.th)));
+    const ns = document.getElementById('n');
+    document.getElementById('minus').addEventListener('click', () => { n = Math.max(1, n - 1); ns.textContent = n; });
+    document.getElementById('plus').addEventListener('click', () => { n = Math.min(20, n + 1); ns.textContent = n; });
+    document.getElementById('add').addEventListener('click', () => { API.bag.add({ sku, qty: n, personalization: color ? { color } : {} }); render('item'); document.getElementById('added').innerHTML = `Added to your bag. <a href="${link('?v=bag')}">View bag</a>`; });
   }
-  if (view === 'route66') document.getElementById('add66')?.addEventListener('click', () => {
-    const p = product('route66_stop_patch'), s = skusOf('route66_stop_patch')[0];
-    const states = [...new Set(earned(p).map((t) => stopState(t.details?.stop)).filter(Boolean))];
-    states.forEach((st) => API.bag.add({ sku: s.id, qty: 1, personalization: { state: st } }));
-    document.getElementById('added').innerHTML = `Added ${states.length}. <a href="${link('?v=bag')}">View bag</a>`; wire('none');
-  });
+  if (view === 'achievements') el.querySelectorAll('[data-ed]').forEach((b) => b.addEventListener('click', () => {
+    const e = E(b.dataset.ed), ts = earnedFor(e);
+    if (e.perState) [...new Set(ts.map((t) => stopState(t.details?.stop)).filter(Boolean))].forEach((st) => API.bag.add({ sku: e.id, qty: 1, personalization: { state: st } }));
+    else API.bag.add({ sku: e.id, qty: 1, personalization: { name: firstName() || 'Alex Rivera', date: ts[0]?.earned_on } });
+    render('achievements'); document.getElementById('added').innerHTML = `Added to your bag. <a href="${link('?v=bag')}">View bag</a>`; }));
   if (view === 'bag') {
-    const redraw = () => { el.innerHTML = views.bag() + demoTag(); wire('bag'); };
-    el.querySelectorAll('[data-inc],[data-dec]').forEach((b) => b.addEventListener('click', () => {
-      const lines = API.bag.get(), i = Number(b.dataset.inc ?? b.dataset.dec);
-      lines[i].qty += b.dataset.inc != null ? 1 : -1; if (lines[i].qty > 20) lines[i].qty = 20;
-      API.bag.set(lines.filter((l) => l.qty > 0)); redraw(); }));
-    document.getElementById('checkout')?.addEventListener('click', async (e) => {
+    el.querySelectorAll('[data-inc],[data-dec],[data-rm]').forEach((b) => b.addEventListener('click', () => {
+      const lines = API.bag.get(), i = Number(b.dataset.inc ?? b.dataset.dec ?? b.dataset.rm);
+      if (b.dataset.rm != null) lines[i].qty = 0; else lines[i].qty = Math.min(20, lines[i].qty + (b.dataset.inc != null ? 1 : -1));
+      API.bag.set(lines.filter((l) => l.qty > 0)); render('bag'); }));
+    document.getElementById('checkout')?.addEventListener('click', async (ev) => {
       const msg = document.getElementById('msg');
       if (API.isDemo()) { msg.textContent = 'Preview: checkout is off and nothing can be charged.'; return; }
-      e.currentTarget.disabled = true; msg.textContent = 'Opening checkout…';
+      ev.currentTarget.disabled = true; msg.textContent = 'Opening secure checkout…';
       const r = await API.checkout(API.bag.get());
       if (r.url) { location.href = r.url; return; }
-      if (r.reason === 'age_unknown') { msg.innerHTML = `${esc(r.message)} <button class="btn slim" type="button" id="adult">I'm 18 or older</button>`;
-        document.getElementById('adult').addEventListener('click', async () => { try { await API.confirmAdult(); msg.textContent = 'Thanks. Press Checkout again.'; } catch (x) { msg.textContent = x.message; } }); }
-      else msg.innerHTML = esc(r.message || "Checkout couldn't start. Nothing was charged.") + (r.reason === 'sign_in' ? ' <a href="/me/">Sign in</a>' : '');
-      e.currentTarget.disabled = false;
+      msg.textContent = r.message || "Checkout couldn't start. Nothing was charged."; ev.currentTarget.disabled = false;
     });
   }
+}
+
+let current = 'home';
+async function render(v) {
+  current = v;
+  const active = v === 'collection' ? (q.get('c') || 'all') : v === 'achievements' ? 'ach' : v === 'item' ? P(q.get('item'))?.col : '';
+  const body = v === 'orders' ? views.orders(S.me ? await API.myOrders().catch(() => []) : []) : views[v]();
+  el.innerHTML = shopnav(active) + body + previewTag() + `<footer class="shopfoot"><div class="wrapx"><span>InneRISE Marketplace · Shortbus Design Group, LLC</span><span>Questions about an order? <a href="../support/index.html">Support</a></span></div></footer>`;
+  wire(v);
+  const hero = document.getElementById('hero');
+  if (hero) { const wide = matchMedia('(min-width: 641px)').matches, im = new Image();
+    im.onload = () => { hero.style.backgroundImage = `url(${im.src})`; hero.classList.add('has-photo'); };
+    im.onerror = () => { hero.style.backgroundImage = 'url(../assets/world/alpine-awakening/landscape.webp)'; };
+    im.src = IMG + (wide ? 'hero-desktop' : 'hero-phone') + '.webp' + V; }
 }
 
 async function main() {
   try {
     await API.start();
-    [S.me, S.cat] = await Promise.all([API.me(), API.catalog()]);
+    S.me = await API.me();
     S.trophies = S.me ? await API.trophies() : [];
-    const v = q.get('item') ? 'item' : (views[q.get('v')] ? q.get('v') : 'home');
-    if (v === 'orders') { if (paidCleanup()) API.bag.clear(); el.innerHTML = views.orders(S.me ? await API.myOrders() : []) + demoTag(); }
-    else el.innerHTML = views[v]() + demoTag();
-    document.title = 'InneRISE Marketplace';
-    wire(v);
-  } catch (e) {
-    el.innerHTML = `<div class="glass panel"><h2>The Marketplace couldn't load.</h2><p class="quiet">${esc(e.message)}</p></div>`;
-  }
+    if (q.get('paid')) API.bag.clear();
+    const v = q.get('item') ? 'item' : q.get('c') ? 'collection' : (['achievements', 'bag', 'orders'].includes(q.get('v')) ? q.get('v') : 'home');
+    await render(v);
+  } catch (e) { el.innerHTML = `<div class="wrapx"><div class="empty">The Marketplace couldn't load. ${esc(e.message)}</div></div>`; }
 }
-function paidCleanup() { return !!q.get('paid'); }
 main();

@@ -2,7 +2,7 @@
 // Supabase session), so nobody signs in twice. When the server's Marketplace isn't switched on yet (MK1 not run), or
 // with ?demo, the page shows a clearly labelled preview with a sample person and never calls checkout.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../dashboard/config.js';
-import { DEMO_CATALOG, DEMO_TROPHIES } from './catalog.js?v=mk1225b';
+import { DEMO_TROPHIES } from './catalog.js?v=mk1225c';
 
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 const q = new URLSearchParams(location.search);
@@ -34,15 +34,6 @@ export async function me() {
   return u ? { id: u.id, name: u.user_metadata?.full_name || u.user_metadata?.name || '', token: data.session.access_token } : null;
 }
 
-export async function catalog() {
-  if (isDemo()) return DEMO_CATALOG;
-  const c = await client();
-  const [p, s] = await Promise.all([c.from('mk_products').select('id,collection,title,kind,requires,personalized,sort').order('sort'),
-                                    c.from('mk_skus').select('id,product_id,option_label,price_cents')]);
-  if (p.error || s.error) throw new Error("The Marketplace couldn't load. Try again in a moment.");
-  return { products: p.data, skus: s.data };
-}
-
 export async function trophies() {
   if (isDemo()) return DEMO_TROPHIES;
   const { data, error } = await (await client()).rpc('my_trophies');
@@ -70,13 +61,13 @@ export async function confirmAdult() {
   if (error) throw new Error("Couldn't save that. Try again.");
 }
 
+// Anyone can check out: signed-in members with their own sign-in, guests with the public key (Stripe asks for their email).
 export async function checkout(lines) {
   if (isDemo()) return { demo: true };
   const u = await me();
-  if (!u) return { error: 'sign_in', message: 'Sign in to check out.' };
   // The InneRISE server's mk-checkout function (Stripe test mode only in Phase 1). Prices are set there, never here.
   const r = await fetch(`${SUPABASE_URL}/functions/v1/mk-checkout`, { method: 'POST',
-    headers: { 'content-type': 'application/json', apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${u.token}` }, body: JSON.stringify({ lines }) });
+    headers: { 'content-type': 'application/json', apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${u ? u.token : SUPABASE_ANON_KEY}` }, body: JSON.stringify({ lines }) });
   return r.json().catch(() => ({ error: 'error', message: "Checkout couldn't start. Nothing was charged." }));
 }
 

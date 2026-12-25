@@ -38,10 +38,14 @@ export function mugStack(arts = ['mountain-everest', 'adventure-route_66', 'resu
       <path d="M210 24 Q246 26 242 56 Q238 82 204 82" fill="none" stroke="#E8EDF4" stroke-width="10" stroke-linecap="round"/>
       <image href="${A(art)}" x="110" y="14" width="62" height="62"/>
     </g>`;
-  return `<svg viewBox="0 0 280 340" width="${w}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three stacked achievement mugs">
+  if (arts.length === 1) return `<svg viewBox="0 100 280 140" width="${w}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mug">
+  <defs><linearGradient id="mg0" x1="0" x2="1"><stop offset="0" stop-color="#C9D2DE"/><stop offset=".35" stop-color="#F7F9FC"/><stop offset="1" stop-color="#B9C4D2"/></linearGradient></defs>
+  <ellipse cx="140" cy="226" rx="80" ry="7" fill="#000" opacity=".25"/>${mug(118, arts[0], 0)}</svg>`;
+  const top = arts.length === 2 ? '' : mug(16, arts[2], 2);
+  return `<svg viewBox="0 0 280 340" width="${w}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stacked achievement mugs">
   <defs>${[0, 1, 2].map(i => `<linearGradient id="mg${i}" x1="0" x2="1"><stop offset="0" stop-color="#C9D2DE"/><stop offset=".35" stop-color="#F7F9FC"/><stop offset="1" stop-color="#B9C4D2"/></linearGradient>`).join('')}</defs>
   <ellipse cx="140" cy="330" rx="80" ry="8" fill="#000" opacity=".35"/>
-  ${mug(220, arts[0], 0)}${mug(118, arts[1], 1)}${mug(16, arts[2], 2)}
+  ${mug(220, arts[0], 0)}${mug(118, arts[1], 1)}${top}
 </svg>`;
 }
 

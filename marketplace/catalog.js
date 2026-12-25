@@ -1,6 +1,16 @@
-// What each Marketplace piece looks like and says. Prices, eligibility and makers live on the InneRISE server
-// (mk_products / mk_skus); the prices here are only used by the preview when the server's catalog isn't switched on yet.
-import { summitGlass, mugStack, framedMap, patch, tee, sticker } from './art.js?v=mk1225b';
+// InneRISE Marketplace catalog (display). Prices and what each person may buy are decided by the InneRISE server
+// (mk_products / mk_skus); this file is what the store shows and the preview's copy of the catalog.
+// Photos: drop real product photos in marketplace/photos/<product id>-1.webp (-2, -3 ...) and list them in `photos`.
+// Until then each product shows its drawn design on a plain studio colour.
+import { summitGlass, mugStack, framedMap, patch, tee, sticker, miniature } from './art.js?v=mk1225c';
+
+export const COLLECTIONS = [
+  ['apparel', 'Apparel'], ['drinkware', 'Drinkware'], ['summit', 'Summit Collection'], ['adventures', 'Virtual Adventures'],
+  ['emoji', 'Emoji & Characters'], ['gifts', 'Accessories & Gifts'],
+];
+const SIZES = ['S', 'M', 'L', 'XL', '2XL'];
+const sized = (id, price, extra = 0) => SIZES.map((s, i) => ({ sku: `${id}_${s.toLowerCase()}`, label: s, price_cents: price + (i > 3 ? extra : 0) }));
+const one = (id, label, price) => [{ sku: `${id}_one`, label, price_cents: price }];
 
 const fmtDate = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 const upper = (s) => String(s || '').toUpperCase();
@@ -9,48 +19,77 @@ export const STATES66 = [['IL', 'Illinois', '#1F4A84'], ['MO', 'Missouri', '#2C6
   ['TX', 'Texas', '#6B2A43'], ['NM', 'New Mexico', '#2B5F73'], ['AZ', 'Arizona', '#8A4B22'], ['CA', 'California', '#3A4F8A']];
 export const stopState = (stop) => (/,\s*([A-Z]{2})\b/.exec(stop || '') || [])[1] || null;
 
-export const PRODUCTS = {
-  innerise_tee: { blurb: 'Soft heavyweight cotton with the InneRISE sunrise.', line: 'orange',
+// tone = the studio colour behind the drawn design until photos arrive.
+export const PRODUCTS = [
+  { id: 'sunrise_tee', col: 'apparel', title: 'Sunrise Tee', tag: 'best', tone: '#DCD6CC', options: sized('sunrise_tee', 2800, 300),
+    colors: [['Navy', '#1E2E44'], ['Sand', '#CDBB9C'], ['Bone', '#EEE9DF']],
+    blurb: 'Heavyweight 100% cotton tee with the InneRISE sunrise.', details: ['6.5 oz ring-spun cotton', 'Relaxed fit', 'Printed in the USA'],
     art: (o) => tee({ title: 'INNERISE', sub: 'THE RISE BEGINS WITHIN', art: 'custom-sun', w: o.w }) },
-  innerise_mug: { blurb: 'A stackable 15 oz mug with the InneRISE sunrise. Achievement mugs stack on top.', line: 'orange',
-    art: (o) => mugStack(['custom-sun', 'custom-leaf', 'custom-moon'], o.w) },
-  sticker_pack: { blurb: 'Six weatherproof stickers drawn from the app.', line: 'orange', art: (o) => sticker('reaction-goat', o.w * 0.8) },
-  everest_summit_glass: { blurb: 'A rocks glass with Everest raised in the base, engraved with your name and summit day.', line: 'gold', personalize: true,
-    how: 'Unlocks when you finish the Everest climb.', art: (o) => summitGlass({ w: o.w, name: o.name || 'Your name', line2: o.date ? 'SUMMITED ' + upper(fmtDate(o.date).replace(/,? \d{4}$/, '')) + ', ' + o.date.slice(0, 4) : 'YOUR SUMMIT DAY' }) },
-  everest_patch: { blurb: 'Embroidered Everest finisher patch.', line: 'gold', how: 'Unlocks when you finish the Everest climb.',
-    art: (o) => patch({ state: 'EV', label: 'EVEREST', art: 'mountain-everest', hue: '#2B5F73', w: o.w * 0.8, finisher: true }) },
-  everest_map: { blurb: 'Your Everest route, printed and framed with your dates.', line: 'gold', personalize: true, how: 'Unlocks when you finish the Everest climb.',
-    art: (o) => framedMap({ w: o.w, name: o.name || 'Your name', dates: o.date ? 'Summit day ' + fmtDate(o.date) : 'Your summit day', title: 'MOUNT EVEREST',
-      img: 'everest-route.svg', foot: 'Base Camp to the summit · 29,032 ft' }) },
-  route66_finisher_patch: { blurb: 'Gold finisher patch for reaching Santa Monica.', line: 'gold', how: 'Unlocks when you reach the end of Route 66.',
-    art: (o) => patch({ state: 'FIN', label: 'ROUTE 66', art: 'adventure-route_66', hue: '#8A6420', w: o.w * 0.8, finisher: true }) },
-  route66_stop_patch: { blurb: 'A patch for each state your miles carry you into.', line: 'green', personalize: true, how: 'Each state unlocks when you reach it on Route 66.',
-    art: (o) => { const s = STATES66.find((x) => x[0] === o.state) || STATES66[0]; return patch({ state: s[0], label: upper(s[1]), hue: s[2], w: o.w * 0.8 }); } },
-  challenge_champion_mug: { blurb: 'A stackable mug for each Challenge you win, with its name and date.', line: 'gold', personalize: true, how: 'Unlocks when you win a Challenge.',
-    art: (o) => mugStack(['result-winner', 'custom-sun', 'mountain-everest'], o.w) },
-};
+  { id: 'summit_hoodie', col: 'apparel', title: 'Summit Hoodie', tag: 'new', tone: '#C9CFD3', options: sized('summit_hoodie', 6200, 400),
+    colors: [['Slate', '#3B4652'], ['Forest', '#2F4A3A']], blurb: 'Midweight fleece hoodie with a stitched mountain line across the chest.',
+    details: ['80/20 cotton-poly fleece', 'Kangaroo pocket', 'Embroidered, not printed'],
+    art: (o) => tee({ title: 'SUMMIT', sub: 'INNERISE · 2026', art: 'mountain-everest', w: o.w }) },
+  { id: 'route66_tee', col: 'adventures', title: 'Route 66 Tee', tag: 'best', tone: '#D9CDBD', options: sized('route66_tee', 3000, 300),
+    colors: [['Rust', '#8F3B2E'], ['Black', '#1C1C1C']], blurb: 'Chicago to Santa Monica, 2,448 miles. A tee for the road.', details: ['100% cotton', 'Vintage wash', 'Classic fit'],
+    art: (o) => tee({ title: 'ROUTE 66', sub: 'CHICAGO · SANTA MONICA', art: 'adventure-route_66', w: o.w }) },
+  { id: 'at_tee', col: 'adventures', title: 'Appalachian Trail Tee', tone: '#CFD6CB', options: sized('at_tee', 3000, 300),
+    colors: [['Pine', '#2F4A3A'], ['Heather', '#8D9399']], blurb: 'Springer Mountain to Katahdin, 2,197.9 miles.', details: ['100% cotton', 'Soft hand print', 'Classic fit'],
+    art: (o) => tee({ title: 'APPALACHIAN', sub: 'TRAIL · 2,197.9 MI', art: 'adventure-appalachian_trail', w: o.w }) },
+  { id: 'everest_glass', col: 'summit', title: 'Mount Everest Summit Glass', tag: 'best', tone: '#9FB0BE', options: one('everest_glass', '12 oz', 3400),
+    blurb: 'A heavy rocks glass with Mount Everest raised in the base and its height etched on the side.', details: ['12 oz lead-free crystal', 'Raised mountain base', 'Hand-wash recommended'],
+    art: (o) => summitGlass({ w: o.w, name: '', line2: '' }), personal: 'everest_glass_personal' },
+  { id: 'summit_set', col: 'summit', title: 'Summit Collection Set of 4', tag: 'new', tone: '#A9B6C0', options: one('summit_set', 'Everest, K2, Denali, Kilimanjaro', 11900),
+    blurb: 'Four summit glasses: Everest, K2, Denali and Kilimanjaro, in a gift box.', details: ['4 x 12 oz crystal glasses', 'Each with its own raised peak', 'Gift box'],
+    art: (o) => summitGlass({ w: o.w, peak: 'K2', elev: '28,251 FT', name: '', line2: '' }) },
+  { id: 'everest_print', col: 'summit', title: 'Everest Route Print, Framed', tone: '#E4DED3', options: [{ sku: 'everest_print_12x16', label: '12 x 16', price_cents: 6900 }, { sku: 'everest_print_18x24', label: '18 x 24', price_cents: 9900 }],
+    blurb: 'The South Col route from Base Camp to the summit, drawn from the InneRISE map.', details: ['Archival matte paper', 'Black wood frame', 'Ready to hang'],
+    art: (o) => framedMap({ w: o.w, name: '', dates: 'South Col route', title: 'MOUNT EVEREST', img: 'everest-route.svg', foot: 'Base Camp to the summit · 29,032 ft' }), personal: 'everest_print_personal' },
+  { id: 'at_print', col: 'adventures', title: 'Appalachian Trail Map Print', tone: '#E4DED3', options: [{ sku: 'at_print_12x16', label: '12 x 16', price_cents: 6900 }, { sku: 'at_print_18x24', label: '18 x 24', price_cents: 9900 }],
+    blurb: 'All 2,197.9 miles across 14 states, Georgia to Maine.', details: ['Archival matte paper', 'Black wood frame', 'Ready to hang'],
+    art: (o) => framedMap({ w: o.w, name: '', dates: 'Springer Mountain to Katahdin' }) },
+  { id: 'sunrise_mug', col: 'drinkware', title: 'Sunrise Mug', tag: 'best', tone: '#E6DDD0', options: one('sunrise_mug', '15 oz', 1800),
+    blurb: 'Stackable stoneware mug. Achievement mugs stack right on top.', details: ['15 oz stoneware', 'Dishwasher safe', 'Stacks with every InneRISE mug'],
+    art: (o) => mugStack(['custom-sun'], o.w * 0.9) },
+  { id: 'achievement_mug_stack', col: 'drinkware', title: 'Mug Stack of 3', tag: 'new', tone: '#E0D6C8', options: one('achievement_mug_stack', 'Sun, Leaf, Moon', 4800),
+    blurb: 'Three stackable mugs: sunrise, leaf and moon.', details: ['3 x 15 oz stoneware', 'Dishwasher safe'],
+    art: (o) => mugStack(['custom-sun', 'custom-leaf', 'custom-moon'], o.w * 0.9) },
+  { id: 'smack_stickers', col: 'emoji', title: 'Smack Talk Sticker Pack', tag: 'best', tone: '#D8DEE4', options: one('smack_stickers', '6 stickers', 800),
+    blurb: 'The goat, the clown, the popcorn and friends. Weatherproof vinyl.', details: ['6 die-cut vinyl stickers', 'Dishwasher and weather safe'],
+    art: (o) => sticker('reaction-goat', o.w * 0.75) },
+  { id: 'goat_tee', col: 'emoji', title: 'G.O.A.T. Tee', tone: '#D6D9DC', options: sized('goat_tee', 2800, 300), colors: [['White', '#F2F1EE'], ['Navy', '#1E2E44']],
+    blurb: 'For the one who won the Challenge and won\'t let anyone forget it.', details: ['100% cotton', 'Classic fit'],
+    art: (o) => tee({ title: 'G.O.A.T.', sub: 'INNERISE CHALLENGES', art: 'reaction-goat', w: o.w }) },
+  { id: 'route66_patches', col: 'adventures', title: 'Route 66 Patch Set', tone: '#DDD3C4', options: one('route66_patches', '8 state patches', 4900),
+    blurb: 'All eight Route 66 states, embroidered.', details: ['8 x 2.5 in embroidered patches', 'Iron-on backing'],
+    art: (o) => patch({ state: 'OK', label: 'OKLAHOMA', hue: '#8F3B2E', w: o.w * 0.7 }) },
+  { id: 'everest_miniature', col: 'gifts', title: 'Mount Everest Miniature', tone: '#C8D0D6', options: one('everest_miniature', '6 in', 4200),
+    blurb: 'A cast-stone miniature of Everest on a walnut base.', details: ['6 in cast stone', 'Walnut base with brass plate'],
+    art: (o) => miniature({ art: 'mountain-everest', title: 'MOUNT EVEREST', w: o.w }) },
+];
 
-// Preview-only copy of the server's starter catalog (MK1_MAIN). Used when the server's Marketplace isn't on yet.
-export const DEMO_CATALOG = {
-  products: [
-    ['innerise_tee', 'InneRISE apparel', 'Sunrise tee', 'open', null], ['innerise_mug', 'InneRISE originals', 'Sunrise mug', 'open', null],
-    ['sticker_pack', 'Stickers and patches', 'Smack Talk stickers', 'open', null],
-    ['everest_summit_glass', 'Summit Collection', 'Mount Everest summit glass', 'earned', { kind: 'adventure_finish', key: 'climb_everest' }],
-    ['everest_patch', 'Stickers and patches', 'Everest finisher patch', 'earned', { kind: 'adventure_finish', key: 'climb_everest' }],
-    ['everest_map', 'Maps and artwork', 'Everest route print, framed', 'earned', { kind: 'adventure_finish', key: 'climb_everest' }],
-    ['route66_finisher_patch', 'Stickers and patches', 'Route 66 finisher patch', 'earned', { kind: 'adventure_finish', key: 'route_66' }],
-    ['route66_stop_patch', 'Stickers and patches', 'Route 66 state patch', 'earned', { kind: 'adventure_stop', key_prefix: 'route_66:' }],
-    ['challenge_champion_mug', 'Achievement mugs', 'Challenge champion mug', 'earned', { kind: 'challenge_place', max_place: 1 }],
-  ].map(([id, collection, title, kind, requires], i) => ({ id, collection, title, kind, requires, sort: i })),
-  skus: [
-    ['innerise_tee_s', 'innerise_tee', 'Small', 2800], ['innerise_tee_m', 'innerise_tee', 'Medium', 2800], ['innerise_tee_l', 'innerise_tee', 'Large', 2800],
-    ['innerise_tee_xl', 'innerise_tee', 'XL', 2800], ['innerise_mug_one', 'innerise_mug', '15 oz', 1800], ['sticker_pack_one', 'sticker_pack', '6 stickers', 800],
-    ['everest_summit_glass_one', 'everest_summit_glass', '12 oz', 3400], ['everest_patch_one', 'everest_patch', '3 in', 1200],
-    ['everest_map_12x16', 'everest_map', '12 x 16 framed', 7900], ['route66_finisher_patch_one', 'route66_finisher_patch', '3.5 in', 1400],
-    ['route66_stop_patch_one', 'route66_stop_patch', '2.5 in', 700], ['challenge_champion_mug_one', 'challenge_champion_mug', '15 oz', 2400],
-  ].map(([id, product_id, option_label, price_cents]) => ({ id, product_id, option_label, price_cents })),
-};
-// A sample person for the preview: finished Everest, 5 Route 66 states, won one Challenge. Clearly labelled on screen.
+// Personalized editions: the same pieces with the member's own name, date and achievement. Only in My Achievements.
+export const EDITIONS = [
+  { id: 'everest_glass_personal', engrave: { x: 50, y: 44, w: 44, color: '#3E4954', prefix: 'Summited ' }, of: 'everest_glass', title: 'Mount Everest Summit Glass, personalized', price_cents: 4200,
+    requires: { kind: 'adventure_finish', key: 'climb_everest' }, how: 'Finish the Everest climb.',
+    art: (o) => summitGlass({ w: o.w, name: o.name || 'Your name', line2: o.date ? 'SUMMITED ' + upper(fmtDate(o.date)) : 'YOUR SUMMIT DAY' }) },
+  { id: 'everest_print_personal', engrave: { x: 50, y: 74, w: 46, color: '#15202B', prefix: 'Summit day ' }, of: 'everest_print', title: 'Everest Route Print, personalized', price_cents: 7900,
+    requires: { kind: 'adventure_finish', key: 'climb_everest' }, how: 'Finish the Everest climb.',
+    art: (o) => framedMap({ w: o.w, name: o.name || 'Your name', dates: o.date ? 'Summit day ' + fmtDate(o.date) : 'Your summit day', title: 'MOUNT EVEREST', img: 'everest-route.svg', foot: 'Base Camp to the summit · 29,032 ft' }) },
+  { id: 'at_print_personal', engrave: { x: 50, y: 74, w: 46, color: '#15202B', prefix: 'Finished ' }, of: 'at_print', title: 'Appalachian Trail Finisher Print', price_cents: 7900,
+    requires: { kind: 'adventure_finish', key: 'appalachian_trail' }, how: 'Reach Katahdin on the Appalachian Trail.',
+    art: (o) => framedMap({ w: o.w, name: o.name || 'Your name', dates: o.date ? 'Finished ' + fmtDate(o.date) : 'Your finish day' }) },
+  { id: 'route66_finisher_patch', of: 'route66_patches', title: 'Route 66 Gold Finisher Patch', price_cents: 1400,
+    requires: { kind: 'adventure_finish', key: 'route_66' }, how: 'Reach Santa Monica on Route 66.',
+    art: (o) => patch({ state: 'FIN', label: 'ROUTE 66', art: 'adventure-route_66', hue: '#8A6420', w: o.w * 0.7, finisher: true }) },
+  { id: 'route66_state_patch', of: 'route66_patches', title: 'Route 66 State Patch', price_cents: 700, perState: true,
+    requires: { kind: 'adventure_stop', key_prefix: 'route_66:' }, how: 'Each state unlocks when you reach it on Route 66.',
+    art: (o) => { const s = STATES66.find((x) => x[0] === o.state) || STATES66[0]; return patch({ state: s[0], label: upper(s[1]), hue: s[2], w: o.w * 0.7 }); } },
+  { id: 'champion_mug', engrave: { x: 47, y: 52, w: 30, color: '#15202B', prefix: 'Won ' }, of: 'sunrise_mug', title: 'Challenge Champion Mug', price_cents: 2400,
+    requires: { kind: 'challenge_place', max_place: 1 }, how: 'Win a Challenge.',
+    art: (o) => mugStack(['result-winner'], o.w * 0.9) },
+];
+
+// A sample member for the preview: finished Everest, 5 Route 66 states, won one Challenge. Labelled on screen.
 export const DEMO_TROPHIES = [
   { kind: 'adventure_finish', key: 'climb_everest', earned_on: '2026-12-02', details: { title: 'Mount Everest' } },
   ...['Chicago, IL', 'St. Louis, MO', 'Galena, KS', 'Tulsa, OK', 'Amarillo, TX'].map((s, i) => ({ kind: 'adventure_stop', key: 'route_66:' + s, earned_on: ['2026-10-09', '2026-10-21', '2026-10-24', '2026-11-14', '2026-12-03'][i], details: { stop: s } })),
