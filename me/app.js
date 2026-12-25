@@ -2369,10 +2369,10 @@ function emojiPicker() {
   document.body.append(back);
   const err = back.querySelector('.pe-err');
   const use = (e) => {
-    const out = 400, c = document.createElement('canvas'); c.width = out; c.height = out;
+    const out = 1024, c = document.createElement('canvas'); c.width = out; c.height = out;
     const g = c.getContext('2d'); g.fillStyle = '#1b2a44'; g.fillRect(0, 0, out, out);
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '260px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-    g.fillText(e, out / 2, out / 2 + 14);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '666px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g.fillText(e, out / 2, out / 2 + 36);
     back.remove(); photoEditor(c.toDataURL('image/png'));
   };
   back.addEventListener('click', (e) => {
@@ -2436,7 +2436,7 @@ function photoEditor(src) {
     if (k === 'fit') return setS(fitS());
     if (k === 'fill') return setS(fillS());
     if (k === 'save') {
-      const out = 400, c = document.createElement('canvas'); c.width = out; c.height = out;
+      const out = 1024, c = document.createElement('canvas'); c.width = out; c.height = out;
       const g = c.getContext('2d'); g.fillStyle = st.bg; g.fillRect(0, 0, out, out);
       const r = out / box; g.drawImage(img, st.x * r, st.y * r, st.w * st.s * r, st.h * st.s * r);
       b.disabled = true; err.textContent = '';
@@ -2847,6 +2847,9 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.
       shown = document.createElement('div');
       shown.className = 'face-zoom';
       shown.innerHTML = `<img src="${esc(img.currentSrc)}" alt="">`;
+      /* never stretch a picture past its own pixels (older ones were saved at 400) */
+      const px = Math.round((img.naturalWidth || 400) / Math.max(1, window.devicePixelRatio || 1) * 1.15);
+      const big = shown.querySelector('img'); big.style.width = big.style.height = `min(72vw, 320px, ${px}px)`;
       shown.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); close(); });
       document.body.appendChild(shown);
     }, 350);
