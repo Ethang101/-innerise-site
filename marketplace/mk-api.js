@@ -2,7 +2,7 @@
 // Supabase session), so nobody signs in twice. When the server's Marketplace isn't switched on yet (MK1 not run), or
 // with ?demo, the page shows a clearly labelled preview with a sample person and never calls checkout.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../dashboard/config.js';
-import { DEMO_CATALOG, DEMO_TROPHIES } from './catalog.js?v=mk1225a';
+import { DEMO_CATALOG, DEMO_TROPHIES } from './catalog.js?v=mk1225b';
 
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 const q = new URLSearchParams(location.search);
@@ -74,7 +74,9 @@ export async function checkout(lines) {
   if (isDemo()) return { demo: true };
   const u = await me();
   if (!u) return { error: 'sign_in', message: 'Sign in to check out.' };
-  const r = await fetch('/api/marketplace/checkout', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${u.token}` }, body: JSON.stringify({ lines }) });
+  // The InneRISE server's mk-checkout function (Stripe test mode only in Phase 1). Prices are set there, never here.
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/mk-checkout`, { method: 'POST',
+    headers: { 'content-type': 'application/json', apikey: SUPABASE_ANON_KEY, authorization: `Bearer ${u.token}` }, body: JSON.stringify({ lines }) });
   return r.json().catch(() => ({ error: 'error', message: "Checkout couldn't start. Nothing was charged." }));
 }
 

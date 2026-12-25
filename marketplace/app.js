@@ -7,9 +7,9 @@
 //   /marketplace/?v=orders                My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy, nothing ordered without the person pressing Checkout.
-import * as API from './mk-api.js?v=mk1225a';
-import { A, LOCK } from './art.js?v=mk1225a';
-import { PRODUCTS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225a';
+import * as API from './mk-api.js?v=mk1225b';
+import { A, LOCK } from './art.js?v=mk1225b';
+import { PRODUCTS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225b';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');

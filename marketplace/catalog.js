@@ -1,6 +1,6 @@
 // What each Marketplace piece looks like and says. Prices, eligibility and makers live on the InneRISE server
 // (mk_products / mk_skus); the prices here are only used by the preview when the server's catalog isn't switched on yet.
-import { summitGlass, mugStack, framedMap, patch, tee, sticker } from './art.js?v=mk1225a';
+import { summitGlass, mugStack, framedMap, patch, tee, sticker } from './art.js?v=mk1225b';
 
 const fmtDate = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
 const upper = (s) => String(s || '').toUpperCase();
