@@ -1974,7 +1974,8 @@ function holidayToday(d = new Date()) {
 }
 // Christmas look (Ethan 12-24 11:35 PM picked "Evergreen garland": bigger lights over the time, blinking colors).
 // Other holidays wait for their own art; the plain gift card was turned down.
-const isXmas = () => { const h = holidayToday(); return !!h && /Christmas/.test(h.text); };
+const isXmas = () => false;   // held: Ethan 12-24 11:41 PM rejected this drawing; the look 2 artwork itself, scaled up, replaces it
+const isXmasDay = () => { const h = holidayToday(); return !!h && /Christmas/.test(h.text); };
 const XL_COLS = ['r', 'g', 'y', 'b', 'w'];
 function xmasLights(n = 4) {
   // one wire in shallow swags, bulbs hang from it; each bulb takes its turn changing color
