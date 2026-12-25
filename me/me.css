@@ -677,3 +677,8 @@ a.mc-day-link:hover { text-decoration: underline; }
 .xmas-banner img, .xmas-lights img { display: block; width: 100%; height: auto; }
 .mc-card.xmas { position: relative; overflow: visible; }
 .xmas-lights { position: relative; margin: -4px -6px 4px; pointer-events: none; }
+
+/* standings layout A (Ethan 12-25 10:02 AM): picture in its own spot just left of the total, same place every row; no photo = empty space */
+.face.mc-face { width: 46px; height: 46px; flex: 0 0 46px; }
+.face.mc-face:has(> .face-none) { visibility: hidden; }
+.mc-nm .crown { width: 20px; height: 15px; flex: none; transform: rotate(12deg); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }

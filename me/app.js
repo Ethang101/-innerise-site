@@ -459,7 +459,7 @@ function challengeCard(c) {
       const mine = r.user_id === me;
       const behind = !mine || r.place === 1 ? '' : `<span class="mc-gap">${num(lead.total - r.total)} behind ${esc(nameOf(lead.user_id))}</span>`;
       return `<div class="mc-row${mine ? ' mine' : ''}">${place(r.place)}
-        <span class="mc-name"><span class="mc-nm">${esc(n)}<span class="face nm-face">${faceIn(r.user_id, n)}${r.place === 1 ? CROWN : ''}</span></span>${behind}</span><span class="mc-total">${num(r.total)}</span>${section() === 'challenges' ? daySquares(c, r.user_id) : ''}</div>`;
+        <span class="mc-name"><span class="mc-nm">${esc(n)}${r.place === 1 ? CROWN : ''}</span>${behind}</span><span class="face mc-face">${faceIn(r.user_id, n)}</span><span class="mc-total">${num(r.total)}</span>${section() === 'challenges' ? daySquares(c, r.user_id) : ''}</div>`;
     }).join('')}${rows.length > shown.length ? `<a class="mc-more" href="${esc(challengeUrl(c.id))}">See all ${rows.length}</a>` : ''}</div>`;
   } else if (st.loading) {
     board = '<div class="mc-board mc-wait">Loading standings…</div>';
