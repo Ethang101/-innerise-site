@@ -1,0 +1,98 @@
+// InneRISE Marketplace: the page's only door to the server. Uses the same sign-in as the dashboard (same site, same
+// Supabase session), so nobody signs in twice. When the server's Marketplace isn't switched on yet (MK1 not run), or
+// with ?demo, the page shows a clearly labelled preview with a sample person and never calls checkout.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../dashboard/config.js';
+import { DEMO_CATALOG, DEMO_TROPHIES } from './catalog.js?v=mk1225a';
+
+const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const q = new URLSearchParams(location.search);
+let sb = null, mode = q.has('demo') ? 'demo' : null;
+
+async function client() {
+  if (sb) return sb;
+  const { createClient } = await import(SUPABASE_JS);
+  sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+  return sb;
+}
+
+// 'live' = the server has the Marketplace; 'demo' = preview with sample data.
+export async function start() {
+  if (mode) return mode;
+  try {
+    const c = await client();
+    const { error } = await c.from('mk_products').select('id').limit(1);
+    mode = error ? 'demo' : 'live';
+  } catch { mode = 'demo'; }
+  return mode;
+}
+export const isDemo = () => mode === 'demo';
+
+export async function me() {
+  if (isDemo()) return { id: 'demo', name: 'Alex Rivera', demo: true };
+  const { data } = await (await client()).auth.getSession();
+  const u = data?.session?.user;
+  return u ? { id: u.id, name: u.user_metadata?.full_name || u.user_metadata?.name || '', token: data.session.access_token } : null;
+}
+
+export async function catalog() {
+  if (isDemo()) return DEMO_CATALOG;
+  const c = await client();
+  const [p, s] = await Promise.all([c.from('mk_products').select('id,collection,title,kind,requires,personalized,sort').order('sort'),
+                                    c.from('mk_skus').select('id,product_id,option_label,price_cents')]);
+  if (p.error || s.error) throw new Error("The Marketplace couldn't load. Try again in a moment.");
+  return { products: p.data, skus: s.data };
+}
+
+export async function trophies() {
+  if (isDemo()) return DEMO_TROPHIES;
+  const { data, error } = await (await client()).rpc('my_trophies');
+  return error ? [] : data;
+}
+
+// The same rule the server uses (mk_check), for showing what's unlocked. The server checks again at checkout and payment.
+export function earnedBy(requires, list) {
+  if (!requires) return null;
+  return list.filter((t) => t.kind === requires.kind
+    && (requires.key ? t.key === requires.key : requires.key_prefix ? t.key.startsWith(requires.key_prefix) : true)
+    && (requires.max_place == null || Number(t.details?.place) <= requires.max_place))
+    .sort((a, b) => String(b.earned_on).localeCompare(String(a.earned_on)));
+}
+
+export async function canBuy(skus) {
+  if (isDemo()) return Object.fromEntries(skus.map((s) => [s, { ok: true }]));
+  const { data, error } = await (await client()).rpc('mk_can_buy', { skus });
+  if (error) throw new Error("Couldn't check your account. Try again.");
+  return data;
+}
+
+export async function confirmAdult() {
+  const { error } = await (await client()).rpc('partner_age_confirm', { is_adult: true });
+  if (error) throw new Error("Couldn't save that. Try again.");
+}
+
+export async function checkout(lines) {
+  if (isDemo()) return { demo: true };
+  const u = await me();
+  if (!u) return { error: 'sign_in', message: 'Sign in to check out.' };
+  const r = await fetch('/api/marketplace/checkout', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${u.token}` }, body: JSON.stringify({ lines }) });
+  return r.json().catch(() => ({ error: 'error', message: "Checkout couldn't start. Nothing was charged." }));
+}
+
+export async function myOrders() {
+  if (isDemo()) return [];
+  const { data, error } = await (await client()).rpc('mk_my_orders');
+  if (error) throw new Error("Couldn't load your orders.");
+  return data;
+}
+
+// The bag lives in this browser only until checkout.
+const BAG = 'innerise.marketplace.bag';
+export const bag = {
+  get() { try { return JSON.parse(localStorage.getItem(BAG)) || []; } catch { return []; } },
+  set(v) { try { localStorage.setItem(BAG, JSON.stringify(v.slice(0, 30))); } catch { /* private window */ } },
+  add(line) { const b = this.get(); const k = JSON.stringify([line.sku, line.personalization || {}]);
+    const hit = b.find((x) => JSON.stringify([x.sku, x.personalization || {}]) === k);
+    if (hit) hit.qty = Math.min(20, hit.qty + (line.qty || 1)); else b.push({ sku: line.sku, qty: line.qty || 1, personalization: line.personalization || {} });
+    this.set(b); return b; },
+  clear() { this.set([]); },
+};
