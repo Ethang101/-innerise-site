@@ -32,9 +32,9 @@ const pos = (at) => `left:${at.x}%;top:${at.y}%;width:${at.w}%;height:${at.h}%`;
 const inSeason = (s) => { const t = new Date(), md = String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); return s.from <= s.to ? md >= s.from && md <= s.to : md >= s.from || md <= s.to; };
 // One store wall, any department: empty store picture + merchandise pieces + signs + seasonal pieces.
 function renderWall(w, gridHref) {
-  const href = (t) => t.product ? link('?item=' + t.product) : isType(t.go) ? link('?c=all&type=' + t.go) : D(t.go) ? deptHref(D(t.go)) : link('?c=all');
-  const label = (t) => t.product ? `${P(t.product).title} · ${minPriceLabel(P(t.product))}` : isType(t.go) ? TYPE_NAMES.find((x) => x[0] === t.go)[1] : storeName(t.go);
-  return `<section class="wall" style="aspect-ratio:${w.ratio}">
+  const href = (t) => t.href ? link(t.href) : t.product ? link('?item=' + t.product) : isType(t.go) ? link('?c=all&type=' + t.go) : D(t.go) ? deptHref(D(t.go)) : link('?c=all');
+  const label = (t) => t.label ? t.label : t.product ? `${P(t.product).title} · ${minPriceLabel(P(t.product))}` : isType(t.go) ? TYPE_NAMES.find((x) => x[0] === t.go)[1] : storeName(t.go);
+  return `<section class="wall${w.narrow ? ' narrow' : ''}" style="aspect-ratio:${w.ratio}">
     <img class="bg" src="${w.bg}${V}" alt="" onerror="this.onerror=null;${w.standin ? `this.src='${w.standin}${V}';this.parentNode.classList.add('standin')` : `this.parentNode.classList.add('nowall')`}">
     ${(w.season || []).filter(inSeason).map((t) => `<img class="season" style="${pos(t.at)}" src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`).join('')}
     ${w.items.filter((t) => !t.product || P(t.product)).map((t) => `<a class="spot${t.at.h > 35 ? ' tall' : ''}" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}">${w.bare ? '' : `<img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`}<span class="ptag">${esc(label(t))}</span>${!w.bare && t.product && P(t.product) ? `<span class="shelftag">${money(minPrice(P(t.product))).replace('.00', '')}</span>` : ''}</a>`).join('')}
@@ -117,6 +117,7 @@ const views = {
     if (!q.get('grid')) {
       const signs = [['All', u({ type: '' }), !type], ...TYPE_NAMES.map(([t, nm]) => [nm, u({ type: t }), type === t])];
       if (DEPT_WALLS[type] && !term) return deptWallPage(type, title, list, u({ grid: '1' }));
+      if (!type && !term && !sort) return deptWallPage('shopall', title, list, u({ grid: '1' }));
       return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(title)}`, title, signs, list, gridHref: u({ grid: '1' }) });
     }
     return `${backRow()}<div class="wrapx"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / ${esc(title)}</div>
@@ -284,7 +285,7 @@ const shelfWall = (list) => {
 // Desktop = the whole picture; phone = the same picture in full-width sections. Products not in the picture stay in Grid view.
 const deptWallPage = (key, title, list, gridHref) => {
   const W = DEPT_WALLS[key], src = (b) => IMG + 'store/walls/' + b + '.webp';
-  return `${backRow()}<div class="deskstore">${renderWall({ bg: src(W.bg), ratio: W.ratio, items: W.items, bare: true }, gridHref)}</div>
+  return `${backRow()}<div class="deskstore">${renderWall({ bg: src(W.bg), ratio: W.ratio, items: W.items, bare: true, narrow: W.narrow }, W.narrow ? '' : gridHref)}</div>
     <section class="phonestore">${W.phone.map((s) => renderWall({ bg: src(s.bg), ratio: s.ratio, items: s.items, bare: true }, '')).join('')}<a class="viewswitch phoneswitch" href="${gridHref}">Grid view</a></section>
 `;
 };
