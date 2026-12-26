@@ -151,7 +151,7 @@ const views = {
   },
 
   achievements() {
-    if (S.me && !q.get('list')) return trophyRoom();
+    if (S.me && !q.get('list')) return earnedPage(); // Ethan 12-26 17:28Z: built trophy room rejected, his picture back
     if (!S.me) return `<div class="wrapx"><h1 class="page-title" style="margin-top:36px">My Achievements</h1><div class="empty">Sign in with your InneRISE account to see the personalized editions you've earned. <a href="/me/">Sign in</a></div></div>`;
     const got = EDITIONS.filter((e) => earnedFor(e).length), todo = EDITIONS.filter((e) => !earnedFor(e).length);
     const edCard = (e, ok) => { const t = earnedFor(e)[0], base = P(e.of);
