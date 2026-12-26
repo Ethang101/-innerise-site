@@ -476,3 +476,5 @@ footer.shopfoot{margin-top:0}
 .cubby.rc .srow.n3 img{max-width:30%}
 .cubby.rc:hover .srow,.cubby.rc:hover .hang{transform:translateY(-2px);transition:transform .2s ease}
 .cubby.rc .hang{left:24%;right:24%;top:12.5%;bottom:24%}
+.cubby.rc .srow.solo{top:16%;bottom:16.5%;height:auto}
+.cubby.rc .srow.solo img{max-height:96%;max-width:86%}

@@ -190,9 +190,10 @@ const woodSign = (text, href, on) => `<a class="woodsign${on ? ' on' : ''}" href
 // Real product photos stand at real size on shelves inside the cubby (Ethan 12-26 14:35Z), several of each like a real store.
 const REAL = { summit_hoodie: 'hang', innerise_hoodie: 'hang', at_tee: 'hang', route66_tee: 'hang', goat_tee: 'hang',
   sunrise_tee: [1, 1], summit_set: [1, 1], innerise_tumbler: [3, 3], everest_glass: [3, 3], sunrise_cap: [2, 2], route66_cap: [2, 2],
-  mountain_mug: [2, 2], route66_mug: [2, 2] };
+  mountain_mug: [2, 2], route66_mug: [2, 2],
+  sunrise_mug: [2, 2], everest_patch: [2, 2], at_patch: [2, 2], route66_patches: [1, 1], at_print: 'one', everest_print: 'one' };
 const realCubby = (p) => { const k = REAL[p.id], src = `${IMG}trim/${mainSlot(p)}.webp${V}`, img = `<img src="${src}" alt="" loading="lazy" decoding="async">`;
-  const inner = k === 'hang' ? `<span class="rod"></span><span class="hang">${img}</span>`
+  const inner = k === 'one' ? `<span class="srow solo">${img}</span>` : k === 'hang' ? `<span class="rod"></span><span class="hang">${img}</span>`
     : `<span class="srow top n${k[0]}">${img.repeat(k[0])}</span><span class="midshelf"></span><span class="srow bot n${k[1]}">${img.repeat(k[1])}</span>`;
   return `<a class="cubby rc" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">${inner}
     <span class="clabel"><b>${esc(p.title)}</b><i>${esc(minPriceLabel(p))}</i></span></a>`; };
