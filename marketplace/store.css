@@ -814,3 +814,11 @@ footer.shopfoot{margin-top:0}
   .tfbox{grid-template-columns:1fr;padding:20px 14px 4px;gap:4px}.tfdiv{display:none}
   .tfglobe img{width:min(72%,260px)}.tfsign{width:min(80%,300px);margin-bottom:8px}.tflock,.tfok{font-size:13px}
 }
+/* Short pages: the store fills the window down to the footer, never a white gap (Ethan 12-26 17:24Z) */
+html{background:#140C06}
+body{min-height:100vh;display:flex;flex-direction:column}
+#view{flex:1 0 auto;display:flex;flex-direction:column}
+#view{background:#24140A url(images/store/troom/wall.webp?v=mk1226t3) repeat;background-size:110px auto}
+#view>.preview-tag{margin-top:auto}
+#view>.troom,#view>.wrapx,#view>.cabpage,#view>section:not(.phonestore):not(.deskstore){flex:1 0 auto}
+#view:has(>.wrapx){background:var(--paper)}
