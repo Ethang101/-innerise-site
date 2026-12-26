@@ -187,7 +187,16 @@ const TEX = (n) => `${IMG}store/standin/tex-${n}.webp${V}`;
 const HAS_PIC = new Set(['route66_tee','goat_tee','everest_glass','summit_set','summit_hoodie','summit_crystals','everest_topo','everest_print','everest_miniature','at_tee','at_print','at_marker_set','at_marker_springer','at_marker_maxpatch','at_marker_mcafee','at_marker_harpers','at_marker_greylock','at_marker_katahdin','at_marker_stand','trail_lantern','hiker_sign','route66_patches','route66_cap','route66_mug','route66_sign','world_globe','world_patch','eiffel_mini','moai_mini','brass_compass','world_postcards','sunrise_tee','sunrise_mug','sunrise_cap','mountain_mug','innerise_tumbler','innerise_hoodie','everest_patch','at_patch','goat_figure','flame_trophy','champion_mug']);
 const carved = (text, href) => `<${href ? `a href="${href}"` : 'div'} class="carved" style="--tex:url(${TEX('banner')})"><span>${esc(text)}</span></${href ? 'a' : 'div'}>`;
 const woodSign = (text, href, on) => `<a class="woodsign${on ? ' on' : ''}" href="${href}" style="--tex:url(${TEX('sign')})"><span>${esc(text)}</span></a>`;
-const cubby = (p) => `<a class="cubby" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">
+// Real product photos stand at real size on shelves inside the cubby (Ethan 12-26 14:35Z), several of each like a real store.
+const REAL = { summit_hoodie: 'hang', innerise_hoodie: 'hang', at_tee: 'hang', route66_tee: 'hang', goat_tee: 'hang',
+  sunrise_tee: [1, 1], summit_set: [1, 1], innerise_tumbler: [3, 3], everest_glass: [3, 3], sunrise_cap: [2, 2], route66_cap: [2, 2],
+  mountain_mug: [2, 2], route66_mug: [2, 2] };
+const realCubby = (p) => { const k = REAL[p.id], src = `${IMG}trim/${mainSlot(p)}.webp${V}`, img = `<img src="${src}" alt="" loading="lazy" decoding="async">`;
+  const inner = k === 'hang' ? `<span class="rod"></span><span class="hang">${img}</span>`
+    : `<span class="srow top n${k[0]}">${img.repeat(k[0])}</span><span class="midshelf"></span><span class="srow bot n${k[1]}">${img.repeat(k[1])}</span>`;
+  return `<a class="cubby rc" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">${inner}
+    <span class="clabel"><b>${esc(p.title)}</b><i>${esc(minPriceLabel(p))}</i></span></a>`; };
+const cubby = (p) => REAL[p.id] ? realCubby(p) : `<a class="cubby" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">
     <span class="cpic">${tile(p.tone, p.art({ w: 300 }), 'im', mainSlot(p))}</span>
     <span class="clabel"><b>${esc(p.title)}</b><i>${esc(minPriceLabel(p))}</i></span></a>`;
 const cabinet = (list) => {
