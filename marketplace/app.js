@@ -8,6 +8,7 @@
 import * as API from './mk-api.js?v=mk1225c';
 import { LOCK } from './art.js?v=mk1225c';
 import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1225c';
+import { DEPT_WALLS } from './store-depts.js?v=mk1226w';
 import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1225c';
 import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225c';
 
@@ -36,7 +37,7 @@ function renderWall(w, gridHref) {
   return `<section class="wall" style="aspect-ratio:${w.ratio}">
     <img class="bg" src="${w.bg}${V}" alt="" onerror="this.onerror=null;${w.standin ? `this.src='${w.standin}${V}';this.parentNode.classList.add('standin')` : `this.parentNode.classList.add('nowall')`}">
     ${(w.season || []).filter(inSeason).map((t) => `<img class="season" style="${pos(t.at)}" src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`).join('')}
-    ${w.items.map((t) => `<a class="spot${t.at.h > 35 ? ' tall' : ''}" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}"><img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()"><span class="ptag">${esc(label(t))}</span>${t.product && P(t.product) ? `<span class="shelftag">${money(minPrice(P(t.product))).replace('.00', '')}</span>` : ''}</a>`).join('')}
+    ${w.items.filter((t) => !t.product || P(t.product)).map((t) => `<a class="spot${t.at.h > 35 ? ' tall' : ''}" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}">${w.bare ? '' : `<img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`}<span class="ptag">${esc(label(t))}</span>${!w.bare && t.product && P(t.product) ? `<span class="shelftag">${money(minPrice(P(t.product))).replace('.00', '')}</span>` : ''}</a>`).join('')}
     ${(w.banners || []).map((t) => `<a class="sign banner" style="${pos(t.at)}" href="${link(t.href)}" aria-label="${esc(t.label)}"><span>${esc(t.label)}</span></a>`).join('')}
     ${(w.signs || []).map((t) => `<a class="sign" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(storeName(t.go))}"><span>${esc(storeName(t.go))}</span></a>`).join('')}
     ${gridHref ? `<a class="viewswitch" href="${gridHref}">Grid view</a>` : ''}</section>`;
@@ -97,6 +98,7 @@ const views = {
     const dest = d.destinations.find((x) => x[0] === q.get('d')), ids = dest ? dest[2] : [...new Set([...d.featured, ...deptProducts(d)])], list = ids.map(P).filter(Boolean);
     const du = (x) => link('?store=' + d.id + (x ? '&d=' + x : ''));
     if (d.wall) return `${backRow()}${renderWall(d.wall, link('?c=all'))}`;
+    if (DEPT_WALLS[d.id] && !dest) return deptWallPage(d.id, d.name, list, link('?c=all&grid=1'));
     // Until the department's own wall picture exists: a cabinet wall built from the approved store's own wood, with the real catalog on it.
     const signs = d.destinations.length > 1 ? [['Everything', du(''), !dest], ...d.destinations.map(([x, nm]) => [nm, du(x), dest && dest[0] === x])] : [];
     return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(d.name)}`, title: d.name, signs, list, gridHref: link('?c=all&grid=1') });
@@ -112,7 +114,8 @@ const views = {
     const title = type ? TYPE_NAMES.find((t) => t[0] === type)[1] : term ? `Results for “${q.get('q')}”` : 'Shop all';
     if (!q.get('grid')) {
       const signs = [['All', u({ type: '' }), !type], ...TYPE_NAMES.map(([t, nm]) => [nm, u({ type: t }), type === t])];
-      return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(title)}`, title, signs, list, gridHref: u({ grid: '1' }), wall: type === 'patches' ? patchWall(list) || null : null });
+      if (DEPT_WALLS[type] && !term) return deptWallPage(type, title, list, u({ grid: '1' }));
+      return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(title)}`, title, signs, list, gridHref: u({ grid: '1' }) });
     }
     return `${backRow()}<div class="wrapx"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / ${esc(title)}</div>
       <div class="gridhead"><h1 class="page-title">${esc(title)}</h1><a class="textlink" href="${u({ grid: '' })}">Store view</a></div>
@@ -275,11 +278,19 @@ const shelfWall = (list) => {
       ${rows.map(([kind, r]) => `<div class="srack ${kind}" style="height:${kind === 'hang' ? (PER() === 2 ? 220 : 300) : rowH}px">${kind === 'hang' ? '<span class="srod"></span>' : '<span class="splank"></span>'}${r.map(standing).join('')}</div>`).join('')}</section>`;
   }).join('')}</div>`;
 };
-const cabinetPage = ({ crumbs, title, signs, list, gridHref, wall }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
+// A department wall made from Ethan's own wall picture: the picture, with a click area over every product (like the main store).
+// Desktop = the whole picture; phone = the same picture in full-width sections. Products not in the picture stay in Grid view.
+const deptWallPage = (key, title, list, gridHref) => {
+  const W = DEPT_WALLS[key], src = (b) => IMG + 'store/walls/' + b + '.webp';
+  return `${backRow()}<div class="deskstore">${renderWall({ bg: src(W.bg), ratio: W.ratio, items: W.items, bare: true }, gridHref)}</div>
+    <section class="phonestore">${W.phone.map((s) => renderWall({ bg: src(s.bg), ratio: s.ratio, items: s.items, bare: true }, '')).join('')}<a class="viewswitch phoneswitch" href="${gridHref}">Grid view</a></section>
+`;
+};
+const cabinetPage = ({ crumbs, title, signs, list, gridHref }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
     <div class="band" style="--band:url(${IMG}store/standin/band-top.webp${V})"><h1 class="bandsign" style="--tex:url(${TEX('banner')})"><span>${esc(title)}</span></h1></div>
     <div class="cabinner">
       <div class="signrow">${signs && signs.length ? `<div class="woodsigns">${signs.map(([t, h, on]) => woodSign(t, h, on)).join('')}</div>` : '<span></span>'}${woodSign('Grid view', gridHref)}</div>
-      ${wall ? wall.html + (list.some((p) => !wall.used.has(p.id) && REAL[p.id]) ? shelfWall(list.filter((p) => !wall.used.has(p.id))) : '') : shelfWall(list)}</div></section>`;
+      ${cabinet(list)}</div></section>`;
 
 // Shelves: products standing on wooden shelves, any number of rows, used on every wall of the store.
 const PER = () => (matchMedia('(max-width: 820px)').matches ? 2 : 4);
