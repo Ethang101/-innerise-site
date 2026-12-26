@@ -778,3 +778,15 @@ footer.shopfoot{margin-top:0}
 .tboard i:first-child{left:6px}.tboard i:last-child{right:6px}
 .thead>img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 10%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);}
 @media (max-width:820px){.tboard i:first-child{left:-2px}.tboard i:last-child{right:-2px}.tboard i{width:12px;height:24px}}
+/* Header overlays measured on the header piece; sizes scale with the header so phone matches desktop */
+.thead{container-type:inline-size}
+.tplate{left:35.5%;width:26.8%;top:55.7%;height:15%}
+.tplate span{font-size:1.85cqw;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.tcodel{left:22%;width:20.4%;font-size:1.35cqw;white-space:nowrap}
+.tcode{left:42.7%;width:17%;top:78.4%;height:12.5%;font-size:1.3cqw;padding:0 .6em}
+.tcodebtn{left:60.8%;width:6%;top:78.4%;height:12.5%;font-size:1.3cqw;padding:0;white-space:nowrap;overflow:hidden}
+@media (max-width:820px){.tplate span,.tcodel,.tcode,.tcodebtn{font-size:revert-layer}.tplate span{font-size:1.85cqw}.tcodel{font-size:1.35cqw}.tcode,.tcodebtn{font-size:1.3cqw}}
+.tsign{background-size:100% 100%;background-color:transparent}
+.tsign{aspect-ratio:572/54}
+.tsign{aspect-ratio:588/60;clip-path:polygon(2.6% 4%,97.4% 4%,99.6% 32%,99.6% 68%,97.4% 96%,2.6% 96%,.4% 68%,.4% 32%);filter:none}
+.tsec{position:relative}.tsec>.tsign{margin-bottom:0}
