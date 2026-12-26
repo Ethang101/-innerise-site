@@ -112,7 +112,7 @@ const views = {
     const title = type ? TYPE_NAMES.find((t) => t[0] === type)[1] : term ? `Results for “${q.get('q')}”` : 'Shop all';
     if (!q.get('grid')) {
       const signs = [['All', u({ type: '' }), !type], ...TYPE_NAMES.map(([t, nm]) => [nm, u({ type: t }), type === t])];
-      return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(title)}`, title, signs, list, gridHref: u({ grid: '1' }) });
+      return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(title)}`, title, signs, list, gridHref: u({ grid: '1' }), wall: type === 'patches' ? patchWall(list) || null : null });
     }
     return `${backRow()}<div class="wrapx"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / ${esc(title)}</div>
       <div class="gridhead"><h1 class="page-title">${esc(title)}</h1><a class="textlink" href="${u({ grid: '' })}">Store view</a></div>
@@ -230,11 +230,23 @@ const cabinet = (list) => {
   return shown.length ? `<div class="cabinet real" style="--cubby:url(${IMG}store/cubby.webp${V})">${cells.join('')}${'<span class="cubby empty"></span>'.repeat((PER() - n % PER()) % PER())}</div>`
     : `<div class="carvednote">${carved('Coming soon')}</div>`;
 };
-const cabinetPage = ({ crumbs, title, signs, list, gridHref }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
+// Patches & Stickers wall (Ethan 12-26 15:57Z idea picture): felt patch boards in wood frames, each patch with its own price tag.
+const pinned = (p, cls = '') => `<a class="pin ${cls}" href="${link('?item=' + p.id)}" title="${esc(p.title)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">
+    <img src="${IMG}trim/${mainSlot(p)}.webp${V}" alt="" loading="lazy" decoding="async"><span class="ptag">${cls ? `<b>${esc(p.title)}</b> ` : ''}${esc(minPriceLabel(p))}</span></a>`;
+const BOARDS = [['Trails & Summits', ['everest_patch', 'at_patch', 'world_patch'], ''], ['Route 66', ['route66_patches'], 'wide']];
+const patchWall = (list) => {
+  const has = (id) => list.find((p) => p.id === id && REAL[p.id]);
+  const boards = BOARDS.map(([name, ids, cls]) => [name, ids.map(has).filter(Boolean), cls]).filter((b) => b[1].length);
+  if (!boards.length) return '';
+  const used = new Set(boards.flatMap((b) => b[1].map((p) => p.id)));
+  return { html: `<div class="patchwall">${boards.map(([name, items, cls]) => `<div class="pboard ${cls}"><div class="felt">
+      <div class="pbtitle">${esc(name)}</div><div class="pins n${items.length}">${items.map((p) => pinned(p, cls)).join('')}</div></div></div>`).join('')}</div>`, used };
+};
+const cabinetPage = ({ crumbs, title, signs, list, gridHref, wall }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
     <div class="band" style="--band:url(${IMG}store/standin/band-top.webp${V})"><h1 class="bandsign" style="--tex:url(${TEX('banner')})"><span>${esc(title)}</span></h1></div>
     <div class="cabinner">
       <div class="signrow">${signs && signs.length ? `<div class="woodsigns">${signs.map(([t, h, on]) => woodSign(t, h, on)).join('')}</div>` : '<span></span>'}${woodSign('Grid view', gridHref)}</div>
-      ${cabinet(list)}</div></section>`;
+      ${wall ? wall.html + (list.some((p) => !wall.used.has(p.id) && HAS_PIC.has(p.id)) ? cabinet(list.filter((p) => !wall.used.has(p.id))) : '') : cabinet(list)}</div></section>`;
 
 // Shelves: products standing on wooden shelves, any number of rows, used on every wall of the store.
 const PER = () => (matchMedia('(max-width: 820px)').matches ? 2 : 4);
@@ -330,7 +342,7 @@ function quickView(id) {
   dlg.showModal(); return true;
 }
 document.addEventListener('click', (e) => {
-  const a = e.target.closest('a.spot, a.piece, a.cubby, a.bi'); if (!a || e.metaKey || e.ctrlKey) return;
+  const a = e.target.closest('a.spot, a.piece, a.cubby, a.bi, a.pin'); if (!a || e.metaKey || e.ctrlKey) return;
   const m = /[?&]item=([a-z0-9_]+)/.exec(a.getAttribute('href') || ''); if (m && quickView(m[1])) e.preventDefault();
 });
 
