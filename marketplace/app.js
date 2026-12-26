@@ -206,10 +206,9 @@ const cabinet = (list) => {
     : `<div class="carvednote">${carved('Coming soon')}</div>`;
 };
 const cabinetPage = ({ crumbs, title, signs, list, gridHref }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
-    <div class="cabinner"><div class="crumbs light">${crumbs}</div>
-      <a class="viewswitch" href="${gridHref}">Grid view</a>
-      ${carved(title)}
-      ${signs && signs.length ? `<div class="woodsigns">${signs.map(([t, h, on]) => woodSign(t, h, on)).join('')}</div>` : ''}
+    <div class="band" style="--band:url(${IMG}store/standin/band-top.webp${V})"><h1 class="bandsign" style="--tex:url(${TEX('banner')})"><span>${esc(title)}</span></h1></div>
+    <div class="cabinner">
+      <div class="signrow">${signs && signs.length ? `<div class="woodsigns">${signs.map(([t, h, on]) => woodSign(t, h, on)).join('')}</div>` : '<span></span>'}${woodSign('Grid view', gridHref)}</div>
       ${cabinet(list)}</div></section>`;
 
 // Shelves: products standing on wooden shelves, any number of rows, used on every wall of the store.
