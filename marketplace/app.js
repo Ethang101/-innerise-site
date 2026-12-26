@@ -5,14 +5,14 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import * as API from './mk-api.js?v=mk1226u';
-import { LOCK } from './art.js?v=mk1226u';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1226u';
-import { DEPT_WALLS } from './store-depts.js?v=mk1226u';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1226u';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1226u';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1226u';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1226u';
+import * as API from './mk-api.js?v=mk1226v';
+import { LOCK } from './art.js?v=mk1226v';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1226v';
+import { DEPT_WALLS } from './store-depts.js?v=mk1226v';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1226v';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1226v';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1226v';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1226v';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -52,7 +52,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1226u';
+const IMG = 'images/', V = '?v=mk1226v';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -461,12 +461,16 @@ document.addEventListener('click', async (ev) => {
     if (r.ok) { S.trophies = await API.trophies(); render('achievements'); } } catch { m.textContent = "We couldn't check that code right now."; }
 });
 // Phone: the room cut into its shelves, each blown up the same amount, like the main store's phone cabinets (Ethan 12-26 22:01Z)
-const earnedPhone = (p) => `<div class="eroomphone">${p.pieces.map((c) => {
+const ePiece = (p, c) => {
   const inP = (o) => { const cx = o.at.x + o.at.w / 2, cy = o.at.y + o.at.h / 2; return cx >= c.x && cx < c.x + c.w && cy >= c.y && cy < c.y + c.h; };
   const k = 100 / c.w;
   const ov = p.ov.filter(inP).map((o) => earnedOv({ ...o, fs: o.fs * k, at: { x: (o.at.x - c.x) * k, y: (o.at.y - c.y) / c.h * 100, w: o.at.w * k, h: o.at.h / c.h * 100 } })).join('');
-  return `<section class="epanel epiece" style="--k:${k.toFixed(4)};width:100%;aspect-ratio:${(c.w * 1191 / 100).toFixed(1)} / ${(c.h * 1538 / 100).toFixed(1)}"><img class="ebgp" src="${IMG}store/walls/${p.bg}.webp${V}" alt="" style="width:${(100 * k).toFixed(3)}%;left:${(-c.x * k).toFixed(3)}%;top:${(-c.y / c.h * 100).toFixed(3)}%">${ov}</section>`;
-}).join('')}</div>`;
+  return `<section class="epanel epiece" style="--k:${k.toFixed(4)};aspect-ratio:${(c.w * 1191 / 100).toFixed(1)} / ${(c.h * 1538 / 100).toFixed(1)}"><img class="ebgp" src="${IMG}store/walls/${p.bg}.webp${V}" alt="" style="width:${(100 * k).toFixed(3)}%;left:${(-c.x * k).toFixed(3)}%;top:${(-c.y / c.h * 100).toFixed(3)}%">${ov}</section>`;
+};
+// Phone: like the main store's phone cabinets (Ethan 12-26 22:23Z) = tall cabinets side by side, each with its sign on top and items stacked down its shelves
+const earnedPhone = (p) => `<div class="eroomphone">${p.phone.blocks.map((b) => b.full
+  ? b.full.map((c) => ePiece(p, c)).join('')
+  : `<div class="ecabrow${b.cabs.length === 1 ? ' one' : ''}" style="grid-template-columns:${(() => { const inv = b.cabs.map((cb) => 1 / [cb.sign, ...cb.cells].filter(Boolean).reduce((s, c) => s + (c.h * 1538) / (c.w * 1191), 0)), t = inv.reduce((x, y) => x + y, 0); return inv.map((v) => `calc(${(v / t).toFixed(5)} * (100% - ${(5.2 * b.cabs.length).toFixed(1)}vw) + 5.2vw)`).join(' '); })()}">${b.cabs.map((cb) => `<div class="ecab">${cb.sign ? `<div class="ecabsign">${ePiece(p, cb.sign)}</div>` : ''}${cb.cells.map((c) => ePiece(p, c)).join('')}</div>`).join('')}</div>`).join('')}</div>`;
 const earnedPage = () => `${backRow()}<div class="egallery">
   <div class="eroomdesk">${earnedPanel(EARNED_ROOM)}</div>${earnedPhone(EARNED_ROOM)}
   ${API.isDemo() ? '' : ''}</div>`;

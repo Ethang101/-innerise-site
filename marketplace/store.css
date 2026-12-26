@@ -839,3 +839,10 @@ body{min-height:100vh;display:flex;flex-direction:column}
   .epiece .ebgp{position:absolute;max-width:none;height:auto;display:block;pointer-events:none}
 }
 @media (max-width:820px){.epiece .eprice span{font-size:calc(1.24cqw * var(--k))}.epiece .eprice.s span{font-size:calc(.73cqw * var(--k))}}
+@media (max-width:820px){
+  .eroomphone .epiece{width:100%}
+  .ecabrow{display:grid;grid-template-columns:1fr 1fr;width:100%;background:url(images/store/earned-wall-fill.webp) center/100% auto repeat-y #2b170b}
+  .ecabrow.one{grid-template-columns:1fr!important;padding:0 16%}
+  .ecab{display:flex;flex-direction:column;padding:0 2.6vw;background:url(images/store/earned-post.webp) left top/2.6vw 100% no-repeat,url(images/store/earned-post.webp) right top/2.6vw 100% no-repeat,#2b170b}
+  .ecabsign .epiece{width:100%}
+}
