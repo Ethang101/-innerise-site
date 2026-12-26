@@ -868,7 +868,7 @@ body{min-height:100vh;display:flex;flex-direction:column}
 .ecubfeat .fglobe{position:relative;display:block;container-type:inline-size}.ecubfeat .fglobe img{width:100%;display:block;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
 .ecubroom .fwrap{display:flex;flex-direction:column;align-items:center;color:#f0d6a0;font-family:Georgia,serif;container-type:inline-size}
 .ecubroom .fsign{width:100%;aspect-ratio:1515/645;background:center/100% 100% no-repeat;display:flex;align-items:center;justify-content:center}
-.ecubroom .ft{width:62%;height:44%;margin-top:2%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.05}
+.ecubroom .ft{width:60%;height:38%;margin-top:0;margin-bottom:3%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.05}
 .ecubroom .ft b{font-size:.5em;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.ecubroom .ft strong{font-size:1.5em;color:#f3cf86;text-shadow:0 2px 3px rgba(0,0,0,.7)}.ecubroom .ft em{font-size:.45em;letter-spacing:.12em;text-transform:uppercase;font-style:normal}
 .ecubroom .fbar{width:90%;height:6cqw;margin:2cqw 0;background:center/100% 100%;position:relative}.ecubroom .fbar span{position:absolute;left:1.6%;top:18%;bottom:22%;background:left center/auto 100%;border-radius:9px}
 .ecubroom .fwrap small{font:italic 4.2cqw Georgia,serif;text-align:center}
