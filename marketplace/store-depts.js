@@ -1990,6 +1990,6 @@ export const DEPT_WALLS = {
     ]
    }
   ],
-  "narrow": true
+  "narrow": false
  }
 };

@@ -119,7 +119,7 @@ const views = {
     if (!q.get('grid')) {
       const signs = [['All', u({ type: '' }), !type], ...TYPE_NAMES.map(([t, nm]) => [nm, u({ type: t }), type === t])];
       if (DEPT_WALLS[type] && !term) return deptWallPage(type, title, list, u({ grid: '1' }));
-      if (!type && !term && !sort) return shopAllPage(signs, u({ grid: '1' }));
+      if (!type && !term && !sort) return deptWallPage('shopall', title, list, u({ grid: '1' })); // his Showcase picture, full width, until the big version arrives
       return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(title)}`, title, signs, list, gridHref: u({ grid: '1' }) });
     }
     return `${backRow()}<div class="wrapx"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / ${esc(title)}</div>
