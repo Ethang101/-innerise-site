@@ -10,7 +10,7 @@ import { LOCK } from './art.js?v=mk1225c';
 import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1225c';
 import { DEPT_WALLS } from './store-depts.js?v=mk1226w';
 import { EARNED_WALL } from './earned-wall.js?v=mk1226e';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1226t2';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1226t3';
 import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1225c';
 import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225c';
 
@@ -391,6 +391,7 @@ function roomGroups(R) {
   const g = { unlocked: [], next: [], summit: [], trail: [], challenge: [] };
   const todo = [];
   for (const it of ROOM_ITEMS) {
+    if (it.featured) continue;
     if (roomEarned(it, R)) (R.collected.has(it.id) ? g[it.sec] : g.unlocked).push(it);
     else todo.push(it);
   }
@@ -413,6 +414,25 @@ const roomShelves = (list, where, per, R) => {
   return rows.map((r) => { const cells = r.map((it) => roomCell(it, where, R));
     return `<div class="tshelf ${where}" style="--n:${per}">${cells.map((c) => c.img).join('')}<span class="tboard" style="--board:url(${IMG}store/troom/board.webp${V})"><i style="--br:url(${IMG}store/troom/bracket.webp${V})"></i><i style="--br:url(${IMG}store/troom/bracket.webp${V})"></i></span>${cells.map((c) => c.lab).join('')}</div>`; }).join('');
 };
+
+// Featured Around the World globe (Ethan 12-26 17:23Z): only for members who joined or finished it; live, unlocks on completion.
+const roomFeatured = (R) => {
+  const it = ROOM_ITEMS.find((x) => x.featured); if (!it) return '';
+  const done = roomEarned(it, R), p = roomProg(it, R); if (!done && !p) return '';
+  const pc = done ? 100 : p && p.total ? Math.max(0, Math.min(100, p.done / p.total * 100)) : 0, pcs = (Math.floor(pc * 10) / 10).toFixed(pc >= 100 ? 0 : 1);
+  const got = done ? (API.earnedBy(it.requires, R.trophies)[0] || {}) : null, who = firstName() || 'Alex Rivera', col = R.collected.has(it.id);
+  const foot = !done ? `<p class="tflock">${LOCKI}Unlocks when you complete the adventure</p>`
+    : col ? `<p class="tfok">✓ Collected</p>`
+    : `<p class="tfok">Unlocked · engraved with ${esc(who)}${got.earned_on ? ', ' + esc(fmtDate(got.earned_on)) : ''}</p><a class="btn tfbuy" href="#" data-qed="${it.id}">Order · ${money(it.price_cents)}</a>`;
+  return `<section class="tfeat"><div class="tfbox">
+    <a class="tfglobe" href="#" data-qed="${it.id}" aria-label="${esc(it.title + ', ' + money(it.price_cents))}"><img src="${IMG}troom/${it.img}.webp${V}" alt=""></a>
+    <span class="tfdiv" aria-hidden="true"></span>
+    <div class="tfside"><img class="tfsign" src="${IMG}store/troom/featured-atw.webp${V}" alt="Featured: Around the World">
+      <div class="tfpct">${pcs}%</div><div class="tfcomp">Complete</div>
+      <span class="tfbar" role="progressbar" aria-valuenow="${Math.round(pc)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></span>
+      ${p && !done ? `<div class="tfsub">${nf(p.done)} of ${nf(p.total)} ${esc(p.unit)}</div>` : ''}${foot}</div></div>
+    <span class="tboard tfboard" style="--board:url(${IMG}store/troom/board.webp${V})"></span></section>`;
+};
 const roomSign = (t) => `<h2 class="tsign" style="--sign:url(${IMG}store/troom/sign.webp${V})"><span>${esc(t)}</span></h2>`;
 const roomBody = (R, phone) => { const g = roomGroups(R), per = { unlocked: phone ? 2 : 3, next: phone ? 3 : 6, summit: phone ? 2 : 3, trail: phone ? 2 : 3, challenge: phone ? 3 : 5 };
   return ROOM_SECTIONS.filter(([k]) => g[k].length).map(([k, t]) => `<section class="tsec">${roomSign(t)}${roomShelves(g[k], k, per[k], R)}</section>`).join(''); };
@@ -428,6 +448,7 @@ const trophyRoom = () => { RS.v = null; const R = roomState(); S.trophies = R.tr
         <input id="tcode" class="tcode" type="text" placeholder="Enter code" autocomplete="off" maxlength="40">
         <button class="tcodebtn" type="button">Unlock</button></div>
       <p class="tcodemsg" aria-live="polite"></p>
+      ${roomFeatured(R)}
       <div class="deskstore">${roomBody(R, false)}</div><div class="phonestore">${roomBody(R, true)}</div>
     </div></div>`; };
 document.addEventListener('click', async (ev) => {

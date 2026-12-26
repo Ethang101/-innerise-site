@@ -24,7 +24,8 @@ export const ROOM_ITEMS = [
   { id: 'route66_state_patch', img: 'r66_state_patch', title: 'Route 66 State Patch', price_cents: 700, sec: 'trail', h: 0.8, goal: 'a Route 66 state', verb: 'Reach a Route 66 state', requires: { kind: 'adventure_stop', key_prefix: 'route_66:' }, prog: 'route_66', perState: true },
   { id: 'route66_finisher_patch', img: 'r66_finisher_patch', title: 'Route 66 Finisher Patch', price_cents: 1400, sec: 'trail', h: 0.6, goal: 'Route 66', requires: { kind: 'adventure_finish', key: 'route_66' }, prog: 'route_66' },
   { id: 'route66_finisher_plaque', img: 'r66_finisher', title: 'Route 66 Finisher', price_cents: 14900, sec: 'trail', h: 0.8, goal: 'Route 66', requires: { kind: 'adventure_finish', key: 'route_66' }, prog: 'route_66' },
-  { id: 'atw_trophy', img: 'atw_trophy', title: 'Around the World Trophy', price_cents: 39900, sec: 'trail', h: 0.95, goal: 'Around the World', requires: { kind: 'adventure_finish', key: 'around_the_world' }, prog: 'around_the_world' },
+  // Featured lifetime collectible (Ethan 12-26 17:23Z): its own display under the header, never on the shelves.
+  { id: 'atw_trophy', img: 'atw_globe', featured: true, title: 'Around the World Finisher’s Globe, personalized', price_cents: 39900, sec: 'trail', h: 1, goal: 'Around the World', verb: 'Complete Around the World', requires: { kind: 'adventure_finish', key: 'around_the_world' }, prog: 'around_the_world' },
   { id: 'champion_trophy', img: 'champion_trophy', title: 'Challenge Champion Trophy', price_cents: 14900, sec: 'challenge', h: 0.95, goal: 'a Challenge', verb: 'Win a Challenge', requires: { kind: 'challenge_place', max_place: 1 } },
   { id: 'champion_mug', img: 'champion_mug', title: 'Challenge Champion Mug', price_cents: 2400, sec: 'challenge', h: 0.8, goal: 'a Challenge', verb: 'Win a Challenge', requires: { kind: 'challenge_place', max_place: 1 } },
   { id: 'goat_champion', img: 'goat_champion', title: 'Challenge Goat Champion', price_cents: 19900, sec: 'challenge', h: 1.0, goal: 'a Challenge', verb: 'Win a Challenge', requires: { kind: 'challenge_place', max_place: 1 } },
@@ -47,7 +48,7 @@ export const DEMO_ROOM = {
       { kind: 'adventure_stop', key: 'route_66:Amarillo, TX', earned_on: '2026-12-03', details: { stop: 'Amarillo, TX' } }, ...wins(6, true)],
     collected: ['k2_sculpture', 'kili_sculpture', 'at_milestone_set', 'at_print_personal', 'summit_medal', 'triple_medal', 'expedition_medal', 'goat_champion'],
     progress: { climb_denali: { done: 12860, total: 20310, unit: 'ft' }, route_66: { done: 1448, total: 2448, unit: 'mi' }, climb_aconcagua: { done: 0, total: 22838, unit: 'ft' },
-      climb_vinson: { done: 0, total: 16050, unit: 'ft' }, climb_elbrus: { done: 0, total: 18510, unit: 'ft' }, around_the_world: { done: 4, total: 34, unit: 'countries' } },
+      climb_vinson: { done: 0, total: 16050, unit: 'ft' }, climb_elbrus: { done: 0, total: 18510, unit: 'ft' }, around_the_world: { done: 9562, total: 24901, unit: 'mi' } },
   },
   new: { trophies: [], collected: [], progress: { climb_kilimanjaro: { done: 2140, total: 19341, unit: 'ft' }, appalachian_trail: { done: 37, total: 2197, unit: 'mi' } } },
 };
