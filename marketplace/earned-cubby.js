@@ -18,6 +18,8 @@ export const ECUB_PIC = {
   summit_medal: { img: 'summit_medal' }, triple_medal: { img: 'triple_medal' }, expedition_medal: { img: 'expedition_medal' }, global_medal: { img: 'global_medal' },
   goat_champion: { img: 'goat', eng: ['G.O.A.T.', '@name'] },
 };
+// Items left out until a real picture of them exists (the old cut-out shows a patch, not the $149 plaque).
+export const ECUB_SKIP = new Set(['route66_finisher_plaque']);
 // Sections follow the member's own record (only what they have started or earned; Ethan 12-26 17:12-17:17Z).
 export const ECUB_SECTIONS = [['unlocked', 'Unlocked · Ready to Order'], ['next', 'Your Next Adventures'], ['summit', 'Summit Collection'], ['trail', 'Trail Milestones'], ['challenge', 'Challenge Collection']];
 const WIDE = 1.35;
@@ -33,7 +35,7 @@ export function ecubHTML(W, c) {
   if (g) h += `<section class="ecubfeat"><a class="fglobe" href="#" data-qed="${g.id}" aria-label="${c.esc(g.title)}"><img src="${src('globe')}" alt=""><span class="eng" data-fit style="left:21%;top:79.6%;width:57.8%;height:12.4%"><b>AROUND THE WORLD</b><i>${live('@name') || 'FINISHER'}</i></span></a>
     <div class="fwrap"><div class="fsign" style="background-image:url(${src('sign-featured')})"><div class="ft" data-fit>${gp == null ? '<b>Featured</b><strong class="nm">Around the World</strong>' : `<b>Featured · Around the World</b><strong>${gp}%</strong><em>complete</em>`}</div></div>${gp == null ? '' : `<div class="fbar" style="background-image:url(${src('bar-track')})"><span style="width:${gp}%;background-image:url(${src('bar-fill')})"></span></div>`}<small>🔒 Unlocks when you complete the adventure · ${c.money(g.price_cents).replace(/\.00$/, '')}</small></div></section>`;
   for (const [key, title] of ECUB_SECTIONS) {
-    const items = (c.groups[key] || []).map((it) => { const pic = ECUB_PIC[it.id] || { img: 'troom/' + it.img };
+    const items = (c.groups[key] || []).filter((it) => !ECUB_SKIP.has(it.id)).map((it) => { const pic = ECUB_PIC[it.id] || { img: 'troom/' + it.img };
       if (!I[pic.img]) return null; return { ...pic, k: it.id, it, lock: key === 'next' ? c.lock(it) : null, u: A(pic.img) >= WIDE ? Math.min(2, cap) : 1 }; }).filter(Boolean);
     if (!items.length) continue;
     h += `<section class="ecubsec"><div class="esign" style="background-image:url(${src('sign-carved')})"><span data-fit>${c.esc(title)}</span></div>`;
