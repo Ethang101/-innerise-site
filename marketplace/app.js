@@ -192,7 +192,7 @@ const cubby = (p) => `<a class="cubby" href="${link('?item=' + p.id)}" aria-labe
     <span class="clabel"><b>${esc(p.title)}</b><i>${esc(minPriceLabel(p))}</i></span></a>`;
 const cabinet = (list) => {
   const shown = list.filter((p) => HAS_PIC.has(p.id));
-  return shown.length ? `<div class="cabinet" style="--back:url(${TEX('back')});--shelfx:url(${TEX('shelf')});--post:url(${TEX('post')})">${shown.map(cubby).join('')}${'<span class="cubby empty"></span>'.repeat((PER() - shown.length % PER()) % PER())}</div>`
+  return shown.length ? `<div class="cabinet real" style="--cubby:url(${IMG}store/cubby.webp${V})">${shown.map(cubby).join('')}${'<span class="cubby empty"></span>'.repeat((PER() - shown.length % PER()) % PER())}</div>`
     : `<div class="carvednote">${carved('Coming soon')}</div>`;
 };
 const cabinetPage = ({ crumbs, title, signs, list, gridHref }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
