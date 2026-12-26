@@ -506,3 +506,13 @@ footer.shopfoot{margin-top:0}
   .signrow .woodsign span{line-height:32px;font-size:10px;letter-spacing:.06em}
   .signrow .woodsigns{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
 }
+
+/* Wide display bay: double-width cubby, products side by side, own price tag each (Ethan 12-26 15:51Z) */
+.cabinet.real .cubby.bay{grid-column:span 2;aspect-ratio:2410/1305;background:none;border:0 solid transparent;
+  border-image:var(--cubby) 170 137 215 137 fill / 13% 5.7% 16.5% 5.7% stretch}
+.cubby.bay{display:flex;align-items:flex-end;justify-content:space-evenly;gap:1%;padding:0 8% 0;overflow:visible}
+.cubby.bay .bi{position:relative;flex:1 1 0;min-width:0;height:66%;margin-bottom:9.2%;display:flex;align-items:flex-end;justify-content:center;text-decoration:none;z-index:2}
+.cubby.bay .bi img{max-height:calc(var(--h) * 100%);max-width:96%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(0,0,0,.5))}
+.cubby.bay .ptag{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);background:#F6F3EE;color:var(--ink);font-weight:800;font-size:11.5px;padding:2px 7px;border-radius:2px;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}
+.cubby.bay .bi:hover img{transform:translateY(-3px);transition:transform .2s ease}
+@media (max-width:820px){.cubby.bay .ptag{font-size:9.5px;padding:1px 4px}.cubby.bay{padding:0 7%}}

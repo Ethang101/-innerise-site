@@ -191,7 +191,11 @@ const woodSign = (text, href, on) => `<a class="woodsign${on ? ' on' : ''}" href
 const REAL = { summit_hoodie: 'hang', innerise_hoodie: 'hang', at_tee: 'hang', route66_tee: 'hang', goat_tee: 'hang',
   sunrise_tee: [1, 1], summit_set: [1, 1], innerise_tumbler: [3, 3], everest_glass: [3, 3], sunrise_cap: [2, 2], route66_cap: [2, 2],
   mountain_mug: [2, 2], route66_mug: [2, 2],
-  sunrise_mug: [2, 2], everest_patch: [2, 2], at_patch: [2, 2], world_patch: [2, 2], route66_patches: [1, 1], at_print: 'one', everest_print: 'one' };
+  sunrise_mug: [2, 2], everest_patch: [2, 2], at_patch: [2, 2], world_patch: [2, 2], route66_patches: [1, 1], at_print: 'one', everest_print: 'one',
+  at_marker_springer: [3, 3], at_marker_maxpatch: [3, 3], at_marker_mcafee: [3, 3], at_marker_harpers: [3, 3], at_marker_greylock: [3, 3], at_marker_katahdin: [3, 3],
+  at_marker_set: 'one', at_marker_stand: [1, 1], hiker_sign: [2, 2], route66_sign: [1, 1], trail_lantern: [2, 2], summit_crystals: [1, 1], everest_topo: [1, 1],
+  world_globe: [1, 1], eiffel_mini: [2, 2], moai_mini: [2, 2], brass_compass: [2, 2], world_postcards: [1, 1],
+  goat_figure: 'one', flame_trophy: [1, 1], champion_mug: [2, 2] };
 const realCubby = (p) => { const k = REAL[p.id], src = `${IMG}trim/${mainSlot(p)}.webp${V}`, img = `<img src="${src}" alt="" loading="lazy" decoding="async">`;
   const inner = k === 'one' ? `<span class="srow solo">${img}</span>` : k === 'hang' ? `<span class="rod"></span><span class="hang">${img}</span>`
     : `<span class="srow top n${k[0]}">${img.repeat(k[0])}</span><span class="midshelf"></span><span class="srow bot n${k[1]}">${img.repeat(k[1])}</span>`;
@@ -200,9 +204,30 @@ const realCubby = (p) => { const k = REAL[p.id], src = `${IMG}trim/${mainSlot(p)
 const cubby = (p) => REAL[p.id] ? realCubby(p) : `<a class="cubby" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">
     <span class="cpic">${tile(p.tone, p.art({ w: 300 }), 'im', mainSlot(p))}</span>
     <span class="clabel"><b>${esc(p.title)}</b><i>${esc(minPriceLabel(p))}</i></span></a>`;
+// Wide displays (Ethan 12-26 15:51Z: "it could be more displays"): a double-width bay where several different
+// products stand side by side on one shelf, each with its own price tag. Size factor h keeps real proportions.
+const DISPLAYS = [
+  { ids: ['at_marker_springer', 'at_marker_maxpatch', 'at_marker_mcafee', 'at_marker_harpers', 'at_marker_greylock', 'at_marker_katahdin'] },
+  { ids: ['world_globe', 'trail_lantern', 'summit_crystals', 'brass_compass'], h: { world_globe: 1, trail_lantern: 0.92, summit_crystals: 0.55, brass_compass: 0.5 } },
+  { ids: ['eiffel_mini', 'moai_mini', 'route66_sign', 'hiker_sign'], h: { eiffel_mini: 1, moai_mini: 0.8, route66_sign: 0.55, hiker_sign: 0.7 } },
+];
+const bay = (items, d) => `<div class="cubby bay">${items.map((p) => `<a class="bi" style="--h:${(d.h && d.h[p.id]) || 1}" href="${link('?item=' + p.id)}" title="${esc(p.title)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">
+    <img src="${IMG}trim/${mainSlot(p)}.webp${V}" alt="" loading="lazy" decoding="async"><span class="ptag">${esc(minPriceLabel(p))}</span></a>`).join('')}</div>`;
 const cabinet = (list) => {
   const shown = list.filter((p) => HAS_PIC.has(p.id));
-  return shown.length ? `<div class="cabinet real" style="--cubby:url(${IMG}store/cubby.webp${V})">${shown.map(cubby).join('')}${'<span class="cubby empty"></span>'.repeat((PER() - shown.length % PER()) % PER())}</div>`
+  const used = new Set(), cells = [], wait = []; let n = 0;
+  const fits = () => n % PER() <= PER() - 2; // a bay never splits across rows
+  const flush = () => { while (wait.length && fits()) { cells.push(wait.shift()); n += 2; } };
+  for (const p of shown) {
+    if (used.has(p.id)) continue;
+    const d = DISPLAYS.find((x) => x.ids.includes(p.id));
+    const items = d ? d.ids.map((id) => shown.find((q) => q.id === id)).filter((q) => q && REAL[q.id]) : [];
+    if (d && items.length >= 3) { items.forEach((q) => used.add(q.id)); wait.push(bay(items, d)); }
+    else { used.add(p.id); cells.push(cubby(p)); n++; }
+    flush();
+  }
+  while (wait.length) { if (!fits()) { cells.push('<span class="cubby empty"></span>'); n++; } flush(); }
+  return shown.length ? `<div class="cabinet real" style="--cubby:url(${IMG}store/cubby.webp${V})">${cells.join('')}${'<span class="cubby empty"></span>'.repeat((PER() - n % PER()) % PER())}</div>`
     : `<div class="carvednote">${carved('Coming soon')}</div>`;
 };
 const cabinetPage = ({ crumbs, title, signs, list, gridHref }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
@@ -305,7 +330,7 @@ function quickView(id) {
   dlg.showModal(); return true;
 }
 document.addEventListener('click', (e) => {
-  const a = e.target.closest('a.spot, a.piece, a.cubby'); if (!a || e.metaKey || e.ctrlKey) return;
+  const a = e.target.closest('a.spot, a.piece, a.cubby, a.bi'); if (!a || e.metaKey || e.ctrlKey) return;
   const m = /[?&]item=([a-z0-9_]+)/.exec(a.getAttribute('href') || ''); if (m && quickView(m[1])) e.preventDefault();
 });
 
