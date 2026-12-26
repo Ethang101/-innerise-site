@@ -452,3 +452,5 @@ footer.shopfoot{margin-top:0}
   .woodsigns::-webkit-scrollbar{display:none}
   .woodsign{flex:0 0 auto}
 }
+/* Real product photos (transparent) are not edge-blended; only stand-in crops are */
+.cpic .im img:not(.standin){-webkit-mask-image:none;mask-image:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.45))}

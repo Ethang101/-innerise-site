@@ -30,7 +30,7 @@ export const PRODUCTS = [
     details: ['80/20 cotton-poly fleece', 'Kangaroo pocket', 'Embroidered, not printed'],
     art: (o) => tee({ title: 'SUMMIT', sub: 'INNERISE · 2026', art: 'mountain-everest', w: o.w }) },
   { id: 'route66_tee', col: 'adventures', title: 'Route 66 Tee', tag: 'best', tone: '#D9CDBD', options: sized('route66_tee', 3000, 300),
-    colors: [['Rust', '#8F3B2E'], ['Black', '#1C1C1C']], blurb: 'Chicago to Santa Monica, 2,448 miles. A tee for the road.', details: ['100% cotton', 'Vintage wash', 'Classic fit'],
+    colors: [['Black', '#1C1C1C'], ['Rust', '#8F3B2E']], blurb: 'Chicago to Santa Monica, 2,448 miles. A tee for the road.', details: ['100% cotton', 'Vintage wash', 'Classic fit'],
     art: (o) => tee({ title: 'ROUTE 66', sub: 'CHICAGO · SANTA MONICA', art: 'adventure-route_66', w: o.w }) },
   { id: 'at_tee', col: 'adventures', title: 'Appalachian Trail Tee', tone: '#CFD6CB', options: sized('at_tee', 3000, 300),
     colors: [['Pine', '#2F4A3A'], ['Heather', '#8D9399']], blurb: 'Springer Mountain to Katahdin, 2,197.9 miles.', details: ['100% cotton', 'Soft hand print', 'Classic fit'],
