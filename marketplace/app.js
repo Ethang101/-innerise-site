@@ -107,6 +107,8 @@ const views = {
   collection() {
     const type = q.get('type') || (TYPE_NAMES.some((t) => t[0] === q.get('c')) ? q.get('c') : ''), term = (q.get('q') || '').trim().toLowerCase(), sort = q.get('sort') || '';
     let list = PRODUCTS.filter((p) => (!type || typeOf(p) === type) && (!term || (p.title + ' ' + p.blurb + ' ' + colName(p.col)).toLowerCase().includes(term)));
+    // Shop All = one big mixed bag: departments taken in turn, each product once (Ethan 12-26 16:19Z).
+    if (!type && !sort && !term) { const g = TYPE_NAMES.map(([t]) => list.filter((p) => typeOf(p) === t)), m = []; for (let k = 0; g.some((x) => x[k]); k++) g.forEach((x) => x[k] && m.push(x[k])); list = [...new Set(m)]; }
     if (sort === 'new') list = [...list.filter((p) => p.tag === 'new'), ...list.filter((p) => p.tag !== 'new')];
     if (sort === 'low') list = [...list].sort((x, y) => minPrice(x) - minPrice(y));
     if (sort === 'high') list = [...list].sort((x, y) => minPrice(y) - minPrice(x));
@@ -201,7 +203,7 @@ const REAL = { summit_hoodie: 'hang', innerise_hoodie: 'hang', at_tee: 'hang', r
   goat_figure: 'one', flame_trophy: [1, 1], champion_mug: [2, 2] };
 const realCubby = (p) => { const k = REAL[p.id], src = `${IMG}trim/${mainSlot(p)}.webp${V}`, img = `<img src="${src}" alt="" loading="lazy" decoding="async">`;
   const inner = k === 'one' ? `<span class="srow solo">${img}</span>` : k === 'hang' ? `<span class="rod"></span><span class="hang">${img}</span>`
-    : `<span class="srow top n${k[0]}">${img.repeat(k[0])}</span><span class="midshelf"></span><span class="srow bot n${k[1]}">${img.repeat(k[1])}</span>`;
+    : `<span class="srow solo">${img}</span>`; // one of each, never repeated (Ethan 12-26 16:19Z)
   return `<a class="cubby rc" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">${inner}
     <span class="clabel"><b>${esc(p.title)}</b><i>${esc(minPriceLabel(p))}</i></span></a>`; };
 const cubby = (p) => REAL[p.id] ? realCubby(p) : `<a class="cubby" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">
