@@ -826,5 +826,5 @@ body{min-height:100vh;display:flex;flex-direction:column}
 
 /* Small aged-brass price holder (Ethan's picture 12-26 20:18Z): live price on the kraft card */
 .eprice{display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:0 solid transparent;border-image:url(images/store/holder-short.webp) 37 80 fill / 14.45% 12.97% stretch;pointer-events:none;filter:drop-shadow(0 .15cqw .25cqw rgba(0,0,0,.55))}
-.eprice span{font:800 1.31cqw/1 -apple-system,'Helvetica Neue',Arial,sans-serif;color:#2a1a0c;letter-spacing:.01em;text-shadow:0 .04cqw 0 rgba(255,240,210,.35)}
-.eprice.s span{font-size:.77cqw}
+.eprice span{font:800 1.24cqw/1 -apple-system,'Helvetica Neue',Arial,sans-serif;color:#2a1a0c;letter-spacing:.01em;text-shadow:0 .04cqw 0 rgba(255,240,210,.35)}
+.eprice.s span{font-size:.73cqw}
