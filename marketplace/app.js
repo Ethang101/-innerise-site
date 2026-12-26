@@ -5,14 +5,14 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import * as API from './mk-api.js?v=mk1226r';
-import { LOCK } from './art.js?v=mk1226r';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1226r';
-import { DEPT_WALLS } from './store-depts.js?v=mk1226r';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1226r';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1226r';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1226r';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1226r';
+import * as API from './mk-api.js?v=mk1226s';
+import { LOCK } from './art.js?v=mk1226s';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1226s';
+import { DEPT_WALLS } from './store-depts.js?v=mk1226s';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1226s';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1226s';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1226s';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1226s';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -52,7 +52,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1226r';
+const IMG = 'images/', V = '?v=mk1226s';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -460,15 +460,8 @@ document.addEventListener('click', async (ev) => {
   try { const r = await API.redeemCode(v); m.textContent = r.ok ? `Unlocked: ${E(r.product)?.title || 'your item'}. It's on your Unlocked shelf.` : r.reason === 'too_many_tries' ? 'Too many tries. Wait an hour and try again.' : "We couldn't find that code. Check it and try again.";
     if (r.ok) { S.trophies = await API.trophies(); render('achievements'); } } catch { m.textContent = "We couldn't check that code right now."; }
 });
-// Phone: the room cut into its shelves, each blown up the same amount, like the main store's phone cabinets (Ethan 12-26 22:01Z)
-const earnedPhone = (p) => `<div class="eroomphone">${p.pieces.map((c) => {
-  const inP = (o) => { const cx = o.at.x + o.at.w / 2, cy = o.at.y + o.at.h / 2; return cx >= c.x && cx < c.x + c.w && cy >= c.y && cy < c.y + c.h; };
-  const k = 100 / c.w;
-  const ov = p.ov.filter(inP).map((o) => earnedOv({ ...o, fs: o.fs * k, at: { x: (o.at.x - c.x) * k, y: (o.at.y - c.y) / c.h * 100, w: o.at.w * k, h: o.at.h / c.h * 100 } })).join('');
-  return `<section class="epanel epiece" style="--k:${k.toFixed(4)};width:${Math.min(100, c.pw / p.phoneSrcW * 100).toFixed(2)}%;aspect-ratio:${(c.w * 1191 / 100).toFixed(1)} / ${(c.h * 1538 / 100).toFixed(1)}"><img class="ebgp" src="${IMG}store/walls/${p.bg}.webp${V}" alt="" style="width:${(100 * k).toFixed(3)}%;left:${(-c.x * k).toFixed(3)}%;top:${(-c.y / c.h * 100).toFixed(3)}%">${ov}</section>`;
-}).join('')}</div>`;
 const earnedPage = () => `${backRow()}<div class="egallery">
-  <div class="eroomdesk">${earnedPanel(EARNED_ROOM)}</div>${earnedPhone(EARNED_ROOM)}
+  ${earnedPanel(EARNED_ROOM)}
   ${API.isDemo() ? '' : ''}</div>`;
 function edQuickView(id) {
   const e = E(id); if (!e) return;

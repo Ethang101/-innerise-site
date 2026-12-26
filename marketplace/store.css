@@ -829,13 +829,3 @@ body{min-height:100vh;display:flex;flex-direction:column}
 .eprice span{display:block;transform:translateY(.09em);font:800 1.24cqw/1 -apple-system,'Helvetica Neue',Arial,sans-serif;color:#2a1a0c;letter-spacing:.01em;text-shadow:0 .04cqw 0 rgba(255,240,210,.35)}
 .eprice.s span{font-size:.73cqw}
 @media (max-width:820px){.eprice span{transform:translateY(.17em)}}
-
-/* Earned by You on phones: shelves cut out and blown up (Ethan 12-26 22:01Z) */
-.eroomphone{display:none}
-@media (max-width:820px){
-  .eroomdesk{display:none}
-  .eroomphone{display:flex;flex-direction:column;align-items:center;background:linear-gradient(#2b170b,#1e0f06);padding:2vw 0 6vw;gap:1.5vw}
-  .epiece{position:relative;overflow:hidden;flex:none}
-  .epiece .ebgp{position:absolute;max-width:none;height:auto;display:block;pointer-events:none}
-}
-@media (max-width:820px){.epiece .eprice span{font-size:calc(1.24cqw * var(--k))}.epiece .eprice.s span{font-size:calc(.73cqw * var(--k))}}
