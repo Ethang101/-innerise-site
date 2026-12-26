@@ -19,16 +19,16 @@ export const ECUB_PIC = {
   goat_champion: { img: 'goat', eng: ['G.O.A.T.', '@name'] },
 };
 // Items left out until a real picture of them exists (the old cut-out shows a patch, not the $149 plaque).
-export const ECUB_SKIP = new Set(['route66_finisher_plaque']);
+export const ECUB_SKIP = new Set(['route66_finisher_plaque', 'vinson_model', 'elbrus_model', 'seven_summits_base']);  // + broken-base cut-outs, until bigger pictures arrive
 // Sections follow the member's own record (only what they have started or earned; Ethan 12-26 17:12-17:17Z).
-export const ECUB_SECTIONS = [['unlocked', 'Unlocked · Ready to Order'], ['next', 'Your Next Adventures'], ['summit', 'Summit Collection'], ['trail', 'Trail Milestones'], ['challenge', 'Challenge Collection']];
+export const ECUB_SECTIONS = [['unlocked', 'Unlocked|Ready to Order'], ['next', 'Your Next Adventures'], ['summit', 'Summit Collection'], ['trail', 'Trail Milestones'], ['challenge', 'Challenge Collection']];
 const WIDE = 1.35;
 export function ecubHTML(W, c) {
   // c = { IMG, V, E, money, esc, name, first, groups, pct(it), date(it), lock(it), dpr }
   const I = ECUB_IMG, A = (k) => I[k].w / I[k].h, src = (n) => n.startsWith("troom/") ? `${c.IMG}${n}.webp${c.V}` : `${c.IMG}ecub/${n}.webp${c.V}`;
   const cap = W < 700 ? 2 : W < 1100 ? 4 : 6, unit = W / cap;
   const live = (t, it) => t === '@name' ? c.esc(c.name || '') : t === '@date' ? c.esc((it && c.date(it)) || '') : c.esc(t);
-    const price = (x) => c.money(x.it.price_cents).replace(/\.00$/, '');
+    const price = (x) => c.money((c.E(x.it.id) || x.it).price_cents).replace(/\.00$/, '');   // same price as the quick view
   let h = `<section class="epanel ecubhdr"><img class="lan" src="${c.IMG}ecub/lantern.webp${c.V}" alt=""><div class="hsign" style="background-image:url(${src('sign-carved')})"><div class="hs"><b data-fit>EARNED BY YOU</b><i>${c.first ? c.esc(c.first) + '’s Achievement Collection' : 'Your Achievement Collection'}</i></div></div><img class="mb" src="${src('mapbino')}" alt="">
     <div class="ecodebox"><label>Have an unlock code?</label><input class="ecode" type="text" aria-label="Unlock code" autocomplete="off" placeholder="Enter code"><button class="ecodebtn" type="button">Unlock</button><p class="ecodemsg" aria-live="polite"></p></div></section>`;
   const g = c.E('atw_trophy'), gp = g ? c.pct(g) : null;
@@ -38,7 +38,7 @@ export function ecubHTML(W, c) {
     const items = (c.groups[key] || []).filter((it) => !ECUB_SKIP.has(it.id)).map((it) => { const pic = ECUB_PIC[it.id] || { img: 'troom/' + it.img };
       if (!I[pic.img]) return null; return { ...pic, k: it.id, it, lock: key === 'next' ? c.lock(it) : null, u: A(pic.img) >= WIDE ? Math.min(2, cap) : 1 }; }).filter(Boolean);
     if (!items.length) continue;
-    h += `<section class="ecubsec"><div class="esign" style="background-image:url(${src('sign-carved')})"><span data-fit>${c.esc(title)}</span></div>`;
+    h += `<section class="ecubsec"><div class="esign" style="background-image:url(${src('sign-carved')})"><span data-fit>${title.split('|').map(c.esc).join('<br>')}</span></div>`;
     const rows = []; let row = [], used = 0;
     for (const x of items) { if (used + x.u > cap) { rows.push(row); row = []; used = 0; } row.push(x); used += x.u; }
     if (row.length) rows.push(row);
@@ -55,13 +55,13 @@ export function ecubHTML(W, c) {
         const { x, cw, sc } = q, p = x.plate || I[x.img].plate, e = x.it, pct = x.lock ? c.pct(x.it) : null;
         const eng = x.eng && p ? `<span class="eng" data-fit style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%"><b>${live(x.eng[0], x.it)}</b>${live(x.eng[1], x.it) ? `<i>${live(x.eng[1], x.it)}</i>` : ''}</span>` : '';
         const prt = x.print ? `<span class="eng prt" data-fit style="left:13%;top:63%;width:74%;height:25%">${x.print.map((t, i) => live(t, x.it) ? `<${i ? 'i' : 'b'}>${live(t, x.it)}</${i ? 'i' : 'b'}>` : '').join('')}</span>` : '';
-        const bh = 79 * sc, two = x.lock && cw < 260, hh = two ? bh * 0.86 : Math.min(bh * 0.8, 21);
+        const bh = 79 * sc, two = x.lock && cw < 260, hh = two ? bh * 1.0 : Math.min(bh * 0.92, 22);
         const lk = x.lock ? `🔒 ${c.esc(x.lock)}${pct == null ? '' : ' · ' + pct + '%'}` : '';
         const txt = x.lock ? (two ? `${price(x)}<br>${lk}` : `${price(x)} · ${lk}`) : price(x);
         const capw = x.lock ? Math.min((hh * 82) / 361, 12) : (hh * 80) / 256;
         return `<a class="ecub" href="#" data-qed="${e.id}" aria-label="${c.esc(e.title + ', ' + c.money(e.price_cents))}" style="width:${cw.toFixed(2)}px;height:${H.toFixed(1)}px;--s:${sc.toFixed(4)};background-image:url(${src('cb-bot')}),url(${src('cb-top')}),url(${src('cb-mid')})">`
           + `<span class="it" style="width:${q.iw.toFixed(1)}px;bottom:${(108 * sc).toFixed(1)}px"><img src="${src(x.img)}" alt="">${eng}${prt}</span>`
-          + `<span class="eprice2 ${x.lock ? 'long' : ''}" style="height:${hh.toFixed(1)}px;bottom:${((bh - hh) / 2).toFixed(1)}px;border-width:0 ${capw.toFixed(1)}px;max-width:${(cw * 0.86).toFixed(0)}px;border-image-source:url(${src(x.lock ? 'holder-long' : 'holder-short')})"><span class="ptxt" style="font-size:${(two ? hh * 0.36 : hh * 0.6).toFixed(1)}px${two ? ';line-height:1.15' : ''}">${txt}</span></span></a>`;
+          + `<span class="eprice2 ${x.lock ? 'long' : ''}" style="height:${hh.toFixed(1)}px;bottom:${((bh - hh) / 2).toFixed(1)}px;border-width:0 ${capw.toFixed(1)}px;max-width:${(cw * 0.86).toFixed(0)}px;border-image-source:url(${src(x.lock ? 'holder-long' : 'holder-short')})"><span class="ptxt" style="font-size:${(two ? hh * 0.42 : hh * 0.64).toFixed(1)}px${two ? ';line-height:1.15' : ''}">${txt}</span></span></a>`;
       }).join('') + `</div>`;
     }
     h += `</section>`;
@@ -77,4 +77,15 @@ export function ecubFit(root) {
     while (hi - lo > 0.4) { const m = (lo + hi) / 2; e.style.fontSize = m + 'px'; (e.scrollWidth <= e.clientWidth + 0.5 && e.scrollHeight <= e.clientHeight + 0.5) ? (lo = m) : (hi = m); }
     e.style.fontSize = lo + 'px';
   }
+}
+
+// The same sharp picture with live plaque text, for the quick view.
+export function ecubPiece(it, c) {
+  if (!it || ECUB_SKIP.has(it.id) || !ECUB_PIC[it.id]) return '';
+  const x = ECUB_PIC[it.id], p = x.plate || ECUB_IMG[x.img].plate;
+  const live = (t) => t === '@name' ? c.esc(c.name || '') : t === '@date' ? c.esc(c.date(it) || '') : c.esc(t);
+  const eng = x.eng && p ? `<span class="eng" data-fit style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%"><b>${live(x.eng[0])}</b>${live(x.eng[1]) ? `<i>${live(x.eng[1])}</i>` : ''}</span>` : '';
+  const prt = x.print ? `<span class="eng prt" data-fit style="left:13%;top:63%;width:74%;height:25%">${x.print.map((t, i) => live(t) ? `<${i ? 'i' : 'b'}>${live(t)}</${i ? 'i' : 'b'}>` : '').join('')}</span>` : '';
+  const a = ECUB_IMG[x.img].w / ECUB_IMG[x.img].h;
+  return `<span class="ecq"><span class="it" style="aspect-ratio:${a.toFixed(4)};width:min(100cqw, calc(100cqh * ${a.toFixed(4)}))"><img src="${c.IMG}ecub/${x.img}.webp${c.V}" alt="">${eng}${prt}</span></span>`;
 }
