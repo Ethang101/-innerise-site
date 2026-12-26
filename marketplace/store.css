@@ -701,3 +701,10 @@ footer.shopfoot{margin-top:0}
   .ephone .epanel.half{flex:1 1 50%;width:50%}
   .ephone .ecode{padding:0 .5em}
 }
+/* Kraft price tags everywhere (Ethan 12-26 17:05Z, his "Discreet Retail Pricing" picture): never plain white labels.
+   Shelf items: small kraft tag. Hanging items (.tall): a hang tag on a string with a punched hole. */
+.wall .shelftag,.cubby .clabel,.wall .ptag,.piece .ptag{background:linear-gradient(175deg,#F5E7C6,#E4CB94 70%,#D9BC7E);color:#2A1A0C;border:1px solid rgba(120,84,40,.55);box-shadow:0 3px 6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,250,230,.6)}
+.wall .shelftag{border-radius:2px;letter-spacing:.01em}
+.wall .spot.tall .shelftag{padding:12px 6px 5px;border-radius:2px;clip-path:polygon(22% 0,78% 0,100% 18%,100% 100%,0 100%,0 18%);transform:translate(-50%,0) rotate(4deg);font-size:clamp(10px,.9vw,14px)}
+.wall .spot.tall .shelftag::before{content:'';position:absolute;left:50%;top:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#3A2614;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+.wall .spot.tall::after{content:'';position:absolute;left:80%;top:calc(6% - 22px);width:1.5px;height:24px;background:linear-gradient(#C9B48A,#8E7650);transform:rotate(-14deg);transform-origin:bottom;pointer-events:none;z-index:2}
