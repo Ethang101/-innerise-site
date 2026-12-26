@@ -5,14 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import * as API from './mk-api.js?v=mk1226v';
-import { LOCK } from './art.js?v=mk1226v';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1226v';
-import { DEPT_WALLS } from './store-depts.js?v=mk1226v';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1226v';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1226v';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1226v';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1226v';
+import { ecubHTML, ecubFit } from './earned-cubby.js?v=mk1226w';
+import * as API from './mk-api.js?v=mk1226w';
+import { LOCK } from './art.js?v=mk1226w';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1226w';
+import { DEPT_WALLS } from './store-depts.js?v=mk1226w';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1226w';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1226w';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1226w';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1226w';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -52,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1226v';
+const IMG = 'images/', V = '?v=mk1226w';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -471,8 +472,20 @@ const ePiece = (p, c) => {
 const earnedPhone = (p) => `<div class="eroomphone">${p.phone.blocks.map((b) => b.full
   ? b.full.map((c) => ePiece(p, c)).join('')
   : `<div class="ecabrow${b.cabs.length === 1 ? ' one' : ''}" style="grid-template-columns:${(() => { const inv = b.cabs.map((cb) => 1 / [cb.sign, ...cb.cells].filter(Boolean).reduce((s, c) => s + (c.h * 1538) / (c.w * 1191), 0)), t = inv.reduce((x, y) => x + y, 0); return inv.map((v) => `calc(${(v / t).toFixed(5)} * (100% - ${(5.2 * b.cabs.length).toFixed(1)}vw) + 5.2vw)`).join(' '); })()}">${b.cabs.map((cb) => `<div class="ecab">${cb.sign ? `<div class="ecabsign">${ePiece(p, cb.sign)}</div>` : ''}${cb.cells.map((c) => ePiece(p, c)).join('')}</div>`).join('')}</div>`).join('')}</div>`;
+const ecubCtx = () => { const R = roomState(); const nm = API.isDemo() && !firstName() ? 'Alex Rivera' : firstName();
+  const tro = (it) => (R.trophies || []).find((t) => it.requires && t.key === it.requires.key);
+  return { IMG, V, E, money, esc, name: nm, first: nm.split(' ')[0], groups: roomGroups(R), pct: (it) => pctOf(roomProg(it, R)),
+    lock: (it) => it.verb || 'Complete ' + it.goal, date: (it) => { const t = tro(it); return t && t.earned_on ? 'Completed ' + fmtDate(t.earned_on) : ''; }, dpr: devicePixelRatio || 1 }; };
+// Phone and app widths get the cubby room; the desktop keeps Ethan's trophy room picture until he chooses (12-26).
+function fillCubby() {
+  const box = document.querySelector('.ecubroom'); if (!box) return;
+  if (!(matchMedia('(max-width:820px)').matches || window.__ecubDesk)) { box.innerHTML = ''; return; }
+  box.innerHTML = ecubHTML(box.clientWidth || innerWidth, ecubCtx()); ecubFit(box);
+  for (const im of box.querySelectorAll('img')) if (!im.complete) im.addEventListener('load', () => ecubFit(box), { once: true });
+}
+let ecubW = 0; addEventListener('resize', () => { const b = document.querySelector('.ecubroom'); if (b && Math.abs(b.clientWidth - ecubW) > 8) { ecubW = b.clientWidth; fillCubby(); } });
 const earnedPage = () => `${backRow()}<div class="egallery">
-  <div class="eroomdesk">${earnedPanel(EARNED_ROOM)}</div>${earnedPhone(EARNED_ROOM)}
+  <div class="eroomdesk">${earnedPanel(EARNED_ROOM)}</div><div class="ecubroom"></div>
   ${API.isDemo() ? '' : ''}</div>`;
 function edQuickView(id) {
   const e = E(id); if (!e) return;
@@ -612,6 +625,7 @@ async function render(v) {
   const active = v === 'collection' ? (q.get('type') || 'all') : v === 'achievements' ? 'ach' : v === 'store' || v === 'collections' ? 'stores' : v === 'item' ? (P(q.get('item')) ? typeOf(P(q.get('item'))) : '') : '';
   const body = v === 'orders' ? views.orders(S.me ? await API.myOrders().catch(() => []) : []) : views[v]();
   el.innerHTML = shopnav(active) + body + previewTag() + `<footer class="shopfoot"><div class="wrapx"><span>InneRISE Marketplace · Shortbus Design Group, LLC</span><span>Questions about an order? <a href="../support/index.html">Support</a></span></div></footer>`;
+    if (v === 'achievements') fillCubby();
   wire(v);
   const hero = document.getElementById('hero');
   if (hero) { const wide = matchMedia('(min-width: 641px)').matches, im = new Image();
