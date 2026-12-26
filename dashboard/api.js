@@ -746,7 +746,18 @@ export const rpc = {
     return call('challenge_days_read', { ch });
   },
   chatSummary: (ch) => call('challenge_chat_summary', { ch }),
-  chatPage: (ch) => call('challenge_chat_page', { ch, page_size: 30 }),
+  /* the whole chat, back to the first message (Ethan 12-26: Challenge chat never goes away); 50 per page, newest first */
+  chatPage: async (ch) => {
+    const first = await call('challenge_chat_page', { ch, page_size: 50 });
+    if (!first || !Array.isArray(first.messages)) return first;
+    const all = first.messages.slice(); let next = first.next;
+    for (let i = 0; next && i < 60; i++) {
+      const pg = await call('challenge_chat_page', { ch, before: next, page_size: 50 });
+      if (!pg || !Array.isArray(pg.messages) || !pg.messages.length) break;
+      all.push(...pg.messages); next = pg.next;
+    }
+    return { ...first, messages: all, next: null };
+  },
   chatJab: (ch, jab) => call('challenge_chat_send_jab', { ch, jab }),
   chatText: (ch, body) => call('challenge_chat_send_text', { ch, body }),
   chatReact: (message, reaction) => call('challenge_chat_react', { message, reaction: reaction || '' }),
