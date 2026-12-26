@@ -242,11 +242,44 @@ const patchWall = (list) => {
   return { html: `<div class="patchwall">${boards.map(([name, items, cls]) => `<div class="pboard ${cls}"><div class="felt">
       <div class="pbtitle">${esc(name)}</div><div class="pins n${items.length}">${items.map((p) => pinned(p, cls)).join('')}</div></div></div>`).join('')}</div>`, used };
 };
+// Open shelf wall (Ethan 12-26 16:03Z idea picture): floating plank shelves on the store wall, grouped under small carved signs,
+// each product standing at its real size with a name + price card on the shelf edge. Replaces the boxes on category pages.
+const SECTIONS = [
+  ['summit', 'Summit Collection', /^(everest_|summit_)/],
+  ['trails', 'Trails & Routes', /^(at_|route66_|hiker_sign|trail_lantern|mountain_mug)/],
+  ['world', 'Around the World', /^(world_|eiffel_|moai_|brass_compass)/],
+  ['originals', 'InneRISE Originals', /./],
+];
+const SIZE = { sunrise_cap: 0.5, route66_cap: 0.5, sunrise_mug: 0.55, mountain_mug: 0.55, route66_mug: 0.55, champion_mug: 0.55, everest_glass: 0.55,
+  innerise_tumbler: 0.75, summit_set: 0.62, sunrise_tee: 0.6, everest_patch: 0.45, at_patch: 0.45, world_patch: 0.45, route66_patches: 0.75,
+  brass_compass: 0.45, summit_crystals: 0.5, trail_lantern: 0.85, hiker_sign: 0.7, route66_sign: 0.55, everest_topo: 0.5, at_marker_stand: 0.35,
+  at_marker_set: 0.75, at_marker_springer: 0.75, at_marker_maxpatch: 0.75, at_marker_mcafee: 0.75, at_marker_harpers: 0.75, at_marker_greylock: 0.75, at_marker_katahdin: 0.75, world_postcards: 0.8, moai_mini: 0.8, flame_trophy: 0.75, goat_figure: 1, eiffel_mini: 1, world_globe: 0.9 };
+const SBASE = () => (PER() === 2 ? 160 : 250);
+const standing = (p) => `<a class="sitem" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">
+    <span class="sim"><img style="height:${REAL[p.id] === 'hang' ? (PER() === 2 ? 170 : 240) : Math.round((SIZE[p.id] || 0.85) * SBASE())}px" src="${IMG}trim/${mainSlot(p)}.webp${V}" alt="" loading="lazy" decoding="async"></span>
+    <span class="scard"><b>${esc(p.title)}</b><i>${esc(minPriceLabel(p))}</i></span></a>`;
+const shelfWall = (list) => {
+  const real = list.filter((p) => REAL[p.id]);
+  if (!real.length) return `<div class="carvednote">${carved('Coming soon')}</div>`;
+  const secs = SECTIONS.map(([k, name, re]) => [k, name, []]);
+  for (const p of real) secs[SECTIONS.findIndex((s) => s[2].test(p.id))][2].push(p);
+  const many = secs.filter((s) => s[2].length).length >= 3;
+  const colsFor = (n) => (PER() === 2 ? 2 : !many ? 3 : n >= 5 ? 3 : 2);
+  const rowH = Math.round(Math.max(...real.filter((p) => REAL[p.id] !== 'hang').map((p) => SIZE[p.id] || 0.85), 0.3) * SBASE()); // one shelf height per page keeps every shelf level
+  return `<div class="shelfwall" style="--wall:url(${TEX('wall')})">${secs.filter((s) => s[2].length).map(([k, name, items]) => {
+    const hang = items.filter((p) => REAL[p.id] === 'hang'), stand = items.filter((p) => REAL[p.id] !== 'hang');
+    const per = colsFor(items.length);
+    const cols = Math.min(per, Math.max(hang.length && Math.min(hang.length, per), stand.length && Math.min(stand.length, per), 1));
+    const rows = [...chunk(hang, per).map((r) => ['hang', r]), ...chunk(stand, per).map((r) => ['stand', r])];
+    return `<section class="ssec" style="--cols:${cols}"><div class="ssign" style="--tex:url(${TEX('sign')})"><span>${esc(name)}</span></div>
+      ${rows.map(([kind, r]) => `<div class="srack ${kind}" style="height:${kind === 'hang' ? (PER() === 2 ? 220 : 300) : rowH}px">${kind === 'hang' ? '<span class="srod"></span>' : '<span class="splank"></span>'}${r.map(standing).join('')}</div>`).join('')}</section>`;
+  }).join('')}</div>`;
+};
 const cabinetPage = ({ crumbs, title, signs, list, gridHref, wall }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
     <div class="band" style="--band:url(${IMG}store/standin/band-top.webp${V})"><h1 class="bandsign" style="--tex:url(${TEX('banner')})"><span>${esc(title)}</span></h1></div>
     <div class="cabinner">
       <div class="signrow">${signs && signs.length ? `<div class="woodsigns">${signs.map(([t, h, on]) => woodSign(t, h, on)).join('')}</div>` : '<span></span>'}${woodSign('Grid view', gridHref)}</div>
-      ${wall ? wall.html + (list.some((p) => !wall.used.has(p.id) && HAS_PIC.has(p.id)) ? cabinet(list.filter((p) => !wall.used.has(p.id))) : '') : cabinet(list)}</div></section>`;
+      ${wall ? wall.html + (list.some((p) => !wall.used.has(p.id) && REAL[p.id]) ? shelfWall(list.filter((p) => !wall.used.has(p.id))) : '') : shelfWall(list)}</div></section>`;
 
 // Shelves: products standing on wooden shelves, any number of rows, used on every wall of the store.
 const PER = () => (matchMedia('(max-width: 820px)').matches ? 2 : 4);
@@ -342,7 +375,7 @@ function quickView(id) {
   dlg.showModal(); return true;
 }
 document.addEventListener('click', (e) => {
-  const a = e.target.closest('a.spot, a.piece, a.cubby, a.bi, a.pin'); if (!a || e.metaKey || e.ctrlKey) return;
+  const a = e.target.closest('a.spot, a.piece, a.cubby, a.bi, a.pin, a.sitem'); if (!a || e.metaKey || e.ctrlKey) return;
   const m = /[?&]item=([a-z0-9_]+)/.exec(a.getAttribute('href') || ''); if (m && quickView(m[1])) e.preventDefault();
 });
 

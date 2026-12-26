@@ -544,3 +544,54 @@ footer.shopfoot{margin-top:0}
 @media (max-width:820px){.pin:not(.wide) img{height:96px}}
 @media (max-width:820px){.signrow{align-items:flex-start}}
 @media (max-width:820px){.signrow>.woodsign{margin-top:4px}}
+
+/* Open shelf wall (Ethan 12-26 16:03Z) */
+.shelfwall{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:34px 46px;padding:10px 0 30px}
+.ssec{display:flex;flex-direction:column;align-items:center;width:calc(var(--cols) * 230px)}
+.ssign{height:42px;padding:0 34px;display:flex;align-items:center;background:var(--tex) center/100% 100% no-repeat;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5));margin-bottom:22px}
+.ssign span{font-weight:800;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:#2A1708;white-space:nowrap;text-shadow:0 1px 0 rgba(255,235,200,.35)}
+.srack{position:relative;width:100%;display:grid;grid-template-columns:repeat(var(--cols),1fr);align-items:end;padding:0 10px;margin-bottom:58px}
+.srack.stand{height:230px}
+.srack.hang{height:300px;align-items:start;padding-top:6px}
+.splank{position:absolute;left:-14px;right:-14px;bottom:-16px;height:22px;background:url(images/store/cubby-shelf.webp) center/100% 100% no-repeat;box-shadow:0 14px 18px rgba(0,0,0,.55);z-index:1}
+.srod{position:absolute;left:0;right:0;top:0;height:6px;border-radius:3px;background:linear-gradient(180deg,#6a6a6a,#262626);box-shadow:0 4px 8px rgba(0,0,0,.6);z-index:1}
+.sitem{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-decoration:none;z-index:2;min-width:0}
+.srack.hang .sitem{justify-content:flex-start}
+.sim{height:calc(var(--s) * 100%);width:100%;display:flex;align-items:flex-end;justify-content:center}
+.srack.hang .sim{height:240px;align-items:flex-start}
+.sim img{max-height:100%;max-width:92%;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 10px 10px rgba(0,0,0,.55))}
+.sitem:hover img{transform:translateY(-3px);transition:transform .2s ease}
+.scard{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;min-width:96px;max-width:96%;
+  background:#F4EBDC;color:var(--ink);padding:4px 9px 5px;border-radius:2px;box-shadow:0 3px 8px rgba(0,0,0,.45);text-align:center;line-height:1.2}
+.srack.hang .scard{top:auto;bottom:-36px}
+.scard b{font-size:11px;font-weight:600}
+.scard i{font-style:normal;font-weight:800;font-size:14px;margin-top:1px}
+@media (max-width:820px){
+  .shelfwall{gap:26px 0;padding:6px 0 20px}
+  .ssec{width:100%}
+  .ssign{height:34px;padding:0 24px;margin-bottom:16px}.ssign span{font-size:11.5px}
+  .srack{padding:0 6px;margin-bottom:62px}
+  .srack.stand{height:150px}
+  .srack.hang{height:220px}.srack.hang .sim{height:170px}
+  .splank{left:-4px;right:-4px;height:16px;bottom:-12px}
+  .scard{min-width:0;padding:3px 6px 4px}.scard b{font-size:9.5px}.scard i{font-size:12px}
+}
+
+.cabpage:has(.shelfwall){background:linear-gradient(180deg,rgba(18,11,6,.5),rgba(18,11,6,.72) 45%,rgba(18,11,6,.85)),url(images/store/standin/tex-wall.webp) center top/1400px auto repeat}
+.ssec{width:calc(var(--cols) * 205px)}
+.srack.stand{height:calc(var(--rh) * 250px)}
+.sim{height:calc(var(--s) / var(--rh) * 100%)}
+.scard{width:150px;min-width:0}
+@media (max-width:820px){.cabpage:has(.shelfwall){background-size:auto,900px auto}.srack.stand{height:calc(var(--rh) * 160px)}.scard{width:auto;max-width:96%;min-width:84px}}
+
+.srack.stand,.srack.hang{height:auto}
+.sitem{height:100%;align-self:stretch}
+.sim{height:auto;flex:1;min-height:0}
+.srack.hang .sim{height:auto}
+.sim img{max-height:none;width:auto;max-width:92%;object-fit:contain;object-position:bottom}
+.srack.hang .sim img{object-position:top}
+@media (max-width:820px){.srack.stand,.srack.hang{height:auto}.srack.hang .sim{height:auto}}
+
+.srack{margin-bottom:86px}
+.scard b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:820px){.srack{margin-bottom:74px}}
