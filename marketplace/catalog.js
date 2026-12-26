@@ -186,6 +186,11 @@ export const EDITIONS = [
 ];
 
 // A sample member for the preview: finished Everest, 5 Route 66 states, won one Challenge. Labelled on screen.
+// Editions shown on Ethan's "Earned by You" picture (12-26), preview prices as printed there.
+EDITIONS.push(
+  { id: 'everest_model_personal', of: 'everest_topo', title: 'Everest Summit Model, 3D Printed, personalized', price_cents: 7900, requires: { kind: 'adventure_finish', key: 'climb_everest' }, how: 'Finish the Everest climb.', art: (o) => '' },
+  { id: 'champion_trophy', of: 'flame_trophy', title: 'Challenge Champion Trophy', price_cents: 14900, requires: { kind: 'challenge_place', max_place: 1 }, how: 'Win a Challenge.', art: (o) => '' },
+);
 export const DEMO_TROPHIES = [
   { kind: 'adventure_finish', key: 'climb_everest', earned_on: '2026-12-02', details: { title: 'Mount Everest' } },
   ...['Chicago, IL', 'St. Louis, MO', 'Galena, KS', 'Tulsa, OK', 'Amarillo, TX'].map((s, i) => ({ kind: 'adventure_stop', key: 'route_66:' + s, earned_on: ['2026-10-09', '2026-10-21', '2026-10-24', '2026-11-14', '2026-12-03'][i], details: { stop: s } })),

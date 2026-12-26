@@ -89,3 +89,11 @@ export const bag = {
     this.set(b); return b; },
   clear() { this.set([]); },
 };
+
+// Progress toward editions not earned yet (Ethan 12-26 16:59Z: the bar and percentage matter).
+// Preview: sample numbers. Live: needs the server function my_adventure_progress (not on the server yet), until then none.
+export async function progress() {
+  if (isDemo()) return { climb_denali: { done: 12860, total: 20310, unit: 'ft' }, appalachian_trail: { done: 1626, total: 2197, unit: 'mi' } };
+  try { const { data, error } = await (await client()).rpc('my_adventure_progress'); if (error || !data) return {};
+    return Object.fromEntries(data.map((r) => [r.key, { done: r.done, total: r.total, unit: r.unit }])); } catch { return {}; }
+}

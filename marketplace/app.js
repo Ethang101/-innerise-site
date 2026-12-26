@@ -9,6 +9,7 @@ import * as API from './mk-api.js?v=mk1225c';
 import { LOCK } from './art.js?v=mk1225c';
 import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1225c';
 import { DEPT_WALLS } from './store-depts.js?v=mk1226w';
+import { EARNED_WALL } from './earned-wall.js?v=mk1226e';
 import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1225c';
 import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225c';
 
@@ -18,7 +19,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const FROM = { 'trophy-room': 'your Trophy Room', profile: 'your Profile', adventure: 'your adventure', results: 'your results', emoji: 'your emojis', year: 'your Year in Review' };
 const from = FROM[q.get('from')] ? q.get('from') : null;
 const link = (h) => { let u = h; if (q.has('demo')) u += (u.includes('?') ? '&' : '?') + 'demo'; if (from) u += (u.includes('?') ? '&' : '?') + 'from=' + from; return u; };
-let S = { me: null, trophies: [] };
+let S = { me: null, trophies: [], progress: {} };
 
 const P = (id) => PRODUCTS.find((p) => p.id === id);
 const E = (id) => EDITIONS.find((e) => e.id === id);
@@ -149,6 +150,7 @@ const views = {
   },
 
   achievements() {
+    if (S.me && !q.get('list')) return earnedPage();
     if (!S.me) return `<div class="wrapx"><h1 class="page-title" style="margin-top:36px">My Achievements</h1><div class="empty">Sign in with your InneRISE account to see the personalized editions you've earned. <a href="/me/">Sign in</a></div></div>`;
     const got = EDITIONS.filter((e) => earnedFor(e).length), todo = EDITIONS.filter((e) => !earnedFor(e).length);
     const edCard = (e, ok) => { const t = earnedFor(e)[0], base = P(e.of);
@@ -347,6 +349,54 @@ const collectionsPage = () => {
   <img class="sa-ivy l" src="${DECO('ivy_l')}" alt=""><img class="sa-ivy r" src="${DECO('ivy_r')}" alt="">
   ${rows.map((r) => `<div class="sa-line">${r.map(saGroup).join('')}</div>`).join('')}</section>`;
 };
+
+// ---- Earned by You (Ethan 12-26 16:59Z): built on his "Earned by You Achievement Gallery" picture. The member's name,
+// the unlock-code box, every unlocked piece (opens a quick view, Add to bag) and the progress bars with their percentage
+// are live on top of the picture. Desktop = the whole picture, phone = the same picture in sections.
+const nf = (n) => Number(n).toLocaleString('en-US');
+const earnedOv = (o) => {
+  const st = `left:${o.at.x}%;top:${o.at.y}%;width:${o.at.w}%;height:${o.at.h}%`, fs = (px) => `font-size:${(px * o.fs).toFixed(3)}cqw`;
+  const pr = S.progress[o.k], pct = pr && pr.total ? Math.max(0, Math.min(100, Math.round(pr.done / pr.total * 100))) : null;
+  const who = firstName() ? firstName().split(' ')[0] : '';
+  if (o.t === 'plate') return `<div class="eo eplate" style="${st};${fs(21)}"><span>${who ? esc(who) + '’s Achievement Collection' : 'Your Achievement Collection'}</span></div>`;
+  if (o.t === 'code') return `<input class="eo ecode" style="${st};${fs(12)}" type="text" placeholder="Enter code" aria-label="Unlock code" autocomplete="off">`;
+  if (o.t === 'codebtn') return `<button class="eo ecodebtn" style="${st}" type="button" aria-label="Unlock"></button>`;
+  if (o.t === 'codemsg') return `<p class="eo ecodemsg" style="${st};${fs(11.5)}" aria-live="polite"></p>`;
+  if (o.t === 'spot') { const e = E(o.k); return e ? `<a class="eo espot" style="${st}" href="#" data-qed="${e.id}" aria-label="${esc(e.title + ', ' + money(e.price_cents))}"></a>` : ''; }
+  if (o.t === 'bar') return pct == null ? '' : `<div class="eo ebar" style="${st}" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`;
+  if (o.t === 'bartext') return pct == null ? '' : `<div class="eo ebartext" style="${st};${fs(11)}">${pct}% · ${nf(pr.done)} of ${nf(pr.total)} ${esc(pr.unit)}</div>`;
+  return '';
+};
+const earnedPanel = (p) => `<section class="epanel${p.layout === 'half' ? ' half' : ''}" style="aspect-ratio:${p.ratio}"><img class="ebg" src="${IMG}store/walls/${p.bg}.webp${V}" alt="">${p.ov.map(earnedOv).join('')}</section>`;
+const earnedPage = () => `${backRow()}<div class="egallery">
+  <div class="deskstore">${earnedPanel(EARNED_WALL.desk)}</div>
+  <div class="phonestore ephone">${EARNED_WALL.phone.map(earnedPanel).join('')}</div>
+  ${API.isDemo() ? '' : ''}</div>`;
+function edQuickView(id) {
+  const e = E(id); if (!e) return;
+  let dlg = document.getElementById('qv');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'qv'; dlg.className = 'qv'; document.body.appendChild(dlg); dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); }); }
+  const ts = earnedFor(e), ok = ts.length > 0, name = firstName() || 'Your name';
+  dlg.innerHTML = `<div class="qvbox"><button class="qvx" type="button" aria-label="Close">✕</button>
+    <div class="im qvimg"><img src="${IMG}standin/ed-${e.id}.webp${V}" alt="" style="width:100%;height:100%;object-fit:cover"></div>
+    <div class="qvcopy"><h2>${esc(e.title)}</h2><div class="price">${money(e.price_cents)}</div>
+      <p>${ok ? (e.perState ? `${ts.length} Route 66 states unlocked. One patch for each state you've reached.` : `Personalized with ${esc(name)} and ${esc(fmtDate(ts[0].earned_on))}, from your InneRISE record.`) : esc(e.how)}</p>
+      ${ok ? `<button class="btn full" type="button" id="qvadd">Add to bag</button>` : ''}
+      <p class="note" id="qvmsg" aria-live="polite">${ok ? 'Unlocked · made to order' : 'Not unlocked yet'}</p>
+      <div class="qvlinks"><button type="button" class="textlink qvclose">Continue shopping</button></div></div></div>`;
+  dlg.querySelector('.qvx').onclick = dlg.querySelector('.qvclose').onclick = () => dlg.close();
+  const add = dlg.querySelector('#qvadd');
+  if (add) add.onclick = () => {
+    if (e.perState) [...new Set(ts.map((t) => stopState(t.details?.stop)).filter(Boolean))].forEach((st) => API.bag.add({ sku: e.id, qty: 1, personalization: { state: st } }));
+    else API.bag.add({ sku: e.id, qty: 1, personalization: { name: firstName() || 'Alex Rivera', date: ts[0]?.earned_on } });
+    dlg.querySelector('#qvmsg').innerHTML = `Added to your bag. <a href="${link('?v=bag')}">View bag</a>`; };
+  dlg.showModal();
+}
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest('[data-qed]'); if (a) { ev.preventDefault(); edQuickView(a.dataset.qed); return; }
+  const b = ev.target.closest('.ecodebtn'); if (b) { const box = b.closest('.epanel'), v = box.querySelector('.ecode')?.value.trim(), m = box.querySelector('.ecodemsg');
+    if (m) m.textContent = !v ? 'Type the code from your event or partner.' : API.isDemo() ? 'Preview: codes are not checked here.' : "We couldn't find that code. Check it and try again."; }
+});
 const cabinetPage = ({ crumbs, title, signs, list, gridHref }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
     <div class="band" style="--band:url(${IMG}store/standin/band-top.webp${V})"><h1 class="bandsign" style="--tex:url(${TEX('banner')})"><span>${esc(title)}</span></h1></div>
     <div class="cabinner">
@@ -470,6 +520,7 @@ async function main() {
     await API.start();
     S.me = await API.me();
     S.trophies = S.me ? await API.trophies() : [];
+    S.progress = S.me ? await API.progress() : {};
     if (q.get('paid')) API.bag.clear();
     const v = q.get('item') ? 'item' : q.get('store') ? 'store' : q.get('c') ? 'collection' : (['achievements', 'bag', 'orders', 'collections'].includes(q.get('v')) ? q.get('v') : 'home');
     await render(v);
