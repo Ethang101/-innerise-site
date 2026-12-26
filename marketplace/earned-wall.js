@@ -597,3 +597,143 @@ export const EARNED_WALL = {
   }
  ]
 };
+
+// Ethan 12-26 19:26Z: put his Expanded Trophy Room picture back on the preview for now (whole picture, code box + click areas).
+export const EARNED_ROOM = {
+ "bg": "earned-room",
+ "ratio": "1024 / 1465",
+ "ov": [
+  {
+   "t": "code",
+   "k": null,
+   "at": {
+    "x": 45.508,
+    "y": 7.167,
+    "w": 12.207,
+    "h": 1.092
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "codebtn",
+   "k": null,
+   "at": {
+    "x": 58.496,
+    "y": 7.099,
+    "w": 4.59,
+    "h": 1.229
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "codemsg",
+   "k": null,
+   "at": {
+    "x": 37.109,
+    "y": 8.328,
+    "w": 25.977,
+    "h": 0.546
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "spot",
+   "k": "everest_glass_personal",
+   "at": {
+    "x": 26.562,
+    "y": 11.604,
+    "w": 11.035,
+    "h": 7.167
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "spot",
+   "k": "everest_model_personal",
+   "at": {
+    "x": 41.504,
+    "y": 12.287,
+    "w": 18.066,
+    "h": 6.348
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "spot",
+   "k": "everest_print_personal",
+   "at": {
+    "x": 62.793,
+    "y": 11.058,
+    "w": 12.402,
+    "h": 7.85
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "spot",
+   "k": "route66_state_patch",
+   "at": {
+    "x": 28.906,
+    "y": 21.706,
+    "w": 8.203,
+    "h": 5.939
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "spot",
+   "k": "champion_trophy",
+   "at": {
+    "x": 45.41,
+    "y": 21.365,
+    "w": 9.277,
+    "h": 6.621
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "spot",
+   "k": "champion_mug",
+   "at": {
+    "x": 63.477,
+    "y": 22.184,
+    "w": 10.547,
+    "h": 5.461
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "spot",
+   "k": "at_print_personal",
+   "at": {
+    "x": 51.074,
+    "y": 32.628,
+    "w": 6.543,
+    "h": 5.256
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "spot",
+   "k": "route66_finisher_patch",
+   "at": {
+    "x": 60.059,
+    "y": 33.652,
+    "w": 5.566,
+    "h": 4.232
+   },
+   "fs": 0.09766
+  },
+  {
+   "t": "spot",
+   "k": "at_print_personal",
+   "at": {
+    "x": 66.895,
+    "y": 57.338,
+    "w": 16.113,
+    "h": 9.556
+   },
+   "fs": 0.09766
+  }
+ ]
+};

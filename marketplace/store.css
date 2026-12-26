@@ -822,3 +822,4 @@ body{min-height:100vh;display:flex;flex-direction:column}
 #view>.preview-tag{margin-top:auto}
 #view>.troom,#view>.wrapx,#view>.cabpage,#view>section:not(.phonestore):not(.deskstore){flex:1 0 auto}
 #view:has(>.wrapx){background:var(--paper)}
+.ecode:focus,.ecode:not(:placeholder-shown){background:#2b1609}
