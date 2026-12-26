@@ -708,3 +708,16 @@ footer.shopfoot{margin-top:0}
 .wall .spot.tall .shelftag{padding:12px 6px 5px;border-radius:2px;clip-path:polygon(22% 0,78% 0,100% 18%,100% 100%,0 100%,0 18%);transform:translate(-50%,0) rotate(4deg);font-size:clamp(10px,.9vw,14px)}
 .wall .spot.tall .shelftag::before{content:'';position:absolute;left:50%;top:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#3A2614;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
 .wall .spot.tall::after{content:'';position:absolute;left:80%;top:calc(6% - 22px);width:1.5px;height:24px;background:linear-gradient(#C9B48A,#8E7650);transform:rotate(-14deg);transform-origin:bottom;pointer-events:none;z-index:2}
+/* Hang tag exactly like Ethan's pricing picture (12-26 17:09Z): warm tan card hanging ON the garment at the right chest, string up to the collar */
+.wall .spot.tall .shelftag{top:15%;left:72%;bottom:auto;transform:translate(-50%,0) rotate(2deg);background:linear-gradient(180deg,#F0D3A6,#E2BC88);color:#14100C;border:0;border-radius:4px;clip-path:polygon(20% 0,80% 0,100% 16%,100% 100%,0 100%,0 16%);padding:13px 8px 7px;font-size:clamp(11px,1.05vw,17px);font-weight:900;letter-spacing:0;box-shadow:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55));z-index:3}
+.wall .spot.tall .shelftag::before{top:4px;width:6px;height:6px;margin-left:-3px;background:#2B1D10}
+.wall .spot.tall::after{left:72%;top:calc(15% - 34px);width:1.5px;height:40px;background:linear-gradient(#B79B6C,#7C6240);transform:rotate(-28deg);transform-origin:bottom center;z-index:3}
+.wall .shelftag{background:linear-gradient(180deg,#F3DDB6,#E6C799);color:#14100C;border:0;border-radius:3px;font-weight:900}
+@media (max-width:820px){.wall .spot.tall .shelftag{padding:9px 5px 4px;font-size:10px}.wall .spot.tall::after{top:calc(15% - 24px);height:28px}}
+/* Hang tag on every hanging shirt and hoodie in the cubbies, same as the main wall (Ethan 12-26 17:09Z) */
+.cubby.rc .hwrap{position:relative;display:inline-block;height:100%}
+.cubby.rc .hwrap img{height:100%;width:auto}
+.cubby.rc .htag{position:absolute;left:70%;top:17%;transform:translate(-50%,0) rotate(2deg);background:linear-gradient(180deg,#F0D3A6,#E2BC88);color:#14100C;border-radius:4px;clip-path:polygon(20% 0,80% 0,100% 16%,100% 100%,0 100%,0 16%);padding:13px 8px 7px;font-size:clamp(11px,1.05vw,17px);font-weight:900;line-height:1;white-space:nowrap;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55));z-index:3}
+.cubby.rc .htag::before{content:'';position:absolute;left:50%;top:4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#2B1D10}
+.cubby.rc .hwrap::after{content:'';position:absolute;left:70%;top:calc(17% - 34px);width:1.5px;height:40px;background:linear-gradient(#B79B6C,#7C6240);transform:rotate(-28deg);transform-origin:bottom center;z-index:3}
+@media (max-width:820px){.cubby.rc .htag{padding:9px 5px 4px;font-size:10px}.cubby.rc .hwrap::after{top:calc(17% - 24px);height:28px}}

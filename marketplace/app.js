@@ -207,10 +207,10 @@ const REAL = { summit_hoodie: 'hang', innerise_hoodie: 'hang', at_tee: 'hang', r
   world_globe: [1, 1], eiffel_mini: [2, 2], moai_mini: [2, 2], brass_compass: [2, 2], world_postcards: [1, 1],
   goat_figure: 'one', flame_trophy: [1, 1], champion_mug: [2, 2] };
 const realCubby = (p) => { const k = REAL[p.id], src = `${IMG}trim/${mainSlot(p)}.webp${V}`, img = `<img src="${src}" alt="" loading="lazy" decoding="async">`;
-  const inner = k === 'one' ? `<span class="srow solo">${img}</span>` : k === 'hang' ? `<span class="rod"></span><span class="hang">${img}</span>`
+  const inner = k === 'one' ? `<span class="srow solo">${img}</span>` : k === 'hang' ? `<span class="rod"></span><span class="hang"><span class="hwrap">${img}<span class="htag">${esc(minPriceLabel(p).replace(/^From\s*/, ''))}</span></span></span>`
     : `<span class="srow solo">${img}</span>`; // one of each, never repeated (Ethan 12-26 16:19Z)
   return `<a class="cubby rc" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">${inner}
-    <span class="clabel"><b>${esc(p.title)}</b><i>${esc(minPriceLabel(p))}</i></span></a>`; };
+    <span class="clabel"><b>${esc(p.title)}</b>${k === 'hang' ? '' : `<i>${esc(minPriceLabel(p))}</i>`}</span></a>`; };
 const cubby = (p) => REAL[p.id] ? realCubby(p) : `<a class="cubby" href="${link('?item=' + p.id)}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">
     <span class="cpic">${tile(p.tone, p.art({ w: 300 }), 'im', mainSlot(p))}</span>
     <span class="clabel"><b>${esc(p.title)}</b><i>${esc(minPriceLabel(p))}</i></span></a>`;
