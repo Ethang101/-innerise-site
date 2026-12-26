@@ -97,3 +97,11 @@ export async function progress() {
   try { const { data, error } = await (await client()).rpc('my_adventure_progress'); if (error || !data) return {};
     return Object.fromEntries(data.map((r) => [r.key, { done: r.done, total: r.total, unit: r.unit }])); } catch { return {}; }
 }
+
+// Unlock codes (event or partner codes). Server function mk_redeem_code is written and tested on a private copy, not on the server yet.
+export async function redeemCode(code) {
+  if (isDemo()) return { ok: false, reason: 'preview' };
+  const { data, error } = await (await client()).rpc('mk_redeem_code', { code });
+  if (error) throw new Error(error.message);
+  return data;
+}

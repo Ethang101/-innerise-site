@@ -10,6 +10,7 @@ import { LOCK } from './art.js?v=mk1225c';
 import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1225c';
 import { DEPT_WALLS } from './store-depts.js?v=mk1226w';
 import { EARNED_WALL } from './earned-wall.js?v=mk1226e';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1226t';
 import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1225c';
 import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1225c';
 
@@ -22,7 +23,7 @@ const link = (h) => { let u = h; if (q.has('demo')) u += (u.includes('?') ? '&' 
 let S = { me: null, trophies: [], progress: {} };
 
 const P = (id) => PRODUCTS.find((p) => p.id === id);
-const E = (id) => EDITIONS.find((e) => e.id === id);
+const E = (id) => EDITIONS.find((e) => e.id === id) || ROOM_ITEMS.find((e) => e.id === id);
 const minPrice = (p) => Math.min(...p.options.map((o) => o.price_cents));
 const minPriceLabel = (p) => (new Set(p.options.map((o) => o.price_cents)).size > 1 ? 'From ' : '') + money(minPrice(p));
 const D = (k) => DEPARTMENTS.find((d) => d.id === k);
@@ -150,7 +151,7 @@ const views = {
   },
 
   achievements() {
-    if (S.me && !q.get('list')) return earnedPage();
+    if (S.me && !q.get('list')) return trophyRoom();
     if (!S.me) return `<div class="wrapx"><h1 class="page-title" style="margin-top:36px">My Achievements</h1><div class="empty">Sign in with your InneRISE account to see the personalized editions you've earned. <a href="/me/">Sign in</a></div></div>`;
     const got = EDITIONS.filter((e) => earnedFor(e).length), todo = EDITIONS.filter((e) => !earnedFor(e).length);
     const edCard = (e, ok) => { const t = earnedFor(e)[0], base = P(e.of);
@@ -368,6 +369,75 @@ const earnedOv = (o) => {
   return '';
 };
 const earnedPanel = (p) => `<section class="epanel${p.layout === 'half' ? ' half' : ''}" style="aspect-ratio:${p.ratio}"><img class="ebg" src="${IMG}store/walls/${p.bg}.webp${V}" alt="">${p.ov.map(earnedOv).join('')}</section>`;
+
+// ===== Earned by You trophy room: built from pieces of Ethan's picture, filled per member (Ethan 12-26 17:11-17:12Z) =====
+const RS = { v: null };
+const roomState = () => {
+  if (RS.v) return RS.v;
+  if (API.isDemo()) { const d = DEMO_ROOM[q.get('member') === 'new' ? 'new' : 'big']; return (RS.v = { trophies: d.trophies, progress: d.progress, collected: new Set(d.collected) }); }
+  return (RS.v = { trophies: S.trophies, progress: S.progress, collected: S.collected || new Set() });
+};
+const finished = (k, R) => R.trophies.some((t) => t.kind === 'adventure_finish' && t.key === k);
+const roomEarned = (it, R) => { const r = it.requires;
+  if (r.kind === 'adventure_finish_all') return r.keys.every((k) => finished(k, R));
+  const l = API.earnedBy(r, R.trophies); return r.count ? l.length >= r.count : l.length > 0; };
+const roomProg = (it, R) => {
+  if (it.prog === 'seven_summits') { const n = SEVEN_SUMMITS.filter((k) => finished(k, R)).length; return { done: n, total: 7, unit: 'summits', derived: true }; }
+  if (it.requires.count) { const n = API.earnedBy({ kind: 'challenge_place' }, R.trophies).length; return { done: Math.min(n, it.requires.count), total: it.requires.count, unit: 'Challenges', derived: true }; }
+  return it.prog ? R.progress[it.prog] || null : null; };
+const pctOf = (p) => p && p.total ? Math.max(0, Math.min(100, Math.round(p.done / p.total * 100))) : null;
+const LOCKI = '<svg class="tlock" viewBox="0 0 12 14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.2" fill="currentColor"/></svg>';
+function roomGroups(R) {
+  const g = { unlocked: [], next: [], summit: [], trail: [], challenge: [] };
+  const todo = [];
+  for (const it of ROOM_ITEMS) {
+    if (roomEarned(it, R)) (R.collected.has(it.id) ? g[it.sec] : g.unlocked).push(it);
+    else todo.push(it);
+  }
+  // Your next adventures: ONLY what the member has started (Ethan 12-26 17:17Z: nothing shows until they start it).
+  const going = todo.filter((it) => { const p = roomProg(it, R); return p && (!p.derived || p.done > 0); });
+  g.next = going.sort((x, y) => (pctOf(roomProg(y, R)) ?? -1) - (pctOf(roomProg(x, R)) ?? -1));
+  return g;
+}
+const roomCell = (it, where, R) => {
+  const p = where === 'next' ? roomProg(it, R) : null, pct = pctOf(p);
+  const status = where === 'next' ? `<span class="tgoal">${LOCKI}${esc(it.verb || 'Complete ' + it.goal.replace(/^the /, 'the '))}</span>${pct == null ? '' : `<span class="tbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></span><span class="tbart">${pct}% · ${nf(p.done)} of ${nf(p.total)} ${esc(p.unit)}</span>`}`
+    : `<span class="tunl">Unlocked</span>${where === 'unlocked' ? '' : '<span class="tcol">✓ Collected</span>'}`;
+  return { img: `<a class="tslot${it.wide ? ' w2' : ''}" href="#" data-qed="${it.id}" style="--h:${it.h}${it.wide ? ';grid-column:span 2' : ''}" aria-label="${esc(it.title + ', ' + money(it.price_cents))}"><img src="${IMG}troom/${it.img}.webp${V}" alt="" loading="lazy" decoding="async"></a>`,
+    lab: `<div class="tlab${where === 'next' ? ' nx' : ''}"${it.wide ? ' style="grid-column:span 2"' : ''}><div class="tl1"><b>${esc(it.title)}</b><span class="tp">${money(it.price_cents)}</span></div><div class="tl2">${status}</div></div>` };
+};
+const roomShelves = (list, where, per, R) => {
+  const rows = []; let row = [], used = 0;
+  for (const it of list) { const u = Math.min(it.wide || 1, per); if (used + u > per) { rows.push(row); row = []; used = 0; } row.push(it); used += u; }
+  if (row.length) rows.push(row);
+  return rows.map((r) => { const cells = r.map((it) => roomCell(it, where, R));
+    return `<div class="tshelf ${where}" style="--n:${per}">${cells.map((c) => c.img).join('')}<span class="tboard" style="--board:url(${IMG}store/troom/board.webp${V})"><i style="--br:url(${IMG}store/troom/bracket.webp${V})"></i><i style="--br:url(${IMG}store/troom/bracket.webp${V})"></i></span>${cells.map((c) => c.lab).join('')}</div>`; }).join('');
+};
+const roomSign = (t) => `<h2 class="tsign" style="--sign:url(${IMG}store/troom/sign.webp${V})"><span>${esc(t)}</span></h2>`;
+const roomBody = (R, phone) => { const g = roomGroups(R), per = { unlocked: phone ? 2 : 3, next: phone ? 3 : 6, summit: phone ? 2 : 3, trail: phone ? 2 : 3, challenge: phone ? 3 : 5 };
+  return ROOM_SECTIONS.filter(([k]) => g[k].length).map(([k, t]) => `<section class="tsec">${roomSign(t)}${roomShelves(g[k], k, per[k], R)}</section>`).join(''); };
+const trophyRoom = () => { RS.v = null; const R = roomState(); S.trophies = R.trophies;
+  const who = firstName() ? firstName().split(' ')[0] : '';
+  return `${backRow()}<div class="troom" style="--wall:url(${IMG}store/troom/wall.webp${V})">
+    <img class="tdeco rope" src="${IMG}store/troom/rope.webp${V}" alt=""><img class="tdeco axe" src="${IMG}store/troom/axe.webp${V}" alt="">
+    <div class="tcol0">
+      <div class="thead"><img src="${IMG}store/troom/header.webp${V}" alt="">
+        <h1 class="sr">Earned by You</h1>
+        <div class="tplate"><span>${who ? esc(who) + '’s Achievement Collection' : 'Your Achievement Collection'}</span></div>
+        <label class="tcodel" for="tcode">Have an unlock code?</label>
+        <input id="tcode" class="tcode" type="text" placeholder="Enter code" autocomplete="off" maxlength="40">
+        <button class="tcodebtn" type="button">Unlock</button></div>
+      <p class="tcodemsg" aria-live="polite"></p>
+      <div class="deskstore">${roomBody(R, false)}</div><div class="phonestore">${roomBody(R, true)}</div>
+    </div></div>`; };
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('.tcodebtn'); if (!b) return;
+  const v = document.getElementById('tcode')?.value.trim(), m = document.querySelector('.tcodemsg');
+  if (!m) return; if (!v) { m.textContent = 'Type the code from your event or partner.'; return; }
+  if (API.isDemo()) { m.textContent = 'Preview: codes are not checked here.'; return; }
+  try { const r = await API.redeemCode(v); m.textContent = r.ok ? `Unlocked: ${E(r.product)?.title || 'your item'}. It's on your Unlocked shelf.` : r.reason === 'too_many_tries' ? 'Too many tries. Wait an hour and try again.' : "We couldn't find that code. Check it and try again.";
+    if (r.ok) { S.trophies = await API.trophies(); render('achievements'); } } catch { m.textContent = "We couldn't check that code right now."; }
+});
 const earnedPage = () => `${backRow()}<div class="egallery">
   <div class="deskstore">${earnedPanel(EARNED_WALL.desk)}</div>
   <div class="phonestore ephone">${EARNED_WALL.phone.map(earnedPanel).join('')}</div>
@@ -376,9 +446,12 @@ function edQuickView(id) {
   const e = E(id); if (!e) return;
   let dlg = document.getElementById('qv');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'qv'; dlg.className = 'qv'; document.body.appendChild(dlg); dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); }); }
-  const ts = earnedFor(e), ok = ts.length > 0, name = firstName() || 'Your name';
+  const ri = ROOM_ITEMS.find((x) => x.id === id), R = ri ? roomState() : null;
+  const ts = ri ? (ri.requires.kind === 'adventure_finish_all' ? R.trophies.filter((t) => ri.requires.keys.includes(t.key)) : API.earnedBy(ri.requires, R.trophies)) : earnedFor(e);
+  const ok = ri ? roomEarned(ri, R) : ts.length > 0, name = firstName() || 'Your name';
+  if (ri && !e.how) { const p = pctOf(roomProg(ri, R)); e.how = (ri.verb || 'Complete ' + ri.goal) + ' to unlock it.' + (p == null ? '' : ` You're ${p}% of the way there.`); }
   dlg.innerHTML = `<div class="qvbox"><button class="qvx" type="button" aria-label="Close">✕</button>
-    <div class="im qvimg"><img src="${IMG}standin/ed-${e.id}.webp${V}" alt="" style="width:100%;height:100%;object-fit:cover"></div>
+    <div class="im qvimg${ri ? ' troomimg' : ''}"><img src="${ri ? `${IMG}troom/${ri.img}.webp${V}` : `${IMG}standin/ed-${e.id}.webp${V}`}" alt="" style="width:100%;height:100%;object-fit:${ri ? 'contain' : 'cover'}"></div>
     <div class="qvcopy"><h2>${esc(e.title)}</h2><div class="price">${money(e.price_cents)}</div>
       <p>${ok ? (e.perState ? `${ts.length} Route 66 states unlocked. One patch for each state you've reached.` : `Personalized with ${esc(name)} and ${esc(fmtDate(ts[0].earned_on))}, from your InneRISE record.`) : esc(e.how)}</p>
       ${ok ? `<button class="btn full" type="button" id="qvadd">Add to bag</button>` : ''}
