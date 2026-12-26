@@ -56,7 +56,7 @@ export const PRODUCTS = [
   { id: 'smack_stickers', col: 'emoji', title: 'Smack Talk Sticker Pack', tag: 'best', tone: '#D8DEE4', options: one('smack_stickers', '6 stickers', 800),
     blurb: 'The goat, the clown, the popcorn and friends. Weatherproof vinyl.', details: ['6 die-cut vinyl stickers', 'Dishwasher and weather safe'],
     art: (o) => sticker('reaction-goat', o.w * 0.75) },
-  { id: 'goat_tee', col: 'emoji', title: 'G.O.A.T. Tee', tone: '#D6D9DC', options: sized('goat_tee', 2800, 300), colors: [['White', '#F2F1EE'], ['Navy', '#1E2E44']],
+  { id: 'goat_tee', col: 'emoji', title: 'G.O.A.T. Tee', tone: '#D6D9DC', options: sized('goat_tee', 2800, 300), colors: [['Heather Grey', '#8E8E8E'], ['White', '#F2F1EE'], ['Navy', '#1E2E44']],
     blurb: 'For the one who won the Challenge and won\'t let anyone forget it.', details: ['100% cotton', 'Classic fit'],
     art: (o) => tee({ title: 'G.O.A.T.', sub: 'INNERISE CHALLENGES', art: 'reaction-goat', w: o.w }) },
   { id: 'route66_patches', col: 'adventures', title: 'Route 66 Patch Set', tone: '#DDD3C4', options: one('route66_patches', '8 state patches', 4900),
