@@ -104,6 +104,8 @@ const views = {
     return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(d.name)}`, title: d.name, signs, list, gridHref: link('?c=all&grid=1') });
   },
 
+  collections() { return collectionsPage(); },
+
   collection() {
     const type = q.get('type') || (TYPE_NAMES.some((t) => t[0] === q.get('c')) ? q.get('c') : ''), term = (q.get('q') || '').trim().toLowerCase(), sort = q.get('sort') || '';
     let list = PRODUCTS.filter((p) => (!type || typeOf(p) === type) && (!term || (p.title + ' ' + p.blurb + ' ' + colName(p.col)).toLowerCase().includes(term)));
@@ -117,7 +119,7 @@ const views = {
     if (!q.get('grid')) {
       const signs = [['All', u({ type: '' }), !type], ...TYPE_NAMES.map(([t, nm]) => [nm, u({ type: t }), type === t])];
       if (DEPT_WALLS[type] && !term) return deptWallPage(type, title, list, u({ grid: '1' }));
-      if (!type && !term && !sort) return deptWallPage('shopall', title, list, u({ grid: '1' }));
+      if (!type && !term && !sort) return shopAllPage(signs, u({ grid: '1' }));
       return cabinetPage({ crumbs: `<a href="${link('./')}">Marketplace</a> / ${esc(title)}`, title, signs, list, gridHref: u({ grid: '1' }) });
     }
     return `${backRow()}<div class="wrapx"><div class="crumbs"><a href="${link('./')}">Marketplace</a> / ${esc(title)}</div>
@@ -289,6 +291,62 @@ const deptWallPage = (key, title, list, gridHref) => {
     <section class="phonestore">${W.phone.map((s) => renderWall({ bg: src(s.bg), ratio: s.ratio, items: s.items, bare: true }, '')).join('')}<a class="viewswitch phoneswitch" href="${gridHref}">Grid view</a></section>
 `;
 };
+
+// ---- Shop All, built (Ethan 12-26 16:43Z): the look of his "Adventure Shop Showcase" picture, made of real parts:
+// real plank wall, lamps, ivy, shelves and a clothes rack, with each product's own photo standing or hanging at real size.
+// Every product appears once. Sizes are heights in px on a computer; the phone scales them down.
+const SA = [
+  { row: [{ k: 'rack', f: 1.2, items: [['summit_hoodie', 270], ['innerise_hoodie', 270], ['route66_tee', 245], ['at_tee', 245], ['goat_tee', 245]] },
+          { k: 'frames', f: 0.8, items: [['everest_print', 250], ['at_print', 300]] }] },
+  { row: [{ k: 'shelf', f: 0.3, items: [['sunrise_tee', 115], ['sunrise_cap', 95], ['route66_cap', 95]] },
+          { k: 'shelf', f: 0.7, items: [['everest_glass', 105], ['summit_set', 112], ['sunrise_mug', 96], ['route66_mug', 100], ['mountain_mug', 100], ['innerise_tumbler', 140]] }] },
+  { row: [{ k: 'shelf', f: 0.55, items: [['innerise_bottle', 190], ['sunrise_bottle_orange', 190], ['summit_bottle', 190], ['stainless_bottle', 190], ['trail_bottle', 180]] },
+          { k: 'shelf', f: 0.45, items: [['goat_figure', 190], ['everest_topo', 120]] }] },
+  { row: [{ k: 'shelf', f: 1, items: [['route66_sign', 150], ['world_globe', 170]] }, { k: 'shelf', f: 1, items: [['trail_lantern', 180], ['brass_compass', 105]] }, { k: 'shelf', f: 1, items: [['summit_crystals', 118], ['flame_trophy', 160]] }] },
+  { row: [{ k: 'shelf', f: 0.4, items: [['trail_marker_set_5', 135]] }, { k: 'shelf', f: 0.27, items: [['eiffel_mini', 190], ['moai_mini', 150]] }, { k: 'shelf', f: 0.33, items: [['emoji_cool_hiker', 100], ['emoji_trail_buddy', 122], ['emoji_backpacker', 122]] }] },
+  { band: 'Books & Trail Guides' },
+  { row: [{ k: 'books', f: 1, img: 'books1' }, { k: 'books', f: 1, img: 'books2' }, { k: 'books', f: 1, img: 'books3' }] },
+  { row: [{ k: 'books', f: 1, img: 'books4' }, { k: 'books', f: 1, img: 'books5' }, { k: 'shelf', f: 1, items: [['trail_park_maps', 130]] }] },
+  { row: [{ k: 'board', f: 1, items: [['everest_patch', 120], ['at_patch', 120], ['world_patch', 130], ['route66_patches', 150], ['sticker_set', 140], ['keychains', 120]] }] },
+];
+const DECO = (n) => `${IMG}store/deco/${n}.webp${V}`;
+const HANGER = `<svg class="hanger" viewBox="0 0 120 40" aria-hidden="true"><path d="M60 22V12a6 6 0 1 1 6-6" fill="none" stroke="#9A9A9A" stroke-width="2.6" stroke-linecap="round"/><path d="M8 36 60 20l52 16" fill="none" stroke="#7A4A26" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const saPhoto = (p) => `${IMG}trim/${mainSlot(p)}.webp${V}`;
+const saItem = (k) => ([id, h]) => { const p = P(id); if (!p) return '';
+  return `<a class="sa-it" href="${link('?item=' + p.id)}" style="--h:${h}" aria-label="${esc(p.title + ', ' + minPriceLabel(p))}">${k === 'rack' ? HANGER : ''}<img src="${saPhoto(p)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${IMG}standin/${p.id}-1.webp${V}';this.classList.add('crop')"><span class="sa-tag"><b>${esc(p.title)}</b><i>${minPriceLabel(p)}</i></span></a>`; };
+const saGroup = (g) => {
+  const lamp = `<img class="sa-lamp" src="${DECO('lamp')}" alt=""><span class="sa-glow"></span>`;
+  if (g.k === 'books') return `<div class="sa-g sa-books" style="--f:${g.f}"><img class="sa-bk" src="${DECO(g.img)}" alt="" loading="lazy"></div>`;
+  const inner = g.items.map(saItem(g.k)).join('');
+  if (g.k === 'rack') return `<div class="sa-g sa-rack" style="--f:${g.f}"><span class="sa-pipe"></span><div class="sa-row">${inner}</div></div>`;
+  if (g.k === 'frames') return `<div class="sa-g sa-frames" style="--f:${g.f}">${lamp}<div class="sa-row">${inner}</div></div>`;
+  if (g.k === 'board') return `<div class="sa-g sa-board" style="--f:${g.f}"><div class="sa-felt"><div class="sa-row">${inner}</div></div></div>`;
+  return `<div class="sa-g sa-shelf${g.sign ? ' signed' : ''}" style="--f:${g.f}">${lamp}${g.sign ? `<div class="sa-sign">${woodSign(g.sign[0], g.sign[1])}</div>` : ''}<div class="sa-row">${inner}</div><span class="sa-plank" style="--plank:url(${DECO('shelf-plank')})"></span></div>`;
+};
+const shopAllPage = (signs, gridHref) => `${backRow()}<section class="cabpage sa" style="--wall:url(${DECO('wall-planks')})">
+  <div class="band" style="--band:url(${IMG}store/standin/band-top.webp${V})"><h1 class="bandsign" style="--tex:url(${TEX('banner')})"><span>Shop All</span></h1></div>
+  <div class="cabinner"><div class="signrow"><div class="woodsigns">${signs.map(([t, h, on]) => woodSign(t, h, on)).join('')}</div>${woodSign('Grid view', gridHref)}</div></div>
+  <img class="sa-ivy l" src="${DECO('ivy_l')}" alt=""><img class="sa-ivy r" src="${DECO('ivy_r')}" alt="">
+  ${SA.map((r) => r.band ? `<div class="band sa-band" style="--band:url(${IMG}store/standin/band-top.webp${V})"><h2 class="bandsign" style="--tex:url(${TEX('banner')})"><span>${esc(r.band)}</span></h2></div>`
+    : `<div class="sa-line">${r.row.map(saGroup).join('')}</div>`).join('')}
+</section>`;
+// Collections (Ethan 12-26 16:51Z: not the same page as the Marketplace front): one lit shelf per collection on the
+// same plank wall, its carved sign on top (opens the collection) and its own products on the shelf, each product once.
+const SA_H = Object.fromEntries(SA.flatMap((r) => (r.row || []).flatMap((g) => g.items || [])));
+const collectionsPage = () => {
+  const used = new Set(), shelves = [];
+  for (const d of DEPARTMENTS.filter((x) => x.status !== 'coming' && x.id !== 'earned')) {
+    const ids = [...new Set([...d.featured, ...deptProducts(d)])].filter((id) => P(id) && !used.has(id)).slice(0, 3);
+    if (!ids.length) continue; ids.forEach((id) => used.add(id));
+    shelves.push({ k: 'shelf', f: 1, sign: [d.name, deptHref(d)], items: ids.map((id) => [id, Math.min(SA_H[id] || 140, 150)]) });
+  }
+  shelves.push({ k: 'shelf', f: 1, sign: ['Earned by You', link('?v=achievements')], items: [['at_print', 170], ['champion_mug', 110]].filter(([id]) => P(id) && !used.has(id)) });
+  const rows = []; for (let k = 0; k < shelves.length; k += 2) rows.push(shelves.slice(k, k + 2));
+  return `${backRow()}<section class="cabpage sa" style="--wall:url(${DECO('wall-planks')})">
+  <div class="band" style="--band:url(${IMG}store/standin/band-top.webp${V})"><h1 class="bandsign" style="--tex:url(${TEX('banner')})"><span>Collections</span></h1></div>
+  <img class="sa-ivy l" src="${DECO('ivy_l')}" alt=""><img class="sa-ivy r" src="${DECO('ivy_r')}" alt="">
+  ${rows.map((r) => `<div class="sa-line">${r.map(saGroup).join('')}</div>`).join('')}</section>`;
+};
 const cabinetPage = ({ crumbs, title, signs, list, gridHref }) => `${backRow()}<section class="cabpage" style="--back:url(${TEX('back')})">
     <div class="band" style="--band:url(${IMG}store/standin/band-top.webp${V})"><h1 class="bandsign" style="--tex:url(${TEX('banner')})"><span>${esc(title)}</span></h1></div>
     <div class="cabinner">
@@ -321,7 +379,7 @@ function lineInfo(l) {
 
 function shopnav(active) {
   const n = API.bag.get().reduce((a, l) => a + l.qty, 0);
-  const items = [['all', 'Shop all', '?c=all'], ['apparel', 'Apparel', '?c=all&type=apparel'], ['drinkware', 'Drinkware', '?c=all&type=drinkware'], ['patches', 'Patches', '?c=all&type=patches'], ['stores', 'Collections', './#collections'], ['ach', 'Earned by You', '?v=achievements']];
+  const items = [['all', 'Shop all', '?c=all'], ['apparel', 'Apparel', '?c=all&type=apparel'], ['drinkware', 'Drinkware', '?c=all&type=drinkware'], ['patches', 'Patches', '?c=all&type=patches'], ['stores', 'Collections', '?v=collections'], ['ach', 'Earned by You', '?v=achievements']];
   return `<nav class="shopnav" aria-label="Shop"><div class="wrapx"><a class="brand" href="${link('./')}">MARKETPLACE</a>
     <div class="cats">${items.map(([k, nm, h]) => `<a href="${h.includes('#') ? link('./') + '#collections' : link(h)}" class="${active === k ? 'on' : ''}">${nm}</a>`).join('')}</div>
     <div class="tools"><a href="${link('?c=all&focus=1')}" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></a><a href="${link('?v=orders')}">Orders</a><a href="${link('?v=bag')}">Bag${n ? `<span class="count">${n}</span>` : ''}</a></div></div></nav>`;
@@ -389,14 +447,14 @@ function quickView(id) {
   dlg.showModal(); return true;
 }
 document.addEventListener('click', (e) => {
-  const a = e.target.closest('a.spot, a.piece, a.cubby, a.bi, a.pin, a.sitem'); if (!a || e.metaKey || e.ctrlKey) return;
+  const a = e.target.closest('a.spot, a.piece, a.cubby, a.bi, a.pin, a.sitem, a.sa-it'); if (!a || e.metaKey || e.ctrlKey) return;
   const m = /[?&]item=([a-z0-9_]+)/.exec(a.getAttribute('href') || ''); if (m && quickView(m[1])) e.preventDefault();
 });
 
 let current = 'home';
 async function render(v) {
   current = v;
-  const active = v === 'collection' ? (q.get('type') || 'all') : v === 'achievements' ? 'ach' : v === 'store' ? 'stores' : v === 'item' ? (P(q.get('item')) ? typeOf(P(q.get('item'))) : '') : '';
+  const active = v === 'collection' ? (q.get('type') || 'all') : v === 'achievements' ? 'ach' : v === 'store' || v === 'collections' ? 'stores' : v === 'item' ? (P(q.get('item')) ? typeOf(P(q.get('item'))) : '') : '';
   const body = v === 'orders' ? views.orders(S.me ? await API.myOrders().catch(() => []) : []) : views[v]();
   el.innerHTML = shopnav(active) + body + previewTag() + `<footer class="shopfoot"><div class="wrapx"><span>InneRISE Marketplace · Shortbus Design Group, LLC</span><span>Questions about an order? <a href="../support/index.html">Support</a></span></div></footer>`;
   wire(v);
@@ -413,7 +471,7 @@ async function main() {
     S.me = await API.me();
     S.trophies = S.me ? await API.trophies() : [];
     if (q.get('paid')) API.bag.clear();
-    const v = q.get('item') ? 'item' : q.get('store') ? 'store' : q.get('c') ? 'collection' : (['achievements', 'bag', 'orders'].includes(q.get('v')) ? q.get('v') : 'home');
+    const v = q.get('item') ? 'item' : q.get('store') ? 'store' : q.get('c') ? 'collection' : (['achievements', 'bag', 'orders', 'collections'].includes(q.get('v')) ? q.get('v') : 'home');
     await render(v);
   } catch (e) { el.innerHTML = `<div class="wrapx"><div class="empty">The Marketplace couldn't load. ${esc(e.message)}</div></div>`; }
 }
