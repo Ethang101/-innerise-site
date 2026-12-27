@@ -64,6 +64,18 @@ html.everest { --dot: 1; }   /* Everest is finished and stays exactly as it is (
 .pl.water { font-style: italic; font-weight: 500; font-size: 10.5px; color: rgba(186,226,255,.95); letter-spacing: .2px; }
 .pl.mark { font-weight: 500; font-size: 10px; color: rgba(246,248,250,.82); }
 .pl.gone { visibility: hidden; }
+/* Route 66 hot spots (Ethan Dec 24): a small marker on the exact point, tappable; the name plain text beside it (no box) */
+.pl.hot { pointer-events: auto; width: 9px; height: 9px; font-size: 10.5px; font-weight: 600; color: rgba(250,248,242,.95); }
+.pl.hot .pin { position: absolute; left: 0; top: 0; width: 9px; height: 9px; }
+.pl.hot.diamond .pin::before { content: ""; position: absolute; left: 1.2px; top: 1.2px; width: 6.6px; height: 6.6px; border-radius: 1.6px; transform: rotate(45deg);
+  background: #F6F4EE; box-shadow: 0 0 2px rgba(0,0,0,.55), 0 1px 3px rgba(0,0,0,.6); }
+.pl.hot.shield { width: 15px; height: 16.5px; font-size: 11.5px; font-weight: 700; }
+.pl.hot.shield .pin { width: 15px; height: 16.5px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+.pl.hot.shield .pin svg { display: block; }
+.pl.hot .nm { position: absolute; left: 0; top: 0; }
+.pl.hot.nolbl .nm { visibility: hidden; }
+.pl.hot.gone .nm, .pl.hot.gone .pin { visibility: hidden; }
+.pl.hot::after { content: ""; position: absolute; inset: -12px; }   /* a full-size place to tap round the small marker */
 
 /* climbs: camps still ahead are named too, a little quieter than the next one */
 .cp.ahead .bub { opacity: .82; }
@@ -91,3 +103,10 @@ html.everest { --dot: 1; }   /* Everest is finished and stays exactly as it is (
 .other.shared::after { display: none; }
 .other.shared b { bottom: calc(100% + 3px + 18px * var(--lbl, 0)); }
 .other.shared.lbl-down b { bottom: auto; top: calc(100% + 3px + 18px * var(--lbl, 0)); }
+
+/* Historic roads (Route 66, Dec 24): "1926 road" and "approximate" on the old road, plain italic text on the terrain, no box */
+.hist-lbl { position: absolute; white-space: nowrap; pointer-events: auto; font: italic 600 11px/1 -apple-system, "SF Pro Text", system-ui, Roboto, sans-serif;
+  letter-spacing: .3px; color: rgba(246,236,214,.97); text-shadow: 0 0 2px rgba(10,8,4,.95), 0 0 6px rgba(10,8,4,.7); padding: 6px 4px; }
+.hist-lbl.small { font-size: 10px; font-weight: 500; color: rgba(246,236,214,.88); }
+.hist-lbl.gone, .hist-town.gone { visibility: hidden; pointer-events: none; }
+.hist-town .nm { color: rgba(250,244,230,.95); }

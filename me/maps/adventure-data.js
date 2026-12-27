@@ -36,6 +36,10 @@ export const PACKS = {
   rock_el_capitan: { id: 'el-capitan', version: 7 },
   rock_devils_tower: { id: 'devils-tower', version: 2 },
   climb_denali: { id: 'denali', version: 3 },
+  // Uploaded and checked 12-27 (same files as iPhone 78 / Android 420).
+  route_66: { id: 'route-66', version: 10 },
+  climb_table_mountain: { id: 'table-mountain', version: 10 },
+  north_country_trail: { id: 'north-country-trail', version: 2 },
 };
 
 const json = (f) => fetch(new URL(f, import.meta.url)).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
