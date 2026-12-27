@@ -29,11 +29,21 @@ export function ecubHTML(W, c) {
   const cap = W < 700 ? 2 : W < 1100 ? 4 : 6, unit = W / cap;
   const live = (t, it) => t === '@name' ? c.esc(c.name || '') : t === '@date' ? c.esc((it && c.date(it)) || '') : c.esc(t);
     const price = (x) => c.money((c.E(x.it.id) || x.it).price_cents).replace(/\.00$/, '');   // same price as the quick view
-  let h = `<section class="epanel ecubhdr"><img class="lan" src="${c.IMG}ecub/lantern.webp${c.V}" alt=""><div class="hsign" style="background-image:url(${src('sign-carved')})"><div class="hs"><b data-fit>EARNED BY YOU</b><i>${c.first ? c.esc(c.first) + '’s Achievement Collection' : 'Your Achievement Collection'}</i></div></div><img class="mb" src="${src('mapbino')}" alt="">
-    <div class="ecodebox"><label>Have an unlock code?</label><input class="ecode" type="text" aria-label="Unlock code" autocomplete="off" placeholder="Enter code"><button class="ecodebtn" type="button">Unlock</button><p class="ecodemsg" aria-live="polite"></p></div></section>`;
+  // Top of the room = Ethan's "Earned by You: Full Cabinet View" picture (12-27 17:50Z), used whole. Only what changes per
+  // member is live on it: the name line, the code box, the globe plaque, the percentage and the bar.
   const g = c.E('atw_trophy'), gp = g ? c.pct(g) : null;
-  if (g) h += `<section class="ecubfeat"><a class="fglobe" href="#" data-qed="${g.id}" aria-label="${c.esc(g.title)}"><img src="${src('globe')}" alt=""><span class="eng" data-fit style="left:21%;top:79.6%;width:57.8%;height:12.4%"><b>AROUND THE WORLD</b><i>${live('@name') || 'FINISHER'}</i></span></a>
-    <div class="fwrap"><div class="fsign" style="background-image:url(${src('sign-featured')})"><div class="ft" data-fit>${gp == null ? '<b>Featured</b><strong class="nm">Around the World</strong>' : `<b>Featured · Around the World</b><strong>${gp}%</strong><em>complete</em>`}</div></div>${gp == null ? '' : `<div class="fbar" style="background-image:url(${src('bar-track')})"><span style="width:${gp}%;background-image:url(${src('bar-fill')})"></span></div>`}<small>🔒 Unlocks when you complete the adventure · ${c.money(g.price_cents).replace(/\.00$/, '')}</small></div></section>`;
+  const hasUnl = (c.groups.unlocked || []).some((it) => !ECUB_SKIP.has(it.id));
+  const at = (l, t, w, hh) => `left:${l}%;top:${(t / (hasUnl ? 1846 : 1532) * 1846).toFixed(3)}%;width:${w}%;height:${(hh / (hasUnl ? 1846 : 1532) * 1846).toFixed(3)}%`;
+  let h = `<section class="ecubcab${hasUnl ? '' : ' nosign'}" style="background-image:url(${src('head-cabinet')})">
+    <p class="cab-name" style="${at(28.2, 16.2, 43.7, 2.1)}">${c.first ? c.esc(c.first) + '’s Achievement Collection' : 'Your Achievement Collection'}</p>
+    <input class="ecode cab-in" style="${at(16.1, 22.15, 45.6, 3.1)}" type="text" aria-label="Unlock code" autocomplete="off" placeholder="Enter code">
+    <button class="ecodebtn cab-btn" style="${at(64.4, 22.16, 20.3, 3.14)}" type="button" aria-label="Unlock"></button>
+    <p class="ecodemsg cab-msg" style="${at(15, 25.6, 70, 1.6)}" aria-live="polite"></p>
+    ${g ? `<a class="cab-globe" href="#" data-qed="${g.id}" aria-label="${c.esc(g.title)}" style="${at(28, 30, 46, 30.5)}"></a>` : ''}
+    <span class="cab-plq" style="${at(39.9, 54.4, 20.9, 2.3)}"><b>AROUND THE WORLD</b><i>${c.esc(c.name || '')}</i></span>
+    <span class="cab-pct" style="${at(36, 68.7, 30, 4.2)}">${gp == null ? 0 : gp}%</span>
+    <span class="cab-bar" style="${at(20.25, 75.4, 59.9, 1.25)}"><span style="width:${gp == null ? 0 : Math.max(3, gp)}%"></span></span>
+  </section>`;
   for (const [key, title] of ECUB_SECTIONS) {
     const items = (c.groups[key] || []).filter((it) => !ECUB_SKIP.has(it.id)).map((it) => { const pic = ECUB_PIC[it.id] || { img: 'troom/' + it.img };
       if (!I[pic.img]) return null; return { ...pic, k: it.id, it, lock: key === 'next' ? c.lock(it) : null, u: A(pic.img) >= WIDE ? Math.min(2, cap) : 1 }; }).filter(Boolean);
@@ -42,7 +52,7 @@ export function ecubHTML(W, c) {
     // items don't pair up evenly, a wide item steps down to a narrow cubby and stands next to the odd one.
     if (cap > 1) { const nar = items.filter((x) => x.u === 1), wide = items.find((x) => x.u > 1);
       if (nar.length % 2 === 1 && wide) { wide.u = 1; items.splice(items.indexOf(wide), 1); items.splice(items.indexOf(nar[nar.length - 1]) + 1, 0, wide); } }
-    h += `<section class="ecubsec"><div class="esign" style="background-image:url(${src('sign-carved')})"><span data-fit>${title.split('|').map(c.esc).join('<br>')}</span></div>`;
+    h += `<section class="ecubsec">${key === 'unlocked' ? '' : `<div class="esign" style="background-image:url(${src('sign-carved')})"><span data-fit>${title.split('|').map(c.esc).join('<br>')}</span></div>`}`;
     const rows = []; let row = [], used = 0;
     for (const x of items) { if (used + x.u > cap) { rows.push(row); row = []; used = 0; } row.push(x); used += x.u; }
     if (row.length) rows.push(row);
