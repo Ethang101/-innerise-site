@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228t';
-import * as API from './mk-api.js?v=mk1228t';
-import { LOCK } from './art.js?v=mk1228t';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228t';
-import { DEPT_WALLS } from './store-depts.js?v=mk1228t';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228t';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228t';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228t';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228t';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228u';
+import * as API from './mk-api.js?v=mk1228u';
+import { LOCK } from './art.js?v=mk1228u';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228u';
+import { DEPT_WALLS } from './store-depts.js?v=mk1228u';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228u';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228u';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228u';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228u';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1228t';
+const IMG = 'images/', V = '?v=mk1228u';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -172,7 +172,7 @@ const views = {
     // Your Bag (Ethan 12-27 14:17Z): his bag scene; the tote holds the shopper's real items, an old-school receipt
     // hangs from the clipboard (longer orders hang down over the counter), and one wood row per item below.
     // ?sample=1 (Ethan 12-27 19:17Z): fill an EMPTY bag with a sample order so the page can be seen like a real shopper's; never touches a real bag
-    if (q.get('sample') && !API.bag.get().length) API.bag.set([['everest_tee_l', 1], ['summit_hoodie_l', 1], ['mountain_cap_one', 1], ['route66_mug_one', 2], ['everest_glass_one', 1], ['pct_patch_one', 1], ['trail_hoodie_m', 1]].map(([sku, qty]) => ({ sku, qty, personalization: {} })));
+    if (q.get('sample') && !API.bag.get().length) API.bag.set([['everest_tee_l', 1], ['summit_hoodie_l', 1], ['mountain_cap_one', 1], ['route66_mug_one', 2], ['everest_glass_one', 1], ['pct_patch_one', 1], ['sunrise_bottle_one', 1]].map(([sku, qty]) => ({ sku, qty, personalization: {} })));
     const lines = API.bag.get().map((l) => ({ ...l, info: lineInfo(l) })).filter((l) => l.info);
     const sub = lines.reduce((n, l) => n + l.info.price * l.qty, 0), ship = !lines.length ? 0 : sub >= 7500 ? 0 : 595;
     const count = lines.reduce((n, l) => n + l.qty, 0);
@@ -203,8 +203,10 @@ const views = {
     const totePids = [...new Set(lines.map((l) => l.info.pid))].slice(0, 3);
     const SLOTS = { 1: [[34.5, 0, 30]], 2: [[27, -7, 27], [43, 7, 26]], 3: [[24, -6, 25], [36, 0, 28], [47.5, 10, 21]] }[totePids.length] || [];
     const tote = totePids.length ? `<div class="b3tote">${totePids.map((pid, k) => `<img alt="" src="${pic(pid)}" style="left:${SLOTS[k][0]}%;height:${(SLOTS[k][2] * (/mug|glass|bottle|tumbler/.test(pid) ? 0.72 : /patch|sticker|magnet/.test(pid) ? 0.6 : 1)).toFixed(1)}%;--r:${SLOTS[k][1]}deg;z-index:${k === 1 ? 1 : 2}" onerror="this.remove()">`).join('')}</div><img class="b3front" alt="" src="${B3}tote-front2.webp${V}">` : '';
+    // Ethan 12-27 19:54Z: products sit on the shelf at true size relative to each other (folded tee = full height)
+    const sizeOf = (pid) => /bottle|tumbler|travel_cup/.test(pid) ? 'sz-md' : /mug|glass|highball/.test(pid) ? 'sz-sm' : /patch|sticker|magnet|keychain|postcard/.test(pid) ? 'sz-xs' : '';
     const item = (l, i) => `<div class="b3item">
-        <div class="b3pic"><img src="${pic(l.info.pid)}" alt="" onerror="this.remove()"></div>
+        <div class="b3pic ${sizeOf(l.info.pid)}"><img src="${pic(l.info.pid)}" alt="" onerror="this.remove()"></div>
         <div class="b3tag" style="background-image:url(${B3}tag.webp${V})"><div class="b3t">
           <div class="b3h"><h3>${esc(l.info.title)}</h3><b>${money(l.info.price * l.qty)}</b></div>
           <div class="b3sub">${l.info.sub ? esc(/^(XXS|XS|S|M|L|XL|XXL|[2-5]XL)$/i.test(l.info.sub) ? 'Size: ' + l.info.sub : l.info.sub) : '&nbsp;'}</div>
@@ -634,6 +636,7 @@ function wire(view) {
     // Ethan 12-27 19:28Z: smaller tags whose string touches the product
     window.__tagHook = () => el.querySelectorAll('.b3item').forEach((item) => {
       const im = item.querySelector('.b3pic img'), tag = item.querySelector('.b3tag'); if (!im || !tag || !im.naturalWidth) return;
+      item.style.minHeight = Math.ceil(tag.offsetHeight * 1.3) + 'px'; // small products: keep room for the whole tag on its shelf
       const ir = im.getBoundingClientRect(), r = item.getBoundingClientRect(), k = Math.min(ir.width / im.naturalWidth, ir.height / im.naturalHeight);
       const vw = im.naturalWidth * k, vh = im.naturalHeight * k, x0 = ir.left + (ir.width - vw) / 2 - r.left, y0 = ir.bottom - vh - r.top;
       const tw = tag.offsetWidth, th = tag.offsetHeight, e = edgeOf(im);
