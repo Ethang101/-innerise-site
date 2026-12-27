@@ -41,7 +41,7 @@ export function ecubHTML(W, c) {
     <p class="ecodemsg cab-msg" style="${at(15, 25.6, 70, 1.6)}" aria-live="polite"></p>
     ${g ? `<a class="cab-globe" href="#" data-qed="${g.id}" aria-label="${c.esc(g.title)}" style="${at(28, 30, 46, 30.5)}"></a>` : ''}
     <span class="cab-plq" style="${at(39.9, 54.4, 20.9, 2.3)}"><b>AROUND THE WORLD</b><i>${c.esc(c.name || '')}</i></span>
-    <span class="cab-pct" style="${at(36, 68.7, 30, 4.2)}">${gp == null ? 0 : gp}%</span>
+    <span class="cab-pct" style="${at(30, 67.6, 40, 6.4)}">${gp == null ? 0 : gp}%</span>
     <span class="cab-bar" style="${at(20.25, 75.4, 59.9, 1.25)}"><span style="width:${gp == null ? 0 : Math.max(3, gp)}%"></span></span>
   </section>`;
   for (const [key, title] of ECUB_SECTIONS) {
