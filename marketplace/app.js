@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1227f';
-import * as API from './mk-api.js?v=mk1227f';
-import { LOCK } from './art.js?v=mk1227f';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1227f';
-import { DEPT_WALLS } from './store-depts.js?v=mk1227f';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1227f';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1227f';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1227f';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1227f';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1227g';
+import * as API from './mk-api.js?v=mk1227g';
+import { LOCK } from './art.js?v=mk1227g';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1227g';
+import { DEPT_WALLS } from './store-depts.js?v=mk1227g';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1227g';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1227g';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1227g';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1227g';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -40,7 +40,7 @@ function renderWall(w, gridHref) {
   return `<section class="wall${w.narrow ? ' narrow' : ''}${w.tags ? ' tagged' : ''}" style="aspect-ratio:${w.ratio}">
     <img class="bg" src="${w.bg}${V}" alt="" onerror="this.onerror=null;${w.standin ? `this.src='${w.standin}${V}';this.parentNode.classList.add('standin')` : `this.parentNode.classList.add('nowall')`}">
     ${(w.season || []).filter(inSeason).map((t) => `<img class="season" style="${pos(t.at)}" src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`).join('')}
-    ${w.items.filter((t) => !t.product || P(t.product)).map((t) => `<a class="spot${(w.tags ? t.hang : t.at.h > 35) ? ' tall' : ''}" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}">${w.bare ? '' : `<img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`}<span class="ptag">${esc(label(t))}</span>${(!w.bare || w.tags) && t.product && P(t.product) ? `<span class="shelftag"${t.hook != null ? ` style="--hx:${t.hook}%"` : ''}>${money(minPrice(P(t.product))).replace('.00', '')}</span>` : ''}</a>`).join('')}
+    ${w.items.filter((t) => !t.product || P(t.product)).map((t) => `<a class="spot${(w.tags ? t.hang : t.at.h > 35) ? ' tall' : ''}" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(label(t))}">${w.bare ? '' : `<img src="${IMG}store/items/${t.slot}.webp${V}" alt="" onerror="this.remove()">`}<span class="ptag">${esc(label(t))}</span>${(!w.bare || w.tags) && t.product && P(t.product) ? `<span class="shelftag${money(minPrice(P(t.product))).replace('.00', '').length > 3 ? ' long' : ''}"${t.hook != null ? ` style="--hx:${t.hook}%"` : ''}>${money(minPrice(P(t.product))).replace('.00', '')}</span>` : ''}</a>`).join('')}
     ${(w.banners || []).map((t) => `<a class="sign banner" style="${pos(t.at)}" href="${link(t.href)}" aria-label="${esc(t.label)}"><span>${esc(t.label)}</span></a>`).join('')}
     ${(w.signs || []).map((t) => `<a class="sign" style="${pos(t.at)}" href="${href(t)}" aria-label="${esc(storeName(t.go))}"><span>${esc(storeName(t.go))}</span></a>`).join('')}
     ${gridHref ? `<a class="viewswitch" href="${gridHref}">Grid view</a>` : ''}</section>`;
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1227f';
+const IMG = 'images/', V = '?v=mk1227g';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
