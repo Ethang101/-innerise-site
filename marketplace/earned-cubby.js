@@ -39,7 +39,7 @@ export function ecubHTML(W, c) {
     <button class="ecodebtn cab-btn" style="${at(58.7, 16.58, 14, 2.99)}" type="button" aria-label="Unlock"></button>
     <p class="ecodemsg cab-msg" style="${at(15, 19.75, 70, 1.3)}" aria-live="polite"></p>
     ${g ? `<a class="cab-globe" href="#" data-qed="${g.id}" aria-label="${c.esc(g.title)}" style="${at(28, 23.9, 45.6, 32)}"></a>` : ''}
-    <span class="cab-pct" style="${at(18, 70.3, 64, 8.2)}">${gp1 == null ? 0 : gp1}%</span>
+    <span class="cab-pct" style="${at(18, 71.2, 64, 8.2)}" aria-label="${gp1 == null ? 0 : gp1}%">${(String(gp1 == null ? 0 : gp1) + "%").split("").map((ch) => `<img alt="" src="${src("num/" + (ch === "." ? "d" : ch === "%" ? "p" : ch))}">`).join("")}</span>
     <span class="cab-bar" style="${at(17.3, 82.7, 65.9, 1.68)}"><span style="width:${gp == null ? 0 : Math.max(3, gp)}%"></span></span>
   </section>`;
   for (const [key, title] of ECUB_SECTIONS) {
