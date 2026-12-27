@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228e';
-import * as API from './mk-api.js?v=mk1228e';
-import { LOCK } from './art.js?v=mk1228e';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228e';
-import { DEPT_WALLS } from './store-depts.js?v=mk1228e';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228e';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228e';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228e';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228e';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228f';
+import * as API from './mk-api.js?v=mk1228f';
+import { LOCK } from './art.js?v=mk1228f';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228f';
+import { DEPT_WALLS } from './store-depts.js?v=mk1228f';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228f';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228f';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228f';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228f';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1228e';
+const IMG = 'images/', V = '?v=mk1228f';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -199,7 +199,7 @@ const views = {
         <div class="br-qty"><button type="button" data-dec="${i}" aria-label="One fewer">−</button><span>${l.qty}</span><button type="button" data-inc="${i}" aria-label="One more">+</button></div>
         <button class="br-rm" type="button" data-rm="${i}">Remove</button>
         <b class="br-price">${money(l.info.price * l.qty)}</b></div>`).join('')
-      : `<div class="bagrow empty" style="background-image:url(${B}row.webp${V})"><p>Your bag is empty. <a href="${link('./')}">Keep shopping</a></p></div>`;
+      : `<div class="bagrow empty" style="background-image:url(${B}row-plain.webp${V})"><p>Your bag is empty. <a href="${link('./')}">Keep shopping</a></p></div>`;
     return `<div class="bagroom"><h1 class="sr-only">Your bag</h1>
       <div class="bag-hero"><div class="bag-scene" style="background-image:url(${B}scene-painted.webp${V})">
         <a class="clipnote" href="#receipt"><b>INNERISE</b><span>${count} ${count === 1 ? 'ITEM' : 'ITEMS'}</span><span class="rule"></span><span>TOTAL</span><b>${money(sub + ship)}</b><span class="go">RECEIPT ↓</span></a></div>
