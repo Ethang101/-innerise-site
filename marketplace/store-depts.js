@@ -580,7 +580,7 @@ export const DEPT_WALLS = {
       "w": 21.27,
       "h": 90.91
      },
-     "hang": true, "hook": 41.5
+     "hang": true, "hook": 21.0
     },
     {
      "product": "ridge_hoodie",
