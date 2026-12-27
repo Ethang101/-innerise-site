@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1227o';
-import * as API from './mk-api.js?v=mk1227o';
-import { LOCK } from './art.js?v=mk1227o';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1227o';
-import { DEPT_WALLS } from './store-depts.js?v=mk1227o';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1227o';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1227o';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1227o';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1227o';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1227p';
+import * as API from './mk-api.js?v=mk1227p';
+import { LOCK } from './art.js?v=mk1227p';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1227p';
+import { DEPT_WALLS } from './store-depts.js?v=mk1227p';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1227p';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1227p';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1227p';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1227p';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1227o';
+const IMG = 'images/', V = '?v=mk1227p';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -373,7 +373,7 @@ const collectionsPage = () => {
   const list = deps.map((d) => {
     const cs = (d.destinations || []).filter((x) => x[2] && x[2].some((id) => P(id)));
     return `<div class="clgroup"><h2><a href="${deptHref(d)}">${esc(d.name)}</a>${d.status === 'coming' ? ' <em>coming soon</em>' : ''}</h2>
-      <ul>${cs.map(([x, nm, ids]) => `<li data-n="${esc((nm + ' ' + d.name).toLowerCase())}"><a href="${link('?store=' + d.id + '&d=' + x)}">${esc(nm)}</a><span>${ids.filter((id) => P(id)).length} items</span></li>`).join('')}</ul></div>`;
+      <ul>${cs.map(([x, nm, ids]) => `<li data-n="${esc((nm + ' ' + d.name).toLowerCase())}"><a href="${link('?store=' + d.id + '&d=' + x)}">${esc(nm)}</a><span>${((n) => n + (n === 1 ? ' item' : ' items'))(ids.filter((id) => P(id)).length)}</span></li>`).join('')}</ul></div>`;
   }).join('');
   return `${deptWallPage('collections', 'Collections', [], '').replace('<a class="viewswitch phoneswitch" href="">Grid view</a>', '')}
   <section class="clist" style="--wall:url(${DECO('wall-planks')})"><div class="clin">
