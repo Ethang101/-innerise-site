@@ -33,7 +33,7 @@ export function ecubHTML(W, c) {
   // used whole. Only what changes per member is live on it: the name, the code box, the percentage and the bar.
   const g = c.E('atw_trophy'), gp = g ? c.pct(g) : null, gp1 = g && c.pct1 ? c.pct1(g) : gp;
   const at = (l, t, w, hh) => `left:${l}%;top:${t}%;width:${w}%;height:${hh}%`;
-  let h = `<section class="ecubcab" style="background-image:url(${src('head-globe')})">
+  let h = `<section class="ecubcab" style="background-image:url(${src('head-globe-blank')})">
     <p class="cab-name" style="${at(26.4, 10.2, 47.4, 1.9)}">${c.first ? c.esc(c.first) + '’s Achievement Collection' : 'Your Achievement Collection'}</p>
     <input class="ecode cab-in" style="${at(28.5, 16.75, 27.5, 2.65)}" type="text" aria-label="Unlock code" autocomplete="off" placeholder="Enter code">
     <button class="ecodebtn cab-btn" style="${at(58.7, 16.58, 14, 2.99)}" type="button" aria-label="Unlock"></button>
