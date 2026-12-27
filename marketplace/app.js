@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1227q';
-import * as API from './mk-api.js?v=mk1227q';
-import { LOCK } from './art.js?v=mk1227q';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1227q';
-import { DEPT_WALLS } from './store-depts.js?v=mk1227q';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1227q';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1227q';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1227q';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1227q';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1227r';
+import * as API from './mk-api.js?v=mk1227r';
+import { LOCK } from './art.js?v=mk1227r';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1227r';
+import { DEPT_WALLS } from './store-depts.js?v=mk1227r';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1227r';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1227r';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1227r';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1227r';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1227q';
+const IMG = 'images/', V = '?v=mk1227r';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -494,10 +494,10 @@ const ecubCtx = () => { const R = roomState(); const nm = API.isDemo() && !first
   const tro = (it) => (R.trophies || []).find((t) => it.requires && t.key === it.requires.key);
   return { IMG, V, E, money, esc, name: nm, first: nm.split(' ')[0], groups: roomGroups(R), pct: (it) => pctOf(roomProg(it, R)),
     lock: (it) => it.verb || 'Complete ' + it.goal, date: (it) => { const t = tro(it); return t && t.earned_on ? 'Completed ' + fmtDate(t.earned_on) : ''; }, dpr: devicePixelRatio || 1 }; };
-// Phone and app widths get the cubby room; the desktop keeps Ethan's trophy room picture until he chooses (12-26).
+// Every width gets the cubby room (phone full width, computers an iPhone-width column: Ethan 12-27 17:14Z).
 function fillCubby() {
   const box = document.querySelector('.ecubroom'); if (!box) return;
-  if (!(matchMedia('(max-width:820px)').matches || window.__ecubDesk)) { box.innerHTML = ''; return; }
+  // Ethan 12-27 17:14Z (card): computers get the same stacked cubbies, in an iPhone-width column (store.css).
   box.innerHTML = ecubHTML(box.clientWidth || innerWidth, ecubCtx()); ecubFit(box);
   for (const im of box.querySelectorAll('img')) if (!im.complete) im.addEventListener('load', () => ecubFit(box), { once: true });
 }
