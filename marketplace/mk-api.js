@@ -2,7 +2,7 @@
 // Supabase session), so nobody signs in twice. When the server's Marketplace isn't switched on yet (MK1 not run), or
 // with ?demo, the page shows a clearly labelled preview with a sample person and never calls checkout.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../dashboard/config.js';
-import { DEMO_TROPHIES } from './catalog.js?v=mk1227a';
+import { DEMO_TROPHIES } from './catalog.js?v=mk1227b';
 
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 const q = new URLSearchParams(location.search);
