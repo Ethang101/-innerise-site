@@ -1,6 +1,793 @@
 // Department walls built from Ethan's own InneRISE wall pictures (12-26). Boxes = click areas over each product.
 export const DEPT_WALLS = {
- "drinkware": {
+"apparel": {
+ "bg": "apparel",
+ "ratio": "1122 / 1355",
+ "tags": true,
+ "items": [
+  {
+   "product": "sunrise_tee",
+   "at": {
+    "x": 4.01,
+    "y": 14.25,
+    "w": 13.81,
+    "h": 14.76
+   },
+   "hang": true
+  },
+  {
+   "product": "everest_tee",
+   "at": {
+    "x": 15.6,
+    "y": 14.25,
+    "w": 10.07,
+    "h": 14.39
+   },
+   "hang": true
+  },
+  {
+   "product": "denali_tee",
+   "at": {
+    "x": 22.99,
+    "y": 14.25,
+    "w": 10.43,
+    "h": 14.39
+   },
+   "hang": true
+  },
+  {
+   "product": "k2_tee",
+   "at": {
+    "x": 30.75,
+    "y": 14.25,
+    "w": 10.25,
+    "h": 14.39
+   },
+   "hang": true
+  },
+  {
+   "product": "kilimanjaro_tee",
+   "at": {
+    "x": 38.15,
+    "y": 14.25,
+    "w": 10.43,
+    "h": 14.39
+   },
+   "hang": true
+  },
+  {
+   "product": "route66_tee",
+   "at": {
+    "x": 54.19,
+    "y": 14.25,
+    "w": 12.66,
+    "h": 14.39
+   },
+   "hang": true
+  },
+  {
+   "product": "at_tee",
+   "at": {
+    "x": 64.35,
+    "y": 14.25,
+    "w": 10.07,
+    "h": 14.39
+   },
+   "hang": true
+  },
+  {
+   "product": "pct_tee",
+   "at": {
+    "x": 72.01,
+    "y": 14.25,
+    "w": 9.27,
+    "h": 14.39
+   },
+   "hang": true
+  },
+  {
+   "product": "cdt_tee",
+   "at": {
+    "x": 79.14,
+    "y": 14.25,
+    "w": 9.54,
+    "h": 14.39
+   },
+   "hang": true
+  },
+  {
+   "product": "atw_tee",
+   "at": {
+    "x": 86.27,
+    "y": 14.25,
+    "w": 10.43,
+    "h": 14.39
+   },
+   "hang": true
+  },
+  {
+   "product": "compass_tee",
+   "at": {
+    "x": 24.24,
+    "y": 33.8,
+    "w": 13.19,
+    "h": 9.96
+   },
+   "hang": true
+  },
+  {
+   "product": "forest_tee",
+   "at": {
+    "x": 35.92,
+    "y": 33.8,
+    "w": 11.14,
+    "h": 9.96
+   },
+   "hang": true
+  },
+  {
+   "product": "hiker_sign_tee",
+   "at": {
+    "x": 45.28,
+    "y": 33.8,
+    "w": 10.43,
+    "h": 9.96
+   },
+   "hang": true
+  },
+  {
+   "product": "hiker_tee",
+   "at": {
+    "x": 53.92,
+    "y": 33.8,
+    "w": 10.43,
+    "h": 9.96
+   },
+   "hang": true
+  },
+  {
+   "product": "summit_hoodie",
+   "at": {
+    "x": 5.79,
+    "y": 49.3,
+    "w": 14.88,
+    "h": 14.76
+   },
+   "hang": true
+  },
+  {
+   "product": "innerise_hoodie",
+   "at": {
+    "x": 19.16,
+    "y": 49.3,
+    "w": 12.48,
+    "h": 14.76
+   },
+   "hang": true
+  },
+  {
+   "product": "route66_hoodie",
+   "at": {
+    "x": 30.12,
+    "y": 49.3,
+    "w": 11.94,
+    "h": 14.76
+   },
+   "hang": true
+  },
+  {
+   "product": "trail_hoodie",
+   "at": {
+    "x": 40.55,
+    "y": 49.3,
+    "w": 12.03,
+    "h": 14.76
+   },
+   "hang": true
+  },
+  {
+   "product": "ridge_hoodie",
+   "at": {
+    "x": 50.98,
+    "y": 49.3,
+    "w": 11.59,
+    "h": 14.76
+   },
+   "hang": true
+  },
+  {
+   "product": "pines_hoodie",
+   "at": {
+    "x": 61.05,
+    "y": 49.3,
+    "w": 11.85,
+    "h": 14.76
+   },
+   "hang": true
+  },
+  {
+   "product": "alpine_hoodie",
+   "at": {
+    "x": 71.3,
+    "y": 49.3,
+    "w": 12.03,
+    "h": 14.76
+   },
+   "hang": true
+  },
+  {
+   "product": "sunrise_cap",
+   "at": {
+    "x": 4.63,
+    "y": 68.71,
+    "w": 10.7,
+    "h": 5.91
+   }
+  },
+  {
+   "product": "mountain_cap",
+   "at": {
+    "x": 16.93,
+    "y": 68.71,
+    "w": 10.25,
+    "h": 5.91
+   }
+  },
+  {
+   "product": "pines_cap",
+   "at": {
+    "x": 28.52,
+    "y": 68.71,
+    "w": 10.34,
+    "h": 5.91
+   }
+  },
+  {
+   "product": "route66_cap",
+   "at": {
+    "x": 39.84,
+    "y": 68.71,
+    "w": 10.34,
+    "h": 5.91
+   }
+  },
+  {
+   "product": "compass_cap",
+   "at": {
+    "x": 51.43,
+    "y": 68.71,
+    "w": 10.07,
+    "h": 5.91
+   }
+  },
+  {
+   "product": "mountain_trucker",
+   "at": {
+    "x": 62.83,
+    "y": 68.71,
+    "w": 10.25,
+    "h": 5.91
+   }
+  },
+  {
+   "product": "pines_cap_blue",
+   "at": {
+    "x": 74.24,
+    "y": 68.71,
+    "w": 10.25,
+    "h": 5.91
+   }
+  },
+  {
+   "product": "world_cap",
+   "at": {
+    "x": 85.56,
+    "y": 68.71,
+    "w": 10.52,
+    "h": 5.91
+   }
+  },
+  {
+   "product": "softshell_jacket",
+   "at": {
+    "x": 7.13,
+    "y": 81.41,
+    "w": 14.71,
+    "h": 16.09
+   },
+   "hang": true
+  },
+  {
+   "product": "puffer_jacket",
+   "at": {
+    "x": 21.03,
+    "y": 81.41,
+    "w": 15.06,
+    "h": 16.09
+   },
+   "hang": true
+  },
+  {
+   "product": "rain_jacket",
+   "at": {
+    "x": 35.2,
+    "y": 81.41,
+    "w": 14.44,
+    "h": 16.09
+   },
+   "hang": true
+  },
+  {
+   "product": "joggers_gray",
+   "at": {
+    "x": 54.19,
+    "y": 81.77,
+    "w": 7.58,
+    "h": 15.87
+   },
+   "hang": true
+  },
+  {
+   "product": "joggers_black",
+   "at": {
+    "x": 61.68,
+    "y": 81.77,
+    "w": 6.77,
+    "h": 15.87
+   },
+   "hang": true
+  },
+  {
+   "product": "joggers_olive",
+   "at": {
+    "x": 68.18,
+    "y": 81.77,
+    "w": 6.68,
+    "h": 15.87
+   },
+   "hang": true
+  },
+  {
+   "product": "joggers_navy",
+   "at": {
+    "x": 74.69,
+    "y": 81.77,
+    "w": 6.68,
+    "h": 15.87
+   },
+   "hang": true
+  }
+ ],
+ "phone": [
+  {
+   "bg": "apparel-p1",
+   "ratio": "1122 / 131",
+   "items": []
+  },
+  {
+   "bg": "apparel-p2",
+   "ratio": "560 / 54",
+   "items": []
+  },
+  {
+   "bg": "apparel-p3",
+   "ratio": "550 / 238",
+   "items": [
+    {
+     "product": "sunrise_tee",
+     "at": {
+      "x": 2.73,
+      "y": 3.4,
+      "w": 28.17,
+      "h": 84.03
+     },
+     "hang": true
+    },
+    {
+     "product": "everest_tee",
+     "at": {
+      "x": 26.37,
+      "y": 3.4,
+      "w": 20.54,
+      "h": 81.93
+     },
+     "hang": true
+    },
+    {
+     "product": "denali_tee",
+     "at": {
+      "x": 41.45,
+      "y": 3.4,
+      "w": 21.28,
+      "h": 81.93
+     },
+     "hang": true
+    },
+    {
+     "product": "k2_tee",
+     "at": {
+      "x": 57.28,
+      "y": 3.4,
+      "w": 20.91,
+      "h": 81.93
+     },
+     "hang": true
+    },
+    {
+     "product": "kilimanjaro_tee",
+     "at": {
+      "x": 72.37,
+      "y": 3.4,
+      "w": 21.28,
+      "h": 81.93
+     },
+     "hang": true
+    }
+   ]
+  },
+  {
+   "bg": "apparel-p4",
+   "ratio": "530 / 238",
+   "items": [
+    {
+     "product": "route66_tee",
+     "at": {
+      "x": 7.17,
+      "y": 3.4,
+      "w": 26.8,
+      "h": 81.93
+     },
+     "hang": true
+    },
+    {
+     "product": "at_tee",
+     "at": {
+      "x": 28.68,
+      "y": 3.4,
+      "w": 21.32,
+      "h": 81.93
+     },
+     "hang": true
+    },
+    {
+     "product": "pct_tee",
+     "at": {
+      "x": 44.9,
+      "y": 3.4,
+      "w": 19.62,
+      "h": 81.93
+     },
+     "hang": true
+    },
+    {
+     "product": "cdt_tee",
+     "at": {
+      "x": 59.99,
+      "y": 3.4,
+      "w": 20.2,
+      "h": 81.93
+     },
+     "hang": true
+    },
+    {
+     "product": "atw_tee",
+     "at": {
+      "x": 75.08,
+      "y": 3.4,
+      "w": 22.08,
+      "h": 81.93
+     },
+     "hang": true
+    }
+   ]
+  },
+  {
+   "bg": "apparel-p5",
+   "ratio": "600 / 180",
+   "items": [
+    {
+     "product": "compass_tee",
+     "at": {
+      "x": 12.0,
+      "y": 19.44,
+      "w": 24.67,
+      "h": 74.98
+     },
+     "hang": true
+    },
+    {
+     "product": "forest_tee",
+     "at": {
+      "x": 33.84,
+      "y": 19.44,
+      "w": 20.83,
+      "h": 74.98
+     },
+     "hang": true
+    },
+    {
+     "product": "hiker_sign_tee",
+     "at": {
+      "x": 51.34,
+      "y": 19.44,
+      "w": 19.5,
+      "h": 74.98
+     },
+     "hang": true
+    },
+    {
+     "product": "hiker_tee",
+     "at": {
+      "x": 67.5,
+      "y": 19.44,
+      "w": 19.5,
+      "h": 74.98
+     },
+     "hang": true
+    }
+   ]
+  },
+  {
+   "bg": "apparel-p6",
+   "ratio": "560 / 55",
+   "items": []
+  },
+  {
+   "bg": "apparel-p7",
+   "ratio": "480 / 220",
+   "items": [
+    {
+     "product": "summit_hoodie",
+     "at": {
+      "x": 7.28,
+      "y": 4.55,
+      "w": 34.78,
+      "h": 90.91
+     },
+     "hang": true
+    },
+    {
+     "product": "innerise_hoodie",
+     "at": {
+      "x": 38.54,
+      "y": 4.55,
+      "w": 29.17,
+      "h": 90.91
+     },
+     "hang": true
+    },
+    {
+     "product": "route66_hoodie",
+     "at": {
+      "x": 64.16,
+      "y": 4.55,
+      "w": 27.91,
+      "h": 90.91
+     },
+     "hang": true
+    }
+   ]
+  },
+  {
+   "bg": "apparel-p8",
+   "ratio": "470 / 220",
+   "items": [
+    {
+     "product": "trail_hoodie",
+     "at": {
+      "x": 0.0,
+      "y": 4.55,
+      "w": 21.27,
+      "h": 90.91
+     },
+     "hang": true
+    },
+    {
+     "product": "ridge_hoodie",
+     "at": {
+      "x": 17.45,
+      "y": 4.55,
+      "w": 27.67,
+      "h": 90.91
+     },
+     "hang": true
+    },
+    {
+     "product": "pines_hoodie",
+     "at": {
+      "x": 41.49,
+      "y": 4.55,
+      "w": 28.29,
+      "h": 90.91
+     },
+     "hang": true
+    },
+    {
+     "product": "alpine_hoodie",
+     "at": {
+      "x": 65.95,
+      "y": 4.55,
+      "w": 28.72,
+      "h": 90.91
+     },
+     "hang": true
+    }
+   ]
+  },
+  {
+   "bg": "apparel-p9",
+   "ratio": "560 / 50",
+   "items": []
+  },
+  {
+   "bg": "apparel-p10",
+   "ratio": "540 / 110",
+   "items": [
+    {
+     "product": "sunrise_cap",
+     "at": {
+      "x": 4.06,
+      "y": 11.84,
+      "w": 22.23,
+      "h": 72.8
+     }
+    },
+    {
+     "product": "mountain_cap",
+     "at": {
+      "x": 29.62,
+      "y": 11.84,
+      "w": 21.3,
+      "h": 72.8
+     }
+    },
+    {
+     "product": "pines_cap",
+     "at": {
+      "x": 53.7,
+      "y": 11.84,
+      "w": 21.48,
+      "h": 72.8
+     }
+    },
+    {
+     "product": "route66_cap",
+     "at": {
+      "x": 77.22,
+      "y": 11.84,
+      "w": 21.48,
+      "h": 72.8
+     }
+    }
+   ]
+  },
+  {
+   "bg": "apparel-p11",
+   "ratio": "545 / 110",
+   "items": [
+    {
+     "product": "compass_cap",
+     "at": {
+      "x": 4.96,
+      "y": 11.84,
+      "w": 20.73,
+      "h": 72.8
+     }
+    },
+    {
+     "product": "mountain_trucker",
+     "at": {
+      "x": 28.43,
+      "y": 11.84,
+      "w": 21.1,
+      "h": 72.8
+     }
+    },
+    {
+     "product": "pines_cap_blue",
+     "at": {
+      "x": 51.92,
+      "y": 11.84,
+      "w": 21.1,
+      "h": 72.8
+     }
+    },
+    {
+     "product": "world_cap",
+     "at": {
+      "x": 75.23,
+      "y": 11.84,
+      "w": 21.66,
+      "h": 72.8
+     }
+    }
+   ]
+  },
+  {
+   "bg": "apparel-p12",
+   "ratio": "510 / 325",
+   "items": [
+    {
+     "product": "softshell_jacket",
+     "at": {
+      "x": 3.92,
+      "y": 24.65,
+      "w": 32.36,
+      "h": 67.08
+     },
+     "hang": true
+    },
+    {
+     "product": "puffer_jacket",
+     "at": {
+      "x": 34.5,
+      "y": 24.65,
+      "w": 33.13,
+      "h": 67.08
+     },
+     "hang": true
+    },
+    {
+     "product": "rain_jacket",
+     "at": {
+      "x": 65.68,
+      "y": 24.65,
+      "w": 31.77,
+      "h": 67.08
+     },
+     "hang": true
+    }
+   ]
+  },
+  {
+   "bg": "apparel-p13",
+   "ratio": "515 / 325",
+   "items": [
+    {
+     "product": "joggers_gray",
+     "at": {
+      "x": 6.41,
+      "y": 26.15,
+      "w": 16.51,
+      "h": 66.17
+     },
+     "hang": true
+    },
+    {
+     "product": "joggers_black",
+     "at": {
+      "x": 22.73,
+      "y": 26.15,
+      "w": 14.75,
+      "h": 66.17
+     },
+     "hang": true
+    },
+    {
+     "product": "joggers_olive",
+     "at": {
+      "x": 36.89,
+      "y": 26.15,
+      "w": 14.55,
+      "h": 66.17
+     },
+     "hang": true
+    },
+    {
+     "product": "joggers_navy",
+     "at": {
+      "x": 51.07,
+      "y": 26.15,
+      "w": 14.55,
+      "h": 66.17
+     },
+     "hang": true
+    }
+   ]
+  }
+ ]
+},
+"drinkware": {
   "bg": "drinkware",
   "ratio": "1672 / 879",
   "items": [

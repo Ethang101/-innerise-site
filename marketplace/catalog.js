@@ -2,7 +2,7 @@
 // (mk_products / mk_skus); this file is what the store shows and the preview's copy of the catalog.
 // Photos: drop real product photos in marketplace/photos/<product id>-1.webp (-2, -3 ...) and list them in `photos`.
 // Until then each product shows its drawn design on a plain studio colour.
-import { summitGlass, mugStack, framedMap, patch, tee, sticker, miniature, marker } from './art.js?v=mk1226z';
+import { summitGlass, mugStack, framedMap, patch, tee, sticker, miniature, marker } from './art.js?v=mk1227a';
 
 export const COLLECTIONS = [
   ['apparel', 'Apparel'], ['drinkware', 'Drinkware'], ['summit', 'Summit Collection'], ['adventures', 'Virtual Adventures'],
@@ -199,5 +199,38 @@ export const DEMO_TROPHIES = [
 export const money = (c) => '$' + (c / 100).toFixed(c % 100 ? 2 : 0);
 export { fmtDate };
 
-PRODUCTS.push(...COLLECTIBLES, ...WALL_ITEMS);
+// From Ethan's Apparel wall picture (12-27). PREVIEW prices until Ethan sets them; the server sets the real price at checkout.
+const APPAREL_WALL = [
+  ['everest_tee', 'apparel', 'apparel', "Everest Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['denali_tee', 'apparel', 'apparel', "Denali Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['k2_tee', 'apparel', 'apparel', "K2 Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['kilimanjaro_tee', 'apparel', 'apparel', "Kilimanjaro Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['pct_tee', 'apparel', 'apparel', "Pacific Crest Trail Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['cdt_tee', 'apparel', 'apparel', "Continental Divide Trail Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['atw_tee', 'apparel', 'apparel', "Around the World Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['compass_tee', 'apparel', 'apparel', "Compass Rose Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['forest_tee', 'apparel', 'apparel', "Pine Forest Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['hiker_sign_tee', 'apparel', 'apparel', "Hiker Crossing Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['hiker_tee', 'apparel', 'apparel', "Summit Hiker Tee", 3000, 'pod', 7, "A soft cotton tee with the design on the chest.", ["100% ring-spun cotton", "Screen printed", "Unisex fit"], true],
+  ['route66_hoodie', 'apparel', 'apparel', "Route 66 Hoodie", 6200, 'pod', 7, "A midweight fleece hoodie with the design across the chest.", ["80/20 cotton-poly fleece", "Kangaroo pocket", "Unisex fit"], true],
+  ['trail_hoodie', 'apparel', 'apparel', "Trail Hoodie", 6200, 'pod', 7, "A midweight fleece hoodie with the design across the chest.", ["80/20 cotton-poly fleece", "Kangaroo pocket", "Unisex fit"], true],
+  ['ridge_hoodie', 'apparel', 'apparel', "Mountain Ridge Hoodie", 6200, 'pod', 7, "A midweight fleece hoodie with the design across the chest.", ["80/20 cotton-poly fleece", "Kangaroo pocket", "Unisex fit"], true],
+  ['pines_hoodie', 'apparel', 'apparel', "Three Pines Hoodie", 6200, 'pod', 7, "A midweight fleece hoodie with the design across the chest.", ["80/20 cotton-poly fleece", "Kangaroo pocket", "Unisex fit"], true],
+  ['alpine_hoodie', 'apparel', 'apparel', "Alpine Hoodie", 6200, 'pod', 7, "A midweight fleece hoodie with the design across the chest.", ["80/20 cotton-poly fleece", "Kangaroo pocket", "Unisex fit"], true],
+  ['mountain_cap', 'apparel', 'apparel', "Mountain Cap", 2800, 'pod', 7, "A structured cap with the design embroidered on the front.", ["Embroidered front", "Adjustable back", "One size"], false],
+  ['pines_cap', 'apparel', 'apparel', "Pine Trees Cap", 2800, 'pod', 7, "A structured cap with the design embroidered on the front.", ["Embroidered front", "Adjustable back", "One size"], false],
+  ['compass_cap', 'apparel', 'apparel', "Compass Cap", 2800, 'pod', 7, "A structured cap with the design embroidered on the front.", ["Embroidered front", "Adjustable back", "One size"], false],
+  ['mountain_trucker', 'apparel', 'apparel', "Mountain Trucker Cap", 2800, 'pod', 7, "A structured cap with the design embroidered on the front.", ["Embroidered front", "Adjustable back", "One size"], false],
+  ['pines_cap_blue', 'apparel', 'apparel', "Blue Pines Cap", 2800, 'pod', 7, "A structured cap with the design embroidered on the front.", ["Embroidered front", "Adjustable back", "One size"], false],
+  ['world_cap', 'apparel', 'apparel', "Around the World Cap", 2800, 'pod', 7, "A structured cap with the design embroidered on the front.", ["Embroidered front", "Adjustable back", "One size"], false],
+  ['softshell_jacket', 'apparel', 'apparel', "InneRISE Softshell Jacket", 11900, 'pod', 7, "An outdoor jacket with the InneRISE mountain on the chest.", ["Embroidered mountain", "Zip pockets", "Unisex fit"], true],
+  ['puffer_jacket', 'apparel', 'apparel', "InneRISE Puffer Jacket", 13900, 'pod', 7, "An outdoor jacket with the InneRISE mountain on the chest.", ["Embroidered mountain", "Zip pockets", "Unisex fit"], true],
+  ['rain_jacket', 'apparel', 'apparel', "InneRISE Rain Jacket", 10900, 'pod', 7, "An outdoor jacket with the InneRISE mountain on the chest.", ["Embroidered mountain", "Zip pockets", "Unisex fit"], true],
+  ['joggers_gray', 'apparel', 'apparel', "Trail Joggers, Heather Gray", 4800, 'pod', 7, "Soft fleece joggers with cuffed ankles and a drawstring waist.", ["Cotton-poly fleece", "Side pockets", "Unisex fit"], true],
+  ['joggers_black', 'apparel', 'apparel', "Trail Joggers, Black", 4800, 'pod', 7, "Soft fleece joggers with cuffed ankles and a drawstring waist.", ["Cotton-poly fleece", "Side pockets", "Unisex fit"], true],
+  ['joggers_olive', 'apparel', 'apparel', "Trail Joggers, Olive", 4800, 'pod', 7, "Soft fleece joggers with cuffed ankles and a drawstring waist.", ["Cotton-poly fleece", "Side pockets", "Unisex fit"], true],
+  ['joggers_navy', 'apparel', 'apparel', "Trail Joggers, Navy", 4800, 'pod', 7, "Soft fleece joggers with cuffed ankles and a drawstring waist.", ["Cotton-poly fleece", "Side pockets", "Unisex fit"], true],
+].map(([id, col, type, title, price, make, lead, blurb, details, sizedOpt]) => ({ id, col, type, title, tone: '#E4DED3', options: sizedOpt ? sized(id, price, 400) : one(id, 'One size', price), make, lead, blurb, details,
+  art: (o) => miniature({ art: 'mountain-everest', title: title.toUpperCase(), w: o.w }) }));
+PRODUCTS.push(...COLLECTIBLES, ...WALL_ITEMS, ...APPAREL_WALL);
 for (const p of PRODUCTS) { if (!p.make) { const m = MAKE_OF[p.id] || ['pod', 7]; p.make = m[0]; p.lead = m[1]; } p.avail ||= p.make === 'stock' ? 'in_stock' : 'made_to_order'; }
