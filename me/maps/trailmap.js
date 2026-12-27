@@ -1600,7 +1600,7 @@ async function handle(type, pl) {
     // a regional detail file just finished downloading (path from manifest.detailChunks): show it without a reload
     if (!P || pl.pack.id !== P.id || !(P.man.detailChunks || []).some((c) => c.path === pl.path)) return;
     if (P.detailPaths?.has(pl.path)) return; (P.detailPaths ||= new Set()).add(pl.path);
-    try { P.detail.push(await P.open(pl.path)); addDetailLayer(); send('detailShown', { path: pl.path }); }
+    try { P.detail.push(await P.open(pl.path)); addDetailLayer(); if (!P.dem) map.setMaxZoom(Math.max(map.getMaxZoom(), flatClosest())); send('detailShown', { path: pl.path }); }
     catch { send('error', { code: 'detail_unavailable', detail: String(pl.path).slice(0, 80) }); }
   }
 }
