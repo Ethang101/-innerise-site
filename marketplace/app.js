@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1227p';
-import * as API from './mk-api.js?v=mk1227p';
-import { LOCK } from './art.js?v=mk1227p';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1227p';
-import { DEPT_WALLS } from './store-depts.js?v=mk1227p';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1227p';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1227p';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1227p';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1227p';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1227q';
+import * as API from './mk-api.js?v=mk1227q';
+import { LOCK } from './art.js?v=mk1227q';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1227q';
+import { DEPT_WALLS } from './store-depts.js?v=mk1227q';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1227q';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1227q';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1227q';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1227q';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1227p';
+const IMG = 'images/', V = '?v=mk1227q';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -367,19 +367,8 @@ const shopAllPage = (signs, gridHref) => `${backRow()}<section class="cabpage sa
 // same plank wall, its carved sign on top (opens the collection) and its own products on the shelf, each product once.
 const SA_H = Object.fromEntries(SA.flatMap((r) => (r.row || []).flatMap((g) => g.items || [])));
 // Collections (Ethan 12-27 16:06Z): his Collections storefront picture used whole, like the main store; a sign opens its
-// department, a product opens its page. Under it, a searchable list of every collection (it grows with the catalog).
-const collectionsPage = () => {
-  const deps = DEPARTMENTS.filter((d) => d.id !== 'earned' && d.status !== 'coming' || ['world', 'parks'].includes(d.id));
-  const list = deps.map((d) => {
-    const cs = (d.destinations || []).filter((x) => x[2] && x[2].some((id) => P(id)));
-    return `<div class="clgroup"><h2><a href="${deptHref(d)}">${esc(d.name)}</a>${d.status === 'coming' ? ' <em>coming soon</em>' : ''}</h2>
-      <ul>${cs.map(([x, nm, ids]) => `<li data-n="${esc((nm + ' ' + d.name).toLowerCase())}"><a href="${link('?store=' + d.id + '&d=' + x)}">${esc(nm)}</a><span>${((n) => n + (n === 1 ? ' item' : ' items'))(ids.filter((id) => P(id)).length)}</span></li>`).join('')}</ul></div>`;
-  }).join('');
-  return `${deptWallPage('collections', 'Collections', [], '').replace('<a class="viewswitch phoneswitch" href="">Grid view</a>', '')}
-  <section class="clist" style="--wall:url(${DECO('wall-planks')})"><div class="clin">
-    <label class="clsearch"><span class="sr-only">Search collections</span><input type="search" placeholder="Search collections" oninput="const v=this.value.trim().toLowerCase();document.querySelectorAll('.clist li').forEach(li=>li.hidden=!!v&&!li.dataset.n.includes(v));document.querySelectorAll('.clgroup').forEach(g=>g.hidden=!!v&&!g.querySelector('li:not([hidden])'))"></label>
-    ${list}</div></section>`;
-};
+// department, a product opens its page. (The text list under it was removed: Ethan 12-27 16:12Z.)
+const collectionsPage = () => deptWallPage('collections', 'Collections', [], '').replace('<a class="viewswitch phoneswitch" href="">Grid view</a>', '');
 
 // ---- Earned by You (Ethan 12-26 16:59Z): built on his "Earned by You Achievement Gallery" picture. The member's name,
 // the unlock-code box, every unlocked piece (opens a quick view, Add to bag) and the progress bars with their percentage
