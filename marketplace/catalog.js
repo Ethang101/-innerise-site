@@ -2,7 +2,7 @@
 // (mk_products / mk_skus); this file is what the store shows and the preview's copy of the catalog.
 // Photos: drop real product photos in marketplace/photos/<product id>-1.webp (-2, -3 ...) and list them in `photos`.
 // Until then each product shows its drawn design on a plain studio colour.
-import { summitGlass, mugStack, framedMap, patch, tee, sticker, miniature, marker } from './art.js?v=mk1228q';
+import { summitGlass, mugStack, framedMap, patch, tee, sticker, miniature, marker } from './art.js?v=mk1228r';
 
 export const COLLECTIONS = [
   ['apparel', 'Apparel'], ['drinkware', 'Drinkware'], ['summit', 'Summit Collection'], ['adventures', 'Virtual Adventures'],
