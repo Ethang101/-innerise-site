@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228s';
-import * as API from './mk-api.js?v=mk1228s';
-import { LOCK } from './art.js?v=mk1228s';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228s';
-import { DEPT_WALLS } from './store-depts.js?v=mk1228s';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228s';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228s';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228s';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228s';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228t';
+import * as API from './mk-api.js?v=mk1228t';
+import { LOCK } from './art.js?v=mk1228t';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228t';
+import { DEPT_WALLS } from './store-depts.js?v=mk1228t';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228t';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228t';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228t';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228t';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1228s';
+const IMG = 'images/', V = '?v=mk1228t';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -201,8 +201,8 @@ const views = {
     const pic = (pid) => OWN.includes(pid) ? `${B3}${pid}.webp${V}` : `${IMG}store/bagcut/${pid}.webp${V}`;
     // Ethan 12-27 19:34Z: the shopper's own gear tucked into the tote (behind its front panel, cut from his scene)
     const totePids = [...new Set(lines.map((l) => l.info.pid))].slice(0, 3);
-    const SLOTS = { 1: [[35, 0, 17]], 2: [[28, -6, 15], [43, 6, 15]], 3: [[24, -9, 13.5], [35.5, 1, 15.5], [46.5, 9, 13]] }[totePids.length] || [];
-    const tote = totePids.length ? `<div class="b3tote">${totePids.map((pid, k) => `<img alt="" src="${pic(pid)}" style="left:${SLOTS[k][0]}%;height:${SLOTS[k][2]}%;--r:${SLOTS[k][1]}deg;z-index:${k === 1 ? 1 : 2}" onerror="this.remove()">`).join('')}</div><img class="b3front" alt="" src="${B3}tote-front2.webp${V}">` : '';
+    const SLOTS = { 1: [[34.5, 0, 30]], 2: [[27, -7, 27], [43, 7, 26]], 3: [[24, -6, 25], [36, 0, 28], [47.5, 10, 21]] }[totePids.length] || [];
+    const tote = totePids.length ? `<div class="b3tote">${totePids.map((pid, k) => `<img alt="" src="${pic(pid)}" style="left:${SLOTS[k][0]}%;height:${(SLOTS[k][2] * (/mug|glass|bottle|tumbler/.test(pid) ? 0.72 : /patch|sticker|magnet/.test(pid) ? 0.6 : 1)).toFixed(1)}%;--r:${SLOTS[k][1]}deg;z-index:${k === 1 ? 1 : 2}" onerror="this.remove()">`).join('')}</div><img class="b3front" alt="" src="${B3}tote-front2.webp${V}">` : '';
     const item = (l, i) => `<div class="b3item">
         <div class="b3pic"><img src="${pic(l.info.pid)}" alt="" onerror="this.remove()"></div>
         <div class="b3tag" style="background-image:url(${B3}tag.webp${V})"><div class="b3t">
