@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1227g';
-import * as API from './mk-api.js?v=mk1227g';
-import { LOCK } from './art.js?v=mk1227g';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1227g';
-import { DEPT_WALLS } from './store-depts.js?v=mk1227g';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1227g';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1227g';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1227g';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1227g';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1227h';
+import * as API from './mk-api.js?v=mk1227h';
+import { LOCK } from './art.js?v=mk1227h';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1227h';
+import { DEPT_WALLS } from './store-depts.js?v=mk1227h';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1227h';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1227h';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1227h';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1227h';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1227g';
+const IMG = 'images/', V = '?v=mk1227h';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -169,16 +169,47 @@ const views = {
   },
 
   bag() {
+    // Your Bag (Ethan 12-27 14:17Z): his bag scene; the tote holds the shopper's real items, an old-school receipt
+    // hangs from the clipboard (longer orders hang down over the counter), and one wood row per item below.
     const lines = API.bag.get().map((l) => ({ ...l, info: lineInfo(l) })).filter((l) => l.info);
-    if (!lines.length) return `<div class="wrapx"><h1 class="page-title" style="margin-top:36px">Your bag</h1><div class="empty">Your bag is empty. <a href="${link('./')}">Keep shopping</a></div></div>`;
-    const sub = lines.reduce((n, l) => n + l.info.price * l.qty, 0), ship = sub >= 7500 ? 0 : 595;
-    return `${backRow()}<div class="wrapx"><h1 class="page-title" style="margin-top:36px">Your bag</h1><div class="bag"><div>${lines.map((l, i) => `
-      <div class="line">${tile(l.info.tone, l.info.art, 'im', l.info.slot, l.info.extra || '')}<div><h3>${esc(l.info.title)}</h3><div class="sub">${esc(l.info.sub)}</div></div>
-        <div class="rt"><b>${money(l.info.price * l.qty)}</b><div class="qty"><button type="button" data-dec="${i}" aria-label="One fewer">−</button><span>${l.qty}</span><button type="button" data-inc="${i}" aria-label="One more">+</button></div><button class="remove" type="button" data-rm="${i}">Remove</button></div></div>`).join('')}</div>
-      <aside class="summary"><div class="r"><span>Subtotal</span><b>${money(sub)}</b></div><div class="r"><span>Standard shipping</span><span>${ship ? money(ship) : 'Free'}</span></div>
-        <div class="r"><span>Tax</span><span>At checkout</span></div><div class="r t"><span>Estimated total</span><span>${money(sub + ship)}</span></div>
-        <button class="btn full" type="button" id="checkout" style="margin-top:14px">Checkout</button>
-        <p class="msg" id="msg" aria-live="polite">${API.isDemo() ? 'Preview: checkout is off and nothing can be charged.' : 'No account needed. Payments are in test mode; no real card is charged.'}</p></aside></div></div>`;
+    const sub = lines.reduce((n, l) => n + l.info.price * l.qty, 0), ship = !lines.length ? 0 : sub >= 7500 ? 0 : 595;
+    const count = lines.reduce((n, l) => n + l.qty, 0);
+    const B = `${IMG}store/bag/`, cut = (id) => `${IMG}store/bagcut/${id}.webp${V}`;
+    const seen = [], show = lines.filter((l) => !seen.includes(l.info.pid) && seen.push(l.info.pid)).slice(0, 4);
+    const X = [[33.4], [24, 42.8], [19.6, 33.4, 47.2], [17, 28, 39, 50]][Math.max(0, show.length - 1)] || [], R = [-9, 4, -3, 9];
+    const inBag = show.map((l, i) => `<img class="bagitem${/hoodie|jacket/.test(l.info.pid) ? ' worn hood' : /tee|joggers/.test(l.info.pid) ? ' worn' : /cap|glass|mug|patch|sticker|keychain|magnet|marker|emoji|tumbler|bottle|ornament/.test(l.info.pid) ? ' small' : ''}" style="left:${X[i]}%;--r:${R[i]}deg;z-index:${i % 2 ? 2 : 1}" src="${cut(l.info.pid)}" alt="" onerror="this.remove()">`).join('');
+    const now = new Date(), stamp = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '  ' + now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const receipt = `<div class="receipt" role="region" aria-label="Your order">
+      <div class="rc-top"></div><div class="rc-mid"><div class="rc-scroll">
+        <div class="rc-head"><b>INNERISE</b><span>MARKETPLACE</span><i>The Rise Begins Within</i><span>${esc(stamp)}</span></div>
+        <div class="rc-rule"></div>
+        ${lines.length ? lines.map((l) => `<div class="rc-line"><span>${l.qty} × ${esc(l.info.title)}</span><b>${money(l.info.price * l.qty)}</b></div>${l.info.sub ? `<div class="rc-opt">${esc(l.info.sub)}</div>` : ''}`).join('') : '<div class="rc-opt">Nothing rung up yet.</div>'}
+        <div class="rc-rule"></div>
+        <div class="rc-line"><span>ITEMS</span><b>${count}</b></div>
+        <div class="rc-line"><span>SUBTOTAL</span><b>${money(sub)}</b></div>
+        <div class="rc-line"><span>SHIPPING</span><b>${!lines.length ? '–' : ship ? money(ship) : 'FREE'}</b></div>
+        <div class="rc-line"><span>TAX</span><b>AT CHECKOUT</b></div>
+        <div class="rc-rule dbl"></div>
+        <div class="rc-line tot"><span>TOTAL</span><b>${money(sub + ship)}</b></div>
+        ${lines.length ? `<button class="rc-pay" type="button" id="checkout">Checkout →</button>` : ''}
+        <a class="rc-cont" href="${link('./')}">Continue shopping</a>
+        <p class="rc-msg" id="msg" aria-live="polite">${API.isDemo() ? 'Preview: checkout is off and nothing can be charged.' : 'No account needed. Test mode: no real card is charged.'}</p>
+        <div class="rc-thanks">** THANK YOU **</div><div class="rc-code" aria-hidden="true"></div>
+      </div></div><div class="rc-bot"></div></div>`;
+    const rows = lines.length ? lines.map((l, i) => `<div class="bagrow" style="background-image:url(${B}row.webp${V})">
+        <div class="br-pic"><img src="${cut(l.info.pid)}" alt="" onerror="this.remove()"></div>
+        <div class="br-name"><h3>${esc(l.info.title)}</h3>${l.info.sub ? `<div class="sub">${esc(l.info.sub)}</div>` : ''}</div>
+        <div class="br-qty"><button type="button" data-dec="${i}" aria-label="One fewer">−</button><span>${l.qty}</span><button type="button" data-inc="${i}" aria-label="One more">+</button></div>
+        <button class="br-rm" type="button" data-rm="${i}">Remove</button>
+        <b class="br-price">${money(l.info.price * l.qty)}</b></div>`).join('')
+      : `<div class="bagrow empty" style="background-image:url(${B}row.webp${V})"><p>Your bag is empty. <a href="${link('./')}">Keep shopping</a></p></div>`;
+    return `<div class="bagroom"><h1 class="sr-only">Your bag</h1>
+      <div class="bag-hero"><div class="bag-scene" style="background-image:url(${B}scene-top.webp${V})">
+        <div class="bag-in">${inBag}</div><img class="bag-front" src="${B}bag-front.webp${V}" alt=""></div>
+        ${receipt}
+      </div>
+      <div class="bag-rows" aria-label="In your bag">${rows}</div>
+      <div class="bag-end" style="background-image:url(${B}scene-bottom.webp${V})"></div></div>`;
   },
 
   orders(list) {
@@ -538,9 +569,9 @@ function seriesBlock(p) {
 
 function lineInfo(l) {
   for (const p of PRODUCTS) { const o = p.options.find((x) => x.sku === l.sku);
-    if (o) return { title: p.title, price: o.price_cents, tone: p.tone, art: p.art({ w: 110 }), slot: p.colors && l.personalization?.color ? `${p.id}-${slug(l.personalization.color)}-1` : p.id + '-1', sub: [o.label, l.personalization?.color].filter(Boolean).join(' · ') }; }
+    if (o) return { pid: p.id, cat: p.cat || p.type, title: p.title, price: o.price_cents, tone: p.tone, art: p.art({ w: 110 }), slot: p.colors && l.personalization?.color ? `${p.id}-${slug(l.personalization.color)}-1` : p.id + '-1', sub: [o.label, l.personalization?.color].filter(Boolean).join(' · ') }; }
   const e = E(l.sku);
-  if (e) { const base = P(e.of); return { title: e.title, price: e.price_cents, tone: base.tone, slot: e.perState ? `${e.id}-${slug(l.personalization?.state || 'IL')}` : e.id + '-1', extra: e.perState ? '' : engrave(e, l.personalization?.name, l.personalization?.date), art: e.perState ? e.art({ w: 110, state: l.personalization?.state }) : e.art({ w: 110, name: l.personalization?.name, date: l.personalization?.date }),
+  if (e) { const base = P(e.of); return { pid: e.of, cat: P(e.of)?.cat || P(e.of)?.type, title: e.title, price: e.price_cents, tone: base.tone, slot: e.perState ? `${e.id}-${slug(l.personalization?.state || 'IL')}` : e.id + '-1', extra: e.perState ? '' : engrave(e, l.personalization?.name, l.personalization?.date), art: e.perState ? e.art({ w: 110, state: l.personalization?.state }) : e.art({ w: 110, name: l.personalization?.name, date: l.personalization?.date }),
     sub: [l.personalization?.name, l.personalization?.state && STATES66.find((x) => x[0] === l.personalization.state)?.[1]].filter(Boolean).join(' · ') }; }
   return null;
 }
