@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228m';
-import * as API from './mk-api.js?v=mk1228m';
-import { LOCK } from './art.js?v=mk1228m';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228m';
-import { DEPT_WALLS } from './store-depts.js?v=mk1228m';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228m';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228m';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228m';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228m';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228o';
+import * as API from './mk-api.js?v=mk1228o';
+import { LOCK } from './art.js?v=mk1228o';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228o';
+import { DEPT_WALLS } from './store-depts.js?v=mk1228o';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228o';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228o';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228o';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228o';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1228m';
+const IMG = 'images/', V = '?v=mk1228o';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -171,6 +171,8 @@ const views = {
   bag() {
     // Your Bag (Ethan 12-27 14:17Z): his bag scene; the tote holds the shopper's real items, an old-school receipt
     // hangs from the clipboard (longer orders hang down over the counter), and one wood row per item below.
+    // ?sample=1 (Ethan 12-27 19:17Z): fill an EMPTY bag with a sample order so the page can be seen like a real shopper's; never touches a real bag
+    if (q.get('sample') && !API.bag.get().length) API.bag.set([['everest_tee_l', 1], ['summit_hoodie_l', 1], ['mountain_cap_one', 1], ['route66_mug_one', 2], ['everest_glass_one', 1], ['pct_patch_one', 1], ['trail_hoodie_m', 1]].map(([sku, qty]) => ({ sku, qty, personalization: {} })));
     const lines = API.bag.get().map((l) => ({ ...l, info: lineInfo(l) })).filter((l) => l.info);
     const sub = lines.reduce((n, l) => n + l.info.price * l.qty, 0), ship = !lines.length ? 0 : sub >= 7500 ? 0 : 595;
     const count = lines.reduce((n, l) => n + l.qty, 0);
