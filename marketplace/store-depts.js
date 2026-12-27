@@ -13,7 +13,7 @@ export const DEPT_WALLS = {
     "w": 13.81,
     "h": 14.76
    },
-   "hang": true
+   "hang": true, "hook": 52.3
   },
   {
    "product": "everest_tee",
@@ -23,7 +23,7 @@ export const DEPT_WALLS = {
     "w": 10.07,
     "h": 14.39
    },
-   "hang": true
+   "hang": true, "hook": 35.4
   },
   {
    "product": "denali_tee",
@@ -33,7 +33,7 @@ export const DEPT_WALLS = {
     "w": 10.43,
     "h": 14.39
    },
-   "hang": true
+   "hang": true, "hook": 38.5
   },
   {
    "product": "k2_tee",
@@ -43,7 +43,7 @@ export const DEPT_WALLS = {
     "w": 10.25,
     "h": 14.39
    },
-   "hang": true
+   "hang": true, "hook": 38.2
   },
   {
    "product": "kilimanjaro_tee",
@@ -53,7 +53,7 @@ export const DEPT_WALLS = {
     "w": 10.43,
     "h": 14.39
    },
-   "hang": true
+   "hang": true, "hook": 36.7
   },
   {
    "product": "route66_tee",
@@ -63,7 +63,7 @@ export const DEPT_WALLS = {
     "w": 12.66,
     "h": 14.39
    },
-   "hang": true
+   "hang": true, "hook": 48.6
   },
   {
    "product": "at_tee",
@@ -73,7 +73,7 @@ export const DEPT_WALLS = {
     "w": 10.07,
     "h": 14.39
    },
-   "hang": true
+   "hang": true, "hook": 39.8
   },
   {
    "product": "pct_tee",
@@ -83,7 +83,7 @@ export const DEPT_WALLS = {
     "w": 9.27,
     "h": 14.39
    },
-   "hang": true
+   "hang": true, "hook": 38.5
   },
   {
    "product": "cdt_tee",
@@ -93,7 +93,7 @@ export const DEPT_WALLS = {
     "w": 9.54,
     "h": 14.39
    },
-   "hang": true
+   "hang": true, "hook": 35.5
   },
   {
    "product": "atw_tee",
@@ -103,7 +103,7 @@ export const DEPT_WALLS = {
     "w": 10.43,
     "h": 14.39
    },
-   "hang": true
+   "hang": true, "hook": 35.1
   },
   {
    "product": "compass_tee",
@@ -113,7 +113,7 @@ export const DEPT_WALLS = {
     "w": 13.19,
     "h": 9.96
    },
-   "hang": true
+   "hang": true, "hook": 51.4
   },
   {
    "product": "forest_tee",
@@ -123,7 +123,7 @@ export const DEPT_WALLS = {
     "w": 11.14,
     "h": 9.96
    },
-   "hang": true
+   "hang": true, "hook": 44.0
   },
   {
    "product": "hiker_sign_tee",
@@ -133,7 +133,7 @@ export const DEPT_WALLS = {
     "w": 10.43,
     "h": 9.96
    },
-   "hang": true
+   "hang": true, "hook": 41.0
   },
   {
    "product": "hiker_tee",
@@ -143,7 +143,7 @@ export const DEPT_WALLS = {
     "w": 10.43,
     "h": 9.96
    },
-   "hang": true
+   "hang": true, "hook": 40.2
   },
   {
    "product": "summit_hoodie",
@@ -153,7 +153,7 @@ export const DEPT_WALLS = {
     "w": 14.88,
     "h": 14.76
    },
-   "hang": true
+   "hang": true, "hook": 51.5
   },
   {
    "product": "innerise_hoodie",
@@ -163,7 +163,7 @@ export const DEPT_WALLS = {
     "w": 12.48,
     "h": 14.76
    },
-   "hang": true
+   "hang": true, "hook": 42.2
   },
   {
    "product": "route66_hoodie",
@@ -173,7 +173,7 @@ export const DEPT_WALLS = {
     "w": 11.94,
     "h": 14.76
    },
-   "hang": true
+   "hang": true, "hook": 41.1
   },
   {
    "product": "trail_hoodie",
@@ -183,7 +183,7 @@ export const DEPT_WALLS = {
     "w": 12.03,
     "h": 14.76
    },
-   "hang": true
+   "hang": true, "hook": 41.5
   },
   {
    "product": "ridge_hoodie",
@@ -193,7 +193,7 @@ export const DEPT_WALLS = {
     "w": 11.59,
     "h": 14.76
    },
-   "hang": true
+   "hang": true, "hook": 42.3
   },
   {
    "product": "pines_hoodie",
@@ -203,7 +203,7 @@ export const DEPT_WALLS = {
     "w": 11.85,
     "h": 14.76
    },
-   "hang": true
+   "hang": true, "hook": 42.1
   },
   {
    "product": "alpine_hoodie",
@@ -213,7 +213,7 @@ export const DEPT_WALLS = {
     "w": 12.03,
     "h": 14.76
    },
-   "hang": true
+   "hang": true, "hook": 43.7
   },
   {
    "product": "sunrise_cap",
@@ -295,7 +295,7 @@ export const DEPT_WALLS = {
     "w": 14.71,
     "h": 16.09
    },
-   "hang": true
+   "hang": true, "hook": 58.8
   },
   {
    "product": "puffer_jacket",
@@ -305,7 +305,7 @@ export const DEPT_WALLS = {
     "w": 15.06,
     "h": 16.09
    },
-   "hang": true
+   "hang": true, "hook": 50.9
   },
   {
    "product": "rain_jacket",
@@ -315,7 +315,7 @@ export const DEPT_WALLS = {
     "w": 14.44,
     "h": 16.09
    },
-   "hang": true
+   "hang": true, "hook": 43.2
   },
   {
    "product": "joggers_gray",
@@ -325,7 +325,7 @@ export const DEPT_WALLS = {
     "w": 7.58,
     "h": 15.87
    },
-   "hang": true
+   "hang": true, "hook": 55.2
   },
   {
    "product": "joggers_black",
@@ -335,7 +335,7 @@ export const DEPT_WALLS = {
     "w": 6.77,
     "h": 15.87
    },
-   "hang": true
+   "hang": true, "hook": 47.3
   },
   {
    "product": "joggers_olive",
@@ -345,7 +345,7 @@ export const DEPT_WALLS = {
     "w": 6.68,
     "h": 15.87
    },
-   "hang": true
+   "hang": true, "hook": 49.4
   },
   {
    "product": "joggers_navy",
@@ -355,7 +355,7 @@ export const DEPT_WALLS = {
     "w": 6.68,
     "h": 15.87
    },
-   "hang": true
+   "hang": true, "hook": 49.3
   }
  ],
  "phone": [
@@ -381,7 +381,7 @@ export const DEPT_WALLS = {
       "w": 28.17,
       "h": 84.03
      },
-     "hang": true
+     "hang": true, "hook": 52.3
     },
     {
      "product": "everest_tee",
@@ -391,7 +391,7 @@ export const DEPT_WALLS = {
       "w": 20.54,
       "h": 81.93
      },
-     "hang": true
+     "hang": true, "hook": 35.4
     },
     {
      "product": "denali_tee",
@@ -401,7 +401,7 @@ export const DEPT_WALLS = {
       "w": 21.28,
       "h": 81.93
      },
-     "hang": true
+     "hang": true, "hook": 38.5
     },
     {
      "product": "k2_tee",
@@ -411,7 +411,7 @@ export const DEPT_WALLS = {
       "w": 20.91,
       "h": 81.93
      },
-     "hang": true
+     "hang": true, "hook": 38.2
     },
     {
      "product": "kilimanjaro_tee",
@@ -421,7 +421,7 @@ export const DEPT_WALLS = {
       "w": 21.28,
       "h": 81.93
      },
-     "hang": true
+     "hang": true, "hook": 36.7
     }
    ]
   },
@@ -437,7 +437,7 @@ export const DEPT_WALLS = {
       "w": 26.8,
       "h": 81.93
      },
-     "hang": true
+     "hang": true, "hook": 48.6
     },
     {
      "product": "at_tee",
@@ -447,7 +447,7 @@ export const DEPT_WALLS = {
       "w": 21.32,
       "h": 81.93
      },
-     "hang": true
+     "hang": true, "hook": 39.8
     },
     {
      "product": "pct_tee",
@@ -457,7 +457,7 @@ export const DEPT_WALLS = {
       "w": 19.62,
       "h": 81.93
      },
-     "hang": true
+     "hang": true, "hook": 38.5
     },
     {
      "product": "cdt_tee",
@@ -467,7 +467,7 @@ export const DEPT_WALLS = {
       "w": 20.2,
       "h": 81.93
      },
-     "hang": true
+     "hang": true, "hook": 35.5
     },
     {
      "product": "atw_tee",
@@ -477,7 +477,7 @@ export const DEPT_WALLS = {
       "w": 22.08,
       "h": 81.93
      },
-     "hang": true
+     "hang": true, "hook": 35.1
     }
    ]
   },
@@ -493,7 +493,7 @@ export const DEPT_WALLS = {
       "w": 24.67,
       "h": 74.98
      },
-     "hang": true
+     "hang": true, "hook": 51.4
     },
     {
      "product": "forest_tee",
@@ -503,7 +503,7 @@ export const DEPT_WALLS = {
       "w": 20.83,
       "h": 74.98
      },
-     "hang": true
+     "hang": true, "hook": 44.0
     },
     {
      "product": "hiker_sign_tee",
@@ -513,7 +513,7 @@ export const DEPT_WALLS = {
       "w": 19.5,
       "h": 74.98
      },
-     "hang": true
+     "hang": true, "hook": 41.0
     },
     {
      "product": "hiker_tee",
@@ -523,7 +523,7 @@ export const DEPT_WALLS = {
       "w": 19.5,
       "h": 74.98
      },
-     "hang": true
+     "hang": true, "hook": 40.2
     }
    ]
   },
@@ -544,7 +544,7 @@ export const DEPT_WALLS = {
       "w": 34.78,
       "h": 90.91
      },
-     "hang": true
+     "hang": true, "hook": 51.5
     },
     {
      "product": "innerise_hoodie",
@@ -554,7 +554,7 @@ export const DEPT_WALLS = {
       "w": 29.17,
       "h": 90.91
      },
-     "hang": true
+     "hang": true, "hook": 42.2
     },
     {
      "product": "route66_hoodie",
@@ -564,7 +564,7 @@ export const DEPT_WALLS = {
       "w": 27.91,
       "h": 90.91
      },
-     "hang": true
+     "hang": true, "hook": 41.1
     }
    ]
   },
@@ -580,7 +580,7 @@ export const DEPT_WALLS = {
       "w": 21.27,
       "h": 90.91
      },
-     "hang": true
+     "hang": true, "hook": 41.5
     },
     {
      "product": "ridge_hoodie",
@@ -590,7 +590,7 @@ export const DEPT_WALLS = {
       "w": 27.67,
       "h": 90.91
      },
-     "hang": true
+     "hang": true, "hook": 42.3
     },
     {
      "product": "pines_hoodie",
@@ -600,7 +600,7 @@ export const DEPT_WALLS = {
       "w": 28.29,
       "h": 90.91
      },
-     "hang": true
+     "hang": true, "hook": 42.1
     },
     {
      "product": "alpine_hoodie",
@@ -610,7 +610,7 @@ export const DEPT_WALLS = {
       "w": 28.72,
       "h": 90.91
      },
-     "hang": true
+     "hang": true, "hook": 43.7
     }
    ]
   },
@@ -715,7 +715,7 @@ export const DEPT_WALLS = {
       "w": 32.36,
       "h": 67.08
      },
-     "hang": true
+     "hang": true, "hook": 58.8
     },
     {
      "product": "puffer_jacket",
@@ -725,7 +725,7 @@ export const DEPT_WALLS = {
       "w": 33.13,
       "h": 67.08
      },
-     "hang": true
+     "hang": true, "hook": 50.9
     },
     {
      "product": "rain_jacket",
@@ -735,7 +735,7 @@ export const DEPT_WALLS = {
       "w": 31.77,
       "h": 67.08
      },
-     "hang": true
+     "hang": true, "hook": 43.2
     }
    ]
   },
@@ -751,7 +751,7 @@ export const DEPT_WALLS = {
       "w": 16.51,
       "h": 66.17
      },
-     "hang": true
+     "hang": true, "hook": 55.2
     },
     {
      "product": "joggers_black",
@@ -761,7 +761,7 @@ export const DEPT_WALLS = {
       "w": 14.75,
       "h": 66.17
      },
-     "hang": true
+     "hang": true, "hook": 47.3
     },
     {
      "product": "joggers_olive",
@@ -771,7 +771,7 @@ export const DEPT_WALLS = {
       "w": 14.55,
       "h": 66.17
      },
-     "hang": true
+     "hang": true, "hook": 49.4
     },
     {
      "product": "joggers_navy",
@@ -781,7 +781,7 @@ export const DEPT_WALLS = {
       "w": 14.55,
       "h": 66.17
      },
-     "hang": true
+     "hang": true, "hook": 49.3
     }
    ]
   }
