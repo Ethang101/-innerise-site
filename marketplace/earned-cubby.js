@@ -19,7 +19,7 @@ export const ECUB_PIC = {
   goat_champion: { img: 'goat', eng: ['G.O.A.T.', '@name'] },
 };
 // Items left out until a real picture of them exists (the old cut-out shows a patch, not the $149 plaque).
-export const ECUB_SKIP = new Set(['route66_finisher_plaque', 'vinson_model', 'elbrus_model', 'seven_summits_base']);  // + broken-base cut-outs, until bigger pictures arrive
+export const ECUB_SKIP = new Set(['route66_finisher_plaque', 'vinson_model', 'elbrus_model', 'seven_summits_base', 'aconcagua_model']);  // + broken-base cut-outs, until bigger pictures arrive
 // Sections follow the member's own record (only what they have started or earned; Ethan 12-26 17:12-17:17Z).
 export const ECUB_SECTIONS = [['unlocked', 'Unlocked|Ready to Order'], ['next', 'Your Next Adventures'], ['summit', 'Summit Collection'], ['trail', 'Trail Milestones'], ['challenge', 'Challenge Collection']];
 const WIDE = 1.35;
@@ -29,20 +29,18 @@ export function ecubHTML(W, c) {
   const cap = W < 700 ? 2 : W < 1100 ? 4 : 6, unit = W / cap;
   const live = (t, it) => t === '@name' ? c.esc(c.name || '') : t === '@date' ? c.esc((it && c.date(it)) || '') : c.esc(t);
     const price = (x) => c.money((c.E(x.it.id) || x.it).price_cents).replace(/\.00$/, '');   // same price as the quick view
-  // Top of the room = Ethan's "Earned by You: Full Cabinet View" picture (12-27 17:50Z), used whole. Only what changes per
-  // member is live on it: the name line, the code box, the globe plaque, the percentage and the bar.
-  const g = c.E('atw_trophy'), gp = g ? c.pct(g) : null;
-  const hasUnl = (c.groups.unlocked || []).some((it) => !ECUB_SKIP.has(it.id));
-  const at = (l, t, w, hh) => `left:${l}%;top:${(t / (hasUnl ? 1846 : 1532) * 1846).toFixed(3)}%;width:${w}%;height:${(hh / (hasUnl ? 1846 : 1532) * 1846).toFixed(3)}%`;
-  let h = `<section class="ecubcab${hasUnl ? '' : ' nosign'}" style="background-image:url(${src('head-cabinet')})">
-    <p class="cab-name" style="${at(28.2, 16.2, 43.7, 2.1)}">${c.first ? c.esc(c.first) + '’s Achievement Collection' : 'Your Achievement Collection'}</p>
-    <input class="ecode cab-in" style="${at(16.1, 22.15, 45.6, 3.1)}" type="text" aria-label="Unlock code" autocomplete="off" placeholder="Enter code">
-    <button class="ecodebtn cab-btn" style="${at(64.4, 22.16, 20.3, 3.14)}" type="button" aria-label="Unlock"></button>
-    <p class="ecodemsg cab-msg" style="${at(15, 25.6, 70, 1.6)}" aria-live="polite"></p>
-    ${g ? `<a class="cab-globe" href="#" data-qed="${g.id}" aria-label="${c.esc(g.title)}" style="${at(28, 30, 46, 30.5)}"></a>` : ''}
-    <span class="cab-plq" style="${at(39.9, 54.4, 20.9, 2.3)}"><b>AROUND THE WORLD</b><i>${c.esc(c.name || '')}</i></span>
-    <span class="cab-pct" style="${at(30, 67.6, 40, 6.4)}">${gp == null ? 0 : gp}%</span>
-    <span class="cab-bar" style="${at(20.25, 75.4, 59.9, 1.25)}"><span style="width:${gp == null ? 0 : Math.max(3, gp)}%"></span></span>
+  // Top of the room = Ethan's "Earned by You Globe Achievement Display" picture (12-27 18:06Z, replaces the 17:50Z cabinet),
+  // used whole. Only what changes per member is live on it: the name, the code box, the percentage and the bar.
+  const g = c.E('atw_trophy'), gp = g ? c.pct(g) : null, gp1 = g && c.pct1 ? c.pct1(g) : gp;
+  const at = (l, t, w, hh) => `left:${l}%;top:${t}%;width:${w}%;height:${hh}%`;
+  let h = `<section class="ecubcab" style="background-image:url(${src('head-globe')})">
+    <p class="cab-name" style="${at(26.4, 10.2, 47.4, 1.9)}">${c.first ? c.esc(c.first) + '’s Achievement Collection' : 'Your Achievement Collection'}</p>
+    <input class="ecode cab-in" style="${at(28.5, 16.75, 27.5, 2.65)}" type="text" aria-label="Unlock code" autocomplete="off" placeholder="Enter code">
+    <button class="ecodebtn cab-btn" style="${at(58.7, 16.58, 14, 2.99)}" type="button" aria-label="Unlock"></button>
+    <p class="ecodemsg cab-msg" style="${at(15, 19.75, 70, 1.3)}" aria-live="polite"></p>
+    ${g ? `<a class="cab-globe" href="#" data-qed="${g.id}" aria-label="${c.esc(g.title)}" style="${at(28, 23.9, 45.6, 32)}"></a>` : ''}
+    <span class="cab-pct" style="${at(20, 71.8, 64, 7.8)}">${gp1 == null ? 0 : gp1}%</span>
+    <span class="cab-bar" style="${at(17.3, 82.7, 65.9, 1.68)}"><span style="width:${gp == null ? 0 : Math.max(3, gp)}%"></span></span>
   </section>`;
   for (const [key, title] of ECUB_SECTIONS) {
     const items = (c.groups[key] || []).filter((it) => !ECUB_SKIP.has(it.id)).map((it) => { const pic = ECUB_PIC[it.id] || { img: 'troom/' + it.img };
@@ -52,7 +50,7 @@ export function ecubHTML(W, c) {
     // items don't pair up evenly, a wide item steps down to a narrow cubby and stands next to the odd one.
     if (cap > 1) { const nar = items.filter((x) => x.u === 1), wide = items.find((x) => x.u > 1);
       if (nar.length % 2 === 1 && wide) { wide.u = 1; items.splice(items.indexOf(wide), 1); items.splice(items.indexOf(nar[nar.length - 1]) + 1, 0, wide); } }
-    h += `<section class="ecubsec">${key === 'unlocked' ? '' : `<div class="esign" style="background-image:url(${src('sign-carved')})"><span data-fit>${title.split('|').map(c.esc).join('<br>')}</span></div>`}`;
+    h += `<section class="ecubsec"><div class="esign" style="background-image:url(${src('sign-carved')})"><span data-fit>${title.split('|').map(c.esc).join('<br>')}</span></div>`;
     const rows = []; let row = [], used = 0;
     for (const x of items) { if (used + x.u > cap) { rows.push(row); row = []; used = 0; } row.push(x); used += x.u; }
     if (row.length) rows.push(row);
