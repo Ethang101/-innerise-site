@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228g';
-import * as API from './mk-api.js?v=mk1228g';
-import { LOCK } from './art.js?v=mk1228g';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228g';
-import { DEPT_WALLS } from './store-depts.js?v=mk1228g';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228g';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228g';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228g';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228g';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228h';
+import * as API from './mk-api.js?v=mk1228h';
+import { LOCK } from './art.js?v=mk1228h';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228h';
+import { DEPT_WALLS } from './store-depts.js?v=mk1228h';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228h';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228h';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228h';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228h';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1228g';
+const IMG = 'images/', V = '?v=mk1228h';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -193,21 +193,27 @@ const views = {
         <p class="rc-msg" id="msg" aria-live="polite">${API.isDemo() ? 'Preview: checkout is off and nothing can be charged.' : 'No account needed. Test mode: no real card is charged.'}</p>
         <div class="rc-thanks">** THANK YOU **</div><div class="rc-code" aria-hidden="true"></div>
       </div></div><div class="rc-bot"></div></div>`;
-    const rows = lines.length ? lines.map((l, i) => `<div class="bagrow" style="background-image:url(${B}row.webp${V})">
-        <div class="br-pic${/tee|hoodie|jacket|joggers/.test(l.info.pid) ? ' worn' : ''}"><img src="${IMG}store/bagcut/${l.info.pid}.webp${V}" alt="" onerror="this.remove()"></div>
-        <div class="br-name"><h3>${esc(l.info.title)}</h3>${l.info.sub ? `<div class="sub">${esc(l.info.sub)}</div>` : ''}</div>
-        <div class="br-qty"><button type="button" data-dec="${i}" aria-label="One fewer">−</button><span>${l.qty}</span><button type="button" data-inc="${i}" aria-label="One more">+</button></div>
-        <button class="br-rm" type="button" data-rm="${i}">Remove</button>
-        <b class="br-price">${money(l.info.price * l.qty)}</b></div>`).join('')
-      : `<div class="bagrow empty" style="background-image:url(${B}row-plain.webp${V})"><p>Your bag is empty. <a href="${link('./')}">Keep shopping</a></p></div>`;
-    return `<div class="bagroom"><h1 class="sr-only">Your bag</h1>
-      <div class="bag-hero"><div class="bag-scene" style="background-image:url(${B}scene-painted.webp${V})">
-        <a class="clipnote" href="#receipt"><b>INNERISE</b><span>${count} ${count === 1 ? 'ITEM' : 'ITEMS'}</span><span class="rule"></span><span>TOTAL</span><b>${money(sub + ship)}</b><span class="go">RECEIPT ↓</span></a></div>
+    // Ethan 12-27 18:43Z "Let's go this path": his clean scene on top, then one of his shelf boards per row,
+    // each product resting on it with his kraft tag (live name, size, price, quantity, Remove).
+    const B3 = `${IMG}store/bag3/`, OWN = ['everest_tee', 'summit_hoodie', 'mountain_cap'];
+    const pic = (pid) => OWN.includes(pid) ? `${B3}${pid}.webp${V}` : `${IMG}store/bagcut/${pid}.webp${V}`;
+    const item = (l, i) => `<div class="b3item">
+        <div class="b3pic"><img src="${pic(l.info.pid)}" alt="" onerror="this.remove()"></div>
+        <div class="b3tag" style="background-image:url(${B3}tag.webp${V})"><div class="b3t">
+          <div class="b3h"><h3>${esc(l.info.title)}</h3><b>${money(l.info.price * l.qty)}</b></div>
+          <div class="b3sub">${l.info.sub ? esc(/^(XXS|XS|S|M|L|XL|XXL|[2-5]XL)$/i.test(l.info.sub) ? 'Size: ' + l.info.sub : l.info.sub) : '&nbsp;'}</div>
+          <div class="b3ctl"><span class="b3qty"><button type="button" data-dec="${i}" aria-label="One fewer">−</button><span>${l.qty}</span><button type="button" data-inc="${i}" aria-label="One more">+</button></span><i></i><button class="b3rm" type="button" data-rm="${i}">Remove</button></div>
+        </div></div></div>`;
+    const shelves = (per) => { let h = ''; for (let k = 0; k < lines.length; k += per) h += `<div class="b3shelf"><div class="b3items">${lines.slice(k, k + per).map((l, j) => item(l, k + j)).join('')}</div><img class="b3board" src="${B3}shelf.webp${V}" alt=""></div>`; return h; };
+    return `<div class="bag3"><h1 class="sr-only">Your bag</h1>
+      <div class="b3top"><div class="b3scene"></div>
+        <a class="clipnote b3note" href="#receipt"><b>INNERISE</b><span>${count} ${count === 1 ? 'ITEM' : 'ITEMS'}</span><span class="rule"></span><span>TOTAL</span><b>${money(sub + ship)}</b><span class="go">RECEIPT ↓</span></a>
         ${receipt}
-        <img class="bag-clip" src="${B}clip.webp${V}" alt="">
-      </div>
-      <div class="bag-rows" aria-label="In your bag">${rows}</div>
-      <div class="bag-end"></div></div>`;
+        <span class="b3clip"></span></div>
+      <div class="b3rows" aria-label="In your bag">
+        <p class="b3msg">${lines.length ? 'Your bag is ready.' : 'Your bag is empty.'} <a href="${link('./')}">Keep shopping</a></p>
+        ${lines.length ? `<div class="b3desk">${shelves(3)}</div><div class="b3phone">${shelves(1)}</div>` : ''}
+      </div></div>`;
   },
 
   orders(list) {
