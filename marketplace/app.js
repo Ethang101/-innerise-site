@@ -5,15 +5,15 @@
 //   /marketplace/?v=bag               bag and checkout    /marketplace/?v=orders          My orders
 //   &from=<trophy-room|profile|adventure|results|emoji|year> adds a quiet "Back to the InneRISE app" row.
 // No pop-ups, no prompts to buy. Anyone can buy; no account needed. Prices are set by the server at checkout.
-import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228k';
-import * as API from './mk-api.js?v=mk1228k';
-import { LOCK } from './art.js?v=mk1228k';
-import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228k';
-import { DEPT_WALLS } from './store-depts.js?v=mk1228k';
-import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228k';
-import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228k';
-import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228k';
-import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228k';
+import { ecubHTML, ecubFit, ecubPiece } from './earned-cubby.js?v=mk1228l';
+import * as API from './mk-api.js?v=mk1228l';
+import { LOCK } from './art.js?v=mk1228l';
+import { COLLECTION_WALL, PHONE_WALLS, PHONE_STORE } from './store-theme.js?v=mk1228l';
+import { DEPT_WALLS } from './store-depts.js?v=mk1228l';
+import { EARNED_WALL, EARNED_ROOM } from './earned-wall.js?v=mk1228l';
+import { ROOM_ITEMS, ROOM_SECTIONS, DEMO_ROOM, SEVEN_SUMMITS } from './trophy-room.js?v=mk1228l';
+import { WALL, DEPARTMENTS, deptProducts, typeOf, TYPE_NAMES } from './store-wall.js?v=mk1228l';
+import { PRODUCTS, EDITIONS, SERIES, MAKE, COLLECTIONS, STATES66, stopState, money, fmtDate } from './catalog.js?v=mk1228l';
 
 const q = new URLSearchParams(location.search);
 const el = document.getElementById('view');
@@ -53,7 +53,7 @@ const firstName = () => (S.me?.name || '').trim();
 const earnedFor = (e) => API.earnedBy(e.requires, S.trophies);
 // Product pictures are plain files in marketplace/images/ named by slot (see images/IMAGE_LIST.md). Drop a file in
 // with the right name and it replaces the drawing; take it out and the drawing comes back. No code change either way.
-const IMG = 'images/', V = '?v=mk1228k';
+const IMG = 'images/', V = '?v=mk1228l';
 // Each drawing gets its own gradient ids, so a hidden copy (desktop vs phone sections) can't blank out a visible one.
 let uid = 0;
 const uniq = (svg) => { if (!svg || !svg.includes('id="')) return svg; const n = ++uid; return svg.replace(/id="([^"]+)"/g, `id="$1_${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1_${n})`); };
@@ -604,6 +604,12 @@ function wire(view) {
       const lines = API.bag.get(), i = Number(b.dataset.inc ?? b.dataset.dec ?? b.dataset.rm);
       if (b.dataset.rm != null) lines[i].qty = 0; else lines[i].qty = Math.min(20, lines[i].qty + (b.dataset.inc != null ? 1 : -1));
       API.bag.set(lines.filter((l) => l.qty > 0)); render('bag'); }));
+    // computer: keep the receipt on the clipboard; a long order scrolls its item lines (Ethan 12-27 18:59Z scene)
+    window.__bagFit = () => { const rc = el.querySelector('.bag3 .receipt'), sc = el.querySelector('.b3scene'), it = rc && rc.querySelector('.rc-items');
+      if (!it) return; it.style.maxHeight = ''; if (matchMedia('(max-width:820px)').matches) return;
+      const over = rc.getBoundingClientRect().bottom - (sc.getBoundingClientRect().top + sc.offsetWidth * 862 / 1452);
+      if (over > 0) it.style.maxHeight = Math.max(36, it.offsetHeight - over) + 'px'; };
+    window.__bagFit(); if (!window.__bagFitOn) { window.__bagFitOn = true; addEventListener('resize', () => window.__bagFit && window.__bagFit()); }
     document.getElementById('checkout')?.addEventListener('click', async (ev) => {
       const msg = document.getElementById('msg');
       if (API.isDemo()) { msg.textContent = 'Preview: checkout is off and nothing can be charged.'; return; }
