@@ -38,6 +38,10 @@ export function ecubHTML(W, c) {
     const items = (c.groups[key] || []).filter((it) => !ECUB_SKIP.has(it.id)).map((it) => { const pic = ECUB_PIC[it.id] || { img: 'troom/' + it.img };
       if (!I[pic.img]) return null; return { ...pic, k: it.id, it, lock: key === 'next' ? c.lock(it) : null, u: A(pic.img) >= WIDE ? Math.min(2, cap) : 1 }; }).filter(Boolean);
     if (!items.length) continue;
+    // A narrow item must never sit alone in a big cubby (Ethan 12-27 17:45Z, "that glass is ginormous"): when the narrow
+    // items don't pair up evenly, a wide item steps down to a narrow cubby and stands next to the odd one.
+    if (cap > 1) { const nar = items.filter((x) => x.u === 1), wide = items.find((x) => x.u > 1);
+      if (nar.length % 2 === 1 && wide) { wide.u = 1; items.splice(items.indexOf(wide), 1); items.splice(items.indexOf(nar[nar.length - 1]) + 1, 0, wide); } }
     h += `<section class="ecubsec"><div class="esign" style="background-image:url(${src('sign-carved')})"><span data-fit>${title.split('|').map(c.esc).join('<br>')}</span></div>`;
     const rows = []; let row = [], used = 0;
     for (const x of items) { if (used + x.u > cap) { rows.push(row); row = []; used = 0; } row.push(x); used += x.u; }
