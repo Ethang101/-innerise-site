@@ -22,10 +22,10 @@ export const PACKS = {
   pacific_crest_trail: { id: 'pacific-crest-trail', version: 3 },
   continental_divide_trail: { id: 'continental-divide-trail', version: 3 },
   climb_fuji: { id: 'mount-fuji', version: 6 },
-  climb_mount_rainier: { id: 'mount-rainier', version: 7 },
-  climb_mount_whitney: { id: 'mount-whitney', version: 3 },
-  climb_pikes_peak: { id: 'pikes-peak', version: 3 },
-  climb_mount_washington: { id: 'mount-washington', version: 3 },
+  climb_mount_rainier: { id: 'mount-rainier', version: 12 },
+  climb_mount_whitney: { id: 'mount-whitney', version: 11 },
+  climb_pikes_peak: { id: 'pikes-peak', version: 9 },
+  climb_mount_washington: { id: 'mount-washington', version: 9 },
   climb_mont_blanc: { id: 'mont-blanc', version: 9 },
   climb_matterhorn: { id: 'matterhorn', version: 12 },
   climb_k2: { id: 'k2', version: 3 },
@@ -40,6 +40,17 @@ export const PACKS = {
   route_66: { id: 'route-66', version: 11 },
   climb_table_mountain: { id: 'table-mountain', version: 10 },
   north_country_trail: { id: 'north-country-trail', version: 2 },
+  // Dec 28 (Ethan 12:50 AM "yes to the mountains"): climbing routes on their mountain's map, dot from the climb's start height
+  climb_mount_whitney_mount_whitney_trail: { id: 'mount-whitney', version: 11 },
+  climb_denali_west_buttress: { id: 'denali', version: 3 },
+  climb_mount_rainier_disappointment_cleaver_route: { id: 'mount-rainier', version: 12 },
+  climb_fuji_yoshida_trail: { id: 'mount-fuji', version: 6 },
+  climb_matterhorn_hornli_ridge: { id: 'matterhorn', version: 12 },
+  climb_mont_blanc_gouter_route_from_nid_d_aigle: { id: 'mont-blanc', version: 9 },
+  climb_kilimanjaro_marangu_route: { id: 'kilimanjaro', version: 5 },
+  // Dec 28 (Ethan 6:25 AM "you can send them all.. they look good"): two new climbing maps
+  climb_mount_elbert_north_mount_elbert_trail_1484: { id: 'mount-elbert', version: 1 },
+  climb_katahdin_hunt_trail: { id: 'mount-katahdin', version: 1 },
 };
 
 const json = (f) => fetch(new URL(f, import.meta.url)).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });

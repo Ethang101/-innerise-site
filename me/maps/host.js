@@ -4,7 +4,7 @@
 // page one MessagePort ("innerise-bridge-v1") and sends the same `show` message the app sends, from the same server numbers.
 // No names other than first names, no ids, no health records cross into the page.
 import { artUrl, adventureArt } from '../art.js';
-import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js?v=r66v11';
+import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js?v=clm1228';
 
 const MI = 1609.344;
 let box = null, frame = null, port = null, current = null, lastFocus = null;
@@ -68,6 +68,7 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
     let raw = p.id === 'group' || p.id === 'me' && !m.length ? Number(run.total) || 0 : Number((p.me ? m.find((x) => x.me) : m[Number(p.id.slice(1))])?.total) || 0;
     // a climb shows the height the dot stands at: never below the route's start (Base Camp) or above its top (12-21: the header said 10,236 ft while the dot sat at Base Camp)
     const ev = climbing ? pr?.route?.properties?.elevM : null;
+    if (climbing) raw += Number(pr?.climbStart) || 0;   // a climbing route: the height the dot stands at = its start + climbed
     if (ev?.length) raw = Math.min(Math.max(raw, Number(ev[0]) || 0), Number(ev.at(-1)) || raw);
     return { ...p, raw, label: p.me ? (p.id === 'group' ? 'Together' : 'You') : (p.name || 'Friend'), color: p.me ? MY_COLOR : otherColor(p) };
   });
@@ -216,15 +217,19 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
 }
 
 // A climb (Everest): metres climbed become the route mile at that height, from the pack's own route profile.
-async function climbProfile(pack) {
+// A climbing route (template kind "climbing", Dec 28, same as iPhone and Android): its numbers are metres climbed from the
+// climb's own start, so the start's height (the route's top less the climb's target) is added first. Map placement only.
+async function climbProfile(pack, template) {
   try {
     const man = await (await fetch(`${packRoot(pack.id)}${pack.id}/${pack.version}/manifest.json`)).json();
     const route = await (await fetch(`${packRoot(pack.id)}${pack.id}/${pack.version}/${man.route}`)).json();
     const m = route?.properties?.miles, e = route?.properties?.elevM;
     const chunks = man.detailChunks || [];
     if (!Array.isArray(m) || !Array.isArray(e) || m.length < 2 || m.length !== e.length) return { man, route, chunks, climb: null };
-    const climb = (h) => {
-      h = Number(h) || 0;
+    const target = Number(template?.target);
+    const climbStart = template?.kind === 'climbing' && target > 0 ? Math.max(0, Number(e[e.length - 1]) - target) : 0;
+    const climb = (v) => {
+      const h = (Number(v) || 0) + climbStart;
       if (!(h > e[0])) return m[0];
       if (h >= e[e.length - 1]) return m[m.length - 1];
       const i = e.findIndex((x) => x >= h);
@@ -232,7 +237,7 @@ async function climbProfile(pack) {
       const f = rise > 0 ? (h - e[i - 1]) / rise : 1;
       return m[i - 1] + f * (m[i] - m[i - 1]);
     };
-    return { man, route, chunks, climb };
+    return { man, route, chunks, climb, climbStart };
   } catch { return { man: null, route: null, chunks: [], climb: null }; }
 }
 
@@ -341,11 +346,11 @@ export async function open(run, ctx = {}) {
   frame.className = 'mapview-frame';
   frame.title = `${title} map`;
   frame.setAttribute('referrerpolicy', 'no-referrer');
-  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=r66v11', import.meta.url).href;
+  frame.src = new URL(atw ? 'explore.html' : 'trailmap.html?v=clm1228', import.meta.url).href;
   stage.append(frame);
 
   const pack = atw ? null : PACKS[templateId(run)];
-  const prep = pack ? climbProfile(pack) : Promise.resolve(null);
+  const prep = pack ? climbProfile(pack, run.template) : Promise.resolve(null);
   const showP = atw ? atwShow(run, ctx, routeId).catch(() => null) : Promise.resolve(null);
   const loaded = new Promise((res) => frame.addEventListener('load', res, { once: true }));
   const myFrame = frame;
