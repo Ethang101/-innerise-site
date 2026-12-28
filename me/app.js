@@ -334,7 +334,7 @@ function view() {
 
 function shell(here, content) {
   const child = S.role === 'child';
-  const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['challenges', 'trophy', 'Challenges & Adventures', 'challenge-steps'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'], ['connections', 'people', 'Connections', 'grid-connections'],
+  const nav = child ? [['home', 'user', 'Home', 'activity-today']] : [['home', 'user', 'Home', 'activity-today'], ['challenges', 'trophy', 'Challenges & Adventures', 'challenge-steps'], ['stats', 'chart', 'My Stats', 'stat-body-measurements'], ['connections', 'people', 'Connections', 'grid-connections'], ['market', 'bag', 'Marketplace', 'partners-store'],
     ['join', 'ticket', 'Join an Organization', 'org-location'], ['account', 'gear', 'Settings', 'settings-gear']];
   // Sales Partner Program: InneRISE staff only for now, its own page (Ethan 12-22 11:24 AM + 11:37 AM).
   if (!child && S.staff === true) nav.push(['partners', 'people', 'Sales Partners', 'grid-partners']);
@@ -355,7 +355,7 @@ function shell(here, content) {
         ${demoTag()}
       </div>
       ${switcher ? `<div class="side-org">${switcher}</div>` : ''}
-      <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label, pic]) => `<a class="nav-link${id === here ? ' active' : ''}${id === 'partners' ? ' nav-apart' : ''}${['challenges', 'partners'].includes(id) ? ` has-sub${id === 'challenges' && here === 'challenges' ? ' is-open' : ''}` : ''}" href="${esc(id === 'partners' ? '../sales-partners/#/admin/invitations' : sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${art(pic, 'nav-art') || ring(ic, 'sm')}<span>${esc(label)}</span>${['challenges', 'partners'].includes(id) ? '<span class="nav-chev" aria-hidden="true"></span>' : ''}</a>${id === 'challenges' && here === 'challenges' ? hubSubNav() : ''}`).join('')}</nav>
+      <nav class="nav" aria-label="Personal dashboard">${nav.map(([id, ic, label, pic]) => `<a class="nav-link${id === here ? ' active' : ''}${id === 'partners' ? ' nav-apart' : ''}${['challenges', 'partners'].includes(id) ? ` has-sub${id === 'challenges' && here === 'challenges' ? ' is-open' : ''}` : ''}" href="${esc(id === 'partners' ? '../sales-partners/#/admin/invitations' : id === 'market' ? '../marketplace/' : sectionUrl(id))}"${id === here ? ' aria-current="page"' : ''}>${art(pic, 'nav-art') || ring(ic, 'sm')}<span>${esc(label)}</span>${['challenges', 'partners'].includes(id) ? '<span class="nav-chev" aria-hidden="true"></span>' : ''}</a>${id === 'challenges' && here === 'challenges' ? hubSubNav() : ''}`).join('')}</nav>
       ${child ? `<div class="side-foot">${menu}</div>` : ''}
     </aside>
     <div class="scrim" data-act="nav-close"></div>
