@@ -348,7 +348,12 @@ async function enlargedGround(kind, old, z, x, y) {
   // the overview is drawn at half size (tileSize 128), so only its zooms past its own finest are made larger; close-up tiles
   // always are (tileSize 256, the last two zooms before the map's closest)
   const top = groundTop(kind), own = Math.min(z, top), k = z - own; if (k > ENLARGE) return null;
-  const im = await enlargedPixels(kind, old, z, x, y, own); return im && createImageBitmap(im);
+  let im = await enlargedPixels(kind, old, z, x, y, own);
+  // "fallback" (Route 66 v11, Dec 27): each closer zoom covers a narrower strip (0.25 mi at 16, 0.5 at 15, 2 at 13-14,
+  // 50 at 8-12). Past a zoom's own strip its tile comes from the nearest farther zoom that has one, enlarged, so the photo
+  // ground runs on to the 50-mile edge instead of stopping where the sharpest tiles end. Every other pack: as before.
+  if (!im && kind === 'detail' && fixOn('fallback')) for (let o = own - 1; o >= Math.max(0, own - 4) && !im; o--) im = await enlargedPixels(kind, old, z, x, y, o);
+  return im && createImageBitmap(im);
 }
 // The enlarged tile's pixels (an ImageData), made from the pack's tile at zoom `own` and its eight neighbours
 async function enlargedPixels(kind, old, z, x, y, own) {
@@ -715,7 +720,7 @@ function addLayers() {
 // ---------------------------------------------------------------- the two-lane road (Route 66 only, Ethan Dec 24: "the roads nice")
 // A pack whose manifest says style.road = "two-lane" (Route 66, pack 3) draws its route as an old two-lane highway instead of
 // a trail line: pale gravel shoulders, dark worn asphalt (#2A2C2F), a yellow dashed centre line from zoom 9 and faint white
-// edge lines from about zoom 12, all widening as you zoom in. The part already driven is lighter asphalt with no glow; the dot
+// edge lines from about zoom 12, all widening as you zoom in. The part already driven is my green (#19F52D) with no glow; the dot
 // sits on the road. Every other pack (the Appalachian Trail, Everest, every trail and mountain) keeps its line exactly.
 const ROAD_LAYERS = ['road-edge-l', 'road-edge-r', 'road-centre'];
 const isRoad = () => !P.dem && P.man.style?.road === 'two-lane';
@@ -727,7 +732,7 @@ function addRoad() {
   map.addLayer({ id: 'todo-case', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': 'rgba(208,200,180,0.82)', 'line-width': zr(4, 4.2, 8, 6.2, 11, 9.5, 13, 14, 15, 32), 'line-blur': zr(4, 0.4, 13, 1.8) } });
   map.addLayer({ id: 'todo', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#2A2C2F', 'line-width': asphalt } });
   map.addSource('done', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, tolerance: 0.4, lineMetrics: false });
-  map.addLayer({ id: 'done', type: 'line', source: 'done', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ['interpolate', ['linear'], ['zoom'], 5, '#D4D8DC', 9, '#9EA4AB', 13, '#6C7178'], 'line-width': asphalt } });
+  map.addLayer({ id: 'done', type: 'line', source: 'done', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#19F52D', 'line-width': asphalt } });   // the part driven is my green at every zoom (Ethan, Dec 27: "you need to see the green line of where you are on the map or have been")
   for (const [id, s] of [['road-edge-l', -1], ['road-edge-r', 1]]) {
     map.addLayer({ id, type: 'line', source: 'route', minzoom: 11.5, layout: { 'line-join': 'round' }, paint: { 'line-color': 'rgba(240,240,236,0.5)', 'line-width': zr(11.5, 0.5, 15, 1.4),
       'line-offset': zr(11.5, s * 2.2, 13, s * 3.6, 15, s * 9.4), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 12.2, 1] } });
