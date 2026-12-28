@@ -35,7 +35,7 @@ window.GLOBE_3D = true; window.GLOBE_WAIT = true;
 for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 </script>
-<script src="globe.js?v=tch1228"></script>
+<script src="globe.js?v=pin1228"></script>
 <script>
 const say = t => { const e = document.getElementById('say'); e.hidden = !t; e.textContent = t || ''; };
 document.getElementById('back').href = GLOBE_BACK;

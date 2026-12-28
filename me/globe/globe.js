@@ -623,6 +623,11 @@ const sky = s.primitives.add(new C.PointPrimitiveCollection({ blendOption: C.Ble
 const LEAN = 60; ctl.enableTilt = true; ctl.tiltEventTypes = [C.CameraEventType.RIGHT_DRAG, C.CameraEventType.MIDDLE_DRAG, C.CameraEventType.PINCH, { eventType: C.CameraEventType.LEFT_DRAG, modifier: C.KeyboardEventModifier.CTRL }]; ctl.zoomEventTypes = [C.CameraEventType.WHEEL, C.CameraEventType.PINCH];
 s.canvas.addEventListener('contextmenu', e => e.preventDefault());
 ctl.enableLook = false; ctl.inertiaSpin = 0; ctl._maximumRotateRate = .9; ctl.inertiaZoom = .85; ctl.minimumCollisionTerrainHeight = 0;
+// Ethan 12-28: a pinch zooms as far as the fingers spread, as on a map (fingers 3 times wider apart = about 3 times closer); Cesium's own pinch went only about a quarter of
+// that. Only while two fingers are down: the mouse wheel keeps Cesium's own speed, and the closest-zoom limits stay exactly as they are (Cesium never zooms past them).
+{ const WHEEL = ctl.zoomFactor, tips = new Map(), set = () => { if (tips.size !== 2) { ctl.zoomFactor = WHEEL; return; } const [a, b] = [...tips.values()]; ctl.zoomFactor = Math.max(WHEEL, s.canvas.clientHeight / (.25 * Math.max(40, Math.hypot(a[0] - b[0], a[1] - b[1])))); };
+  for (const n of ['pointerdown', 'pointermove']) s.canvas.addEventListener(n, e => { if (e.pointerType === 'touch') { tips.set(e.pointerId, [e.clientX, e.clientY]); set(); } }, { capture: true, passive: true });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (tips.delete(e.pointerId)) set(); }, { capture: true, passive: true }); }
 const far = () => { const c = s.canvas, f = cam.frustum.fovy || 1, [rw, rh] = place.room, size = app ? Math.min(rw * .9, rh * .97) : rw < 600 && rw < rh ? rw * 1.12 : Math.min(rh * .97, rw); return 6378137 / Math.sin(Math.atan(Math.tan(f / 2) * size / c.clientHeight)) - 6378137; };
 // what the middle of the screen looks at, and from how far: with the view leaned over, that place (not the one under the camera) decides what is shown and how close you can come
 const eye3 = new C.Cartesian3(), eye2 = new C.Cartesian2(), seen = new C.Cartesian3();
