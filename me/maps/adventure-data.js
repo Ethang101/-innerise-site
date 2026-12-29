@@ -35,14 +35,14 @@ export const PACKS = {
   rock_half_dome: { id: 'half-dome', version: 13 },
   rock_el_capitan: { id: 'el-capitan', version: 7 },
   rock_devils_tower: { id: 'devils-tower', version: 2 },
-  climb_denali: { id: 'denali', version: 3 },
+  climb_denali: { id: 'denali', version: 10 },
   // Uploaded and checked 12-27 (same files as iPhone 78 / Android 420).
   route_66: { id: 'route-66', version: 11 },
   climb_table_mountain: { id: 'table-mountain', version: 10 },
   north_country_trail: { id: 'north-country-trail', version: 2 },
   // Dec 28 (Ethan 12:50 AM "yes to the mountains"): climbing routes on their mountain's map, dot from the climb's start height
   climb_mount_whitney_mount_whitney_trail: { id: 'mount-whitney', version: 11 },
-  climb_denali_west_buttress: { id: 'denali', version: 3 },
+  climb_denali_west_buttress: { id: 'denali', version: 10 },
   climb_mount_rainier_disappointment_cleaver_route: { id: 'mount-rainier', version: 12 },
   climb_fuji_yoshida_trail: { id: 'mount-fuji', version: 6 },
   climb_matterhorn_hornli_ridge: { id: 'matterhorn', version: 12 },
