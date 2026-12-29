@@ -50,7 +50,11 @@ export const PACKS = {
   climb_kilimanjaro_marangu_route: { id: 'kilimanjaro', version: 5 },
   // Dec 28 (Ethan 6:25 AM "you can send them all.. they look good"): two new climbing maps
   climb_mount_elbert_north_mount_elbert_trail_1484: { id: 'mount-elbert', version: 1 },
-  climb_katahdin_hunt_trail: { id: 'mount-katahdin', version: 1 },
+  climb_katahdin_hunt_trail: { id: 'mount-katahdin', version: 5 },
+  // Dec 29 (Ethan, 8:20 AM: "upload Katahdin, Mitchell, Monadnock and Kennesaw for the next update."): three new climbing maps
+  climb_mount_mitchell_mount_mitchell_trail_190: { id: 'mount-mitchell', version: 4 },
+  climb_mount_monadnock_white_dot_trail: { id: 'mount-monadnock', version: 2 },
+  climb_kennesaw_mountain_trail_to_the_top_of_big_kennesaw_mou: { id: 'kennesaw-mountain', version: 4 },
 };
 
 const json = (f) => fetch(new URL(f, import.meta.url)).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
