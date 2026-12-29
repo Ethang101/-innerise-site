@@ -4,7 +4,7 @@
 // page one MessagePort ("innerise-bridge-v1") and sends the same `show` message the app sends, from the same server numbers.
 // No names other than first names, no ids, no health records cross into the page.
 import { artUrl, adventureArt } from '../art.js';
-import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js?v=sc1229';
+import { packRoot, PACKS, atwShow, ATW_ROUTES, latitudeAt, chunkOrder } from './adventure-data.js?v=cp1229';
 
 const MI = 1609.344;
 let box = null, frame = null, port = null, current = null, lastFocus = null;
@@ -68,8 +68,11 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
     let raw = p.id === 'group' || p.id === 'me' && !m.length ? Number(run.total) || 0 : Number((p.me ? m.find((x) => x.me) : m[Number(p.id.slice(1))])?.total) || 0;
     // a climb shows the height the dot stands at: never below the route's start (Base Camp) or above its top (12-21: the header said 10,236 ft while the dot sat at Base Camp)
     const ev = climbing ? pr?.route?.properties?.elevM : null;
-    if (climbing) raw += Number(pr?.climbStart) || 0;   // a climbing route: the height the dot stands at = its start + climbed
-    if (ev?.length) raw = Math.min(Math.max(raw, Number(ev[0]) || 0), Number(ev.at(-1)) || raw);
+    if (climbing && pr?.scaled) raw = Math.min(Math.max(raw, 0), pr.scaled);   // a mountain: the real feet climbed of the goal (12-29)
+    else {
+      if (climbing) raw += Number(pr?.climbStart) || 0;   // a climbing route: the height the dot stands at = its start + climbed
+      if (ev?.length) raw = Math.min(Math.max(raw, Number(ev[0]) || 0), Number(ev.at(-1)) || raw);
+    }
     return { ...p, raw, label: p.me ? (p.id === 'group' ? 'Together' : 'You') : (p.name || 'Friend'), color: p.me ? MY_COLOR : otherColor(p) };
   });
   const me = ppl.find((p) => p.me) || ppl[0];
@@ -91,7 +94,7 @@ function tracker(stage, run, ctx, pack, pr, prof, goTo) {
   const el = document.createElement('section');
   el.className = 'trail-tracker'; el.setAttribute('aria-label', 'Trail Tracker');
   const st = climbing ? null : (run.template?.stops || []).filter((x) => x && x.name && Number(x.at) > me.raw).sort((a, b) => a.at - b.at)[0];
-  const ofTxt = end ? `of ${climbing ? amount(Number(pr?.route?.properties?.elevM?.at(-1)) || 0) : `${fmt(km ? end * 1.609344 : end, 0)} ${km ? 'km' : 'mi'}`}` : '';
+  const ofTxt = end ? `of ${climbing ? amount(pr?.scaled || Number(pr?.route?.properties?.elevM?.at(-1)) || 0) : `${fmt(km ? end * 1.609344 : end, 0)} ${km ? 'km' : 'mi'}`}` : '';
   el.innerHTML = `<div class="tt-head"><strong class="tt-mine">${amount(me.raw)}</strong><em class="tt-of">${ofTxt}</em>
     ${st ? `<em class="tt-next">Next: ${esc(st.name)}, ${amount(Number(st.at) - me.raw)}</em>` : ''}
     <div class="tt-views" role="group" aria-label="Trail Tracker view">${TT_VIEWS.map(([v, t]) =>
@@ -228,8 +231,12 @@ async function climbProfile(pack, template) {
     if (!Array.isArray(m) || !Array.isArray(e) || m.length < 2 || m.length !== e.length) return { man, route, chunks, climb: null };
     const target = Number(template?.target);
     const climbStart = template?.kind === 'climbing' && target > 0 ? Math.max(0, Number(e[e.length - 1]) - target) : 0;
+    // a mountain (Everest etc., Ethan 12-29 11:04 AM "We definitely should show progress"): the goal is spread from the route's
+    // start (Base Camp) to its top, so the dot moves up with every flight climbed, not only once climbed > Base Camp's height
+    const scaled = template?.kind !== 'climbing' && target > 0 ? target : 0;
     const climb = (v) => {
-      const h = (Number(v) || 0) + climbStart;
+      const h = scaled ? Number(e[0]) + Math.min(Math.max(Number(v) || 0, 0), scaled) / scaled * (Number(e[e.length - 1]) - Number(e[0]))
+        : (Number(v) || 0) + climbStart;
       if (!(h > e[0])) return m[0];
       if (h >= e[e.length - 1]) return m[m.length - 1];
       const i = e.findIndex((x) => x >= h);
@@ -237,7 +244,7 @@ async function climbProfile(pack, template) {
       const f = rise > 0 ? (h - e[i - 1]) / rise : 1;
       return m[i - 1] + f * (m[i] - m[i - 1]);
     };
-    return { man, route, chunks, climb, climbStart };
+    return { man, route, chunks, climb, climbStart, scaled };
   } catch { return { man: null, route: null, chunks: [], climb: null }; }
 }
 
