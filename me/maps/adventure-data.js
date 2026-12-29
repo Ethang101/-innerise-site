@@ -43,6 +43,9 @@ export const PACKS = {
   // Dec 28 (Ethan 12:50 AM "yes to the mountains"): climbing routes on their mountain's map, dot from the climb's start height
   climb_mount_whitney_mount_whitney_trail: { id: 'mount-whitney', version: 11 },
   climb_denali_west_buttress: { id: 'denali', version: 10 },
+  // Dec 29 (Ethan, 10:23 AM: "the rest are good"): two new climbing maps
+  climb_stone_mountain_walk_up_trail: { id: 'stone-mountain', version: 2 },
+  climb_camelback_mountain_echo_canyon_trail: { id: 'camelback-mountain', version: 4 },
   climb_mount_rainier_disappointment_cleaver_route: { id: 'mount-rainier', version: 12 },
   climb_fuji_yoshida_trail: { id: 'mount-fuji', version: 6 },
   climb_matterhorn_hornli_ridge: { id: 'matterhorn', version: 12 },
