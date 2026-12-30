@@ -467,8 +467,8 @@ function challengeCard(c) {
   const chatOpen = !invited && section() === 'challenges' && S.chat[c.id] && S.chat[c.id].open;
   // on the dashboard a Challenge card opens the full Challenge (Ethan 12-23 12:36 PM)
   const tap = !invited && section() !== 'challenges';
-  return `<article class="mc-card${invited ? ' invited' : ''}${chatOpen ? ' chat-open' : ''}${tap ? ' mc-tap' : ''}${isXmas() && !invited ? ' xmas' : ''}" id="ch-${esc(c.id)}"${tap ? ` data-open="${esc(challengeUrl(c.id))}" role="link" tabindex="0" aria-label="Open ${esc(c.title)}"` : ''}>
-    ${isXmas() && !invited ? holidayBanner() + xmasLights() : ''}<div class="mc-head">${art(challengeArt(c), 'mc-art')}
+  return `<article class="mc-card${invited ? ' invited' : ''}${chatOpen ? ' chat-open' : ''}${tap ? ' mc-tap' : ''}${isXmas() && !invited ? ' xmas' : ''}${nyLook() && !invited ? ' ny' : ''}" id="ch-${esc(c.id)}"${tap ? ` data-open="${esc(challengeUrl(c.id))}" role="link" tabindex="0" aria-label="Open ${esc(c.title)}"` : ''}>
+    ${isXmas() && !invited ? holidayBanner() + xmasLights() : ''}${!invited ? nyChallenge() : ''}<div class="mc-head">${art(challengeArt(c), 'mc-art')}
       <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
         <div class="mc-sub">${esc(how)}</div></div>
       ${invited ? '<span class="tag tag-gold">Invitation</span>' : `<span class="mc-left">${icon('clock')}<span>${esc(leftWords(c))}</span></span>`}</div>
@@ -940,7 +940,7 @@ function homePage() {
     : `<p class="side-empty"><a class="side-link" href="${esc(sectionUrl('connections'))}">Find people</a></p>`}
   </div></section>`;
 
-  return `${hero}${stepChecksNote()}${awayStrip(running, invites, moving, me)}<div class="home-grid"><div class="home-col-main">${globeCard}${chSection}</div><div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
+  return `${hero}${nyHome()}${stepChecksNote()}${awayStrip(running, invites, moving, me)}<div class="home-grid"><div class="home-col-main">${globeCard}${chSection}</div><div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
 }
 
 const loadingCard = () => '<section class="glass card me-loading" role="status"><p class="muted">Loading…</p></section>';
@@ -1987,6 +1987,71 @@ function holidayBanner() {
 function xmasPic(n, alt) {
   return `<picture><source srcset="../assets/holiday/${n}.png" media="(prefers-reduced-motion: reduce)"><img src="../assets/holiday/${n}.webp?v=x1225" alt="${alt}" decoding="async"></picture>`;
 }
+
+// New Year on Home and every Challenge, matching iPhone 80 (NewYearBanner.swift), by the person's own local day (Ethan 12-29).
+// Dec 31: sparklers | NEW YEAR'S EVE / flip clock to local midnight / until 2027 | fireworks on Home; his Eve banner + disco
+// ball, streamers and confetti on each Challenge. Jan 1: his sunrise + "Happy New Year!" on Home; his Day banner on Challenges.
+// Plain white words, no gold, no glow. Nothing at all on other days.
+function nyLook(d = new Date()) {
+  const m = d.getMonth() + 1, day = d.getDate();
+  if (m === 12 && day === 31) return { eve: true, year: d.getFullYear() + 1 };
+  if (m === 1 && day === 1) return { eve: false, year: d.getFullYear() };
+  return null;
+}
+const nyKey = (l) => (l ? `${l.eve ? 'eve' : 'day'}${l.year}` : '');
+function nyLeft(d = new Date()) {
+  const mid = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  return Math.min(86399, Math.max(0, Math.floor((mid - d) / 1000)));
+}
+const nyDigits = (s) => { const p = (n) => String(n).padStart(2, '0'); return p(Math.floor(s / 3600)) + p(Math.floor((s % 3600) / 60)) + p(s % 60); };
+function nySpoken(s) {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  if (!h && !m) return 'Less than a minute until midnight';
+  return [h ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '', m ? `${m} ${m === 1 ? 'minute' : 'minutes'}` : ''].filter(Boolean).join(' ') + ' until midnight';
+}
+function nyClock(s) {
+  const d = nyDigits(s), card = (i) => `<span class="ny-card" data-i="${i}">${d[i]}</span>`;
+  return `<span class="ny-pair">${card(0)}${card(1)}</span><span class="ny-colon">:</span><span class="ny-pair">${card(2)}${card(3)}</span><span class="ny-colon">:</span><span class="ny-pair">${card(4)}${card(5)}</span>`;
+}
+const nyImg = (n, cls) => `<img class="${cls}" src="../assets/holiday/ny-${n}.webp?v=ny1230" alt="">`;
+function nyHome() {
+  const l = nyLook();
+  if (!l) return '';
+  if (l.eve) {
+    const left = nyLeft();
+    return `<section class="ny-home ny-eve" role="timer" aria-label="New Year's Eve. Countdown until ${l.year}">
+      <div class="ny-art" aria-hidden="true">${nyImg('sparklers', 'ny-spark')}${nyImg('fireworks', 'ny-fire')}</div>
+      <div class="ny-mid"><div class="ny-words">NEW YEAR&#39;S EVE</div>
+        <div class="ny-clock" data-ny-clock aria-hidden="true">${nyClock(left)}</div>
+        <div class="ny-until">until ${l.year}</div><span class="sr-only" data-ny-spoken>${esc(nySpoken(left))}</span></div></section>`;
+  }
+  return `<section class="ny-home ny-day" role="note" aria-label="Happy New Year! A new year. A fresh start.">
+    ${nyImg('sunrise-dawn', 'ny-sun')}<div class="ny-hny"><div class="ny-h">Happy New Year!</div><div class="ny-sub">A new year. A fresh start.</div></div></section>`;
+}
+function nyChallenge() {
+  const l = nyLook();
+  if (!l) return '';
+  return `<div class="ny-banner" role="note" aria-label="${l.eve ? `New Year's Eve. Countdown until ${l.year}` : `Happy New Year! ${l.year}`}">${nyImg(l.eve ? 'banner-eve' : 'banner-day', 'ny-banner-img')}</div>
+    <div class="ny-decor" aria-hidden="true">${nyImg('confetti', 'ny-confetti')}${nyImg('streamers', 'ny-streamers')}<span class="ny-ball">${nyImg('disco-ball', 'ny-ball-img')}<span class="ny-glint">✦</span></span></div>`;
+}
+// Every second: the flip cards that changed fold over; at local midnight (or on coming back after it) the page redraws.
+let nyShown = nyKey(nyLook());
+function nyTick() {
+  const key = nyKey(nyLook());
+  if (key !== nyShown) { nyShown = key; render(); return; }
+  const els = document.querySelectorAll('[data-ny-clock]');
+  if (!els.length) return;
+  const left = nyLeft(), d = nyDigits(left), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  els.forEach((el) => el.querySelectorAll('.ny-card').forEach((c) => {
+    const v = d[Number(c.dataset.i)];
+    if (c.textContent === v) return;
+    c.textContent = v;
+    if (!still) { c.classList.remove('flip'); void c.offsetWidth; c.classList.add('flip'); }
+  }));
+  document.querySelectorAll('[data-ny-spoken]').forEach((e) => { const t = nySpoken(left); if (e.textContent !== t) e.textContent = t; });
+}
+setInterval(nyTick, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) nyTick(); });
 
 function hubPage() {
   const chId = param('ch');
