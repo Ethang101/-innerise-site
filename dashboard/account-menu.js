@@ -107,6 +107,7 @@ export function dashSwitcher(opts) {
     <div class="acct-pop" role="menu">
       <div class="acct-group-label">Dashboards</div>
       ${item(L.me, 'Personal dashboard', 'user', meHere, 'Your Challenges and connections', meFace(opts))}
+      ${item(`${opts.root || '../'}marketplace/`, 'Marketplace', 'bag', false, 'InneRISE gear and keepsakes', `<span class="acct-ic acct-art"><img src="${opts.root || '../'}assets/app-art/partners-store.webp" alt="" decoding="async"></span>`)}
       ${orgs.map((o) => item(L.org(o.org_id), o.name, 'building', opts.here === o.org_id, KIND[o.kind] || '', orgFace(o, opts.root))).join('')}
       ${opts.staff ? `<div class="acct-rule"></div>${item(L.staff, 'InneRISE administration', 'shield', opts.here === 'staff', 'InneRISE staff only', staffFace(opts))}` : ''}
       <div class="acct-rule"></div>

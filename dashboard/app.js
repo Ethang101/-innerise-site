@@ -9,7 +9,7 @@
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
 import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=st1226';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=st1226';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=mk1230';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=st1226';
@@ -1076,6 +1076,7 @@ function shell(route, content) {
       <div class="side-org">${sideSwitch(S.orgId)}${amAdmin() ? '' : `<div class="side-role">${icon('shield')}<span>${esc(roleSummary(org, w))}</span></div>`}</div>
       ${navGroups(w, org, route).map((g) => `<nav class="nav ${g.cls}" aria-label="${esc(g.name)}">${g.title ? `<div class="nav-group-label">${esc(g.title)}</div>` : ''}${g.items
     .map((n) => `<a class="nav-link${n.id === route ? ' active' : ''}" href="${esc(sectionUrl(n.id))}" data-nav data-section="${n.id}"${n.id === route ? ' aria-current="page"' : ''}>${ring(n.icon, 'sm')}<span>${esc(n.label)}</span></a>`).join('')}</nav>`).join('')}
+      <nav class="nav" aria-label="Marketplace"><a class="nav-link" href="../marketplace/">${ring('store', 'sm')}<span>Marketplace</span></a></nav>
       ${sideFoot(S.orgId)}
     </aside>
     <div class="scrim" data-act="nav-close"></div>

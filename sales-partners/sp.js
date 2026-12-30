@@ -2,7 +2,7 @@
 // Nothing here talks to a server: no real payments, no tax numbers, no binding rates, no billing.
 import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=st1226';
 import '../dashboard/world.js';
-import { dashSwitcher, wireAccountMenu, loadMenuLogos } from '../dashboard/account-menu.js?v=st1226';
+import { dashSwitcher, wireAccountMenu, loadMenuLogos } from '../dashboard/account-menu.js?v=mk1230';
 import { icon } from '../dashboard/icons.js'; // the same picture behind the page as My dashboard (12-22 1:17 PM)
 import { PRODUCTS, DEMO_AGREEMENT, STATUSES, VENDORS, APPLICATIONS, DISPUTES, PAYOUT_QUEUE, AUDIT, RESOURCES } from './sp-data.js?v=sp1222c';
 
