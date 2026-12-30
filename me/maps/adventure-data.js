@@ -23,7 +23,7 @@ export const PACKS = {
   continental_divide_trail: { id: 'continental-divide-trail', version: 3 },
   climb_fuji: { id: 'mount-fuji', version: 6 },
   climb_mount_rainier: { id: 'mount-rainier', version: 12 },
-  climb_mount_whitney: { id: 'mount-whitney', version: 11 },
+  climb_mount_whitney: { id: 'mount-whitney', version: 12 },
   climb_pikes_peak: { id: 'pikes-peak', version: 9 },
   climb_mount_washington: { id: 'mount-washington', version: 9 },
   climb_mont_blanc: { id: 'mont-blanc', version: 9 },
@@ -41,7 +41,7 @@ export const PACKS = {
   climb_table_mountain: { id: 'table-mountain', version: 10 },
   north_country_trail: { id: 'north-country-trail', version: 2 },
   // Dec 28 (Ethan 12:50 AM "yes to the mountains"): climbing routes on their mountain's map, dot from the climb's start height
-  climb_mount_whitney_mount_whitney_trail: { id: 'mount-whitney', version: 11 },
+  climb_mount_whitney_mount_whitney_trail: { id: 'mount-whitney', version: 12 },
   climb_denali_west_buttress: { id: 'denali', version: 10 },
   // Dec 29 (Ethan, 10:23 AM: "the rest are good"): two new climbing maps
   climb_stone_mountain_walk_up_trail: { id: 'stone-mountain', version: 2 },
@@ -52,7 +52,7 @@ export const PACKS = {
   climb_mont_blanc_gouter_route_from_nid_d_aigle: { id: 'mont-blanc', version: 9 },
   climb_kilimanjaro_marangu_route: { id: 'kilimanjaro', version: 5 },
   // Dec 28 (Ethan 6:25 AM "you can send them all.. they look good"): two new climbing maps
-  climb_mount_elbert_north_mount_elbert_trail_1484: { id: 'mount-elbert', version: 1 },
+  climb_mount_elbert_north_mount_elbert_trail_1484: { id: 'mount-elbert', version: 2 },
   climb_katahdin_hunt_trail: { id: 'mount-katahdin', version: 5 },
   // Dec 29 (Ethan, 8:20 AM: "upload Katahdin, Mitchell, Monadnock and Kennesaw for the next update."): three new climbing maps
   climb_mount_mitchell_mount_mitchell_trail_190: { id: 'mount-mitchell', version: 4 },
