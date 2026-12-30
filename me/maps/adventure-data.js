@@ -60,6 +60,13 @@ export const PACKS = {
   climb_kennesaw_mountain_trail_to_the_top_of_big_kennesaw_mou: { id: 'kennesaw-mountain', version: 4 },
   // Dec 30 (Ethan, 5:21 AM: "Guadalupe is good to upload"): Guadalupe Peak with the 3D cliff wall
   climb_guadalupe_peak_guadalupe_peak_trail: { id: 'guadalupe-peak', version: 8 },
+  // Dec 30 (Ethan, 8:04 AM: "upload all 6"): second-trail climbs
+  climb_katahdin_abol_trail_with_the_last_mile_on_hunt_trail: { id: 'mount-katahdin-abol', version: 1 },
+  climb_camelback_mountain_cholla_trail: { id: 'camelback-mountain-cholla', version: 1 },
+  climb_mount_monadnock_white_arrow_trail: { id: 'mount-monadnock-white-arrow', version: 1 },
+  climb_fuji_fujinomiya_trail: { id: 'mount-fuji-fujinomiya', version: 2 },
+  climb_fuji_gotemba_trail: { id: 'mount-fuji-gotemba', version: 3 },
+  climb_fuji_subashiri_trail: { id: 'mount-fuji-subashiri', version: 2 },
 };
 
 const json = (f) => fetch(new URL(f, import.meta.url)).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
