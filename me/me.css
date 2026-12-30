@@ -614,8 +614,8 @@ a.mc-day-link:hover { text-decoration: underline; }
 /* Around the World home ZIP (12-23) */
 .zip-box { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .zip-q { font-size: 15px; font-weight: 600; color: #fff; margin: 0; }
-.zip-row { display: flex; gap: 10px; align-items: center; }
-.zip-in { flex: 1 1 auto; min-width: 0; max-width: 180px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 16px; }
+.zip-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.zip-in { flex: 1 1 110px; min-width: 110px; max-width: 180px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 0; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 16px; }
 .zip-in::placeholder { color: rgba(255, 255, 255, 0.6); }
 .link-btn { background: none; border: 0; padding: 0; color: #fff; font-weight: 600; cursor: pointer; text-decoration: underline; }
 @media (max-width: 600px) { .zip-row { justify-content: center; } }
