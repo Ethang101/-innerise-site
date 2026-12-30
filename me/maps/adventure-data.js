@@ -58,6 +58,8 @@ export const PACKS = {
   climb_mount_mitchell_mount_mitchell_trail_190: { id: 'mount-mitchell', version: 4 },
   climb_mount_monadnock_white_dot_trail: { id: 'mount-monadnock', version: 2 },
   climb_kennesaw_mountain_trail_to_the_top_of_big_kennesaw_mou: { id: 'kennesaw-mountain', version: 4 },
+  // Dec 30 (Ethan, 5:21 AM: "Guadalupe is good to upload"): Guadalupe Peak with the 3D cliff wall
+  climb_guadalupe_peak_guadalupe_peak_trail: { id: 'guadalupe-peak', version: 8 },
 };
 
 const json = (f) => fetch(new URL(f, import.meta.url)).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
