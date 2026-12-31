@@ -63,7 +63,7 @@
     <li><strong>iPhone:</strong> Sign in with Apple, or your email address and a one-time code.</li>
     <li><strong>Android:</strong> Continue with Google, your email address and a one-time code, or Sign in with Apple.</li>
   </ul>
-  <p>Some accounts have no sign-in method yet: ones made by earlier versions of the iPhone app, and ones started with "Start a new account" on iPhone. They work the same way, and you can add a sign-in method to them.</p>
+  <p>Some accounts have no sign-in method yet: ones made by earlier versions of the iPhone app, and ones started with "Start a new account" on iPhone. They work the same way, and on iPhone you can add a sign-in method to them.</p>
   <ul>
     <li><strong>Sign in with Apple:</strong> Apple gives us an ID for your account and, if you share it, your email address. That may be a private relay address that forwards to you. We don't receive your name from Apple. On iPhone, if you share your name with Apple, InneRISE uses your first name to fill in your name on your phone.</li>
     <li><strong>Continue with Google (Android):</strong> Google gives us an ID for your account, your email address, your name and the web address of your Google profile picture. They're kept with your sign-in record until you delete your account. InneRISE doesn't show your Google name or picture to anyone.</li>
@@ -81,7 +81,7 @@
   <p>Two results based on screen time do leave your phone:</p>
   <ul>
     <li>In a verified challenge, whether you met each day's goal (kept or missed). People in that challenge can see it.</li>
-    <li>On a child's phone with Family Protection, whether its protections are on and working (see section 5).</li>
+    <li>On a child's phone with Family Protection, whether its protections are on and working (see section 5). On Android, this check-in also includes the limits that are set (daily, bedtime and school-hours times), the phone's model and a key used for passcode resets. It never includes app names or usage times.</li>
   </ul>
   <p><strong>These stay on your phone.</strong> They aren't saved to your InneRISE account, so signing in on a new phone doesn't bring them back by itself:</p>
   <ul>
@@ -95,7 +95,7 @@
   <ul>
     <li><strong>iPhone:</strong> the items above are included in your iCloud or computer backup if you have backups turned on, and they come back when you set up a new iPhone from that backup. Downloaded Adventure maps are left out and download again. Your sign-in and your settings passcode also come back from an encrypted backup (iCloud backups are always encrypted), so you may not need to sign in again.</li>
     <li><strong>Android:</strong> InneRISE is left out of Google's cloud backup. On Android 12 and later, a direct phone-to-phone transfer may copy your Inspiration items (with their photos, videos and voice notes) and your profile picture. It doesn't copy Future Me, goals, streaks, alarms, your settings passcode, Family Protection settings or your sign-in. On Android 11 and earlier, nothing is copied.</li>
-    <li><strong>Deleting the app</strong> removes the items above from your phone, on both iPhone and Android.</li>
+    <li><strong>Deleting the app</strong> removes the items above from your phone. On iPhone, your sign-in, and on a child's phone its Family Protection role and settings passcode, are kept in the iPhone's Keychain on purpose, so reinstalling can't undo Family Protection. On Android, deleting the app removes everything on the phone.</li>
   </ul>
   <p><strong>Getting your account back on a new phone.</strong> When you sign in, your account brings back what our server stores (section 3): your challenges with other people and their results, Virtual Adventure progress, Anchors, connections, the My Stats entries you typed, and, on a child's phone, the limits the parent set. A child's settings passcode, the apps chosen for limits, and Scroll Guard and Content Guard are set up again on the new phone.</p>
   <p>InneRISE asks for these permissions only when a feature needs them:</p>
@@ -107,11 +107,11 @@
       <tr><td>Usage access (Android)</td><td>Counts time in the apps you choose for your limits. Stays on your phone.</td></tr>
       <tr><td>Display over other apps (Android)</td><td>Shows the limit screen over an app</td></tr>
       <tr><td>Notifications</td><td>Limit warnings, reminders, and alerts from your Anchors, connections or family</td></tr>
-      <tr><td>Camera and microphone</td><td>When you record a video or voice note for your Inspiration, and on iPhone in Book Challenges, to scan a book's barcode and photograph the page you reached. The page photo stays on your phone.</td></tr>
+      <tr><td>Camera and microphone</td><td>When you record a video or voice note for your Inspiration, and on iPhone in Book Challenges, to scan a book's barcode and photograph the page you reached (the page photo stays on your phone), to scan someone's My QR code, to scan a reward code at a business's counter, to scan a scavenger hunt code, and to take Smack Talk photos. QR codes are read on your phone, and only the code's text is sent.</td></tr>
       <tr><td>Photos</td><td>Only the photos and videos you pick; no access to your whole library</td></tr>
       <tr><td>Apple Music</td><td>Playing the songs you pick</td></tr>
       <tr><td>Local network</td><td>Only to reach a music server on your home network that you sign in to (My music server)</td></tr>
-      <tr><td>Music and audio (Android)</td><td>Only when you open Your phone's music, to list and play songs stored on your phone. Nothing it reads leaves your phone.</td></tr>
+      <tr><td>Music and audio (Android)</td><td>Only when you open Your phone's music, to list and play songs stored on your phone. On Android 12 and older, this permission covers all stored media, but InneRISE only reads your music files. Nothing it reads leaves your phone.</td></tr>
       <tr><td>Notification access (Android)</td><td>Only to show and control the song another music app is playing (Your music apps). InneRISE reads no notifications.</td></tr>
       <tr><td>Alarms (on Android: Alarms &amp; reminders and full-screen alerts)</td><td>Morning Rise</td></tr>
       <tr><td>Location</td><td>Only when you check in at a stop in a business scavenger hunt, or set where your own business's stop is</td></tr>
@@ -154,13 +154,13 @@
     <li><strong>Finding friends from your contacts (iPhone).</strong> If you allow access to your contacts, each time you tap Find friends InneRISE checks every contact that has a phone number or email address. It sends their phone numbers, over an encrypted connection, and a scrambled (hashed) form of the email addresses of contacts it didn't find by number. Our server scrambles each number with a secret key to compare it, and keeps no contact's number, email address or name. You never see children who aren't already your connections, or people who have blocked you.</li>
     <li><strong>Finding a friend (Android).</strong> Only the one contact you pick in Android's contact picker is checked, by phone number.</li>
     <li>We keep daily counts of how many contacts and searches you checked, to prevent abuse, until you delete your account.</li>
-    <li><strong>Being found by email (on unless you turn it off).</strong> Someone who has your email address in their contacts can find you, see your first name, and invite you.</li>
+    <li><strong>Being found by email (on for everyone).</strong> Someone who has your email address in their contacts can find you, see your first name, and invite you. There isn't a setting to turn this off yet; email us if you want it off.</li>
     <li><strong>Being found by name (off unless you turn it on).</strong> If you turn on "Let people find me by name" in Connections → Your Profile, other InneRISE users can find you by typing at least three letters of your first name, your last name or your @username. They see your first name, the first letter of your last name, and your @username. Your connections and people in a challenge with you can find you by name even when this is off. You can turn it off at any time.</li>
     <li><strong>Your @username.</strong> Anyone who types your exact @username can find you, and sees your first name, last initial and @username.</li>
     <li><strong>Your InneRISE code.</strong> Anyone you give your code to can use it to find you and see your first name, even when finding by name is off.</li>
     <li><strong>Your photo.</strong> Finding you doesn't show your profile photo. Only your connections and people in the same challenge (not public challenges) see it, and never people you've blocked or who have blocked you.</li>
-    <li><strong>Invitations from people who find you:</strong> someone who finds you by name, code, phone number or email can invite you to a challenge. The invitation shows their first name and the challenge title, and you can accept or decline. Accepting doesn't make you connections. People you've blocked, or who have blocked you, can't find or invite you.</li>
-    <li><strong>Children:</strong> a child's account can't be found by name, @username, phone number, email address or InneRISE code by anyone who isn't already one of the child's connections. To anyone else, it looks the same as no account, and no request reaches the child. A child's existing connections can still find them, a child can still send their own connection requests, and only a child's own connections can invite them to a challenge. Children can't search for people or look up codes.</li>
+    <li><strong>Invitations from people who find you:</strong> someone who finds you by name, @username, code, phone number or email, and people you're already in a challenge with, can invite you to a challenge. The invitation shows their first name, the challenge title and its prize or consequence, and whether it has already started, and you can accept or decline. An unanswered invitation may be repeated every 12 hours, and someone can invite you again 24 hours after you decline. People who aren't your connections can send at most 20 invitations a day. Accepting doesn't make you connections, but it makes you challenge partners, so you can find each other by name and see each other's photo. People you've blocked, or who have blocked you, can't find or invite you.</li>
+    <li><strong>Children:</strong> a child's account can't be found by name, @username, phone number, email address or InneRISE code by anyone who isn't already one of the child's connections. To anyone else, it looks the same as no account, and no request reaches the child. A child's existing connections can still find them, a child can still send their own connection requests, and only a child's own connections can invite them to a challenge. Children in Family Protection can't search for people or look up codes.</li>
   </ul>
 
   <h2 id="family">5. Family Protection and children</h2>
@@ -242,7 +242,7 @@
     <li>Weights from Garmin aren't part of that cleanup. They stay until you disconnect Garmin, connect a different Garmin account, or delete your InneRISE account, or until Garmin tells us you removed InneRISE or stopped sharing health data. A delivery from Garmin that our server couldn't process is deleted after 30 days.</li>
     <li>When you disconnect Garmin, Ride with GPS, Fitbit, Polar, Withings, Oura, Concept2, WHOOP, Wahoo, Suunto, COROS, TrainingPeaks or Huawei Health, the activity records we hold from that service, and weights from Garmin, are deleted as part of disconnecting, and challenges still running are recounted without those records. We also ask that service to stop sharing with us; if it can't be reached, your records are still deleted. Results of challenges that have already finished stay in your challenge history.</li>
     <li>Deleting your account deletes all of your activity records, what you saved in My Stats, weights from Garmin, connections and challenge history, and we ask each connected service to stop sharing with us. Two internal logs of corrected and removed activity keep your numbers for up to 45 days. A record of the days you paused a Virtual Adventure stays.</li>
-    <li>Copies in our hosting provider's backups are removed when those backups expire.</li>
+    <li>Copies in our hosting provider's daily backups are removed when those backups expire, within 8 days.</li>
     <li>Turning off Apple Health or Health Connect access, or disconnecting any other service in this section, stops new data from being saved. Records already saved from Apple Health or Health Connect stay until the daily cleanup above, or until you ask us to delete them. You can email us at any time for a copy of your activity data, to correct it, or to delete it; we handle these requests by hand.</li>
   </ul>
 
