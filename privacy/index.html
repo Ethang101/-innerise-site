@@ -37,7 +37,7 @@
   <div class="wrap" style="position:relative;z-index:2">
     <span class="kicker">● Legal</span>
     <h1>Privacy Policy</h1>
-    <p class="meta">Effective December 25, 2026 · InneRISE is made by Shortbus Design Group, LLC ("we", "us")</p>
+    <p class="meta">Effective December 31, 2026 · InneRISE is made by Shortbus Design Group, LLC ("we", "us")</p>
   </div>
   <div class="waves"><svg viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 C 240 60 420 170 720 120 C 1000 72 1200 150 1440 100 L1440 200 L0 200Z" fill="rgba(255,255,255,.12)"/><path d="M0 150 C 260 100 480 190 760 150 C 1040 110 1220 180 1440 140 L1440 200 L0 200Z" fill="rgba(255,255,255,.25)"/><path d="M0 175 C 300 140 520 205 800 175 C 1080 145 1260 195 1440 170 L1440 200 L0 200Z" fill="#fff"/></svg></div>
 </header>
@@ -78,7 +78,6 @@
     <li>Inspiration: notes, links, photos, videos and voice notes, and your music lineups.</li>
     <li>Morning Rise alarms, Night Mode notes and priorities, your intention and the good things you write down.</li>
     <li>Scroll Guard and Content Guard settings. Content Guard uses Apple's website filter on your phone and doesn't read the pages you visit.</li>
-    <li>Your profile photo.</li>
     <li>Your Anchor's unlock code, stored only in scrambled (hashed) form.</li>
   </ul>
   <p>InneRISE asks for these permissions only when a feature needs them:</p>
@@ -98,7 +97,8 @@
     </tbody>
   </table>
   </div>
-  <p>Contacts need no permission: Apple's contact picker gives InneRISE only the one contact you choose.</p>
+  <p>Contacts: on iPhone, <strong>Find friends</strong> asks for permission to your contacts and then checks them to see who uses InneRISE (section 4). On Android, Android's contact picker gives InneRISE only the one contact you choose.</p>
+  <p>Location: only when you check in at a stop in a business scavenger hunt, InneRISE reads your location once to confirm you're there (section 3). It isn't tracked in the background.</p>
 
   <h2 id="server">3. What our server stores</h2>
   <div class="tbl">
@@ -112,21 +112,28 @@
       <tr><td>Activity challenges</td><td>See section 6</td><td>Your results: people in that challenge. Your activity records: only you.</td></tr>
       <tr><td>My Stats</td><td>What you type in, such as your weight, and the goals you set there. If you connect Garmin, the weights Garmin sends us.</td><td>You. A child's or teen's typed-in weight and weight goal: also their linked parents, while a parent has weight turned on.</td></tr>
       <tr><td>Family Protection</td><td>See section 5</td><td>The child's linked parents</td></tr>
-      <tr><td>Notifications</td><td>Your phone's notification address (push token)</td><td>Our server only</td></tr>
-      <tr><td>Subscriptions</td><td>Product, status, renewal and expiry dates, and Apple's transaction ID</td><td>You</td></tr>
+      <tr><td>Profile photo</td><td>The photo you add, in private storage. Children's accounts can't add one.</td><td>Your connections, members of the same challenge (not public challenges), and people who find you (section 4). Never people you've blocked or who have blocked you.</td></tr>
+      <tr><td>Smack Talk</td><td>Messages and photos you post in a challenge's chat</td><td>Members of that challenge</td></tr>
+      <tr><td>Reading challenges</td><td>The question, answer, takeaway and page number you enter. A photo of a page stays on your phone.</td><td>People in that challenge, as the challenge shows</td></tr>
+      <tr><td>Business challenges and scavenger hunts</td><td>Which stops you checked in at, and when. To check you in, the app sends your location once; our server checks the distance and doesn't store the location. Your answer if a reward asks whether you're 18 or 21 or older (with your region).</td><td>You and the business running it, which sees your first name, place and result</td></tr>
+      <tr><td>Prize delivery</td><td>If you win a physical prize from an organization, the delivery address you enter</td><td>The organization's rewards manager, and every view is recorded. Deleted 30 days after delivery.</td></tr>
+      <tr><td>My Rewards</td><td>Reward codes you've earned, stored encrypted. InneRISE never holds or pays money.</td><td>You</td></tr>
+      <tr><td>Notifications</td><td>Your phone's notification address (push token), device ID and platform</td><td>Our server only</td></tr>
+      <tr><td>Subscriptions</td><td>Product, status, renewal and expiry dates, and the store's transaction ID</td><td>You</td></tr>
     </tbody>
   </table>
   </div>
   <p>We also keep simple counts of actions, such as how many invitations you sent or searches you made today, to prevent abuse.</p>
+  <p><strong>Organizations, schools and sponsors.</strong> If you join a challenge run by an employer, school, business or sponsor, they see only what that challenge needs. Workplace managers see the first name, place and score of adults who agreed to share. Schools see each child's first name, whether they took part, and whether they met the goal. Sponsors see adults who opted in, after the challenge ends. Organizations never see your individual activity records, health data or Screen Time.</p>
 
   <h2 id="contacts">4. Contacts, phone numbers and finding people</h2>
   <ul>
     <li><strong>Adding your phone number is optional.</strong> Our server turns it into a fingerprint with a secret key and stores only that fingerprint and the last two digits, not the number. People who have your number can then find you and see your first name, unless you turn off "People who have my number can find me". You can remove your number at any time.</li>
-    <li><strong>Finding someone:</strong> when you pick a contact, InneRISE sends that contact's phone numbers and a scrambled (hashed) form of their email addresses, to check whether they use InneRISE. Nothing about the contact is stored, and your address book is never uploaded.</li>
+    <li><strong>Finding someone:</strong> on iPhone, if you allow access to your contacts, Find friends sends your contacts' phone numbers and a scrambled (hashed) form of their email addresses to our server, to check which of them use InneRISE. On Android, only the contact you pick is checked. Our server scrambles the numbers with a secret key to compare them, stores no contact's number, email or name, and never shows you children or people who have blocked you. We keep only a daily count of how many contacts were checked, to prevent abuse.</li>
     <li><strong>Being found by email:</strong> someone who has your email address in a contact can find your Connections profile and see your first name, and can invite you.</li>
     <li><strong>Being found by name (off unless you turn it on):</strong> if you turn on "Let people find me by name" in Connections → Your Profile, other InneRISE users can find you by typing at least the first three letters of your first name. They see only your first name. You can turn it off at any time.</li>
     <li><strong>Your InneRISE code:</strong> anyone you give your code to can use it to find you and see your first name, even when finding by name is off.</li>
-    <li><strong>What people who find you see:</strong> only your first name, however they find you. Your profile photo stays on your phone and is never shown to anyone else.</li>
+    <li><strong>What people who find you see:</strong> your first name, your @username and your profile photo if you've added one, however they find you. People you've blocked, or who have blocked you, never see it.</li>
     <li><strong>Invitations from people who find you:</strong> someone who finds you by name, code, phone number or email can invite you to a challenge. The invitation shows their first name and the challenge title, and you can accept or decline. Accepting doesn't make you connections. People you've blocked, or who have blocked you, can't find or invite you.</li>
     <li><strong>Children:</strong> a child's account can't be found by name, phone number, email address or InneRISE code by anyone who isn't already one of the child's connections. To anyone else, it looks the same as no account, and no request reaches the child. A child's existing connections can still find them, a child can still send their own connection requests, and only a child's own connections can invite them to a challenge. Children can't search for people or look up codes.</li>
   </ul>
@@ -169,8 +176,8 @@
   </ul>
   <h3>What we receive</h3>
   <ul>
-    <li><strong>From Apple Health:</strong> steps, walking and running distance, cycling distance, floors climbed and workouts (type, start and end, distance, pauses and elevation), with the app that recorded each one, device information when provided, and whether it was typed in by hand.</li>
-    <li><strong>From Health Connect (Android):</strong> for steps, walking and running, and floors climbed challenges, your step and floor records (start and end, count and day), with the app that wrote each one, device information when provided (maker, model and type, such as phone or watch), and whether it was typed in by hand. For challenges InneRISE checks on your phone, such as Move Every Day and Better Sleep, it reads your steps, workouts (start, end and type) and sleep (when you were asleep). For a challenge with other people, it sends us only whether you met each day's goal (kept or missed). Your own Growth challenges and My Stats (daily steps, exercise minutes, workouts and sleep) are worked out on your phone too, and nothing they read from Health Connect leaves it. InneRISE doesn't ask Health Connect for your heart rate, weight, distance, location or routes.</li>
+    <li><strong>From Apple Health:</strong> steps, walking and running distance, cycling distance, floors climbed and workouts (type, start and end, distance, pauses and elevation), with the app that recorded each one, device information when provided, and whether it was typed in by hand. Also mindful minutes and time in daylight, when you allow them, for the challenges that use them.</li>
+    <li><strong>From Health Connect (Android):</strong> for steps, walking and running, and floors climbed challenges, your step and floor records (start and end, count and day), with the app that wrote each one, device information when provided (maker, model and type, such as phone or watch), and whether it was typed in by hand. For challenges InneRISE checks on your phone, such as Move Every Day and Better Sleep, it reads your steps, workouts (start, end and type) and sleep (when you were asleep). For a challenge with other people, it sends us only whether you met each day's goal (kept or missed). Your own Growth challenges and My Stats are worked out on your phone too. InneRISE asks Health Connect for steps, floors climbed, distance, exercise, heart rate, sleep and weight. It sends our server only steps, floors, distance and workouts; heart rate, weight and sleep are used on your phone and never leave it. It doesn't ask for your location or routes.</li>
     <li><strong>From Garmin:</strong> your daily steps, distance and floors, with whatever times Garmin provides for them, and your recorded activities (type, start and end, distance, pauses and elevation), with device information when provided and whether each was entered by hand. Also the weights in your Garmin Connect account. For each one we keep Garmin's ID for it, the weight, and the date and time. Garmin may send body fat and other body measures with it; we don't keep those.</li>
     <li><strong>From Ride with GPS:</strong> your trips (type, start, length, distance and elevation gain), whether a trip was edited by hand, and device information when provided. Ride with GPS sends the trip's GPS track with it; our server only checks whether the track was recorded or edited by hand, and never stores the route or GPS points.</li>
     <li><strong>From Fitbit and Pixel Watch (Google Health):</strong> steps, walking and running distance, floors climbed and workouts (type, start and end, distance and elevation), with how each was recorded (measured by a device, worked out from a device's data, or typed in), which service wrote it into Google Health, and device information when provided. We don't read your heart rate, sleep, location or GPS routes, or your Google profile.</li>
@@ -206,7 +213,7 @@
   <p>The use of information received from Google Health API and/or Developer Tools will adhere to the <a href="https://developers.google.com/health/policies/health-api-developer-user-data-policy">Google Health API Developer and User Data Policy</a>, including the <a href="https://developers.google.com/health/policies/health-api-developer-user-data-policy#limited-users-of-user-data">Limited Use requirements</a>.</p>
   <h3>How long we keep it, and deleting it</h3>
   <ul>
-    <li>A daily cleanup deletes your activity records and daily challenge totals once 90 days have passed since the challenge they were used for ended. Your final place and total stay in your challenge history until you delete your account.</li>
+    <li>A daily cleanup deletes your activity records and daily challenge totals once 90 days have passed since the challenge they were used for ended. Your final place and total stay in your challenge history until you delete your account. Your lifetime daily totals, Virtual Adventure progress and trophies also stay until you delete your account.</li>
     <li>Weights from Garmin aren't part of that cleanup. They stay until you disconnect Garmin, connect a different Garmin account, or delete your InneRISE account, or until Garmin tells us you removed InneRISE or stopped sharing health data. A delivery from Garmin that our server couldn't process is deleted after 30 days.</li>
     <li>When you disconnect Garmin, Ride with GPS, Fitbit, Polar, Withings, Oura, Concept2, WHOOP, Wahoo, Suunto, COROS, TrainingPeaks or Huawei Health, the activity records we hold from that service, and weights from Garmin, are deleted as part of disconnecting, and challenges still running are recounted without those records. We also ask that service to stop sharing with us; if it can't be reached, your records are still deleted. Results of challenges that have already finished stay in your challenge history.</li>
     <li>Deleting your account deletes all of your activity records, what you saved in My Stats, weights from Garmin, connections and challenge history, and we ask each connected service to stop sharing with us.</li>
@@ -215,7 +222,7 @@
   </ul>
 
   <h2 id="notifications">7. Notifications</h2>
-  <p>Alerts about Anchor requests, connections and family are delivered by Apple's push notification service. Their text can include first names and messages, for example "Sam asks to unlock". Reminders and alarms are scheduled on your phone.</p>
+  <p>Alerts about Anchor requests, connections and family are delivered by Apple's push notification service on iPhone and by Google's Firebase Cloud Messaging on Android. Their text can include first names and messages, for example "Sam asks to unlock". Reminders and alarms are scheduled on your phone.</p>
 
   <h2 id="payments">8. Subscriptions and payments</h2>
   <p>Purchases are made through Apple. We never see your card or payment details. Apple sends us a signed record of each purchase, which we check and store with your account (section 3) so your plan works. We include your InneRISE account ID with the purchase so Apple's record and your account match. You can manage or cancel a subscription in iPhone Settings → your name → Subscriptions.</p>
@@ -223,6 +230,7 @@
   <h2 id="services">9. Services InneRISE uses</h2>
   <ul>
     <li><strong>Supabase</strong> runs our server and database. It may keep short-term technical logs, such as IP addresses, as part of running the service.</li>
+    <li><strong>Google</strong> provides Google Play purchases and Firebase Cloud Messaging, which delivers notifications on Android.</li>
     <li><strong>Apple</strong> provides Sign in with Apple, push notifications, App Store purchases, Screen Time, Apple Health and Apple Music.</li>
     <li><strong>Garmin</strong>, if you connect your Garmin account, sends your activity and your weights to our server (section 6). Garmin's own privacy policy applies to your Garmin account.</li>
     <li><strong>Ride with GPS</strong>, if you connect your Ride with GPS account, lets our server read your trips (section 6). Ride with GPS's own privacy policy applies to your Ride with GPS account.</li>
@@ -268,7 +276,8 @@
     <li>groups and challenges you created pass to another member, with their names, titles and prizes;</li>
     <li>other people's inbox messages keep their text, with your name replaced by "A former member";</li>
     <li>a child's linked parents see that the account was deleted, as described in section 5;</li>
-    <li>purchase records stay, no longer linked to you.</li>
+    <li>purchase, prize and security records stay, no longer linked to you;</li>
+    <li>messages you posted in a Virtual Adventure's group chat keep their text, without your name.</li>
   </ul>
   <p>Deleting the app alone doesn't delete your account. Your sign-in stays in the iPhone's Keychain so you can get back in.</p>
 
@@ -276,14 +285,14 @@
   <ul>
     <li>Connections between the app and our server are encrypted.</li>
     <li>Access rules on our database limit each person to what's described in this policy.</li>
-    <li>Sign-in keys are kept in the iPhone's Keychain.</li>
+    <li>Sign-in keys are kept in the iPhone's Keychain or Android's secure key store.</li>
     <li>Unlock codes and settings passcodes are stored only in hashed form, phone numbers only as fingerprints, and passcode resets locked for the child's phone.</li>
   </ul>
 
   <h2 id="rights">13. Your choices and rights</h2>
   <ul>
     <li>Change your name, your phone number, whether people can find you by your number, and whether people can find you by name, in the app.</li>
-    <li>Turn off notifications or Screen Time access at any time in iPhone Settings.</li>
+    <li>Turn off notifications, Screen Time, Health, contacts or location access at any time in your phone's Settings.</li>
     <li>Delete your account in the app (section 11).</li>
     <li>Email us to ask for a copy of what our server holds about you, or to correct or delete it. We'll reply within 30 days. Depending on where you live, you may have further rights, and you can use them the same way.</li>
   </ul>
