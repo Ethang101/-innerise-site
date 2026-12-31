@@ -468,7 +468,7 @@ function challengeCard(c) {
   // on the dashboard a Challenge card opens the full Challenge (Ethan 12-23 12:36 PM)
   const tap = !invited && section() !== 'challenges';
   return `<article class="mc-card${invited ? ' invited' : ''}${chatOpen ? ' chat-open' : ''}${tap ? ' mc-tap' : ''}${isXmas() && !invited ? ' xmas' : ''}${nyLook() && !invited ? ' ny' : ''}" id="ch-${esc(c.id)}"${tap ? ` data-open="${esc(challengeUrl(c.id))}" role="link" tabindex="0" aria-label="Open ${esc(c.title)}"` : ''}>
-    ${isXmas() && !invited ? holidayBanner() + xmasLights() : ''}${!invited ? nyChallenge() : ''}<div class="mc-head">${art(challengeArt(c), 'mc-art')}
+    ${isXmas() && !invited ? holidayBanner() + xmasLights() : ''}${!invited ? nyChallenge() : ''}${!invited && section() === 'challenges' && param('ch') ? tlCard(c) : ''}<div class="mc-head">${art(challengeArt(c), 'mc-art')}
       <div class="mc-head-text"><h3 class="mc-title">${esc(c.title)}</h3>
         <div class="mc-sub">${esc(how)}</div></div>
       ${invited ? '<span class="tag tag-gold">Invitation</span>' : `<span class="mc-left">${icon('clock')}<span>${esc(leftWords(c))}</span></span>`}</div>
@@ -2033,9 +2033,63 @@ function nyHome() {
 function nyChallenge() {
   const l = nyLook();
   if (!l) return '';
-  return `<div class="ny-banner" role="note" aria-label="${l.eve ? `New Year's Eve. Countdown until ${l.year}` : `Happy New Year! ${l.year}`}">${nyImg(l.eve ? 'banner-eve' : 'banner-day', 'ny-banner-img')}</div>
+  // Dec 31: the flip-card countdown to local midnight in the banner's empty middle, between NEW YEAR'S EVE and UNTIL 2027 (Ethan 12-31 10:04 AM)
+  return `<div class="ny-banner" role="${l.eve ? 'timer' : 'note'}" aria-label="${l.eve ? `New Year's Eve. Countdown until ${l.year}` : `Happy New Year! ${l.year}`}">${nyImg(l.eve ? 'banner-eve' : 'banner-day', 'ny-banner-img')}${l.eve ? `<div class="ny-clock ny-bclock" data-ny-clock aria-hidden="true">${nyClock(nyLeft())}</div>` : ''}</div>
     <div class="ny-decor" aria-hidden="true">${nyImg('confetti', 'ny-confetti')}${nyImg('streamers', 'ny-streamers')}<span class="ny-ball">${nyImg('disco-ball', 'ny-ball-img')}<span class="ny-glint">✦</span></span></div>`;
 }
+// The Challenge page's TIME LEFT flip clock, as on the phones (Ethan's approved design "I", Dec 15; website Ethan 12-31 10:04 AM):
+// days : hours : min : sec to midnight after the last day, by the person's own clock. On the last day the digits are red,
+// except the 0s before the first other digit.
+function tlEnd(c) {
+  if (!c || !c.ends_on) return null;
+  const [y, m, d] = String(c.ends_on).slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d + 1).getTime();
+}
+const tlLeftOf = (end) => Math.max(0, Math.floor((end - Date.now()) / 1000));
+function tlGroups(left) {
+  const p = (n) => String(n).padStart(2, '0');
+  const g = [String(Math.floor(left / 86400)), p(Math.floor((left % 86400) / 3600)), p(Math.floor((left % 3600) / 60)), p(left % 60)];
+  const last = left < 86400; let lead = true;
+  return g.map((x) => [...x].map((v) => { if (v !== '0') lead = false; return { v, red: last && !lead }; }));
+}
+function tlClock(left) {
+  const caps = ['days', 'hours', 'min', 'sec'];
+  let i = 0;
+  return tlGroups(left).map((g, n) => `${n ? '<span class="ny-colon">:</span>' : ''}<span class="tl-group"><span class="ny-pair">${g.map((d) => `<span class="ny-card${d.red ? ' tl-red' : ''}" data-i="${i++}">${d.v}</span>`).join('')}</span><span class="tl-cap">${caps[n]}</span></span>`).join('');
+}
+function tlLine(left, end, c) {
+  if (left > 0) return left < 86400 ? 'Ends tonight at midnight' : `Ends ${new Date(end - 60e3).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })} at midnight`;
+  const fin = new Date(end + 19 * 3600e3);
+  return fin <= new Date() ? 'Finished. Final results are in.' : `Provisional standings, final by ${fin.toLocaleDateString('en-US', { weekday: 'short' })} 7 PM`;
+}
+function tlSpoken(left) { return `Time left: ${Math.floor(left / 86400)} days, ${Math.floor((left % 86400) / 3600)} hours, ${Math.floor((left % 3600) / 60)} minutes`; }
+function tlCard(c) {
+  const end = tlEnd(c);
+  if (end == null || (c.starts_on && daysFrom(c.starts_on) > 0)) return '';
+  const left = tlLeftOf(end);
+  return `<section class="tl-card" data-tl-end="${end}" role="timer" aria-label="${esc(tlSpoken(left))}"><div class="tl-label">${icon('clock')}<span>TIME LEFT</span></div>
+    <div class="tl-clock" aria-hidden="true">${tlClock(left)}</div><div class="tl-line">${esc(tlLine(left, end, c))}</div></section>`;
+}
+function tlTick() {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('[data-tl-end]').forEach((el) => {
+    const end = Number(el.dataset.tlEnd), left = tlLeftOf(end), clock = el.querySelector('.tl-clock');
+    const digits = tlGroups(left).flat(), cards = clock.querySelectorAll('.ny-card');
+    if (cards.length !== digits.length) clock.innerHTML = tlClock(left);
+    else cards.forEach((c, i) => {
+      const d = digits[i];
+      c.classList.toggle('tl-red', d.red);
+      if (c.textContent === d.v) return;
+      c.textContent = d.v;
+      if (!still) { c.classList.remove('flip'); void c.offsetWidth; c.classList.add('flip'); }
+    });
+    const line = el.querySelector('.tl-line'), t = tlLine(left, end);
+    if (line.textContent !== t) line.textContent = t;
+    el.setAttribute('aria-label', tlSpoken(left));
+  });
+}
+setInterval(tlTick, 1000);
+
 // Every second: the flip cards that changed fold over; at local midnight (or on coming back after it) the page redraws.
 let nyShown = nyKey(nyLook());
 function nyTick() {

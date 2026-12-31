@@ -718,7 +718,26 @@ a.mc-day-link:hover { text-decoration: underline; }
 .ny-h { font: 600 clamp(26px, 3.4vw, 40px)/1.15 ui-serif, "New York", serif; }
 .ny-sub { font: 400 clamp(15px, 1.7vw, 20px)/1.3 system-ui, -apple-system, sans-serif; }
 .mc-card.ny { position: relative; overflow: visible; }
-.ny-banner { margin: -4px 0 14px; pointer-events: none; }
+.ny-banner { margin: -4px 0 14px; pointer-events: none; position: relative; container-type: inline-size; }
+/* Dec 31 Challenge: the flip-card countdown in the banner's empty middle (38% across, between its two lines) */
+.ny-bclock { position: absolute; left: 38%; top: 56%; transform: translate(-50%, -50%); --k: 1; --u: .088cqw; gap: calc(6 * var(--u)); }
+.ny-bclock .ny-pair { gap: calc(3 * var(--u)); }
+.ny-bclock .ny-card { width: calc(41 * var(--u)); height: calc(63 * var(--u)); border-radius: calc(7 * var(--u)); font-size: calc(46 * var(--u)); }
+.ny-bclock .ny-card::after { height: max(1px, calc(1.5 * var(--u))); }
+.ny-bclock .ny-colon { width: calc(9 * var(--u)); font-size: calc(30 * var(--u)); }
+/* TIME LEFT on the Challenge page: the phones' flip clock (design I) */
+.tl-card { --k: 1; position: relative; margin: 0 0 16px; padding: 18px 12px; border-radius: 24px; text-align: center; color: #fff;
+  background: radial-gradient(closest-side, rgba(110, 231, 183, .16), transparent), rgba(255, 255, 255, .06); container-type: inline-size; }
+.tl-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; letter-spacing: 2px; color: var(--mint); }
+.tl-label svg { width: 14px; height: 14px; }
+.tl-clock { display: flex; justify-content: center; align-items: flex-start; gap: calc(6px * var(--k)); margin: 10px 0 8px; }
+.tl-clock .ny-colon { line-height: calc(63px * var(--k)); }
+.tl-group { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.tl-cap { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .65); }
+.ny-card.tl-red { color: #FF453A; }
+.tl-line { font-weight: 600; font-size: 15px; color: rgba(255, 255, 255, .85); }
+@container (max-width: 420px) { .tl-clock { --k: .72; } }
+@container (max-width: 320px) { .tl-clock { --k: .58; } }
 .ny-banner-img { display: block; width: 100%; height: auto; aspect-ratio: 1774 / 443; }
 .ny-decor { position: absolute; inset: 0; pointer-events: none; }
 .ny-confetti { position: absolute; width: 56%; left: 22%; top: 0; margin-top: -7.5%; height: auto; }
