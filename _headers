@@ -12,3 +12,20 @@
 /.well-known/apple-app-site-association
   Content-Type: application/json
   Cache-Control: public, max-age=3600
+
+# Browser protection on every page (security audit W1/W3, 12-31). Scripts and styles only from innerise.app itself
+# (inline ones are still allowed while the older pages keep theirs); data only to our Supabase project.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://kwutqztnpweecycahxon.supabase.co; connect-src 'self' https://kwutqztnpweecycahxon.supabase.co wss://kwutqztnpweecycahxon.supabase.co; worker-src 'self' blob:; media-src 'self' blob: https://kwutqztnpweecycahxon.supabase.co; frame-src 'none'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+# The globe and the map pages carry their own stricter rules in the page itself (the globe needs its worker setup).
+/me/globe/*
+  ! Content-Security-Policy
+/me/maps/*
+  ! Content-Security-Policy

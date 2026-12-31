@@ -14,7 +14,7 @@
 // small counts arrive already hidden (null, with *_hidden 'fewer_than' and *_fewer_than, or 'protects'). See APP_CONTRACT_082.md.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
-const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const SUPABASE_JS = '/vendor/supabase-js-2.45.4.mjs'; // bundled copy (security audit W2, 12-31): no outside script at runtime
 
 // The app opens the dashboard already signed in: ...#handoff=<token_hash>. Take it out of the address at once,
 // before anything else runs, so it never stays in the browser history or in a link someone copies.

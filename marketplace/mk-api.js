@@ -4,7 +4,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../dashboard/config.js';
 import { DEMO_TROPHIES } from './catalog.js?v=mk1228v';
 
-const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const SUPABASE_JS = '/vendor/supabase-js-2.45.4.mjs'; // bundled copy (security audit W2, 12-31): no outside script at runtime
 const q = new URLSearchParams(location.search);
 let sb = null, mode = q.has('demo') ? 'demo' : null;
 
