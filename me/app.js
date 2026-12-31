@@ -2034,7 +2034,7 @@ function nyChallenge() {
   const l = nyLook();
   if (!l) return '';
   // Dec 31: the flip-card countdown to local midnight in the banner's empty middle, between NEW YEAR'S EVE and UNTIL 2027 (Ethan 12-31 10:04 AM)
-  return `<div class="ny-banner" role="${l.eve ? 'timer' : 'note'}" aria-label="${l.eve ? `New Year's Eve. Countdown until ${l.year}` : `Happy New Year! ${l.year}`}">${nyImg(l.eve ? 'banner-eve' : 'banner-day', 'ny-banner-img')}${l.eve ? `<div class="ny-clock ny-bclock" data-ny-clock aria-hidden="true">${nyClock(nyLeft())}</div>` : ''}</div>
+  return `<div class="ny-banner" role="${l.eve ? 'timer' : 'note'}" aria-label="${l.eve ? `New Year's Eve. Countdown until ${l.year}` : `Happy New Year! ${l.year}`}">${nyImg(l.eve ? 'banner-eve' : 'banner-day', l.eve ? 'ny-banner-img ny-eve-img' : 'ny-banner-img')}${l.eve ? `<div class="ny-bcol" aria-hidden="true"><div class="ny-bw1">NEW YEAR'S EVE</div><div class="ny-clock ny-bclock" data-ny-clock>${nyClock(nyLeft())}</div><div class="ny-bw2">UNTIL ${l.year}</div></div>` : ''}</div>
     <div class="ny-decor" aria-hidden="true">${nyImg('confetti', 'ny-confetti')}${nyImg('streamers', 'ny-streamers')}<span class="ny-ball">${nyImg('disco-ball', 'ny-ball-img')}<span class="ny-glint">✦</span></span></div>`;
 }
 // The Challenge page's TIME LEFT flip clock, as on the phones (Ethan's approved design "I", Dec 15; website Ethan 12-31 10:04 AM):

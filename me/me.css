@@ -720,7 +720,13 @@ a.mc-day-link:hover { text-decoration: underline; }
 .mc-card.ny { position: relative; overflow: visible; }
 .ny-banner { margin: -4px 0 14px; pointer-events: none; position: relative; container-type: inline-size; }
 /* Dec 31 Challenge: the flip-card countdown in the banner's empty middle (38% across, between its two lines) */
-.ny-bclock { position: absolute; left: 38%; top: 56%; transform: translate(-50%, -50%); --k: 1; --u: .088cqw; gap: calc(6 * var(--u)); }
+/* Dec 31 Challenge (Ethan 12-31 11:15 AM, as iPhone 83): NEW YEAR'S EVE, the flip clock and UNTIL 2027 as app text, one column 15-61% wide;
+   the art's own lettering is masked out. h = banner height = 24.97cqw */
+.ny-eve-img { -webkit-mask-image: linear-gradient(90deg, #000 14.5%, transparent 16.5%, transparent 59.5%, #000 61.5%); mask-image: linear-gradient(90deg, #000 14.5%, transparent 16.5%, transparent 59.5%, #000 61.5%); }
+.ny-bcol { position: absolute; left: 15%; width: 46%; top: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.12cqw; color: #fff; text-align: center; white-space: nowrap; }
+.ny-bw1 { font: 600 5.49cqw/1 system-ui, -apple-system, sans-serif; letter-spacing: .33cqw; }
+.ny-bw2 { font: 600 4.99cqw/1 system-ui, -apple-system, sans-serif; letter-spacing: .33cqw; }
+.ny-bclock { --k: 1; --u: .1348cqw; gap: calc(6 * var(--u)); }
 .ny-bclock .ny-pair { gap: calc(3 * var(--u)); }
 .ny-bclock .ny-card { width: calc(41 * var(--u)); height: calc(63 * var(--u)); border-radius: calc(7 * var(--u)); font-size: calc(46 * var(--u)); }
 .ny-bclock .ny-card::after { height: max(1px, calc(1.5 * var(--u))); }
