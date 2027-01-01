@@ -45,8 +45,8 @@ import { FOUNDING_SIGNATURES, foundingFunctions, seedFounding } from './demo-fou
 import { PERSONAL_SIGNATURES, personalFunctions, seedPersonal } from './demo-personal.js?v=zp1223';
 import { seedSamplePartners, WOODLAND, NEWBERRY } from './sample-partners.js';
 import { HUNT_SIGNATURES, huntFunctions } from './demo-hunts.js?v=cm0101f';
-import { BONUS_SIGNATURES, bonusFunctions } from './demo-bonus.js?v=cm0101k';
-import { MEMBERS_SIGNATURES, membersFunctions } from './demo-members.js?v=cm0101k';
+import { BONUS_SIGNATURES, bonusFunctions } from './demo-bonus.js?v=cm0101l';
+import { MEMBERS_SIGNATURES, membersFunctions } from './demo-members.js?v=cm0101l';
 
 const DAY = 864e5;
 const LATENCY = 90;

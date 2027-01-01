@@ -14,7 +14,7 @@
 // people already joined, earned or were promised. Sample prices only: nothing is charged.
 
 import { SAMPLE_PARTNERS, isSamplePartner } from './sample-partners.js';
-import { DEMO } from './api.js?v=cm0101k';
+import { DEMO } from './api.js?v=cm0101l';
 
 export const INSIGHT_SECTIONS = ['analytics', 'investment', 'impact', 'boost'];
 export const INSIGHT_TITLES = { analytics: 'Analytics', investment: 'Investment & return', impact: 'Community impact', boost: 'Boost My Challenge' };
@@ -157,7 +157,7 @@ function ring(fr, color, size = 84, label = '') {
     <circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="pi-ring-fill" style="stroke:${color};color:${color};stroke-dasharray:${c * f} ${c}"/></svg><b>${label || pct(f)}</b></span>`;
 }
 function stat(label, value, sub, color, artName, measured = true) {
-  return `<div class="pi-stat" style="--c:${color}">${artName ? art(artName, 'pi-stat-art') : ''}<div class="pi-stat-text"><div class="pi-stat-label">${esc(label)}${measured ? '' : ' <span class="pi-flag" title="Needs server work before it can be measured">needs server work</span>'}</div>
+  return `<div class="pi-stat" style="--c:${color}">${artName ? art(artName, 'pi-stat-art') : ''}<div class="pi-stat-text"><div class="pi-stat-label">${esc(label)}${measured ? '' : ' <span class="pi-flag" title="Not measured yet">not measured yet</span>'}</div>
     <div class="pi-stat-num">${value}</div>${sub || ''}</div></div>`;
 }
 function rangeBar(org) {
@@ -384,9 +384,9 @@ function analytics(org, ctx) {
     <article class="pi-card pi-panel"><h3 class="pi-h3">Challenge categories</h3><p class="pi-note">What people did in your Challenges.</p>${donut(cats)}</article>
     <article class="pi-card pi-panel"><h3 class="pi-h3">Campaigns compared</h3><p class="pi-note">People taking part or using each one.</p>${bars(cs.map((c) => ({ name: c.title, v: c.people })), 'var(--c-grow)')}</article>
     <article class="pi-card pi-panel"><h3 class="pi-h3">Rewards compared</h3><p class="pi-note">Redemption rate: rewards used ÷ rewards earned.</p>${bars(cs.map((c, i) => { const r = 0.52 + ((i * 37) % 30) / 100; return { name: c.title, v: r * 100, label: pct(r), c: 'var(--c-win)' }; }), 'var(--c-win)')}</article>
-    <article class="pi-card pi-panel pi-wide"><h3 class="pi-h3">Busiest times <span class="pi-flag">needs server work</span></h3><p class="pi-note">When rewards get used at your locations. Each redemption's time is recorded today; this summary needs a small new report.</p>${busiest(id)}</article>
-    <article class="pi-card pi-panel"><h3 class="pi-h3">Where people take part <span class="pi-flag">needs server work</span></h3><p class="pi-note">By county, only above the privacy floor. Never anyone's location.</p>${bars(geo.map(([name, f]) => ({ name, v: Math.round(t.participants * f) })), 'var(--c-info)')}</article>
-    <article class="pi-card pi-panel"><h3 class="pi-h3">Your locations compared <span class="pi-flag">needs server work</span></h3><p class="pi-note">Redemptions at each of your locations.</p>${bars(m.p.locations.map((l, i) => ({ name: l, v: Math.round(t.redeemed * (i ? 0.42 : 0.58)) })), 'var(--c-win)')}</article>
+    <article class="pi-card pi-panel pi-wide"><h3 class="pi-h3">Busiest times <span class="pi-flag">not measured yet</span></h3><p class="pi-note">When rewards get used at your locations. Each redemption's time is recorded today; this summary needs a small new report.</p>${busiest(id)}</article>
+    <article class="pi-card pi-panel"><h3 class="pi-h3">Where people take part <span class="pi-flag">not measured yet</span></h3><p class="pi-note">By county, only above the privacy floor. Never anyone's location.</p>${bars(geo.map(([name, f]) => ({ name, v: Math.round(t.participants * f) })), 'var(--c-info)')}</article>
+    <article class="pi-card pi-panel"><h3 class="pi-h3">Your locations compared <span class="pi-flag">not measured yet</span></h3><p class="pi-note">Redemptions at each of your locations.</p>${bars(m.p.locations.map((l, i) => ({ name: l, v: Math.round(t.redeemed * (i ? 0.42 : 0.58)) })), 'var(--c-win)')}</article>
   </section></div>`;
 }
 
@@ -449,7 +449,7 @@ function impact(org, ctx) {
       ${tile(fmt(k.done), 'Challenges finished', 'result-leader', 'var(--c-win)')}
       ${tile(fmt(k.stops), 'destinations reached', 'adventure-around_the_world', 'var(--c-act)')}
     </div>
-    <p class="pi-note">Counted only from activity people's phones and watches verified. Totals are above the privacy floor; nobody's own record is shown. <span class="pi-flag">needs server work</span></p>
+    <p class="pi-note">Counted only from activity people's phones and watches verified. Totals are above the privacy floor; nobody's own record is shown. <span class="pi-flag">not measured yet</span></p>
   </section></div>`;
 }
 function downloadImage(orgId) {

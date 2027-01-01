@@ -34,7 +34,7 @@ export function bonusFunctions(h) {
     if (now < Date.parse(b.ends_at) + 864e5) return 'pending';
     return 'verifying';
   };
-  const words = (b) => `The first ${b.winners} to reach ${Number(b.target).toLocaleString('en-US')} ${b.metric === 'steps' ? 'steps' : b.metric === 'floors' ? 'floors' : 'km'} win ${b.reward.title}. Separate from the Challenge's own score. Results are confirmed after 24 hours, so every device can sync.${b.tie_extras > 0 ? ` If the order can't be told apart, everyone tied wins, up to ${b.tie_extras} more; past that, the higher total in the bonus, then who joined first.` : ''}`;
+  const words = (b) => `The first ${b.winners} to reach ${Number(b.target).toLocaleString('en-US')} ${b.metric === 'steps' ? 'steps' : b.metric === 'floors' ? 'floors' : 'km'} win ${b.reward.title.replace(/^(A|An|The) /, (m) => m.toLowerCase())}. Separate from the Challenge's own score. Results are confirmed after 24 hours, so every device can sync.${b.tie_extras > 0 ? ` If the order can't be told apart, everyone tied wins, up to ${b.tie_extras} more; past that, the higher total in the bonus, then who joined first.` : ''}`;
   const row = (b) => {
     const st = stage(b);
     const list = ['verifying', 'confirmed'].includes(st) ? (b.winnersList = b.winnersList
@@ -98,6 +98,9 @@ export function bonusFunctions(h) {
       if (stage(b) !== 'verifying') return err('not_verifying');
       const held = new Set(hold || []);
       (b.winnersList || []).forEach((x) => { if (held.has(x.user_id)) x.held = true; });
+      // As the server re-picks: each held place goes to the next person (made up here).
+      const spare = NAMES.filter((n) => !(b.winnersList || []).some((x) => x.first_name === n));
+      for (let k = 0; k < held.size && spare[k]; k++) b.winnersList.push({ user_id: `demo-next-${k}`, first_name: spare[k], tie: false });
       b.status = 'finished';
       return { ok: true, won: (b.winnersList || []).filter((x) => !x.held).length };
     },
@@ -108,7 +111,7 @@ export function bonusFunctions(h) {
       const today = new Date().toISOString().slice(0, 10);
       const st = c.status === 'cancelled' ? 'cancelled' : confirmed()[id] ? 'confirmed'
         : c.status === 'finished' || (c.ends_on && c.ends_on < today) ? (c.status === 'finished' ? 'verifying' : 'pending') : 'live';
-      const label = { pending: 'Results pending', verifying: 'Verification in progress', confirmed: 'Winner confirmed', live: 'In progress' }[st] || st;
+      const label = { pending: 'Results pending', verifying: 'Verification in progress', confirmed: 'Winners confirmed', live: 'In progress' }[st] || st;
       return { ok: true, stage: st, label, words: ['pending', 'verifying'].includes(st) ? WORDS : null, can_confirm: biz && st === 'verifying' && !c.hunt, held: biz ? 0 : null };
     },
     results_confirm({ ch: id }) {

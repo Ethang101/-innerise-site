@@ -8,13 +8,13 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101k';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101k';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101l';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101l';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { code128Svg } from './code128.js?v=cm0101b';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101k';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101l';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -574,6 +574,7 @@ const LOADERS = {
   challenges: async () => withHabits((await rpc.challengeList(S.orgId)) || []),
   rewards: () => loadRewards(true),
   hunts: () => loadHunts(),
+  waiting: () => loadWaiting(),
   // The member list (MEMBERS_ONLY.sql). Null where the server doesn't have it yet: Members only isn't offered then.
   roster: async () => { try { return await rpc.rosterGet(S.orgId); } catch (e) { if (e.code === 'signed_out') throw e; return null; } },
   chReport: () => rpc.challengeReport(S.chOpen, 0, 100),
@@ -805,10 +806,37 @@ function quickActions(o) {
   const list = items.filter(Boolean);
   return list.length ? `<nav class="quick-acts" aria-label="Main actions">${list.join('')}</nav>` : '';
 }
+// Winners waiting for the business (walkthrough round 2, 2027-01-01): every finished bonus or Challenge whose results are
+// ready for it to confirm, straight on the overview. Never fails the page: anything it can't read is left out.
+async function loadWaiting() {
+  const names = new Map();
+  try { for (const c of (await rpc.challengeList(S.orgId)) || []) if (c.status !== 'cancelled') names.set(c.id, c.title); } catch (e) { if (e.code === 'signed_out') throw e; }
+  try {
+    for (const c of ((await rpc.campaignList(S.orgId)) || {}).campaigns || []) {
+      if (c.kind === 'sponsored_challenge' && c.status === 'approved') names.set(c.challenge_id || (c.challenge && c.challenge.id) || c.id, c.title);
+    }
+  } catch (e) { if (e.code === 'signed_out') throw e; }
+  const out = [];
+  await Promise.all([...names.keys()].slice(0, 30).map(async (id) => {
+    const [bl, rs] = await Promise.all([rpc.bonusList(id).catch(() => null), rpc.resultsStatus(id).catch(() => null)]);
+    for (const b of (bl && bl.bonuses) || []) if (b.stage === 'verifying') out.push({ ch: id, what: `${b.title} (a bonus in ${names.get(id)})` });
+    if (rs && rs.can_confirm) out.push({ ch: id, what: names.get(id) });
+  }));
+  return out;
+}
+function waitingCard() {
+  if (!need(['waiting'])) return '';
+  const w = S.data.waiting || [];
+  if (!w.length) return '';
+  return `<section class="glass card"><div class="card-head-row"><h2 class="card-title">Winners waiting for you</h2><span class="chip chip-wait"><span>${num(w.length)}</span></span></div>
+    <p class="muted">These have finished and every device has had time to sync. Check the results and confirm the winners, so their rewards reach My Rewards.</p>
+    <div class="list">${w.map((x) => `<div class="row"><div class="grow"><strong>${esc(x.what)}</strong></div>
+      <div class="row-acts">${`<button class="btn btn-sm btn-primary" data-act="bo-open" data-ch="${esc(x.ch)}">${icon('check')}<span>Confirm winners</span></button>`}</div></div>`).join('')}</div></section>`;
+}
 function partnerOverview() {
   const org = currentOrg();
   if (!hasInsights(org)) return overviewPage();
-  return `${pageHead('Overview', `${org.name}: what your sponsorship is doing.`)}${quickActions(org)}${insightsOverview(org, insightCtx())}
+  return `${pageHead('Overview', `${org.name}: what your sponsorship is doing.`)}${quickActions(org)}${waitingCard()}${insightsOverview(org, insightCtx())}
     <details class="pi-setup"><summary>Setup and account details <span class="chip chip-ok"><span class="dot"></span>All done</span></summary>${overviewPage()}</details>`;
 }
 const insight = (section) => () => insightsPage(section, currentOrg(), insightCtx());
@@ -1504,7 +1532,7 @@ function confirmCard(r, w, kind) {
     <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${t}</strong><small>${sub}</small></span></span></label>`;
   const contact = d.website && d.contact_phone
     ? `<p class="static-value">${icon('check')}<span>InneRISE has your website and phone from the last step.</span></p>`
-    : `<div class="form-grid">${d.website ? '' : `
+    : `${d.website || d.contact_phone ? `<p class="static-value">${icon('check')}<span>InneRISE has your ${d.website ? 'website' : 'phone'} from the last step.</span></p>` : ''}<div class="form-grid">${d.website ? '' : `
       <label class="field span-2"><span class="field-label">Website or online listing</span>
         <input id="reg3-website" class="input" name="website" type="url" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="https://acme.com" value="${esc(d.website || '')}" data-autofocus>
         <span class="field-help">Your website, or your Google, Facebook or Yelp page.</span></label>`}${d.contact_phone ? '' : `
@@ -1522,7 +1550,7 @@ function confirmCard(r, w, kind) {
     : `<label class="field"><span class="field-label">Work email</span>
         <input id="reg3-email" class="input" name="work_email" type="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@acme.com" value="${esc(r.email || (signInDomain() ? S.user.email : ''))}" data-autofocus>
         <span class="field-help">Any address at your ${esc(w.org)}'s own domain. We email it a 6-digit code. You stay signed in as ${esc(S.user.email || 'you')}.</span></label>`;
-  const submit = how === 'contact' ? (d.website && d.contact_phone ? 'Finish' : 'Save and finish') : sent ? 'Confirm' : 'Email me a code';
+  const submit = how === 'contact' ? (d.website && d.contact_phone ? 'Continue' : 'Save and continue') : sent ? 'Confirm' : 'Email me a code';
   return `<form data-form="reg-3" data-keep="reg3" class="stack" novalidate>
       <h2 class="card-title">Confirm your ${esc(w.org)}</h2>
       <p class="muted">Optional. ${checks ? `It helps InneRISE verify your ${esc(w.org)} faster.` : `People see it when they join, ${esc(w.domainWhy)}.`}
@@ -1695,7 +1723,7 @@ function overviewPage() {
         <p class="muted">Step ${draft.step} of 5 · ${esc(REG_STEPS[draft.step - 1])}. Everything you entered is saved.</p></div>
         <button class="btn btn-primary" type="button" data-act="reg-resume">Continue setup</button></section>` : '';
   return `${pageHead('Overview', `${v.org.name} on InneRISE, at a glance.`)}
-    ${hasInsights(org) ? '' : quickActions(org)}
+    ${hasInsights(org) ? '' : quickActions(org) + waitingCard()}
     ${resume}
     <section class="glass card company-card">
       <div class="company-main">${companyLogo(v.org.name, KIND_CHOICES[v.org.kind] ? KIND_CHOICES[v.org.kind].icon : 'building')}
@@ -1742,7 +1770,7 @@ function setupCard(o, d, tops) {
   const steps = [
     [!!(d.org.website && d.org.contact_phone) || open || (d.domains || []).length > 0, 'globe', 'Add your website and phone',
       `So InneRISE can check ${o.name} is yours.`, go('settings', 'Add them')],
-    ...(cardState() ? [[cardState() !== 'none', 'card', 'Add a payment method', `Helps verify ${o.name} and gets you ready for campaigns. Needed before verification finishes. Nothing is charged.`, btn('card-add', 'Add card')]] : []),
+    ...(cardState() ? [[cardState() !== 'none', 'card', 'Add a payment method', open ? 'Gets you ready to choose a plan. Nothing is charged until you do.' : `Helps verify ${o.name} and gets you ready for campaigns. Needed before verification finishes. Nothing is charged.`, btn('card-add', 'Add card')]] : []),
     [!!(S.data.logo && S.data.logo.path), 'camera', 'Add your logo', 'It shows beside your name once InneRISE checks it.', btn('logo-pick', 'Add logo')],
     [tops > 0, 'pin', 'Set your location', hasAddress(d.org) ? 'Your sign-up address can be your first location.' : 'Where people visit you.',
       hasAddress(d.org) ? btn('first-location', 'Use my address') : go('places', 'Add a location')],
@@ -2184,7 +2212,7 @@ function billingPage() {
       <p class="field-help">The price of each plan is shown on Stripe's checkout before you pay.</p></section>`;
   }
   return `${head}${plan}${renewalCard()}${label('Plans')}${plans}${label('Billing contact')}${billingContact(o, admin)}
-    <p class="foot-note">${icon('shield')}<span>Payments go through Stripe. InneRISE never sees or keeps card details, and keeps no prices: only the plan, its status, seats and dates that Stripe reports.</span></p>`;
+    <p class="foot-note">${icon('shield')}<span>Payments go through Stripe. InneRISE never sees or keeps card details. It keeps only the plan, its status, seats and dates that Stripe reports.</span></p>`;
 }
 
 // The two partner plans (Ethan 2027-01-01 brief and 15:18Z wording). Stripe's checkout still shows the price before paying.
@@ -2228,7 +2256,7 @@ function openChoosePlan(key) {
     body: `${pick ? '' : `<fieldset class="kind-choice"><legend class="field-label">Plan</legend><div class="kind-options">${choices.map((p, i) => `<label class="kind-opt">
         <input type="radio" name="plan" value="${esc(p.key)}"${i === 0 ? ' checked' : ''} data-seats="${p.seat_based ? '1' : '0'}">
         <span class="kind-card">${ring(p.interval === 'year' ? 'calendar' : 'card', 'sm')}<span class="kind-text"><strong>${esc(p.name)}</strong><small>${esc(`${intervalWord(p.interval)} · ${seatWord(p)}`)}</small></span></span></label>`).join('')}</div></fieldset>`}
-      ${pick ? `<input type="hidden" name="plan" value="${esc(pick.key)}">${facts([['Billing', esc(intervalWord(pick.interval))], ['Charged', esc(seatWord(pick))]])}` : ''}
+      ${pick ? `<input type="hidden" name="plan" value="${esc(pick.key)}">${facts([...(PLAN_WORDS[pick.key] ? [['Price', esc(PLAN_WORDS[pick.key])]] : []), ['Billing', esc(intervalWord(pick.interval))], ['Charged', esc(seatWord(pick))]])}` : ''}
       <label class="field" data-seat-field><span class="field-label">Seats</span>
         <input class="input input-narrow" name="seats" type="number" inputmode="numeric" min="1" max="100000" step="1" placeholder="${active ? esc(String(active)) : 'Everyone'}">
         <span class="field-help">Leave it empty to count everyone who's active in ${esc(o.name)} now${active ? ` (${esc(plural(active, 'person', 'people'))})` : ''}. You can change seats later in Manage billing.</span></label>
@@ -2554,6 +2582,7 @@ function phase(c, today) {
   return c.starts_on > today ? 'upcoming' : 'running';
 }
 function phaseChip(c, today) {
+  if (c.waitsReview && phase(c, today) !== 'finished') return `<span class="chip chip-wait">${icon('clock')}<span>Not running yet</span></span>`; // a hunt InneRISE hasn't approved
   const p = phase(c, today);
   if (p === 'cancelled') return '<span class="chip chip-muted"><span>Cancelled</span></span>';
   if (p === 'finished') {
@@ -2842,6 +2871,14 @@ function wireRules(form) {
       : mode === 'total' ? `Everything people do adds up. A day counts up to ${amount(f.metric.value, lim)}.`
         : 'Every day with any activity counts as an active day.';
   };
+  // Switching between a number of days and a total: the old target means something else now, so clear it (walkthrough
+  // round 2: 20 days became 20 steps).
+  let lastMode = form.elements.mode ? form.elements.mode.value : null;
+  form.addEventListener('change', (e) => {
+    const f = form.elements;
+    if (e.target === f.mode && f.target && (lastMode === 'total') !== (f.mode.value === 'total')) f.target.value = '';
+    if (f.mode) lastMode = f.mode.value;
+  });
   form.addEventListener('change', sync);
   sync();
 }
@@ -4203,6 +4240,11 @@ const IDEAS = {
 };
 const BIZ_KEY = 'innerise.dashboard.biz.';
 const bizOf = () => { const b = store.get(BIZ_KEY + S.orgId); return IDEAS[b] ? b : ''; };
+// Examples that fit the kind of business (walkthrough round 2: a diner was shown a gym's and a golf club's).
+const HOW_TO_USE = { golf: 'Show this at the pro shop. Not on tournament days.', food: 'Show this to your server. Dine-in only.',
+  fitness: 'Show this at the front desk.', shop: 'Show this at the register.' };
+const exampleReward = () => (IDEAS[bizOf()] && IDEAS[bizOf()].reward) || 'A free coffee';
+const exampleUse = () => HOW_TO_USE[bizOf()] || 'Show this when you pay.';
 // What sign-up already gave: the website as the link, the address as where it shows.
 function homeDefaults() {
   const d = S.data.details && S.data.details.org;
@@ -4404,7 +4446,7 @@ function rewardStepBody(parent, sponsors) {
       : `<label class="field"><span class="field-label">For which Sponsored Challenge</span><select class="input" name="for_campaign">${sponsors
         .map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}</select></label>`;
   return `${sponsorTermsCard('modal')}${pick}
-    <label class="field"><span class="field-label">What do they get?</span><input class="input" name="title" maxlength="80" value="${esc(idea)}" placeholder="A free class" data-autofocus>
+    <label class="field"><span class="field-label">What do they get?</span><input class="input" name="title" maxlength="80" value="${esc(idea)}" placeholder="${esc(exampleReward())}" data-autofocus>
       <span class="field-help">Something from ${esc(o.name)}, not cash or gift cards.</span></label>
     ${waysBlock(null, parent && parent.challenge)}
     ${conditionsBlock(parent)}
@@ -4438,7 +4480,7 @@ function conditionsBlock(parent) {
       <label class="field" data-until="days" hidden><span class="field-label">How many days</span><input class="input" type="number" inputmode="numeric" min="1" step="1" name="valid_days" value="30"></label>
     </div>
     <label class="field"><span class="field-label">Restrictions and how to use it</span>
-      <textarea class="input" name="instructions" rows="2" maxlength="1000" placeholder="For example: Show this at the pro shop. Not on tournament days."></textarea>
+      <textarea class="input" name="instructions" rows="2" maxlength="1000" placeholder="For example: ${esc(exampleUse())}"></textarea>
       <span class="field-help">Winners see this on their reward.</span></label>
     <label class="field"><span class="field-label">What kind of prize</span><select class="input" name="prize_type">${PRIZE_TYPES.map(([x, n]) => `<option value="${x}"${x === guess ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
   </details>`;
@@ -5056,7 +5098,7 @@ function campaignForm(kind, rtype, c, sponsors) {
       ${approved ? `<div class="explain">${ring('shield', 'sm')}<p>InneRISE approved who gets one and how many, so those stay as they are.</p></div>` : ''}
       ${waysBlock(c ? v : null, c ? (findCampaign(c.for_campaign) || {}).challenge : (sponsors[0] || {}).challenge, { locked: approved })}${codeChoice(!!c)}`;
   }
-  const tipTitle = sponsored ? 'Short and clear, like "Walk the Course".' : rtype === 'offer' ? 'What people get, like "A free class". Not cash or gift cards.' : '';
+  const tipTitle = sponsored ? 'Short and clear, like "Walk the Course".' : rtype === 'offer' ? `What people get, like "${exampleReward()}". Not cash or gift cards.` : '';
   const tipSummary = sponsored ? 'One or two sentences on what people do.' : rtype === 'offer' ? 'What it includes, and how to use the code.' : '';
   return `${sponsored && !c ? ideaBlock() : ''}
     <label class="field"><span class="field-label">Title</span><input class="input" name="title" maxlength="${sponsored ? 60 : 80}" value="${esc(v.title || '')}" data-autofocus>${tipTitle ? `<span class="field-help">${esc(tipTitle)}</span>` : ''}</label>
@@ -5383,7 +5425,7 @@ function huntsPage() {
     const a = about[c.id];
     const st = (state[c.id] && state[c.id].status) || null;
     const [cls, words] = REVIEW_CHIP[st] || ['chip-wait', ''];
-    const when = c.starts_on > today ? `Starts ${fmtDay(c.starts_on)}` : c.ends_on < today || c.status === 'finished' ? `Ended ${fmtDay(c.ends_on)}` : `Running until ${fmtDay(c.ends_on)}`;
+    const when = st && st !== 'approved' && !(c.ends_on < today) ? 'Starts once InneRISE approves it' : c.starts_on > today ? `Starts ${fmtDay(c.starts_on)}` : c.ends_on < today || c.status === 'finished' ? `Ended ${fmtDay(c.ends_on)}` : `Running until ${fmtDay(c.ends_on)}`;
     const note = st === 'rejected' && state[c.id].note ? `<p class="field-help">${icon('flag')}<span>InneRISE: ${esc(state[c.id].note)}</span></p>` : '';
     const acts = [
       admin && ['draft', 'rejected'].includes(st) ? `<button class="btn btn-sm btn-primary" data-act="hunt-submit" data-ch="${esc(c.id)}">${icon('send')}<span>Send to InneRISE</span></button>` : '',
@@ -5397,7 +5439,7 @@ function huntsPage() {
       <p class="meta">${icon('calendar')}<span>${esc(when)}</span> ${icon('pin')}<span>${plural(a.stops_total, 'stop', 'stops')}, ${num(a.required_total)} required</span>
         ${icon('trophy')}<span>${a.win_rule === 'first_to_finish' ? 'First to find every required stop wins' : 'Most stops found wins'}</span></p>
       ${note}<div class="form-actions start">${acts}</div>
-      ${rewardCard(c, r.status[c.id] || [], today)}</section>`;
+      ${rewardCard(st && st !== 'approved' ? { ...c, waitsReview: true } : c, r.status[c.id] || [], today)}</section>`;
   }).join('');
   const intro = `<p class="muted">InneRISE checks every hunt before anyone can join. Print each stop's code, put it up at the stop, and people scan it with the InneRISE app. A stop can also be checked by location.</p>`;
   return `${head}${planNote}
@@ -5473,8 +5515,8 @@ const bonusButton = (ch) => `<button class="btn btn-sm" data-act="bo-open" data-
 // Before it's approved and running: the same place, saying when bonuses open.
 const bonusLater = () => `<button class="btn btn-sm" data-act="bo-later">${icon('star')}<span>Add a bonus</span></button>`;
 const BONUS_METRIC = { steps: ['Steps', 'steps'], walk_run_distance: ['Walking + running distance', 'km'], cycling_distance: ['Cycling distance', 'km'], floors: ['Floors', 'floors'] };
-const RESULT_STAGE = { live: ['chip', 'In progress'], upcoming: ['chip', 'Starts soon'], pending: ['chip-wait', 'Results pending'], verifying: ['chip-wait', 'Verification in progress'],
-  confirmed: ['chip-ok', 'Winner confirmed'], final: ['chip-ok', 'Final'], draft: ['chip', 'Draft'], submitted: ['chip-wait', 'With InneRISE for review'],
+const RESULT_STAGE = { live: ['chip', 'In progress'], upcoming: ['chip', 'Starts soon'], pending: ['chip-wait', 'Results pending'], verifying: ['chip-wait', 'Ready for you to confirm'],
+  confirmed: ['chip-ok', 'Winners confirmed'], final: ['chip-ok', 'Final'], draft: ['chip', 'Draft'], submitted: ['chip-wait', 'With InneRISE for review'],
   rejected: ['chip-wait', 'Sent back'], cancelled: ['chip', 'Cancelled'] };
 const stageChip = (st) => { const [cls, w] = RESULT_STAGE[st] || ['chip', st || '']; return w ? `<span class="chip ${cls}"><span>${esc(w)}</span></span>` : ''; };
 const localInput = (d) => { const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 16); };
@@ -5490,7 +5532,7 @@ function bonusRow(b) {
   const [label, unit] = BONUS_METRIC[b.metric] || [String(b.metric), ''];
   const acts = [
     ['draft', 'rejected'].includes(b.status) ? `<button class="btn btn-sm btn-primary" type="button" data-act="bo-submit" data-b="${esc(b.id)}">${icon('send')}<span>Send</span></button>` : '',
-    ['draft', 'rejected', 'submitted'].includes(b.status) || b.stage === 'upcoming' ? `<button class="link-btn small danger-link" type="button" data-act="bo-cancel" data-b="${esc(b.id)}">Cancel</button>` : '',
+    ['draft', 'rejected', 'submitted'].includes(b.status) || b.stage === 'upcoming' ? `<button class="link-btn small danger-link" type="button" data-act="bo-cancel" data-b="${esc(b.id)}">Cancel this bonus</button>` : '',
     b.stage === 'verifying' ? `<button class="btn btn-sm btn-primary" type="button" data-act="bo-confirm" data-b="${esc(b.id)}">${icon('check')}<span>Confirm winners</span></button>` : '',
   ].join('');
   const winners = (b.winners_list || []).filter((x) => !x.held);
@@ -5500,8 +5542,17 @@ function bonusRow(b) {
       ${icon('gift')}<span>${esc(b.reward ? b.reward.title : '')}</span></p>
     ${b.words ? `<p class="field-help">${esc(b.words)}</p>` : ''}
     ${b.note ? `<p class="field-help">${icon('flag')}<span>InneRISE: ${esc(b.note)}</span></p>` : ''}
-    ${winners.length ? `<p class="meta">${icon('people')}<span>${b.stage === 'verifying' ? 'Provisional winners' : 'Winners'}: ${esc(winners.map((x) => x.first_name + (x.tie ? ' (tied)' : '')).join(', '))}</span></p>` : ''}
+    ${winners.length ? winnersLine(b, winners) : ''}
     ${acts ? `<div class="form-actions start">${acts}</div>` : ''}</div>`;
+}
+// Who wins, in plain words: the sure winners, then anyone tied for the last places (they all win, up to the extras).
+const nameList = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+function winnersLine(b, winners) {
+  const first = (x) => x.first_name || 'A participant';
+  const sure = winners.filter((x) => !x.tie).map(first), tied = winners.filter((x) => x.tie).map(first);
+  const head = b.stage === 'verifying' ? 'Winners, once you confirm' : 'Winners';
+  const tie = tied.length ? ` ${nameList(tied)} finished in the same 15 minutes for the last ${tied.length > 1 ? 'places' : 'place'}, so ${tied.length > 1 ? 'they all win' : 'they win too'}${b.tie_extras ? ` (you allowed up to ${num(b.tie_extras)} extra for ties)` : ''}.` : '';
+  return `<p class="meta">${icon('people')}<span>${esc(head)}: ${esc(sure.length ? nameList(sure) : nameList(tied))}.${esc(sure.length ? tie : '')}</span></p>`;
 }
 async function openBonuses(ch) {
   const [rs, bl] = await Promise.all([rpc.resultsStatus(ch).catch(() => null), rpc.bonusList(ch)]);
@@ -5544,14 +5595,23 @@ function openBonusForm(ch) {
 }
 function openConfirm(kind, id, people, ch) {
   openModal({ title: 'Confirm winners', submit: 'Confirm winners', wide: true,
-    body: `<p>${people && people.length ? `Winners: ${esc(people.map((x) => x.first_name || 'A participant').join(', '))}.` : 'The winners come from the final results.'} Once you confirm, their rewards go to My Rewards and everyone is told.</p>
-      ${holdList(people, 'hold')}`,
+    body: `<p>${people && people.length ? `Winners: ${esc(nameList(people.map((x) => x.first_name || 'A participant')))}.` : 'The winners come from the final results.'} Once you confirm, their rewards go to My Rewards and everyone is told.</p>
+      ${holdList(people, 'hold')}<p class="field-help" data-hold-line hidden></p>`,
+    onOpen(form) {
+      const line = form.querySelector('[data-hold-line]');
+      const sync = () => {
+        const held = [...form.querySelectorAll('input[name=hold]:checked')].map((i) => (people.find((x) => x.user_id === i.value) || {}).first_name || 'A participant');
+        line.hidden = !held.length;
+        line.textContent = held.length ? `Held back: ${nameList(held)}. ${held.length > 1 ? 'Their places go' : 'Their place goes'} to the next ${held.length > 1 ? 'people' : 'person'} by the published rules when you confirm.` : '';
+      };
+      form.addEventListener('change', sync);
+    },
     async onSubmit(form) {
       const f = new FormData(form);
       const hold = f.getAll('hold');
       const why = hold.length ? String(f.get('why') || '').trim() : null;
       const r = kind === 'bonus' ? await rpc.bonusConfirm(id, hold, why) : await rpc.resultsConfirm(id, hold, why);
-      toast(`Winners confirmed.${r && typeof r.won === 'number' ? ` ${plural(r.won, 'reward', 'rewards')} given.` : ''}`);
+      toast(`Winners confirmed.${r && typeof r.won === 'number' ? ` ${plural(r.won, 'reward', 'rewards')} given.` : ''}${r && r.passed_to && r.passed_to.length ? ` ${nameList(r.passed_to)} moved up.` : ''}`);
       setTimeout(() => openBonuses(ch).catch(() => null), 0);
     } });
 }
@@ -5679,7 +5739,7 @@ function printSign(name, url, fmt) {
 // The 12-month agreement on the Billing page: when it ends, and whether it renews.
 function renewalCard() {
   const c = S.data.commitment;
-  if (!c || c.none || !c.plan) return '';
+  if (!c || c.none || !c.plan || !(S.data.billing && S.data.billing.plan)) return ''; // no plan yet: no agreement to show
   const ends = dateOf(c.commitment_ends_at);
   const period = dateOf(c.current_period_end);
   const rows = [
