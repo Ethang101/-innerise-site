@@ -8,11 +8,12 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101b';
 import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=mk1230';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
+import { code128Svg } from './code128.js?v=cm0101b';
 import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=st1226';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
@@ -604,6 +605,8 @@ const LOADERS = {
   planState: () => tolerant(() => rpc.planState(S.orgId)),
   link: () => tolerant(() => rpc.linkGet(S.orgId)),
   commitment: () => tolerant(() => rpc.commitment(S.orgId)),
+  // QR code or barcode: which one a winner's pass opens on (CODE_FORMATS.sql).
+  codeFormat: () => tolerant(() => rpc.codeFormatGet(S.orgId)),
   // Billing (076). Before 076 is on, the page says so instead of failing.
   billing: async () => {
     try { return await rpc.billingView(S.orgId); } catch (e) { if (e.code === 'missing_function') return { missing: true }; throw e; }
@@ -5243,13 +5246,33 @@ function linkCard(o) {
   return `${label('QR code and link')}<section class="glass card link-card">
       <div class="qr-box" aria-label="QR code for ${esc(l.url)}">${qrSvg(l.url)}</div>
       <div class="stack-sm"><p class="static-value">${icon('globe')}<span>${esc(l.url.replace(/^https:\/\//, ''))}</span></p>
-        <p class="muted">Print it at your counter or share the link. People who scan it find ${esc(o.name)}'s rewards and Challenges in the InneRISE app.</p>
+        <p class="muted">Print it at your counter or share the link. People who scan it find ${esc(o.name)}'s rewards and Challenges in the InneRISE app. Any phone camera reads the QR code; the barcode is read inside the InneRISE app.</p>
         <div class="form-actions start">
           <button class="btn" data-act="link-copy">${icon('copy')}<span>Copy link</span></button>
           <button class="btn" data-act="link-download">${icon('download')}<span>Download QR code</span></button>
+          <button class="btn" data-act="link-download" data-format="barcode">${icon('download')}<span>Download barcode</span></button>
+          <button class="btn" data-act="link-print">${icon('printer')}<span>Print sign</span></button>
           ${admin ? `<button class="btn" data-act="link-replace">${icon('refresh')}<span>Replace code</span></button>` : ''}</div>
         ${admin ? '<p class="field-help">Replacing the code stops the old QR code and link from working, for example after a sign was misused.</p>' : ''}</div>
     </section>`;
+}
+function printSign(name, url, fmt) {
+  const w = window.open('', '_blank', 'width=820,height=1000');
+  if (!w) { toast('Allow pop-ups for innerise.app to print the sign.'); return; }
+  const e = (t) => esc(t);
+  const qr = fmt !== 'barcode' ? `<div class="qr">${qrSvg(url)}</div>` : '';
+  const bar = fmt !== 'qr' ? `<div class="bar">${barcodeSvg(url)}</div>` : '';
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${e(name)} on InneRISE</title><style>
+    body{font-family:Inter,system-ui,sans-serif;margin:0;padding:48px;text-align:center;color:#0b2a3f}
+    h1{font-size:34px;margin:0 0 8px}p{font-size:18px;margin:0 0 28px;color:#2b4a5f}
+    .codes{display:flex;gap:40px;justify-content:center;align-items:center;flex-wrap:wrap}
+    .qr svg{width:300px;height:300px}.bar svg{width:520px;height:auto}.url{margin-top:24px;font-size:16px;color:#2b4a5f}
+    @media print{body{padding:24px}}</style></head><body>
+    <h1>${e(name)}</h1><p>${fmt === 'barcode' ? 'Scan with the InneRISE app' : fmt === 'both' ? 'Scan with your phone camera or the InneRISE app' : 'Scan with your phone camera'} for rewards and Challenges on InneRISE</p>
+    <div class="codes">${qr}${bar}</div><div class="url">${e(url.replace(/^https:\/\//, ''))}</div></body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 300);
 }
 // The 12-month agreement on the Billing page: when it ends, and whether it renews.
 function renewalCard() {
@@ -5772,13 +5795,29 @@ function prizesPage() {
   const head = pageHead('Prizes', 'How your prizes look to winners, disputes, pickups and deliveries, and every use at your counters.',
     `<a class="btn" href="${esc(sectionUrl('redeem'))}" data-nav>${icon('scan')}<span>Redeem prizes</span></a>`);
   const whole = prizesWhole(o);
-  const wait = pageBody([...(whole ? ['giver', 'places', 'disputes', 'pickups', 'prizeReport'] : ['giver', 'places', 'prizeReport']), 'sponsorTerms',
+  const wait = pageBody([...(whole ? ['giver', 'places', 'disputes', 'pickups', 'prizeReport'] : ['giver', 'places', 'prizeReport']), 'sponsorTerms', 'codeFormat',
     ...(admin ? ['details', 'view'] : [])]);
   if (wait) return head + wait;
-  return `${head}${sponsorTermsCard()}${giverCard(o, admin)}${whole ? disputesSection() + pickupsSection() : ''}${reportSection()}
+  return `${head}${sponsorTermsCard()}${giverCard(o, admin)}${codeFormatCard()}${whole ? disputesSection() + pickupsSection() : ''}${reportSection()}
     <p class="foot-note">${icon('shield')}<span>Winners show here by first name only when the rules allow it, never anyone under 18, and never with health records. You give these prizes, and these are your records of them.</span></p>`;
 }
 
+// QR code or barcode at the counter (Ethan 2027-01-01 14:55Z). Every pass already has both, of the same code, checked and
+// used once the same way; this picks the one it opens on. Most USB and Bluetooth scanners read Code 128; QR needs a 2D one
+// or the camera.
+function codeFormatCard() {
+  const f = S.data.codeFormat;
+  if (!f || f.none) return '';
+  const opts = [['qr', 'scan', 'QR code', 'For a phone or tablet camera, or a 2D scanner'], ['barcode', 'tag', 'Barcode (Code 128)', 'For most existing USB and Bluetooth scanners']];
+  return `${label('QR code or barcode')}<section class="glass card"><form data-form="code-format" class="stack" novalidate>
+      <fieldset class="kind-choice"><legend class="field-label">Winners' passes open on</legend><div class="kind-options">${opts.map(([k, ic, t, sub]) => `<label class="kind-opt">
+        <input type="radio" name="opens_on" value="${k}"${k === f.opens_on ? ' checked' : ''}>
+        <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${t}</strong><small>${sub}</small></span></span></label>`).join('')}</div></fieldset>
+      <p class="field-help">Every pass has both, and the winner can switch with one tap. Both are the same code: checked the same way and used only once. Scanners type into the Redeem prizes box, so no new equipment is needed. A scanner that can't read phone screens still works with the typed code.</p>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div></form></section>`;
+}
+function barcodeSvg(text) { return code128Svg(text, { module: 2, height: 160, label: true, title: 'Barcode' }); }
 function giverCard(o, admin) {
   const g = S.data.giver || {};
   const d = S.data.details ? S.data.details.org : {};
@@ -8220,6 +8259,19 @@ Object.assign(forms, {
       if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
     }
   },
+  async 'code-format'(form) {
+    const pick = form.querySelector('input[name="opens_on"]:checked');
+    if (!pick) return setError(form, 'Pick one.');
+    const btn = form.querySelector('[type=submit]');
+    busy(btn, true);
+    try {
+      await rpc.codeFormatSet(org(), pick.value);
+      toast(pick.value === 'barcode' ? 'Saved. Passes open on the barcode.' : 'Saved. Passes open on the QR code.');
+      await refresh(['codeFormat']);
+    } catch (e) {
+      if (!(await signedOut(e))) { busy(btn, false); setError(form, e.message); }
+    }
+  },
   async 'partner-plan'(form) {
     const pick = form.querySelector('input[name="plan"]:checked');
     if (!pick) return setError(form, 'Pick a plan.');
@@ -8381,15 +8433,28 @@ Object.assign(actions, {
     const l = S.data.link;
     if (l && l.url) toast((await copyText(l.url)) ? 'Link copied.' : "Couldn't copy. Select the link and copy it.");
   },
-  'link-download'() {
+  'link-download'(btn) {
     const l = S.data.link;
     if (!l || !l.url) return;
-    const blob = new Blob([qrSvg(l.url)], { type: 'image/svg+xml' });
+    const bar = btn && btn.dataset.format === 'barcode';
+    const blob = new Blob([bar ? barcodeSvg(l.url) : qrSvg(l.url)], { type: 'image/svg+xml' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${(currentOrg().name || 'business').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'business'}-InneRISE-QR.svg`;
+    a.download = `${(currentOrg().name || 'business').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'business'}-InneRISE-${bar ? 'barcode' : 'QR'}.svg`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  'link-print'() {
+    const l = S.data.link;
+    if (!l || !l.url) return;
+    openModal({
+      title: 'Print a sign',
+      body: `<fieldset class="kind-choice"><legend class="field-label">On the sign</legend><div class="kind-options">${[['qr', 'scan', 'QR code', 'Any phone camera'], ['barcode', 'tag', 'Barcode', 'The InneRISE app'], ['both', 'layers', 'Both', 'Side by side']]
+        .map(([k, ic, t, sub], i) => `<label class="kind-opt"><input type="radio" name="fmt" value="${k}"${i === 0 ? ' checked' : ''}>
+          <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${t}</strong><small>${sub}</small></span></span></label>`).join('')}</div></fieldset>`,
+      submit: 'Print',
+      onSubmit: (form) => { printSign(currentOrg().name, l.url, form.elements.fmt.value); },
+    });
   },
   'link-replace'() {
     openModal({

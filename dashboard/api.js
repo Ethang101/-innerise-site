@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=cm0101');
+    const { createDemoClient } = await import('./demo.js?v=cm0101b');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -559,6 +559,7 @@ Object.assign(BY_FUNCTION, {
     days_met: 'The days it must be met can be at most the number of days, and only for an each-day goal.',
     not_allowed: 'Only the people who manage offers can change this.',
   },
+  org_code_format_set: { format: 'Pick the QR code or the barcode.', not_allowed: 'Only administrators and rewards managers can change this.' },
   org_link_get: { not_verified: 'The QR code is ready once InneRISE has verified the business.' },
   org_link_replace: { not_verified: 'The QR code is ready once InneRISE has verified the business.', not_allowed: 'Only an administrator can replace the QR code.' },
 });
@@ -852,6 +853,8 @@ export const rpc = {
   linkGet: (o) => call('org_link_get', { o }),
   linkReplace: (o) => call('org_link_replace', { o }),
   commitment: (o) => call('org_billing_commitment', { o }),
+  codeFormatGet: (o) => call('org_code_format_get', { o }),
+  codeFormatSet: (o, opens_on) => call('org_code_format_set', { o, opens_on }),
   offerQualifyGet: (campaign) => call('partner_offer_qualify_get', { campaign }),
   offerQualifySet: (campaign, d) => call('partner_offer_qualify_set', { campaign, d }),
   campaignCreate: (o, k, d) => call('partner_campaign_create', { o, k, d }),

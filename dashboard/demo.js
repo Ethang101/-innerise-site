@@ -69,6 +69,8 @@ const ROLES = ['admin', 'unit_manager', 'teacher', 'challenge_coordinator', 'rew
 const SIGNATURES = {
   org_plan_state: { args: ['o'], required: ['o'], uuids: ['o'] }, // commercial launch 2027-01-01
   org_link_get: { args: ['o'], required: ['o'], uuids: ['o'] },
+  org_code_format_get: { args: ['o'], required: ['o'], uuids: ['o'] },
+  org_code_format_set: { args: ['o', 'opens_on'], required: ['o', 'opens_on'], uuids: ['o'] },
   partner_offer_qualify_get: { args: ['campaign'], required: ['campaign'], uuids: ['campaign'] },
   partner_offer_qualify_set: { args: ['campaign', 'd'], required: ['campaign', 'd'], uuids: ['campaign'] },
   org_link_replace: { args: ['o'], required: ['o'], uuids: ['o'] },
@@ -980,6 +982,7 @@ export function createDemoClient(asked = 'sample', carried = null) {
   // Commercial plans (commercial launch 2027-01-01), made up: a partner is on Challenge Partner, with plan limits not started
   // yet (as on the server until InneRISE switches them on), and has its own link and QR code.
   const demoLinks = new Map();
+  const demoFormats = new Map();
   const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
   const newCode = () => Array.from({ length: 8 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
   const linkOf = (o) => { if (!demoLinks.has(o)) demoLinks.set(o, { code: newCode(), created_at: new Date().toISOString() }); const l = demoLinks.get(o);
@@ -1004,6 +1007,13 @@ export function createDemoClient(asked = 'sample', carried = null) {
       if (!['draft', 'rejected'].includes(c.status)) return { error: 'locked' };
       c.qualify = d || null; if (d) c.per_person = 1;
       return { ok: true, qualify: c.qualify };
+    },
+    org_code_format_get({ o }) { return org(o) ? { ok: true, opens_on: demoFormats.get(o) || 'qr', barcode: 'code128', formats: ['qr', 'barcode'] } : { error: 'not_allowed' }; },
+    org_code_format_set({ o, opens_on }) {
+      const v = String(opens_on || '').toLowerCase();
+      if (!org(o)) return { error: 'not_allowed' };
+      if (!['qr', 'barcode'].includes(v)) return { error: 'format' };
+      demoFormats.set(o, v); return { ok: true, opens_on: v };
     },
     org_link_get({ o }) { return commercial(o) ? linkOf(o) : { error: 'not_verified' }; },
     org_link_replace({ o }) { if (!commercial(o)) return { error: 'not_verified' }; demoLinks.delete(o); return linkOf(o); },
