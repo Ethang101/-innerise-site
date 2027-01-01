@@ -173,17 +173,24 @@ export function seedBilling(db, start, refs) {
   if (start === 'sponsor' && refs && refs.peak) {
     db.billing.push({ ...blank(refs.peak), stripe_customer_id: 'cus_demoPeakFitness', livemode: false, card_saved_at: at(-40), updated_at: at(-40) });
   }
-  if (start !== 'billing') return db; // as on the real server today: no plans yet
+  // The two partner plans, as on the server (B3 + BILLING_COMMERCIAL.sql, sandbox prices): $49 and $99 a month, or the
+  // year upfront, on a 12-month agreement. Made-up price ids here.
+  const add = (key, name, price, ivl, sort) => db.billingPlans.push({ key, display_name: name, org_kinds: ['partner'], stripe_price_id: price,
+    billing_interval: ivl, seat_based: false, active: true, sort_order: sort });
+  add('rewards_partner', 'Rewards Partner', 'price_demoRewardsMonth', 'month', 10);
+  add('rewards_partner_year', 'Rewards Partner (yearly)', 'price_demoRewardsYear', 'year', 11);
+  add('challenge_partner', 'Challenge Partner', 'price_demoChallengeMonth', 'month', 20);
+  add('challenge_partner_year', 'Challenge Partner (yearly)', 'price_demoChallengeYear', 'year', 21);
+  if (start !== 'billing') return db;
   // Made-up plans (InneRISE staff add the real ones with org_billing_plan_set; the price is only on Stripe).
   const plan = (key, name, kinds, price, ivl, seat, sort) => db.billingPlans.push({ key, display_name: name, org_kinds: kinds,
     stripe_price_id: price, billing_interval: ivl, seat_based: seat, active: true, sort_order: sort });
   plan('enterprise_monthly', 'Enterprise, monthly', ['business'], 'price_demoEnterpriseMonth', 'month', true, 10);
   plan('enterprise_yearly', 'Enterprise, yearly', ['business'], 'price_demoEnterpriseYear', 'year', true, 20);
   plan('education_yearly', 'Education, yearly', ['school', 'district', 'college'], 'price_demoEducationYear', 'year', true, 10);
-  plan('partner_monthly', 'Partner, monthly', ['partner'], 'price_demoPartnerMonth', 'month', false, 10);
-  // Peak Fitness (verified in this demo) already subscribes: test mode, as before going live.
+    // Peak Fitness (verified in this demo) already subscribes: test mode, as before going live.
   db.billing.push({ ...blank(refs.peak), stripe_customer_id: 'cus_demoPeakFitness', stripe_subscription_id: 'sub_demoPeakFitness', livemode: false,
-    plan_key: 'partner_monthly', stripe_price_id: 'price_demoPartnerMonth', status: 'active', seats: 1, current_period_end: at(18),
+    plan_key: 'challenge_partner', stripe_price_id: 'price_demoChallengeMonth', status: 'active', seats: 1, current_period_end: at(18),
     last_paid_at: at(-12), updated_at: at(-12) });
   return db;
 }

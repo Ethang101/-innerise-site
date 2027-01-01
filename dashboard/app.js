@@ -8,13 +8,13 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101g';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101g';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101h';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101h';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { code128Svg } from './code128.js?v=cm0101b';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101g';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101h';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -1398,6 +1398,9 @@ function regDetails(r, kind, w) {
       ${!made && (kind === 'partner' || kind === 'business') ? `<label class="field span-2"><span class="field-label">Your name</span>
         <input id="reg-my_name" class="input" name="my_name" maxlength="60" autocomplete="name" placeholder="Dana Lee" value="${esc(r.myName || '')}">
         <span class="field-help">Shown to your team. Your own InneRISE app activity and health information are never shared with your ${esc(w.org)}.</span></label>` : ''}
+      ${!made && kind === 'partner' ? `<label class="field span-2"><span class="field-label">What kind of business</span>
+        <select id="reg-biz" class="input" name="biz"><option value="">Choose one</option>${BIZ.map(([k, t]) => `<option value="${k}"${k === r.biz ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+        <span class="field-help">So your Challenges, hunts and rewards start from ideas that fit. Change anything later.</span></label>` : ''}
       ${f('website', 'Website <span class="opt">optional</span>', 'type="url" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="https://acme.com"', kind === 'partner' ? 'Or your Google, Facebook or Yelp page.' : '')}
       ${f('contact_phone', 'Phone <span class="opt">optional</span>', 'type="tel" autocomplete="tel" placeholder="+1 555 010 0000"')}
       ${f('street', 'Street address <span class="opt">optional</span>', 'autocomplete="street-address" maxlength="120"', '', ' span-2')}
@@ -2168,7 +2171,7 @@ function billingPage() {
     const rowsHtml = v.plans.map((p) => {
       const current = b.plan && b.plan.key === p.key && subscribed;
       return `<div class="row plan-row">${ring(p.interval === 'year' ? 'calendar' : 'card', 'sm')}
-        <div class="grow"><div class="uname">${esc(p.name)}</div><div class="usub">${esc(`${intervalWord(p.interval)} · ${seatWord(p)}`)}</div></div>
+        <div class="grow"><div class="uname">${esc(p.name)}</div><div class="usub">${esc(PLAN_WORDS[p.key] || `${intervalWord(p.interval)} · ${seatWord(p)}`)}</div></div>
         ${current ? `<span class="chip chip-ok">${icon('check')}<span>Your plan</span></span>`
     : v.checkout.allowed ? `<button class="btn btn-sm" data-act="bill-choose" data-plan="${esc(p.key)}">Choose</button>` : ''}</div>`;
     }).join('');
@@ -2180,6 +2183,14 @@ function billingPage() {
   return `${head}${plan}${renewalCard()}${label('Plans')}${plans}${label('Billing contact')}${billingContact(o, admin)}
     <p class="foot-note">${icon('shield')}<span>Payments go through Stripe. InneRISE never sees or keeps card details, and keeps no prices: only the plan, its status, seats and dates that Stripe reports.</span></p>`;
 }
+
+// The two partner plans (Ethan 2027-01-01 brief and 15:18Z wording). Stripe's checkout still shows the price before paying.
+const PLAN_WORDS = {
+  rewards_partner: '$49/month for your first 12 months, then month to month. Rewards on InneRISE Challenges, your QR code, redeeming and results.',
+  rewards_partner_year: '$588 upfront for your first 12 months, then $49 month to month. Rewards on InneRISE Challenges, your QR code, redeeming and results.',
+  challenge_partner: '$99/month for your first 12 months, then month to month. Everything in Rewards Partner, plus your own Challenges, scavenger hunts and bonuses.',
+  challenge_partner_year: '$1,188 upfront for your first 12 months, then $99 month to month. Everything in Rewards Partner, plus your own Challenges, scavenger hunts and bonuses.',
+};
 
 function billingContact(o, admin) {
   let contact = '';
@@ -5466,8 +5477,10 @@ function openConfirm(kind, id, people, ch) {
 }
 
 function huntFormBody(d) {
+  const o = currentOrg();
+  const wait = o && !verified(o) ? `<p class="field-help">${icon('clock')}<span>InneRISE is still verifying ${esc(o.name)}. You can plan your hunt here now; it can be created once ${esc(o.name)} is verified.</span></p>` : '';
   const tpl = Object.entries(HUNT_TEMPLATES).map(([k, t]) => `<option value="${k}"${d.template === k ? ' selected' : ''}>${esc(t.label)}</option>`).join('');
-  return `<label class="field"><span class="field-label">Start from</span><select class="input" name="template" data-hunt-template>${tpl}</select>
+  return `${wait}<label class="field"><span class="field-label">Start from</span><select class="input" name="template" data-hunt-template>${tpl}</select>
       <span class="field-help">A ready-made hunt for your kind of business. Change anything.</span></label>
     <label class="field"><span class="field-label">Name</span><input class="input" name="title" maxlength="60" value="${esc(d.title || '')}" required></label>
     <label class="field"><span class="field-label">What people see <span class="opt">optional</span></span><textarea class="input" name="description" maxlength="500" rows="2">${esc(d.description || '')}</textarea></label>
@@ -5503,10 +5516,11 @@ function huntFormRead(form) {
     max_people: f.max_people.value.trim(), stops: stops.map((s) => ({ ...s, ...(parseAt(s.own) || {}) })) };
 }
 function openHuntForm(start = null) {
-  let d = start || { template: 'restaurant' };
+  const tk = { golf: 'club', food: 'restaurant', shop: 'shop', fitness: 'shop' }[bizOf()] || 'restaurant';
+  let d = start || { template: tk };
   if (!start) {
-    const t = HUNT_TEMPLATES.restaurant;
-    d = { template: 'restaurant', title: t.title, description: t.description, days: t.days, stops: t.stops.map(([name, clue, required]) => ({ name, clue, required })) };
+    const t = HUNT_TEMPLATES[tk];
+    d = { template: tk, title: t.title, description: t.description, days: t.days, stops: t.stops.map(([name, clue, required]) => ({ name, clue, required })) };
   }
   const wire = (form) => {
     const redraw = (next) => { const keep = { ...huntFormRead(form), ...next }; form.querySelector('.modal-body').innerHTML = huntFormBody(keep); };
@@ -5524,9 +5538,10 @@ function openHuntForm(start = null) {
       if (here) {
         if (!navigator.geolocation) { toast('This browser can\'t share a location. Type the latitude and longitude instead.'); return; }
         here.disabled = true;
+        toast('Finding where you are… Your browser may ask to share your location.');
         navigator.geolocation.getCurrentPosition((p) => {
           form.elements.at.value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; here.disabled = false;
-        }, () => { here.disabled = false; toast('The location wasn\'t shared. Type the latitude and longitude instead.'); }, { enableHighAccuracy: true, timeout: 15000 });
+        }, () => { here.disabled = false; toast('The location wasn\'t shared. Type the latitude and longitude instead.'); }, { enableHighAccuracy: true, timeout: 10000 });
       }
     });
   };
@@ -7939,7 +7954,9 @@ const forms = {
         // A partner's card (S9) shows only once the server has it: the billing view then says how the business pays.
         let payments = false;
         if (kind === 'partner') { try { const v = await rpc.billingView(res.org_id); payments = !!(v && v.billing && v.billing.card); } catch { payments = false; } }
-        next = { ...next, orgId: res.org_id, kind, name, myName, tz: form.elements.tz.value, payments };
+        const biz = form.elements.biz ? form.elements.biz.value : '';
+        if (biz) store.set(BIZ_KEY + res.org_id, biz);
+        next = { ...next, orgId: res.org_id, kind, name, myName, tz: form.elements.tz.value, payments, biz };
         S.registering = next;
         saveReg();
       } catch (e) {
@@ -8828,7 +8845,7 @@ Object.assign(actions, {
     const num = el.getAttribute('inputmode') !== 'numeric';
     if (num) el.setAttribute('inputmode', 'numeric'); else el.removeAttribute('inputmode');
     el.blur(); el.focus();
-    toast(num ? 'Number pad on. Type the 12-digit number.' : 'Letters and numbers again.');
+    toast(num ? 'Number pad on: on a phone or tablet the number keys come up. Type the 12-digit number.' : 'Letters and numbers again.');
   },
   'link-replace'() {
     openModal({
