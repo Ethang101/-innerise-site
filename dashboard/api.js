@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=zp1223');
+    const { createDemoClient } = await import('./demo.js?v=cm0101');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -77,6 +77,9 @@ export class ApiError extends Error {
   }
 }
 
+const PLAN_REQUIRED = (plan) => (plan === 'challenge_partner'
+  ? "This needs the Challenge Partner plan. Choose it in Billing, or write to InneRISE."
+  : "This needs a Partner plan. Choose one in Billing, or write to InneRISE.");
 // Plain-English messages --------------------------------------------------------------------------
 const GENERAL = {
   network: "We couldn't reach InneRISE. Check your connection and try again.",
@@ -633,6 +636,10 @@ function fromError(fn, error) {
   if (/parent_approval_required/.test(msg)) return new ApiError('parent_approval_required', GENERAL.parent_approval_required);
   // 082: every staff call raises not_staff for anyone who isn't InneRISE staff.
   if (/^not_staff\b/.test(msg)) return new ApiError('not_staff', explain(fn, 'not_staff'));
+  // COMMERCIAL_PLANS (commercial launch): a part of InneRISE the business's plan doesn't include. The hint names the plan.
+  if (/^plan_required\b/.test(msg)) return new ApiError('plan_required', PLAN_REQUIRED(error.hint), { feature: error.details || null, plan: error.hint || null });
+  if (/^hunt_in_review\b/.test(msg)) return new ApiError('hunt_in_review', 'InneRISE is reviewing this hunt. People can join once it is approved.');
+  if (/^not_qualified\b/.test(msg)) return new ApiError('not_qualified', "This reward is for people who finished a qualifying InneRISE Challenge.");
   if (code === 'PGRST202') return new ApiError('missing_function', GENERAL.missing_function);
   if (code === '42501' || /permission denied/i.test(msg)) return new ApiError('no_access', GENERAL.no_access);
   return new ApiError('unknown', 'Something went wrong. Please try again.');
@@ -826,6 +833,14 @@ export const rpc = {
   partnerProfileSet: (o, d) => call('partner_profile_set', { o, d }),
   partnerPlanSet: (o, plan) => call('partner_plan_set', { o, plan }),
   partnerOverview: (o) => call('partner_overview', { o }),
+  // Commercial launch (COMMERCIAL_PLANS, BUSINESS_LINK, BILLING_COMMERCIAL, EXISTING_REWARDS; files until Ethan runs them):
+  // before the server has them each answers missing_function, and the page leaves its part out.
+  planState: (o) => call('org_plan_state', { o }),
+  linkGet: (o) => call('org_link_get', { o }),
+  linkReplace: (o) => call('org_link_replace', { o }),
+  commitment: (o) => call('org_billing_commitment', { o }),
+  offerQualifyGet: (campaign) => call('partner_offer_qualify_get', { campaign }),
+  offerQualifySet: (campaign, d) => call('partner_offer_qualify_set', { campaign, d }),
   campaignCreate: (o, k, d) => call('partner_campaign_create', { o, k, d }),
   // M1: metro areas and official cities by name, for the area picker (names and ids only).
   areaSearch: (co, q) => call('partner_area_search', { co, q }),
@@ -1019,6 +1034,8 @@ export const domainCode = {
 export const billing = {
   checkout: (org_id, plan, seats = null) => invoke('billing-checkout', seats == null ? { org_id, plan } : { org_id, plan, seats }),
   portal: (org_id) => invoke('billing-portal', { org_id }),
+  // End when the 12-month commitment ends (or keep renewing): { ok, action, ends_at } (billing-renewal, BILLING_COMMERCIAL).
+  renewal: (org_id, end) => invokeData('billing-renewal', { org_id, end }, BILLING),
   // Item 15 (draft, not on the server yet): Stripe's secure page in setup mode saves a card with nothing charged.
   card: (org_id) => invoke('billing-card', { org_id }),
 };

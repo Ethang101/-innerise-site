@@ -67,6 +67,10 @@ const ROLES = ['admin', 'unit_manager', 'teacher', 'challenge_coordinator', 'rew
 
 // Signatures: every argument by name, and the ones without a default.
 const SIGNATURES = {
+  org_plan_state: { args: ['o'], required: ['o'], uuids: ['o'] }, // commercial launch 2027-01-01
+  org_link_get: { args: ['o'], required: ['o'], uuids: ['o'] },
+  org_link_replace: { args: ['o'], required: ['o'], uuids: ['o'] },
+  org_billing_commitment: { args: ['o'], required: ['o'], uuids: ['o'] },
   org_create: { args: ['k', 'nm', 'tz', 'my_name'], required: ['k', 'nm'] }, // my_name: item 16 draft
   org_unit_add: { args: ['o', 'parent', 'k', 'nm', 'grade'], required: ['o', 'parent', 'k', 'nm'], uuids: ['o', 'parent'] },
   org_unit_rename: { args: ['u', 'nm'], required: ['u', 'nm'], uuids: ['u'] },
@@ -971,6 +975,30 @@ export function createDemoClient(asked = 'sample', carried = null) {
   // Founding Partners: an administrator's request, InneRISE staff's decision, the badge (a label only).
   Object.assign(fns, foundingFunctions({ db: () => db, me, hasRole }).fns);
   Object.assign(fns, personalFunctions({ db: () => db, me, org, newId }).fns);
+  // Commercial plans (commercial launch 2027-01-01), made up: a partner is on Challenge Partner, with plan limits not started
+  // yet (as on the server until InneRISE switches them on), and has its own link and QR code.
+  const demoLinks = new Map();
+  const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const newCode = () => Array.from({ length: 8 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
+  const linkOf = (o) => { if (!demoLinks.has(o)) demoLinks.set(o, { code: newCode(), created_at: new Date().toISOString() }); const l = demoLinks.get(o);
+    return { ok: true, code: l.code, url: `https://innerise.app/b/${l.code}`, qr: `https://innerise.app/b/${l.code}`, created_at: l.created_at }; };
+  const commercial = (o) => { const g = org(o); return g && g.kind === 'partner' && g.status === 'active' ? g : null; };
+  Object.assign(fns, {
+    org_plan_state({ o }) {
+      if (!commercial(o)) return { error: 'not_for_this_kind' };
+      const all = ['profile', 'qr', 'rewards', 'offers', 'redeem', 'results', 'venue_partner', 'own_challenges', 'hunts', 'lead_events'];
+      return { ok: true, commercial: true, limits_on: false, plan: 'challenge_partner', plan_name: 'Challenge Partner', source: 'billing',
+        billing_status: 'active', features: all, allowed: Object.fromEntries(all.map((k) => [k, true])) };
+    },
+    org_link_get({ o }) { return commercial(o) ? linkOf(o) : { error: 'not_verified' }; },
+    org_link_replace({ o }) { if (!commercial(o)) return { error: 'not_verified' }; demoLinks.delete(o); return linkOf(o); },
+    org_billing_commitment({ o }) {
+      if (!commercial(o)) return { error: 'not_allowed' };
+      const ends = new Date(Date.now() + 200 * 86400000).toISOString();
+      return { ok: true, plan: 'challenge_partner', plan_name: 'Challenge Partner', interval: 'month', status: 'active', commitment_ends_at: ends,
+        in_commitment: true, renewal_ends: false, current_period_end: new Date(Date.now() + 12 * 86400000).toISOString(), can_end: false, monthly_after_year: false };
+    },
+  });
   // The flow test: lose the answer to the next calls of these functions, as a dropped connection would (after the server ran
   // the call, or before it got there).
   let lose = null;

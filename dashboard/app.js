@@ -8,10 +8,11 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=st1226';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101';
 import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=mk1230';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
+import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=st1226';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
@@ -598,12 +599,23 @@ const LOADERS = {
   library: () => rpc.libraryBrowse(S.orgId, (S.libFilter || {}).what || null, (S.libFilter || {}).age || null, (S.libFilter || {}).counted || null),
   toConfirm: () => loadToConfirm(),
   hbSheet: () => loadSheet(),
+  // Commercial plans (commercial launch 2027-01-01): what the plan includes, the business's own link and QR code, and the
+  // 12-month agreement. Each is { none: true } before its server file is on, or for someone who can't see it.
+  planState: () => tolerant(() => rpc.planState(S.orgId)),
+  link: () => tolerant(() => rpc.linkGet(S.orgId)),
+  commitment: () => tolerant(() => rpc.commitment(S.orgId)),
   // Billing (076). Before 076 is on, the page says so instead of failing.
   billing: async () => {
     try { return await rpc.billingView(S.orgId); } catch (e) { if (e.code === 'missing_function') return { missing: true }; throw e; }
   },
 };
 const inflight = new Set();
+async function tolerant(f) {
+  try { return (await f()) || { none: true }; } catch (e) {
+    if (['missing_function', 'not_allowed', 'not_verified', 'plan_required', 'not_for_this_kind'].includes(e.code)) return { none: true, code: e.code };
+    throw e;
+  }
+}
 
 async function fetchPeople(skip, rows) {
   const unit = S.peopleUnit || (amAdmin() ? null : myUnits()[0] || null);
@@ -2050,7 +2062,7 @@ function billingPage() {
   const admin = amAdmin();
   const head = pageHead('Billing', `The InneRISE plan for ${o.name}. Prices, cards and invoices are on Stripe's secure pages, never here.`,
     `<button class="btn" data-act="bill-check">${icon('refresh')}<span>Check again</span></button>`);
-  const wait = pageBody(admin ? ['billing', 'all'] : ['billing']);
+  const wait = pageBody(admin ? ['billing', 'all', 'commitment'] : ['billing', 'commitment']);
   if (wait) return head + wait;
   const v = S.data.billing;
   if (v.missing) {
@@ -2132,7 +2144,7 @@ function billingPage() {
       <div class="list inset">${rowsHtml}</div>
       <p class="field-help">The price of each plan is shown on Stripe's checkout before you pay.</p></section>`;
   }
-  return `${head}${plan}${label('Plans')}${plans}${label('Billing contact')}${billingContact(o, admin)}
+  return `${head}${plan}${renewalCard()}${label('Plans')}${plans}${label('Billing contact')}${billingContact(o, admin)}
     <p class="foot-note">${icon('shield')}<span>Payments go through Stripe. InneRISE never sees or keeps card details, and keeps no prices: only the plan, its status, seats and dates that Stripe reports.</span></p>`;
 }
 
@@ -5105,9 +5117,9 @@ function performancePage() {
 
 function profilePage() {
   const o = currentOrg();
-  const head = pageHead('Business profile & plan', `How ${o.name} shows with its Sponsored Challenges and offers, and the plan you'd like.`);
+  const head = pageHead('Business profile & plan', `How ${o.name} shows with its Sponsored Challenges and offers, its plan, and its QR code.`);
   const planner = amAdmin() || isBillingOf(o);
-  const wait = pageBody(amAdmin() ? ['partner', 'founding', 'logo', 'billing'] : planner ? ['partner', 'billing'] : ['partner']);
+  const wait = pageBody(amAdmin() ? ['partner', 'founding', 'logo', 'billing', 'planState', 'link'] : planner ? ['partner', 'billing', 'planState', 'link'] : ['partner', 'planState', 'link']);
   if (wait) return head + wait;
   const p = S.data.partner;
   const admin = amAdmin();
@@ -5119,16 +5131,7 @@ function profilePage() {
         <p class="form-error" role="alert" hidden></p>
         <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div></form>`
     : `<p>${p.profile.about ? esc(p.profile.about) : '<span class="muted">No description yet.</span>'}</p><p class="field-help">An administrator can change it.</p>`;
-  const current = planName(p.plan);
-  const plan = planner
-    ? `<form data-form="partner-plan" class="stack" novalidate>
-        <fieldset class="kind-choice"><legend class="field-label">Plan</legend><div class="kind-options plan-options">${PLANS.map(([k, t]) => `<label class="kind-opt">
-          <input type="radio" name="plan" value="${k}"${PLAN_KEY[k] === p.plan ? ' checked' : ''}>
-          <span class="kind-card">${ring(k === 'local' ? 'pin' : k === 'regional' ? 'layers' : 'globe', 'sm')}<span class="kind-text"><strong>${t}</strong></span></span></label>`).join('')}</div></fieldset>
-        <p class="field-help">${current ? `You asked for ${esc(current)}. ` : 'No plan chosen yet. '}Only the plan's name is saved. InneRISE confirms it with you.</p>
-        <p class="form-error" role="alert" hidden></p>
-        <div class="form-actions"><button class="btn btn-primary" type="submit">Save plan</button></div></form>`
-    : '<p class="muted">Your administrators and billing contact choose the plan.</p>';
+  const plan = planCard(o, planner);
   return `${head}
     <section class="glass card company-card">
       <div class="company-main">${companyLogo(p.org.name, 'store')}<div class="company-text"><h2 class="company-name">${esc(p.org.name)}</h2>
@@ -5138,9 +5141,72 @@ function profilePage() {
     </section>
     ${label('Profile')}<section class="glass card">${about}</section>
     ${label('Plan')}<section class="glass card">${plan}</section>
+    ${linkCard(o)}
     ${planner ? paymentCard(o) : ''}
     ${foundingSection()}
     ${partnerRolesCard()}`;
+}
+// Commercial plans (Ethan's brief, 2027-01-01): Rewards Partner $49 and Challenge Partner $99 a month, on a 12-month
+// agreement, then month to month. The server decides what each plan allows; this only shows it.
+const FEATURE_WORDS = [
+  ['profile', 'Your business profile'], ['qr', 'Your own QR code and link'], ['rewards', 'Rewards on InneRISE Challenges'],
+  ['offers', 'Offers'], ['redeem', 'Redemption at your counter'], ['results', 'Results'], ['venue_partner', 'Taking part in multi-venue Challenges'],
+  ['own_challenges', 'Your own Sponsored Challenges'], ['hunts', 'Scavenger hunts'], ['lead_events', 'Leading multi-venue Challenges'],
+];
+function planCard(o, planner) {
+  const ps = S.data.planState || { none: true };
+  const billingLink = planner ? `<div class="form-actions start"><a class="btn btn-primary" href="${esc(sectionUrl('billing'))}" data-nav>${icon('card')}<span>${ps.plan ? 'Plan and billing' : 'Choose a plan'}</span></a></div>` : '';
+  if (ps.none) {
+    return `<p class="muted">Plans show here once InneRISE switches them on. Nothing is switched off until then.</p>${billingLink}`;
+  }
+  const on = FEATURE_WORDS.filter(([k]) => ps.allowed && ps.allowed[k]);
+  const off = FEATURE_WORDS.filter(([k]) => ps.allowed && !ps.allowed[k]);
+  const source = ps.source === 'grant' ? `<span class="chip chip-ok">${icon('star')}<span>Set by InneRISE</span></span>` : '';
+  return `<div class="card-head-row"><h2 class="card-title">${esc(ps.plan_name || 'No plan yet')}</h2>${source}</div>
+    ${ps.limits_on ? '' : `<p class="muted">Until plans start, everything stays open for ${esc(o.name)}.</p>`}
+    ${on.length ? `<ul class="ticks">${on.map(([, t]) => `<li>${icon('check')}<span>${esc(t)}</span></li>`).join('')}</ul>` : ''}
+    ${ps.limits_on && off.length ? `<p class="field-help">Not in this plan: ${esc(off.map(([, t]) => t.toLowerCase()).join(', '))}.</p>` : ''}
+    ${billingLink}`;
+}
+function qrSvg(text) {
+  const q = qrcode(0, 'M');
+  q.addData(text);
+  q.make();
+  return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true, title: 'QR code' });
+}
+function linkCard(o) {
+  const l = S.data.link;
+  if (!l || l.none || !l.url) return '';
+  const admin = amAdmin();
+  return `${label('QR code and link')}<section class="glass card link-card">
+      <div class="qr-box" aria-label="QR code for ${esc(l.url)}">${qrSvg(l.url)}</div>
+      <div class="stack-sm"><p class="static-value">${icon('globe')}<span>${esc(l.url.replace(/^https:\/\//, ''))}</span></p>
+        <p class="muted">Print it at your counter or share the link. People who scan it find ${esc(o.name)}'s rewards and Challenges in the InneRISE app.</p>
+        <div class="form-actions start">
+          <button class="btn" data-act="link-copy">${icon('copy')}<span>Copy link</span></button>
+          <button class="btn" data-act="link-download">${icon('download')}<span>Download QR code</span></button>
+          ${admin ? `<button class="btn" data-act="link-replace">${icon('refresh')}<span>Replace code</span></button>` : ''}</div>
+        ${admin ? '<p class="field-help">Replacing the code stops the old QR code and link from working, for example after a sign was misused.</p>' : ''}</div>
+    </section>`;
+}
+// The 12-month agreement on the Billing page: when it ends, and whether it renews.
+function renewalCard() {
+  const c = S.data.commitment;
+  if (!c || c.none || !c.plan) return '';
+  const ends = dateOf(c.commitment_ends_at);
+  const period = dateOf(c.current_period_end);
+  const rows = [
+    ends && ['12-month agreement', esc(c.in_commitment ? `Until ${ends}` : `Finished on ${ends}`)],
+    ['After that', esc(c.renewal_ends ? 'Ends, nothing more is charged' : 'Renews month to month')],
+    c.interval === 'year' && c.monthly_after_year && !c.renewal_ends && ['Monthly from', esc(ends || period || 'the end of the year')],
+  ].filter(Boolean);
+  const act = c.can_end
+    ? (c.renewal_ends
+      ? `<button class="btn" data-act="bill-renew" data-end="0">${icon('refresh')}<span>Keep renewing</span></button>`
+      : `<button class="btn" data-act="bill-renew" data-end="1">${icon('calendar')}<span>${c.in_commitment ? 'End when the 12 months are up' : 'End at the end of this month'}</span></button>`) : '';
+  return `${label('Agreement')}<section class="glass card">${facts(rows)}
+      ${c.in_commitment ? '<p class="field-help">The agreement runs 12 months. Ending renewal now stops it when the 12 months are up, with nothing charged after that.</p>' : ''}
+      ${act ? `<div class="form-actions start">${act}</div>` : ''}</section>`;
 }
 // Item 15 (draft): a card on file as one more check that a business is real. Stripe's secure page saves it (setup mode),
 // nothing is charged, and InneRISE keeps only that a card is on file and when, never the card. No plan starts and nothing is
@@ -8226,6 +8292,45 @@ Object.assign(actions, {
     await tryAct(btn, async () => {
       await ensure(amAdmin() ? ['billing', 'all'] : ['billing']);
       openChoosePlan(btn.dataset.plan || null);
+    });
+  },
+  async 'bill-renew'(btn) {
+    const end = btn.dataset.end === '1';
+    const c = S.data.commitment || {};
+    const when = c.in_commitment ? dateOf(c.commitment_ends_at) : dateOf(c.current_period_end);
+    openModal({
+      title: end ? 'End renewal?' : 'Keep renewing?',
+      body: end
+        ? `<p>The plan keeps working until ${esc(when || 'the end of the agreement')}, then ends. Nothing is charged after that.</p>${c.in_commitment ? '<p class="muted">The 12-month agreement still runs to its end.</p>' : ''}`
+        : '<p>The plan keeps renewing month to month after the agreement. You can end renewal here at any time.</p>',
+      submit: end ? 'End renewal' : 'Keep renewing',
+      onSubmit: async () => {
+        await billing.renewal(org(), end);
+        toast(end ? `Done. The plan ends on ${when || 'the end of the agreement'}.` : 'Done. The plan keeps renewing.');
+        await refresh(['commitment', 'billing']);
+      },
+    });
+  },
+  async 'link-copy'() {
+    const l = S.data.link;
+    if (l && l.url) toast((await copyText(l.url)) ? 'Link copied.' : "Couldn't copy. Select the link and copy it.");
+  },
+  'link-download'() {
+    const l = S.data.link;
+    if (!l || !l.url) return;
+    const blob = new Blob([qrSvg(l.url)], { type: 'image/svg+xml' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(currentOrg().name || 'business').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'business'}-InneRISE-QR.svg`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  'link-replace'() {
+    openModal({
+      title: 'Replace the QR code?',
+      body: '<p>The old QR code and link stop working right away, and a new one is made. Printed signs with the old code need reprinting.</p>',
+      submit: 'Replace code', danger: true,
+      onSubmit: async () => { await rpc.linkReplace(org()); toast('Done. Your new QR code is ready.'); await refresh(['link']); },
     });
   },
   async 'bill-manage'(btn) {

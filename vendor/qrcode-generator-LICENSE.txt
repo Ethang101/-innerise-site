@@ -1,0 +1,3 @@
+qrcode-generator 2.0.4 (https://github.com/kazuhikoarase/qrcode-generator), copied unchanged from the npm package
+dist/qrcode.mjs. Copyright (c) 2009 Kazuhiko Arase. MIT license (see the header of the file). Used by the dashboard
+to draw a business's permanent QR code in the page; nothing is sent anywhere to make it.
