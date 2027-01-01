@@ -8,13 +8,13 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101e';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101e';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101g';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101g';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { code128Svg } from './code128.js?v=cm0101b';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101e';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101g';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -5390,10 +5390,10 @@ const localInput = (d) => { const x = new Date(d.getTime() - d.getTimezoneOffset
 const whenText = (a, b) => { const f = (t) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); return `${f(a)} to ${f(b)}`; };
 function holdList(people, name) {
   if (!people || !people.length) return '';
-  return `<fieldset class="field"><legend class="field-label">Hold someone back <span class="opt">optional</span></legend>
+  return `<div class="field" role="group" aria-label="Hold someone back"><span class="field-label">Hold someone back <span class="opt">optional</span></span>
     <p class="field-help">Only if you can't confirm their result, for example their ID didn't match. Their prize goes to the next person.</p>
     ${people.map((x) => `<label class="pick-row"><input type="checkbox" name="${esc(name)}" value="${esc(x.user_id)}"><span>${esc(x.first_name || 'A participant')}${x.tie ? ' · tied' : ''}</span></label>`).join('')}
-    <label class="field"><span class="field-label">Why</span><input class="input" name="why" maxlength="300" placeholder="ID did not match"></label></fieldset>`;
+    <label class="field"><span class="field-label">Why</span><input class="input" name="why" maxlength="300" placeholder="ID did not match"></label></div>`;
 }
 function bonusRow(b) {
   const [label, unit] = BONUS_METRIC[b.metric] || [String(b.metric), ''];

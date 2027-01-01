@@ -78,6 +78,15 @@ export function bonusFunctions(h) {
     challenge_bonus_list({ ch: id }) {
       const c = ch(id);
       if (!can(c)) return err('not_allowed');
+      // Made-up: each demo Challenge starts with one bonus that ended two days ago, waiting for its winners to be confirmed.
+      const seeded = (D().bonusSeeded = D().bonusSeeded || {});
+      if (!seeded[id]) {
+        seeded[id] = true;
+        const end = new Date(Date.now() - 2 * 864e5); end.setHours(18, 0, 0, 0);
+        const start = new Date(end); start.setHours(8, 0, 0, 0);
+        bonuses().push({ id: h.newId(), challenge_id: id, org_id: c.org_id, title: 'Step sprint', description: null, metric: 'steps', target: 12000, winners: 3, tie_extras: 2,
+          starts_at: start.toISOString(), ends_at: end.toISOString(), status: 'approved', reward: { title: 'A free smoothie', description: 'Any size' } });
+      }
       return { ok: true, bonuses: bonuses().filter((b) => b.challenge_id === id && b.status !== 'cancelled').map(row) };
     },
     challenge_bonus_confirm({ b: bid, hold }) {
