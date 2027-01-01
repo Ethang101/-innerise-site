@@ -104,7 +104,7 @@ export function bonusFunctions(h) {
       (b.winnersList || []).forEach((x) => { if (held.has(x.user_id)) { x.held = true; x.held_why = String(why).trim(); } });
       // As the server re-picks: each held place goes to the next person (made up here).
       const spare = NAMES.filter((n) => !(b.winnersList || []).some((x) => x.first_name === n));
-      for (let k = 0; k < held.size && spare[k]; k++) b.winnersList.push({ user_id: `demo-next-${k}`, first_name: spare[k], tie: false });
+      for (let k = 0; k < held.size && spare[k]; k++) b.winnersList.push({ user_id: `demo-next-${k}`, first_name: spare[k], tie: false, moved_up: true });
       b.status = 'finished';
       return { ok: true, won: (b.winnersList || []).filter((x) => !x.held).length };
     },

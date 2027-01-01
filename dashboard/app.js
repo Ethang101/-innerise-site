@@ -8,13 +8,13 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101o';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101o';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101p';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101p';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { code128Svg } from './code128.js?v=cm0101b';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101o';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101p';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -5623,14 +5623,27 @@ function bonusRow(b) {
     ${b.words ? `<p class="field-help">${esc(b.words)}</p>` : ''}
     ${b.note ? `<p class="field-help">${icon('flag')}<span>InneRISE: ${esc(b.note)}</span></p>` : ''}
     ${winners.length ? winnersLine(b, winners) : ''}
-    ${(b.winners_list || []).filter((x) => x.held).map((x) => `<p class="meta">${icon('flag')}<span>Held back: ${esc(x.first_name || 'A participant')}${x.held_why ? `. Your reason: ${esc(x.held_why)}` : ''}. Their place went to the next person.</span></p>`).join('')}
+    ${heldLine(b)}
     ${acts ? `<div class="form-actions start">${acts}</div>` : ''}</div>`;
 }
 // Who wins, in plain words: the sure winners, then anyone tied for the last places (they all win, up to the extras).
 const nameList = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+// Who was held back, why, and who took the place (the server marks them moved_up). Walkthrough round 3: the winners
+// line named someone new with no word of why.
+function heldLine(b) {
+  const l = b.winners_list || [];
+  const held = l.filter((x) => x.held), up = l.filter((x) => x.moved_up && !x.held).map((x) => x.first_name || 'A participant');
+  if (!held.length) return '';
+  const names = nameList(held.map((x) => x.first_name || 'A participant'));
+  const why = [...new Set(held.map((x) => x.held_why).filter(Boolean))];
+  const took = up.length
+    ? `${nameList(up)} ${up.length > 1 ? 'were next in line and took the places' : 'was next in line and took the place'}.`
+    : `Nobody else moves up: ${held.length > 1 ? 'their places were' : 'the place was'} already covered by the tie.`;
+  return `<p class="meta">${icon('flag')}<span>Held back: ${esc(names)}${why.length ? `. Your reason: ${esc(why.join('; '))}` : ''}. ${esc(took)}</span></p>`;
+}
 function winnersLine(b, winners) {
   const first = (x) => x.first_name || 'A participant';
-  const sure = winners.filter((x) => !x.tie).map(first), tied = winners.filter((x) => x.tie).map(first);
+  const sure = winners.filter((x) => !x.tie).map((x) => `${first(x)}${x.moved_up ? ' (moved up)' : ''}`), tied = winners.filter((x) => x.tie).map(first);
   const head = b.stage === 'verifying' ? 'Winners, once you confirm' : 'Winners';
   const tie = tied.length ? ` ${nameList(tied)} finished in the same 15 minutes for the last ${tied.length > 1 ? 'places' : 'place'}, so ${tied.length > 1 ? 'they all win' : 'they win too'}${b.tie_extras ? ` (you allowed up to ${num(b.tie_extras)} extra for ties)` : ''}.` : '';
   return `<p class="meta">${icon('people')}<span>${esc(head)}: ${esc(sure.length ? nameList(sure) : nameList(tied))}.${esc(sure.length ? tie : '')}</span></p>`;
