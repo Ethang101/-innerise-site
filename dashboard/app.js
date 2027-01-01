@@ -5523,16 +5523,17 @@ function counterPage() {
           <label class="field"><span class="field-label">Prize code</span>
             <input id="redeem-code" class="input redeem-input" name="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"
               maxlength="200" enterkeyhint="go" placeholder="Scan, type or paste the code" data-autofocus></label>
-          <p class="field-help">A USB or Bluetooth scanner types into this box and checks the code by itself.</p>
+          <p class="field-help">A USB or Bluetooth scanner types into this box and checks the code by itself. Every prize also has a 12-digit number for typing on a number pad.</p>
           <p class="form-error" role="alert" hidden></p>
           <div class="form-actions start"><button class="btn btn-primary" type="submit">${icon('scan')}<span>Check code</span></button>
-            ${cameraOk() ? `<button type="button" class="btn" data-act="counter-camera">${icon('camera')}<span>Scan with camera</span></button>` : ''}</div>
+            ${cameraOk() ? `<button type="button" class="btn" data-act="counter-camera">${icon('camera')}<span>Scan with camera</span></button>` : ''}
+            <button type="button" class="btn" data-act="counter-numpad">${icon('key')}<span>Number pad</span></button></div>
         </form>
         ${counterResult()}
       </section>
       <section class="glass card howto">${ring('shield')}<h2 class="card-title">How it works</h2>
         <ol class="counter-steps">
-          <li><strong>Scan or type the code.</strong> The QR code or barcode in the winner's InneRISE app, the code under it, or a code from your business.</li>
+          <li><strong>Scan or type the code.</strong> The QR code or barcode in the winner's InneRISE app, the typed code or 12-digit number under it, or a code from your business.</li>
           <li><strong>Check it.</strong> You see what the prize is and whether it can be used here. Nothing is used yet.</li>
           <li><strong>Confirm.</strong> Press Confirm use when you hand it over. You get a confirmation number.</li>
         </ol>
@@ -8455,6 +8456,15 @@ Object.assign(actions, {
       submit: 'Print',
       onSubmit: (form) => { printSign(currentOrg().name, l.url, form.elements.fmt.value); },
     });
+  },
+  'counter-numpad'() {
+    // A phone or tablet shows its number keys for the 12-digit number; tap again for letters.
+    const el = document.getElementById('redeem-code');
+    if (!el) return;
+    const num = el.getAttribute('inputmode') !== 'numeric';
+    if (num) el.setAttribute('inputmode', 'numeric'); else el.removeAttribute('inputmode');
+    el.blur(); el.focus();
+    toast(num ? 'Number pad on. Type the 12-digit number.' : 'Letters and numbers again.');
   },
   'link-replace'() {
     openModal({
