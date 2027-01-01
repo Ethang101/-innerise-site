@@ -4711,6 +4711,7 @@ function campaignCard(c, all, details) {
   const acts = [
     canSubmit ? `<button class="btn btn-sm btn-primary" data-act="cp-submit" data-campaign="${esc(c.id)}">${icon('send')}<span>Send for review</span></button>` : '',
     canEdit ? `<button class="btn btn-sm" data-act="cp-edit" data-campaign="${esc(c.id)}">${icon('edit')}<span>Edit</span></button>` : '',
+    c.kind === 'reward_offer' && c.reward_type === 'offer' && !ended ? `<button class="btn btn-sm" data-act="cp-qualify" data-campaign="${esc(c.id)}">${icon('trophy')}<span>Who can get it</span></button>` : '',
     canReward ? `<button class="btn btn-sm" data-act="sp-reward" data-campaign="${esc(c.id)}">${icon('gift')}<span>${linked.length ? 'Add another reward' : 'Add a reward'}</span></button>` : '',
     sponsored && c.challenge && !ended ? `<button class="btn btn-sm" data-act="sp-preview" data-campaign="${esc(c.id)}">${icon('eye')}<span>Preview</span></button>` : '',
     canPause ? `<button class="btn btn-sm" data-act="cp-pause" data-campaign="${esc(c.id)}">${icon('pause')}<span>Pause</span></button>` : '',
@@ -5059,6 +5060,67 @@ function openCampaignForm(kind, rtype, c) {
         return;
       }
       await refresh(['campaigns'], ['summary', 'partner', 'perf']);
+    },
+  });
+}
+// Rewards on existing InneRISE Challenges (Rewards Partner, commercial launch 2027-01-01): an offer can go only to people
+// who reach a goal in an InneRISE Challenge. Only verified activity recorded after they joined counts, one per person;
+// the server checks every claim. Distances are typed in km and kept in meters.
+const QUALIFY_METRICS = [['steps', 'Steps', 'steps'], ['walk_run_distance', 'Walking and running', 'km'], ['cycling_distance', 'Cycling', 'km'], ['floors', 'Floors climbed', 'floors']];
+const qualifyUnit = (m) => (QUALIFY_METRICS.find(([k]) => k === m) || [])[2] || '';
+const qualifyShown = (q) => (q.metric === 'walk_run_distance' || q.metric === 'cycling_distance' ? Math.round(q.amount / 100) / 10 : q.amount);
+function qualifyText(q) {
+  if (!q) return 'Anyone in the area can get it.';
+  const [, what] = QUALIFY_METRICS.find(([k]) => k === q.metric) || [null, q.metric];
+  const amt = `${num(qualifyShown(q))} ${qualifyUnit(q.metric)}`;
+  return q.rule === 'daily'
+    ? `${what}: ${amt} a day${q.days_met ? ` on ${q.days_met} of ${q.min_days} days` : q.min_days > 1 ? ` for ${q.min_days} days` : ''}, in an InneRISE Challenge.`
+    : `${what}: ${amt} in all${q.min_days > 1 ? `, over at least ${q.min_days} days` : ''}, in an InneRISE Challenge.`;
+}
+async function openQualify(c) {
+  const g = await rpc.offerQualifyGet(c.id);
+  const q = g.qualify || null;
+  if (g.locked) {
+    openModal({ title: `Who can get ${esc(c.title)}`, body: `<p>${esc(qualifyText(q))}</p><p class="muted">This is set for the offer now. To change it, write to InneRISE.</p>`, cancel: 'OK' });
+    return;
+  }
+  const v = q || { metric: 'steps', rule: 'daily', amount: 8000, min_days: 5, days_met: null };
+  openModal({
+    title: `Who can get ${esc(c.title)}`,
+    body: `<fieldset class="kind-choice"><legend class="field-label">Who can get it</legend><div class="kind-options">
+        ${[['anyone', 'people', 'Anyone in the area', 'As it is now'], ['goal', 'trophy', 'People who reach a goal', 'In any InneRISE Challenge']]
+          .map(([k, ic, t, sub]) => `<label class="kind-opt"><input type="radio" name="who" value="${k}"${(k === 'goal') === !!q ? ' checked' : ''}>
+            <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${t}</strong><small>${sub}</small></span></span></label>`).join('')}</div></fieldset>
+      <div class="form-grid" data-goal>
+        <label class="field"><span class="field-label">Activity</span><select class="input" name="metric">${QUALIFY_METRICS
+          .map(([k, t]) => `<option value="${k}"${k === v.metric ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+        <label class="field"><span class="field-label">Goal</span><select class="input" name="rule">
+          <option value="daily"${v.rule === 'daily' ? ' selected' : ''}>Each day</option><option value="total"${v.rule === 'total' ? ' selected' : ''}>In all</option></select></label>
+        <label class="field"><span class="field-label">Amount</span><input class="input" name="amount" type="number" inputmode="decimal" min="0" step="any" value="${esc(qualifyShown(v))}"><span class="field-help" data-unit>${esc(qualifyUnit(v.metric))}</span></label>
+        <label class="field"><span class="field-label">Over how many days</span><input class="input" name="min_days" type="number" inputmode="numeric" min="1" max="60" step="1" value="${esc(v.min_days || 1)}"></label>
+        <label class="field span-2"><span class="field-label">Days it must be met (optional, each-day goals)</span><input class="input" name="days_met" type="number" inputmode="numeric" min="1" max="60" step="1" value="${esc(v.days_met ?? '')}"><span class="field-help">Leave empty for every day.</span></label>
+      </div>
+      <p class="field-help">Only activity InneRISE verifies after someone joins a Challenge counts. One per person, and InneRISE checks every claim.</p>`,
+    submit: 'Save',
+    onOpen: (form) => {
+      const sync = () => { form.querySelector('[data-goal]').hidden = form.elements.who.value !== 'goal'; form.querySelector('[data-unit]').textContent = qualifyUnit(form.elements.metric.value); };
+      form.addEventListener('change', sync); sync();
+    },
+    onSubmit: async (form) => {
+      const f = form.elements;
+      let d = null;
+      if (f.who.value === 'goal') {
+        const amount = Number(String(f.amount.value).trim());
+        if (!(amount > 0)) throw new Error('Enter an amount above 0.');
+        const km = f.metric.value === 'walk_run_distance' || f.metric.value === 'cycling_distance';
+        const minDays = Number(f.min_days.value || 1);
+        if (!Number.isInteger(minDays) || minDays < 1 || minDays > 60) throw new Error('Enter between 1 and 60 days.');
+        const met = String(f.days_met.value || '').trim();
+        d = { metric: f.metric.value, rule: f.rule.value, amount: km ? Math.round(amount * 1000) : Math.round(amount), min_days: minDays, days_met: met && f.rule.value === 'daily' ? Number(met) : null };
+      }
+      await rpc.offerQualifySet(c.id, d);
+      toast(d ? `Saved. ${qualifyText(d)}` : 'Saved. Anyone in the area can get it.');
+      await refresh(['campaigns']);
     },
   });
 }
@@ -8068,6 +8130,10 @@ Object.assign(actions, {
     });
   },
   async 'ar-new'() { await tryAct(null, async () => { await ensure(['campaigns']); openCampaignForm('reward_offer', 'achievement', null); }); },
+  async 'cp-qualify'(el) {
+    const c = findCampaign(el.dataset.campaign);
+    if (c) await tryAct(null, () => openQualify(c));
+  },
   'cp-edit'(el) {
     const c = findCampaign(el.dataset.campaign);
     if (c) openCampaignForm(c.kind, c.reward_type, c);

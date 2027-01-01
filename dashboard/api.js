@@ -549,6 +549,19 @@ Object.assign(BY_FUNCTION, {
 const STAFF_ONLY = 'Only InneRISE staff can do this. Sign in with your InneRISE staff account.';
 const STAFF_REVIEW_NOTE = 'Write a note of up to 300 characters saying what to change. The partner sees it.';
 const STAFF_SETTING = "One of its settings can't be used now. Send it back with a note so the partner can change it.";
+// Commercial launch (2027-01-01): who can get an offer, the QR code and link, the 12-month agreement.
+Object.assign(BY_FUNCTION, {
+  partner_offer_qualify_set: {
+    offers_only: 'Only an offer can be set for people who reach a goal.',
+    locked: 'This offer has been sent to InneRISE, so who can get it stays as it is. To change it, write to InneRISE.',
+    metric: 'Pick an activity.', rule: 'Pick each day or in all.', amount: 'That amount is more than InneRISE counts. Try a smaller one.',
+    days: 'Enter the days as whole numbers.', min_days: 'Enter between 1 and 60 days.',
+    days_met: 'The days it must be met can be at most the number of days, and only for an each-day goal.',
+    not_allowed: 'Only the people who manage offers can change this.',
+  },
+  org_link_get: { not_verified: 'The QR code is ready once InneRISE has verified the business.' },
+  org_link_replace: { not_verified: 'The QR code is ready once InneRISE has verified the business.', not_allowed: 'Only an administrator can replace the QR code.' },
+});
 Object.assign(BY_FUNCTION, {
   staff_overview: { not_staff: STAFF_ONLY },
   staff_org_list: { not_staff: STAFF_ONLY, status: "That filter isn't available. Refresh the page." },

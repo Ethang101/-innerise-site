@@ -69,6 +69,8 @@ const ROLES = ['admin', 'unit_manager', 'teacher', 'challenge_coordinator', 'rew
 const SIGNATURES = {
   org_plan_state: { args: ['o'], required: ['o'], uuids: ['o'] }, // commercial launch 2027-01-01
   org_link_get: { args: ['o'], required: ['o'], uuids: ['o'] },
+  partner_offer_qualify_get: { args: ['campaign'], required: ['campaign'], uuids: ['campaign'] },
+  partner_offer_qualify_set: { args: ['campaign', 'd'], required: ['campaign', 'd'], uuids: ['campaign'] },
   org_link_replace: { args: ['o'], required: ['o'], uuids: ['o'] },
   org_billing_commitment: { args: ['o'], required: ['o'], uuids: ['o'] },
   org_create: { args: ['k', 'nm', 'tz', 'my_name'], required: ['k', 'nm'] }, // my_name: item 16 draft
@@ -989,6 +991,19 @@ export function createDemoClient(asked = 'sample', carried = null) {
       const all = ['profile', 'qr', 'rewards', 'offers', 'redeem', 'results', 'venue_partner', 'own_challenges', 'hunts', 'lead_events'];
       return { ok: true, commercial: true, limits_on: false, plan: 'challenge_partner', plan_name: 'Challenge Partner', source: 'billing',
         billing_status: 'active', features: all, allowed: Object.fromEntries(all.map((k) => [k, true])) };
+    },
+    partner_offer_qualify_get({ campaign }) {
+      const c = (db.campaigns || []).find((x) => x.id === campaign);
+      if (!c) return { error: 'not_allowed' };
+      return { ok: true, qualify: c.qualify || null, locked: !['draft', 'rejected'].includes(c.status) };
+    },
+    partner_offer_qualify_set({ campaign, d }) {
+      const c = (db.campaigns || []).find((x) => x.id === campaign);
+      if (!c) return { error: 'not_allowed' };
+      if (c.reward_type !== 'offer') return { error: 'offers_only' };
+      if (!['draft', 'rejected'].includes(c.status)) return { error: 'locked' };
+      c.qualify = d || null; if (d) c.per_person = 1;
+      return { ok: true, qualify: c.qualify };
     },
     org_link_get({ o }) { return commercial(o) ? linkOf(o) : { error: 'not_verified' }; },
     org_link_replace({ o }) { if (!commercial(o)) return { error: 'not_verified' }; demoLinks.delete(o); return linkOf(o); },
