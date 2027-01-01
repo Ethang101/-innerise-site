@@ -8,13 +8,13 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101d';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101d';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101e';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101e';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { code128Svg } from './code128.js?v=cm0101b';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101d';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101e';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -2660,6 +2660,7 @@ function challengeCard(c, today) {
     editable ? `<button class="btn btn-sm" data-act="ch-edit" data-ch="${esc(c.id)}">${icon('edit')}<span>Edit</span></button>` : '',
     c.can_reward && p !== 'cancelled' ? `<a class="btn btn-sm" href="${esc(sectionUrl('rewards'))}" data-nav>${icon('gift')}<span>Rewards</span></a>` : '',
     (S.data.toConfirm || []).some((x) => x.id === c.id && !x.no_people_yet) ? `<button class="btn btn-sm" data-act="hb-open" data-ch="${esc(c.id)}">${icon('check')}<span>Confirm days</span></button>` : '',
+    c.can_manage && p !== 'cancelled' && !c.habit ? bonusButton(c.id) : '',
   ].join('');
   return `<article class="glass card ch-card" data-challenge="${esc(c.id)}">
     <div class="ch-top">${ring(c.habit ? habitIcon(c) : c.metric === 'floors' ? 'stairs' : 'trophy')}
@@ -4746,6 +4747,7 @@ function campaignCard(c, all, details) {
     canEdit ? `<button class="btn btn-sm" data-act="cp-edit" data-campaign="${esc(c.id)}">${icon('edit')}<span>Edit</span></button>` : '',
     c.kind === 'reward_offer' && c.reward_type === 'offer' && !ended ? `<button class="btn btn-sm" data-act="cp-qualify" data-campaign="${esc(c.id)}">${icon('trophy')}<span>Who can get it</span></button>` : '',
     canReward ? `<button class="btn btn-sm" data-act="sp-reward" data-campaign="${esc(c.id)}">${icon('gift')}<span>${linked.length ? 'Add another reward' : 'Add a reward'}</span></button>` : '',
+    sponsored && live && (c.challenge_id || (c.challenge && c.challenge.id)) && c.state !== 'withdrawn' ? bonusButton(c.challenge_id || c.challenge.id) : '',
     sponsored && c.challenge && !ended ? `<button class="btn btn-sm" data-act="sp-preview" data-campaign="${esc(c.id)}">${icon('eye')}<span>Preview</span></button>` : '',
     canPause ? `<button class="btn btn-sm" data-act="cp-pause" data-campaign="${esc(c.id)}">${icon('pause')}<span>Pause</span></button>` : '',
     canResume ? `<button class="btn btn-sm" data-act="cp-resume" data-campaign="${esc(c.id)}">${icon('play')}<span>Resume</span></button>` : '',
@@ -5351,6 +5353,7 @@ function huntsPage() {
       `<button class="btn btn-sm" data-act="hunt-codes" data-ch="${esc(c.id)}">${icon('printer')}<span>Print stop codes</span></button>`,
       `<button class="btn btn-sm" data-act="hunt-results" data-ch="${esc(c.id)}">${icon('chart')}<span>Results</span></button>`,
       `<button class="btn btn-sm" data-act="hunt-again" data-ch="${esc(c.id)}">${icon('refresh')}<span>Start again from this one</span></button>`,
+      st === 'approved' ? bonusButton(c.id) : '',
     ].join('');
     return `<section class="glass card hunt-card">
       <div class="card-head-row"><h2 class="card-title">${esc(c.title)}</h2>${words ? `<span class="chip ${cls}"><span>${esc(words)}</span></span>` : ''}</div>
@@ -5375,6 +5378,93 @@ function huntStopRow(s, i) {
       <label class="field"><span class="field-label">Its own location <span class="opt">if it isn't where the others are</span></span><input class="input" name="stop_at_${i}" value="${s.lat != null ? esc(`${s.lat}, ${s.lng}`) : ''}" placeholder="42.3314, -83.0458"></label></details>
     ${i > 0 ? `<button class="btn btn-sm" type="button" data-hunt-remove="${i}">${icon('x')}<span>Remove stop</span></button>` : ''}</div>`;
 }
+// Bonus Challenges and results (BONUS_CHALLENGES.sql, RESULTS_CONFIRM.sql): one button on a running Challenge, hunt or
+// Sponsored Challenge opens its bonuses and where its results stand; the business confirms winners there.
+const bonusButton = (ch) => `<button class="btn btn-sm" data-act="bo-open" data-ch="${esc(ch)}">${icon('star')}<span>Bonuses &amp; results</span></button>`;
+const BONUS_METRIC = { steps: ['Steps', 'steps'], walk_run_distance: ['Walking + running distance', 'km'], cycling_distance: ['Cycling distance', 'km'], floors: ['Floors', 'floors'] };
+const RESULT_STAGE = { live: ['chip', 'In progress'], upcoming: ['chip', 'Starts soon'], pending: ['chip-wait', 'Results pending'], verifying: ['chip-wait', 'Verification in progress'],
+  confirmed: ['chip-ok', 'Winner confirmed'], final: ['chip-ok', 'Final'], draft: ['chip', 'Draft'], submitted: ['chip-wait', 'With InneRISE for review'],
+  rejected: ['chip-wait', 'Sent back'], cancelled: ['chip', 'Cancelled'] };
+const stageChip = (st) => { const [cls, w] = RESULT_STAGE[st] || ['chip', st || '']; return w ? `<span class="chip ${cls}"><span>${esc(w)}</span></span>` : ''; };
+const localInput = (d) => { const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 16); };
+const whenText = (a, b) => { const f = (t) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); return `${f(a)} to ${f(b)}`; };
+function holdList(people, name) {
+  if (!people || !people.length) return '';
+  return `<fieldset class="field"><legend class="field-label">Hold someone back <span class="opt">optional</span></legend>
+    <p class="field-help">Only if you can't confirm their result, for example their ID didn't match. Their prize goes to the next person.</p>
+    ${people.map((x) => `<label class="pick-row"><input type="checkbox" name="${esc(name)}" value="${esc(x.user_id)}"><span>${esc(x.first_name || 'A participant')}${x.tie ? ' · tied' : ''}</span></label>`).join('')}
+    <label class="field"><span class="field-label">Why</span><input class="input" name="why" maxlength="300" placeholder="ID did not match"></label></fieldset>`;
+}
+function bonusRow(b) {
+  const [label, unit] = BONUS_METRIC[b.metric] || [String(b.metric), ''];
+  const acts = [
+    ['draft', 'rejected'].includes(b.status) ? `<button class="btn btn-sm btn-primary" type="button" data-act="bo-submit" data-b="${esc(b.id)}">${icon('send')}<span>Send</span></button>` : '',
+    ['draft', 'rejected', 'submitted'].includes(b.status) || b.stage === 'upcoming' ? `<button class="link-btn small danger-link" type="button" data-act="bo-cancel" data-b="${esc(b.id)}">Cancel</button>` : '',
+    b.stage === 'verifying' ? `<button class="btn btn-sm btn-primary" type="button" data-act="bo-confirm" data-b="${esc(b.id)}">${icon('check')}<span>Confirm winners</span></button>` : '',
+  ].join('');
+  const winners = (b.winners_list || []).filter((x) => !x.held);
+  return `<div class="bonus-block" data-bonus="${esc(b.id)}">
+    <div class="card-head-row"><h3 class="bonus-title">${esc(b.title)}</h3>${stageChip(b.stage)}</div>
+    <p class="meta">${icon('trophy')}<span>First ${num(b.winners)} to reach ${num(b.target)} ${esc(unit === 'km' ? `km (${label.toLowerCase()})` : unit)}</span> ${icon('calendar')}<span>${esc(whenText(b.starts_at, b.ends_at))}</span>
+      ${icon('gift')}<span>${esc(b.reward ? b.reward.title : '')}</span></p>
+    ${b.words ? `<p class="field-help">${esc(b.words)}</p>` : ''}
+    ${b.note ? `<p class="field-help">${icon('flag')}<span>InneRISE: ${esc(b.note)}</span></p>` : ''}
+    ${winners.length ? `<p class="meta">${icon('people')}<span>${b.stage === 'verifying' ? 'Provisional winners' : 'Winners'}: ${esc(winners.map((x) => x.first_name + (x.tie ? ' (tied)' : '')).join(', '))}</span></p>` : ''}
+    ${acts ? `<div class="form-actions start">${acts}</div>` : ''}</div>`;
+}
+async function openBonuses(ch) {
+  const [rs, bl] = await Promise.all([rpc.resultsStatus(ch).catch(() => null), rpc.bonusList(ch)]);
+  const list = (bl && bl.bonuses) || [];
+  S.data.bonusView = { ch, list, rs };
+  const res = rs && rs.stage ? `<div class="bonus-block"><div class="card-head-row"><h3 class="bonus-title">The Challenge's results</h3>${stageChip(rs.stage)}</div>
+      ${rs.words ? `<p class="field-help">${esc(rs.words)}</p>` : ''}
+      ${rs.can_confirm ? `<p class="muted">The final results are in. Check them, then confirm the winners: their rewards go to My Rewards.</p>
+        <div class="form-actions start"><button class="btn btn-sm btn-primary" type="button" data-act="rs-confirm" data-ch="${esc(ch)}">${icon('check')}<span>Confirm winners</span></button></div>` : ''}</div>` : '';
+  openModal({ title: 'Bonuses &amp; results', cancel: 'Done', wide: true,
+    body: `${res}
+      <div class="card-head-row"><h3 class="reg-sub-title">Bonus Challenges</h3><button class="btn btn-sm" type="button" data-act="bo-new" data-ch="${esc(ch)}">${icon('plus')}<span>Add a bonus</span></button></div>
+      <p class="field-help">A short extra goal inside this Challenge, for example "the first 3 to reach 15,000 steps today win a free appetizer". Everyone already in it is in the bonus. It never changes the Challenge's own score.</p>
+      ${list.length ? list.map(bonusRow).join('') : '<p class="muted">No bonuses yet.</p>'}` });
+}
+function openBonusForm(ch) {
+  const now = new Date(Date.now() + 10 * 60000);
+  const end = new Date(now); end.setHours(21, 0, 0, 0); if (end - now < 3600000) end.setTime(now.getTime() + 3 * 3600000);
+  openModal({ title: 'Add a bonus', submit: 'Save', wide: true,
+    body: `<label class="field"><span class="field-label">Name</span><input class="input" name="title" maxlength="60" value="First three to 15,000" required></label>
+      <div class="form-grid"><label class="field"><span class="field-label">What counts</span><select class="input" name="metric">${Object.entries(BONUS_METRIC).map(([k, [l]]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+        <label class="field"><span class="field-label">Target</span><input class="input" type="number" name="target" min="1" step="any" value="15000"></label></div>
+      <div class="form-grid"><label class="field"><span class="field-label">Starts</span><input class="input" type="datetime-local" name="starts_at" value="${esc(localInput(now))}"></label>
+        <label class="field"><span class="field-label">Ends</span><input class="input" type="datetime-local" name="ends_at" value="${esc(localInput(end))}"></label></div>
+      <div class="form-grid"><label class="field"><span class="field-label">How many win</span><input class="input" type="number" name="winners" min="1" max="100" value="3"></label>
+        <label class="field"><span class="field-label">What they win</span><input class="input" name="reward" maxlength="60" value="A free appetizer"></label></div>
+      <details class="hunt-more"><summary>More settings <span class="opt">optional</span></summary>
+        <label class="field"><span class="field-label">Reward details</span><input class="input" name="reward_description" maxlength="300" placeholder="Any appetizer, dine-in"></label>
+        <label class="field"><span class="field-label">Extra rewards for ties</span><input class="input" type="number" name="tie_extras" min="0" max="10" value="2">
+          <span class="field-help">Devices record times differently, so some finishes can't be told apart. Everyone tied wins, up to this many extra. Past that, the higher total wins, then who joined first.</span></label></details>
+      <p class="field-help">Only verified activity recorded after someone joined counts; typed-in activity never does. Results are confirmed 24 hours after the end so every device can sync, then you confirm the winners.</p>`,
+    async onSubmit(form) {
+      const f = new FormData(form);
+      const t = (k) => { const v = f.get(k); return v ? new Date(v).toISOString() : null; };
+      const r = await rpc.bonusCreate(ch, { title: f.get('title'), metric: f.get('metric'), target: Number(f.get('target')), starts_at: t('starts_at'), ends_at: t('ends_at'),
+        winners: Number(f.get('winners')), tie_extras: Number(f.get('tie_extras')), reward: { title: f.get('reward'), description: f.get('reward_description') || null } });
+      toast(r.status === 'draft' ? 'Bonus saved. Send it when you\'re ready.' : 'Bonus saved.');
+      setTimeout(() => openBonuses(ch).catch(() => null), 0);
+    } });
+}
+function openConfirm(kind, id, people, ch) {
+  openModal({ title: 'Confirm winners', submit: 'Confirm winners', wide: true,
+    body: `<p>${people && people.length ? `Winners: ${esc(people.map((x) => x.first_name || 'A participant').join(', '))}.` : 'The winners come from the final results.'} Once you confirm, their rewards go to My Rewards and everyone is told.</p>
+      ${holdList(people, 'hold')}`,
+    async onSubmit(form) {
+      const f = new FormData(form);
+      const hold = f.getAll('hold');
+      const why = hold.length ? String(f.get('why') || '').trim() : null;
+      const r = kind === 'bonus' ? await rpc.bonusConfirm(id, hold, why) : await rpc.resultsConfirm(id, hold, why);
+      toast(`Winners confirmed.${r && typeof r.won === 'number' ? ` ${plural(r.won, 'reward', 'rewards')} given.` : ''}`);
+      setTimeout(() => openBonuses(ch).catch(() => null), 0);
+    } });
+}
+
 function huntFormBody(d) {
   const tpl = Object.entries(HUNT_TEMPLATES).map(([k, t]) => `<option value="${k}"${d.template === k ? ' selected' : ''}>${esc(t.label)}</option>`).join('');
   return `<label class="field"><span class="field-label">Start from</span><select class="input" name="template" data-hunt-template>${tpl}</select>
@@ -8383,6 +8473,24 @@ Object.assign(actions, {
           <div class="list inset">${rows}</div>` });
     });
   },
+  async 'bo-open'(btn) { await tryAct(btn, () => openBonuses(btn.dataset.ch)); },
+  'bo-new'(btn) { openBonusForm(btn.dataset.ch); },
+  async 'bo-submit'(btn) {
+    await tryAct(btn, async () => {
+      const r = await rpc.bonusSubmit(btn.dataset.b);
+      toast(r.status === 'submitted' ? 'Sent to InneRISE for review.' : 'Approved. Everyone in the Challenge has been told.');
+      await openBonuses(S.data.bonusView.ch);
+    });
+  },
+  async 'bo-cancel'(btn) {
+    await tryAct(btn, async () => { await rpc.bonusCancel(btn.dataset.b); toast('Bonus cancelled.'); await openBonuses(S.data.bonusView.ch); });
+  },
+  'bo-confirm'(btn) {
+    const v = S.data.bonusView || {};
+    const b = (v.list || []).find((x) => x.id === btn.dataset.b);
+    if (b) openConfirm('bonus', b.id, (b.winners_list || []).filter((x) => !x.held), v.ch);
+  },
+  'rs-confirm'(btn) { openConfirm('results', btn.dataset.ch, null, btn.dataset.ch); },
   async 'hunt-again'(btn) {
     await tryAct(btn, async () => {
       const r = await rpc.huntReport(btn.dataset.ch);

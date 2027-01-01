@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=cm0101d');
+    const { createDemoClient } = await import('./demo.js?v=cm0101e');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -567,6 +567,16 @@ Object.assign(BY_FUNCTION, {
     stop_location_needed: 'A printed QR code needs the stop\'s location. Use "Use where I am now" at the stop, or type its latitude and longitude.',
     stop_radius: 'Use a distance from 20 to 2,000 meters.', no_required_stop: 'At least one stop has to be required.', target: 'The number of stops to find must be one of your stops.',
     win_rule: 'Pick how the hunt is won.', details: 'Fill in the hunt first.' },
+  challenge_bonus_create: { not_allowed: 'Only administrators and challenge coordinators can add a bonus.', not_verified: 'Bonuses open once InneRISE verifies your business.',
+    not_open: 'Bonuses can only be added to a running or upcoming Challenge.', title: 'Give the bonus a name of up to 60 characters.', description: 'Keep the description under 300 characters.',
+    metric: 'Pick what counts.', target: 'Pick a target above 0.', winners: 'Pick from 1 to 100 winners.', tie_extras: 'Extras for ties can be 0 to 10.',
+    starts_at: 'Start it from now on, inside the Challenge\'s dates.', ends_at: 'End it at least 15 minutes after the start, at most 7 days later, inside the Challenge\'s dates.',
+    reward: 'Say what the winners get.', invalid: 'Check the numbers and times.', details: 'Fill in the bonus first.' },
+  challenge_bonus_submit: { already_sent: 'It is already sent.', not_allowed: 'Only an administrator can send it.' },
+  challenge_bonus_cancel: { started: 'It has started, so it can\'t be cancelled: the promise to the people in it is kept.', not_open: 'It is already over.', not_allowed: 'Only administrators and challenge coordinators can cancel it.' },
+  challenge_bonus_confirm: { not_allowed: 'Only administrators and challenge coordinators can confirm winners.', not_verifying: 'These results aren\'t waiting for confirmation.', reason: 'Say why (3 to 300 characters) when you hold someone back.' },
+  results_confirm: { not_allowed: 'Only administrators and challenge coordinators can confirm winners.', not_verifying: 'These results aren\'t waiting for confirmation.',
+    reason: 'Say why (3 to 300 characters) when you hold someone back.', hunt_review: 'A hunt\'s winners are confirmed in its winner review.' },
   partner_hunt_submit: { already_sent: 'It is already with InneRISE.', not_allowed: 'Only an administrator can send it to InneRISE.', not_verified: 'It can be sent once InneRISE verifies your business.' },
   org_code_format_set: { format: 'Pick the QR code or the barcode.', not_allowed: 'Only administrators and rewards managers can change this.' },
   org_link_get: { not_verified: 'The QR code is ready once InneRISE has verified the business.' },
@@ -871,6 +881,14 @@ export const rpc = {
   huntReport: (ch) => call('org_hunt_report', { ch }),
   huntState: (ch) => call('partner_hunt_state', { ch }),
   huntSubmit: (ch) => call('partner_hunt_submit', { ch }),
+  // Bonus Challenges and results confirmation (BONUS_CHALLENGES.sql, RESULTS_CONFIRM.sql; commercial launch 2027-01-01).
+  bonusCreate: (ch, d) => call('challenge_bonus_create', { ch, d }),
+  bonusSubmit: (b) => call('challenge_bonus_submit', { b }),
+  bonusCancel: (b) => call('challenge_bonus_cancel', { b }),
+  bonusList: (ch) => call('challenge_bonus_list', { ch }),
+  bonusConfirm: (b, hold, why) => call('challenge_bonus_confirm', { b, hold, why }),
+  resultsStatus: (ch) => call('results_status', { ch }),
+  resultsConfirm: (ch, hold, why) => call('results_confirm', { ch, hold, why }),
   offerQualifyGet: (campaign) => call('partner_offer_qualify_get', { campaign }),
   offerQualifySet: (campaign, d) => call('partner_offer_qualify_set', { campaign, d }),
   campaignCreate: (o, k, d) => call('partner_campaign_create', { o, k, d }),
