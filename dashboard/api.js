@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=cm0101l');
+    const { createDemoClient } = await import('./demo.js?v=cm0101m');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -892,6 +892,8 @@ export const rpc = {
   bonusSubmit: (b) => call('challenge_bonus_submit', { b }),
   bonusCancel: (b) => call('challenge_bonus_cancel', { b }),
   bonusList: (ch) => call('challenge_bonus_list', { ch }),
+  // Demo only: the demo's shortcut for InneRISE's part and time passing (demo.js demo_shortcut). Not on the real server.
+  demoShortcut: (o, step) => call('demo_shortcut', { o, step }),
   bonusConfirm: (b, hold, why) => call('challenge_bonus_confirm', { b, hold, why }),
   resultsStatus: (ch) => call('results_status', { ch }),
   resultsConfirm: (ch, hold, why) => call('results_confirm', { ch, hold, why }),

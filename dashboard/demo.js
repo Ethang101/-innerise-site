@@ -45,8 +45,8 @@ import { FOUNDING_SIGNATURES, foundingFunctions, seedFounding } from './demo-fou
 import { PERSONAL_SIGNATURES, personalFunctions, seedPersonal } from './demo-personal.js?v=zp1223';
 import { seedSamplePartners, WOODLAND, NEWBERRY } from './sample-partners.js';
 import { HUNT_SIGNATURES, huntFunctions } from './demo-hunts.js?v=cm0101f';
-import { BONUS_SIGNATURES, bonusFunctions } from './demo-bonus.js?v=cm0101l';
-import { MEMBERS_SIGNATURES, membersFunctions } from './demo-members.js?v=cm0101l';
+import { BONUS_SIGNATURES, bonusFunctions } from './demo-bonus.js?v=cm0101m';
+import { MEMBERS_SIGNATURES, membersFunctions } from './demo-members.js?v=cm0101m';
 
 const DAY = 864e5;
 const LATENCY = 90;
@@ -1031,6 +1031,89 @@ export function createDemoClient(asked = 'sample', carried = null) {
         in_commitment: true, renewal_ends: false, current_period_end: new Date(Date.now() + 12 * 86400000).toISOString(), can_end: false, monthly_after_year: false };
     },
   });
+  // Demo only (walkthrough round 3, Ethan 01-01 17:23Z: one new business from registration to the winners, without switching
+  // accounts): the steps that aren't the business's own, done here for it, each on its own button. InneRISE's part
+  // (verifying the business, approving what it sent) and time passing (the Challenge starting, a bonus ending and every
+  // device syncing, a winner coming in with the code). Never on innerise.app: DEMO only, and the real server has no such
+  // function.
+  fns.demo_shortcut = ({ o, step }) => {
+    const g = org(o);
+    if (!g || !hasRole(o, me(), [])) return { error: 'not_allowed' };
+    const today = new Date().toISOString().slice(0, 10);
+    const addDays = (d, n) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    if (step === 'verify') {
+      Object.assign(g, { status: 'active', verified_at: g.verified_at || new Date().toISOString() });
+      return { ok: true, done: `InneRISE verified ${g.name}.` };
+    }
+    if (step === 'review') {
+      if (g.status !== 'active') return { error: 'not_verified' };
+      const staff = (db.staff = db.staff || []);
+      const was = staff.includes(me());
+      if (!was) staff.push(me());
+      let n = 0; const refused = [];
+      try {
+        for (const c of (db.campaigns || []).filter((x) => x.org_id === o && x.status === 'submitted' && x.kind === 'sponsored_challenge')) {
+          const r = fns.staff_partner_decide({ campaign: c.id, approve: true, note: null }); if (r && r.ok) n += 1; else refused.push(r && r.error);
+        }
+        for (const c of (db.campaigns || []).filter((x) => x.org_id === o && x.status === 'submitted')) {
+          const r = fns.staff_partner_decide({ campaign: c.id, approve: true, note: null }); if (r && r.ok) n += 1; else refused.push(r && r.error);
+        }
+      } finally { if (!was) db.staff = staff.filter((x) => x !== me()); }
+      for (const [cid, x] of Object.entries(db.hunts || {})) {
+        const c = (db.challenges || []).find((y) => y.id === cid);
+        if (c && c.org_id === o && x.review && x.review.status === 'submitted') { x.review.status = 'approved'; n += 1; }
+      }
+      for (const b of (db.bonuses || []).filter((x) => x.org_id === o && x.status === 'submitted')) { b.status = 'approved'; n += 1; }
+      return n ? { ok: true, done: `InneRISE approved ${n === 1 ? '1 thing' : `${n} things`} you sent.` }
+        : { error: refused.find(Boolean) || 'nothing_waiting' };
+    }
+    if (step === 'start') {
+      let n = 0;
+      for (const c of (db.campaigns || []).filter((x) => x.org_id === o && x.kind === 'sponsored_challenge' && x.status === 'approved')) {
+        if ((c.starts_on || (c.rules || {}).starts_on || today) <= today) continue;
+        const days = (c.rules && c.rules.days) || 30;
+        c.starts_on = today; c.ends_on = addDays(today, days - 1);
+        if (c.rules) c.rules.starts_on = today;
+        const e = (db.challenges || []).find((x) => x.id === c.challenge_id);
+        if (e) { e.starts_on = today; e.ends_on = addDays(today, days - 1); }
+        n += 1;
+      }
+      return n ? { ok: true, done: n === 1 ? 'Your Challenge has started.' : `${n} Challenges have started.` } : { error: 'nothing_to_start' };
+    }
+    if (step === 'end_bonus') {
+      let n = 0;
+      for (const b of (db.bonuses || []).filter((x) => x.org_id === o && x.status === 'approved' && Date.now() < Date.parse(x.ends_at) + 864e5)) {
+        const end = Date.now() - 864e5 - 60000;
+        const len = Math.max(Date.parse(b.ends_at) - Date.parse(b.starts_at), 3600000);
+        b.starts_at = new Date(end - len).toISOString(); b.ends_at = new Date(end).toISOString(); n += 1;
+      }
+      return n ? { ok: true, done: 'The bonus has ended and the 24 hours for late syncs have passed. Its winners are ready for you to confirm.' } : { error: 'no_bonus_running' };
+    }
+    if (step === 'winner_code') {
+      const b = (db.bonuses || []).filter((x) => x.org_id === o && x.status === 'finished').pop();
+      if (!b) return { error: 'confirm_first' };
+      const P = db.prize;
+      const w = (b.winnersList || []).find((x) => !x.held) || { user_id: `demo-${b.id}-0`, first_name: 'Avery' };
+      const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const pick = (k) => Array.from({ length: k }, () => AL[Math.floor(Math.random() * AL.length)]).join('');
+      const manual = `IR${pick(12)}`;
+      const t = { prize_type: 'service', method: 'voucher', code_mode: 'rotating', barcode: 'code128', instructions: null, contact_email: null, units: null,
+        min_age: null, country: null, region: null, city: null, fulfillment: 'none', pickup_unit: null, valid_days: 30, valid_from: null, valid_until: null };
+      const won = new Date().toISOString();
+      const p = { id: newId(), ref: pick(10), org_id: o, user_id: w.user_id, reward_id: null, campaign_id: null, earned_id: null, claim_id: null,
+        title: b.reward.title, method: 'voucher', terms: t, status: 'available', starts_on: null, expires_at: new Date(Date.now() + 30 * 864e5).toISOString(),
+        won_at: won, used_at: null, manual, biz_code: null, fulfillment: null, fulfillment_state: null, delivered_at: null, demo_first_name: w.first_name };
+      P.prizes.push(p);
+      P.events.push({ id: ++P.seq.event, prize_id: p.id, org_id: o, kind: 'won', by_user: null, unit_id: null, at: won, confirmation: null,
+        request_key: null, reverses: null, reason: null, detail: null });
+      const shown = `${manual.slice(0, 2)}-${manual.slice(2, 6)}-${manual.slice(6, 10)}-${manual.slice(10)}`;
+      return { ok: true, code: shown, first_name: w.first_name, title: b.reward.title,
+        done: `${w.first_name} is at your counter with ${b.reward.title.replace(/^(A|An|The) /, (m) => m.toLowerCase())}. Their typed code is ${shown}.` };
+    }
+    return { error: 'step' };
+  };
+  SIGNATURES.demo_shortcut = { args: ['o', 'step'], required: ['o', 'step'], uuids: ['o'] };
+
   // The flow test: lose the answer to the next calls of these functions, as a dropped connection would (after the server ran
   // the call, or before it got there).
   let lose = null;

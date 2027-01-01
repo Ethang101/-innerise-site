@@ -8,13 +8,13 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101l';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101l';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101m';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101m';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { code128Svg } from './code128.js?v=cm0101b';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101l';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101m';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -401,8 +401,29 @@ function programSectionsFor(o) {
   if (focusOffered(o) && (admin || rolesOf(o).some((r) => r.role === 'unit_manager' || r.role === 'teacher'))) out.push('focus');
   return out;
 }
+// Workplace App Management and Bulk enrollment are for a company's own staff phones. A partner business (a restaurant, a
+// club, a shop) has them switched on by the server from the start, but hasn't asked for them: they stay out of its menu
+// until it turns them on in Settings, or already uses them (a focus schedule saved). Ethan 01-01 17:23Z, walkthrough round 2.
+const WP_KEY = (id) => `innerise.workplace.${id}`;
+const WORKPLACE_SECTIONS = ['focus', 'enroll'];
+const workplaceShown = (o) => !o || o.kind !== 'partner' || store.get(WP_KEY(o.org_id)) === '1' || !!(S.wpInUse && S.wpInUse[o.org_id]);
+async function checkWorkplaceUse() {
+  const o = currentOrg();
+  if (!o || o.kind !== 'partner' || workplaceShown(o) || !focusOffered(o) || !isAdminOf(o)) return;
+  S.wpInUse = S.wpInUse || {};
+  if (o.org_id in S.wpInUse) return;
+  S.wpInUse[o.org_id] = false;
+  try {
+    const r = await rpc.focusList(o.org_id);
+    if (r && (r.schedules || []).length) { S.wpInUse[o.org_id] = true; render(); }
+  } catch { /* stays hidden; Settings can still turn it on */ }
+}
 function sectionsFor(o) {
   if (!o || !openOrg(o)) return [];
+  if (o.kind === 'partner' && !workplaceShown(o)) return sectionsForAll(o).filter((x) => !WORKPLACE_SECTIONS.includes(x));
+  return sectionsForAll(o);
+}
+function sectionsForAll(o) {
   const admin = isAdminOf(o);
   const base = admin ? ADMIN_SECTIONS : unitRolesOf(o).length ? UNIT_SECTIONS : [];
   const programs = programSectionsFor(o);
@@ -520,6 +541,8 @@ async function loadOrgs(preferId) {
   try {
     const [mine, staff] = await Promise.all([rpc.mine(), S.staff == null ? staffCheck() : Promise.resolve(S.staff)]);
     S.orgs = mine || [];
+    // The demo's ready-made sample businesses are the ones there when the page opened; one registered now is brand new.
+    if (DEMO && !S.demoSamples) S.demoSamples = new Set(S.orgs.map((x) => x.org_id));
     S.staff = staff;
     S.orgsError = null;
     orgsReadAt = Date.now();
@@ -824,6 +847,27 @@ async function loadWaiting() {
   }));
   return out;
 }
+// Demo only (walkthrough round 3): what InneRISE and time do, one button each, so one new business can go from
+// registration to its winners without switching accounts. Never on innerise.app.
+const DEMO_STEPS = [
+  ['verify', 'InneRISE verifies your business', 'On innerise.app this takes InneRISE a day or so.'],
+  ['review', 'InneRISE approves what you sent', 'Sponsored Challenges, hunts and bonuses are reviewed before they go live.'],
+  ['start', 'Start the Challenge today', 'Instead of waiting for its start date.'],
+  ['end_bonus', 'End the bonus and let every device sync', 'Skips the bonus window and the 24 hours for late syncs.'],
+  ['winner_code', 'A winner comes to your counter', 'After you confirm the winners: gives you their code to redeem.'],
+];
+function demoShortcutsCard(o) {
+  if (!DEMO || !o || o.kind !== 'partner' || !isAdminOf(o) || (S.demoSamples && S.demoSamples.has(o.org_id))) return '';
+  const last = S.demoLast && S.demoLast.o === o.org_id ? S.demoLast : null;
+  return `<section class="glass card demo-shortcuts"><div class="card-head-row"><h2 class="card-title">Demo shortcuts</h2>${demoTag()}</div>
+    <p class="muted">The parts that aren't yours to do: InneRISE's checks, and time passing. Use them when you get to each one.</p>
+    <div class="list">${DEMO_STEPS.map(([k, t, sub]) => `<div class="row"><div class="grow"><strong>${esc(t)}</strong><div class="usub">${esc(sub)}</div></div>
+      <div class="row-acts"><button class="btn btn-sm" data-act="demo-step" data-step="${k}">Do it</button></div></div>`).join('')}</div>
+    ${last ? `<p class="field-help" role="status">${esc(last.text)}</p>` : ''}</section>`;
+}
+const DEMO_STEP_WORDS = { not_verified: 'Verify the business first (the first shortcut).', nothing_waiting: 'Nothing is waiting for InneRISE. Send your Challenge, hunt or bonus first.',
+  nothing_to_start: 'No approved Challenge is waiting to start.', no_bonus_running: 'No approved bonus is running. Add one to your live Challenge and send it first.',
+  confirm_first: 'Confirm the bonus winners first (Winners waiting for you).', not_submitted: 'Nothing is waiting for InneRISE.' };
 function waitingCard() {
   if (!need(['waiting'])) return '';
   const w = S.data.waiting || [];
@@ -836,7 +880,7 @@ function waitingCard() {
 function partnerOverview() {
   const org = currentOrg();
   if (!hasInsights(org)) return overviewPage();
-  return `${pageHead('Overview', `${org.name}: what your sponsorship is doing.`)}${quickActions(org)}${waitingCard()}${insightsOverview(org, insightCtx())}
+  return `${pageHead('Overview', `${org.name}: what your sponsorship is doing.`)}${quickActions(org)}${demoShortcutsCard(org)}${waitingCard()}${insightsOverview(org, insightCtx())}
     <details class="pi-setup"><summary>Setup and account details <span class="chip chip-ok"><span class="dot"></span>All done</span></summary>${overviewPage()}</details>`;
 }
 const insight = (section) => () => insightsPage(section, currentOrg(), insightCtx());
@@ -921,6 +965,7 @@ const setTitle = (page, family) => { document.title = page ? `${page} · ${brand
 
 function render() {
   closeMenu();
+  if (S.user && S.orgs) checkWorkplaceUse();
   useWords(words(S.registering ? S.registering.kind : (routeName() === 'register' && S.regKind) || undefined));
   const kept = keepForms();
   const focusId = document.activeElement && app.contains(document.activeElement) ? document.activeElement.id : null;
@@ -1427,7 +1472,7 @@ function regDetails(r, kind, w) {
         <input id="reg-name" class="input" name="name" maxlength="80" autocomplete="organization" placeholder="${esc(w.placeholders.name)}" value="${esc(r.name || '')}"${made ? ' readonly aria-readonly="true"' : ' data-autofocus'}>
         ${made ? `<span class="field-help">Saved. You can change it later in Settings.</span>` : ''}</label>
       ${!made && (kind === 'partner' || kind === 'business') ? `<label class="field span-2"><span class="field-label">Your name</span>
-        <input id="reg-my_name" class="input" name="my_name" maxlength="60" autocomplete="name" placeholder="Dana Lee" value="${esc(r.myName || '')}">
+        <input id="reg-my_name" class="input" name="my_name" maxlength="60" autocomplete="name" placeholder="Dana Lee" value="${esc(r.myName || ((S.user && S.user.user_metadata) || {}).full_name || ((S.user && S.user.user_metadata) || {}).name || '')}">
         <span class="field-help">Shown to your team. Your own InneRISE app activity and health information are never shared with your ${esc(w.org)}.</span></label>` : ''}
       ${!made && kind === 'partner' ? `<label class="field span-2"><span class="field-label">What kind of business</span>
         <select id="reg-biz" class="input" name="biz"><option value="">Choose one</option>${BIZ.map(([k, t]) => `<option value="${k}"${k === r.biz ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
@@ -1650,7 +1695,9 @@ function orgAway(v, tops) {
   let prev = null;
   try { prev = JSON.parse(localStorage.getItem(key) || 'null'); } catch { prev = null; }
   // The demo's made-up business gets a made-up last visit, so the sample shows what this looks like.
-  if (DEMO && !prev) prev = { at: Date.now() - 3 * 864e5, members: Math.max(0, (v.members ?? 0) - 1), places: Math.max(0, tops - 1), live: [] };
+  // Never for a business registered just now (walkthrough round 2: a brand-new account showed "+1 person joined", which was
+  // only its owner): nothing has happened there yet.
+  if (DEMO && !prev && S.demoSamples && S.demoSamples.has(S.orgId)) prev = { at: Date.now() - 3 * 864e5, members: Math.max(0, (v.members ?? 0) - 1), places: Math.max(0, tops - 1), live: [] };
   if (!DEMO && S.awaySaved !== S.orgId) {
     S.awaySaved = S.orgId;
     try { localStorage.setItem(key, JSON.stringify(nowLook)); } catch { /* private mode */ }
@@ -1723,7 +1770,7 @@ function overviewPage() {
         <p class="muted">Step ${draft.step} of 5 · ${esc(REG_STEPS[draft.step - 1])}. Everything you entered is saved.</p></div>
         <button class="btn btn-primary" type="button" data-act="reg-resume">Continue setup</button></section>` : '';
   return `${pageHead('Overview', `${v.org.name} on InneRISE, at a glance.`)}
-    ${hasInsights(org) ? '' : quickActions(org) + waitingCard()}
+    ${hasInsights(org) ? '' : quickActions(org) + demoShortcutsCard(org) + waitingCard()}
     ${resume}
     <section class="glass card company-card">
       <div class="company-main">${companyLogo(v.org.name, KIND_CHOICES[v.org.kind] ? KIND_CHOICES[v.org.kind].icon : 'building')}
@@ -2476,7 +2523,16 @@ function settingsPage() {
       <div class="form-actions start"><button class="btn" data-act="handover"${canTakeOver ? '' : ' disabled'}>Hand over and leave</button></div>
       ${canTakeOver ? '' : '<p class="field-help">No one can take over yet: it has to be an active adult member who isn\'t a student.</p>'}`;
   }
+  const co = currentOrg();
+  const wpCard = co && co.kind === 'partner' && focusOffered(co) ? `${label('Workplace App Management')}
+    <section class="glass card">
+      <p class="muted">Focus hours, lunch and breaks for your own staff's phones, and Bulk enrollment to invite many places at once. Most businesses don't need these${workplaceShown(co) ? '.' : ', so they\'re hidden from your menu.'}</p>
+      <div class="form-actions start">${workplaceShown(co)
+        ? (S.wpInUse && S.wpInUse[co.org_id] ? '<p class="field-help">In use: you have focus hours saved.</p>' : '<button class="btn" data-act="wp-off">Hide from my menu</button>')
+        : '<button class="btn" data-act="wp-on">Show in my menu</button>'}</div>
+    </section>` : '';
   return `${head}
+    ${wpCard}
     ${label(`${w.Org} details`)}
     <section class="glass card">
       <form data-form="profile" data-keep="profile" class="stack" novalidate>
@@ -5428,7 +5484,10 @@ function huntsPage() {
     const when = st && st !== 'approved' && !(c.ends_on < today) ? 'Starts once InneRISE approves it' : c.starts_on > today ? `Starts ${fmtDay(c.starts_on)}` : c.ends_on < today || c.status === 'finished' ? `Ended ${fmtDay(c.ends_on)}` : `Running until ${fmtDay(c.ends_on)}`;
     const note = st === 'rejected' && state[c.id].note ? `<p class="field-help">${icon('flag')}<span>InneRISE: ${esc(state[c.id].note)}</span></p>` : '';
     const acts = [
-      admin && ['draft', 'rejected'].includes(st) ? `<button class="btn btn-sm btn-primary" data-act="hunt-submit" data-ch="${esc(c.id)}">${icon('send')}<span>Send to InneRISE</span></button>` : '',
+      // Walkthrough round 2: a hunt could be sent with no reward. It needs one first (the reward is why people come).
+      admin && ['draft', 'rejected'].includes(st) ? ((r.status[c.id] || []).length
+        ? `<button class="btn btn-sm btn-primary" data-act="hunt-submit" data-ch="${esc(c.id)}">${icon('send')}<span>Send to InneRISE</span></button>`
+        : '<span class="usub">Add a reward below, then send it to InneRISE.</span>') : '',
       `<button class="btn btn-sm" data-act="hunt-codes" data-ch="${esc(c.id)}">${icon('printer')}<span>Print stop codes</span></button>`,
       `<button class="btn btn-sm" data-act="hunt-results" data-ch="${esc(c.id)}">${icon('chart')}<span>Results</span></button>`,
       `<button class="btn btn-sm" data-act="hunt-again" data-ch="${esc(c.id)}">${icon('refresh')}<span>Start again from this one</span></button>`,
@@ -5543,6 +5602,7 @@ function bonusRow(b) {
     ${b.words ? `<p class="field-help">${esc(b.words)}</p>` : ''}
     ${b.note ? `<p class="field-help">${icon('flag')}<span>InneRISE: ${esc(b.note)}</span></p>` : ''}
     ${winners.length ? winnersLine(b, winners) : ''}
+    ${(b.winners_list || []).filter((x) => x.held).map((x) => `<p class="meta">${icon('flag')}<span>Held back: ${esc(x.first_name || 'A participant')}${x.held_why ? `. Your reason: ${esc(x.held_why)}` : ''}. Their place went to the next person.</span></p>`).join('')}
     ${acts ? `<div class="form-actions start">${acts}</div>` : ''}</div>`;
 }
 // Who wins, in plain words: the sure winners, then anyone tied for the last places (they all win, up to the extras).
@@ -7569,6 +7629,18 @@ const actions = {
     });
   },
   'domain-code-reset'() { S.domainCode = null; render(); },
+  async 'demo-step'(el) {
+    const o = currentOrg(); if (!o) return;
+    let r;
+    try { r = await rpc.demoShortcut(o.org_id, el.dataset.step); } catch (e) { r = { error: e.message }; }
+    const text = r && r.ok ? r.done : (DEMO_STEP_WORDS[r && r.error] || `That didn't work (${(r && r.error) || 'unknown'}).`);
+    S.demoLast = { o: o.org_id, text };
+    if (r && r.ok) { S.data = {}; await loadOrgs(o.org_id); }
+    toast(text);
+    render();
+  },
+  'wp-on'() { const o = currentOrg(); if (o) { store.set(WP_KEY(o.org_id), '1'); toast('Workplace App Management and Bulk enrollment are in your menu.'); render(); } },
+  'wp-off'() { const o = currentOrg(); if (o) { try { localStorage.removeItem(WP_KEY(o.org_id)); } catch { /* private window */ } toast('Hidden from your menu. Turn them back on here any time.'); render(); } },
   async 'first-location'(btn) {
     const o = currentOrg(), d = S.data.details && S.data.details.org;
     if (!o || !hasAddress(d)) return;

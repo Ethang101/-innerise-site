@@ -41,7 +41,7 @@ export function bonusFunctions(h) {
       || NAMES.slice(0, Math.min(b.winners + 1, 5)).map((n, i) => ({ user_id: `demo-${b.id}-${i}`, place: i + 1, tie: i >= b.winners - 1, held: false, first_name: n }))) : null;
     return { id: b.id, challenge_id: b.challenge_id, title: b.title, description: b.description, metric: b.metric, target: b.target, starts_at: b.starts_at, ends_at: b.ends_at,
       winners: b.winners, tie_extras: b.tie_extras, status: b.status, stage: st, note: null, words: words(b), reward: { id: `${b.id}-r`, title: b.reward.title, description: b.reward.description, kind: 'prize' },
-      winners_list: list };
+      winners_list: list && list.map((x) => ({ ...x, held_why: x.held ? x.held_why || null : null })) };
   };
   const fns = {
     challenge_bonus_create({ ch: id, d }) {
@@ -83,7 +83,9 @@ export function bonusFunctions(h) {
       if (!can(c)) return err('not_allowed');
       // Made-up: each demo Challenge starts with one bonus that ended two days ago, waiting for its winners to be confirmed.
       const seeded = (D().bonusSeeded = D().bonusSeeded || {});
-      if (!seeded[id]) {
+      // Only for the ready-made sample businesses: a business registered just now has no past bonus (walkthrough round 3).
+      const g = h.org(c.org_id);
+      if (!seeded[id] && g && Date.now() - (Date.parse(g.created_at || '') || 0) > 2 * 864e5) {
         seeded[id] = true;
         const end = new Date(Date.now() - 2 * 864e5); end.setHours(18, 0, 0, 0);
         const start = new Date(end); start.setHours(8, 0, 0, 0);
@@ -92,12 +94,13 @@ export function bonusFunctions(h) {
       }
       return { ok: true, bonuses: bonuses().filter((b) => b.challenge_id === id && b.status !== 'cancelled').map(row) };
     },
-    challenge_bonus_confirm({ b: bid, hold }) {
+    challenge_bonus_confirm({ b: bid, hold, why }) {
       const b = bonuses().find((x) => x.id === bid); const c = b && ch(b.challenge_id);
       if (!b || !can(c)) return err('not_allowed');
       if (stage(b) !== 'verifying') return err('not_verifying');
       const held = new Set(hold || []);
-      (b.winnersList || []).forEach((x) => { if (held.has(x.user_id)) x.held = true; });
+      if (held.size && String(why || '').trim().length < 3) return err('reason');
+      (b.winnersList || []).forEach((x) => { if (held.has(x.user_id)) { x.held = true; x.held_why = String(why).trim(); } });
       // As the server re-picks: each held place goes to the next person (made up here).
       const spare = NAMES.filter((n) => !(b.winnersList || []).some((x) => x.first_name === n));
       for (let k = 0; k < held.size && spare[k]; k++) b.winnersList.push({ user_id: `demo-next-${k}`, first_name: spare[k], tie: false });
