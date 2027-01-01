@@ -8,13 +8,13 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101m';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101m';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101o';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101o';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { code128Svg } from './code128.js?v=cm0101b';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101m';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101o';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -250,7 +250,7 @@ const WORDS = {
       people: 'Everyone on your team on InneRISE.',
       units: 'Your business locations and the teams in them.',
       invites: 'Codes your team uses to join your business in the InneRISE app.',
-      settings: "Your business's details, email domain and administrators.",
+      settings: "Your business's details and administrators.",
     },
     unitsEmpty: 'Add your locations, like your main gym or store, then the teams that work there.',
     chSub: 'Challenges for your team.', chScopes: 'your whole team', chFeature: 'Challenges for your team.', chExample: 'Spring step challenge',
@@ -385,10 +385,14 @@ function programSectionsFor(o) {
     if (admin || coord || rewards) out.push('performance');
     if (admin || coord || rewards || isBillingOf(o)) out.push('profile');
     if (admin || coord) out.push('library'); // ready-made Sponsored Challenges (075 through 074)
-    // Results, investment, community impact and boosts (Ethan, 12-17 3:54 PM).
-    if (admin || coord || rewards) out.push('analytics', 'impact');
-    if (admin || isBillingOf(o)) out.push('investment');
-    if (admin || coord) out.push('boost');
+    // Results, investment, community impact and boosts (Ethan, 12-17 3:54 PM). Only where there is something to show: for a
+    // real business these pages still only say what the server needs first, so they stay out of the menu (walkthrough
+    // round 3). Performance shows what is measured today.
+    if (hasInsights(o)) {
+      if (admin || coord || rewards) out.push('analytics', 'impact');
+      if (admin || isBillingOf(o)) out.push('investment');
+      if (admin || coord) out.push('boost');
+    }
   } else if (o.offers_challenges) {
     if (admin || coord || unit) out.push('challenges');
     if (admin || coord || rewards || unit) out.push('rewards');
@@ -405,7 +409,7 @@ function programSectionsFor(o) {
 // club, a shop) has them switched on by the server from the start, but hasn't asked for them: they stay out of its menu
 // until it turns them on in Settings, or already uses them (a focus schedule saved). Ethan 01-01 17:23Z, walkthrough round 2.
 const WP_KEY = (id) => `innerise.workplace.${id}`;
-const WORKPLACE_SECTIONS = ['focus', 'enroll'];
+const WORKPLACE_SECTIONS = ['focus', 'enroll', 'reports'];
 const workplaceShown = (o) => !o || o.kind !== 'partner' || store.get(WP_KEY(o.org_id)) === '1' || !!(S.wpInUse && S.wpInUse[o.org_id]);
 async function checkWorkplaceUse() {
   const o = currentOrg();
@@ -1741,7 +1745,7 @@ function overviewPage() {
     : `<span class="chip chip-wait">${pending ? `${icon('clock')}Being verified` : esc(v.org.status)}</span>`;
   const domains = (d.domains || []).length
     ? d.domains.map((x) => `<span class="chip chip-accent" title="Verified: ${esc(x)}">${icon('check')}<span>Verified: ${esc(x)}</span></span>`).join('')
-    : admin ? `<a class="chip chip-link" href="${esc(sectionUrl('settings'))}" data-nav>Add your email domain</a>` : '';
+    : admin && !(org.kind === 'partner' && !workplaceShown(org)) ? `<a class="chip chip-link" href="${esc(sectionUrl('settings'))}" data-nav>Add your email domain</a>` : '';
   const stat = (section, ic, n, title, sub) => `<a class="glass stat" href="${esc(sectionUrl(section))}" data-nav>${ring(ic)}<span class="stat-num">${num(n)}</span>
     <span class="stat-title">${esc(title)}</span>${sub ? `<span class="stat-sub">${esc(sub)}</span>` : ''}</a>`;
   const see = ['First names', 'Who is a member, and who is still waiting', `Which ${w.unitsLower} people are in`, 'Challenge results that people choose to share'];
@@ -1756,7 +1760,12 @@ function overviewPage() {
     ? `<a class="btn btn-primary" href="${esc(sectionUrl('places'))}" data-nav>${icon('plus')}<span>Add ${esc(w.topLabel.toLowerCase())}</span></a>`
     : `<a class="btn btn-primary" href="${esc(sectionUrl('invites'))}" data-nav>${icon('plus')}<span>Invite people</span></a>`;
   const codeStat = stat('invites', 'ticket', codes, codes === 1 ? 'Open invite code' : 'Open invite codes', pending ? 'once verified' : '');
-  const stats = admin
+  // A partner business that hasn't turned on workplace features sees its team and locations, not teams and invite codes.
+  const bizOnly = org.kind === 'partner' && !workplaceShown(org);
+  const stats = admin && bizOnly
+    ? [stat('people', 'people', v.members ?? 0, 'Your team', v.members === 1 ? 'just you so far' : 'people who help run it'),
+      stat('places', KIND_ICON[w.topKinds[0]] || 'pin', tops, tops === 1 ? w.topOne : w.topLabel)]
+    : admin
     ? [stat('people', 'people', v.members ?? 0, 'People', 'active members'),
       stat('places', KIND_ICON[w.topKinds[0]] || 'pin', tops, tops === 1 ? w.topOne : w.topLabel),
       stat('places', 'layers', subs, w.subLabel),
@@ -1818,6 +1827,9 @@ function setupCard(o, d, tops) {
     [!!(d.org.website && d.org.contact_phone) || open || (d.domains || []).length > 0, 'globe', 'Add your website and phone',
       `So InneRISE can check ${o.name} is yours.`, go('settings', 'Add them')],
     ...(cardState() ? [[cardState() !== 'none', 'card', 'Add a payment method', open ? 'Gets you ready to choose a plan. Nothing is charged until you do.' : `Helps verify ${o.name} and gets you ready for campaigns. Needed before verification finishes. Nothing is charged.`, btn('card-add', 'Add card')]] : []),
+    // Walkthrough round 3: the checklist never said to choose a plan.
+    [!!(S.data.planState && S.data.planState.plan), 'card', 'Choose your plan', open ? 'Rewards Partner ($49 a month) or Challenge Partner ($99 a month, with your own Challenges, hunts and bonuses).' : `Opens once InneRISE verifies ${o.name}.`,
+      open ? go('billing', 'Choose a plan') : ''],
     [!!(S.data.logo && S.data.logo.path), 'camera', 'Add your logo', 'It shows beside your name once InneRISE checks it.', btn('logo-pick', 'Add logo')],
     [tops > 0, 'pin', 'Set your location', hasAddress(d.org) ? 'Your sign-up address can be your first location.' : 'Where people visit you.',
       hasAddress(d.org) ? btn('first-location', 'Use my address') : go('places', 'Add a location')],
@@ -2111,7 +2123,7 @@ function invitesPage() {
         ${ring('ticket', 'lg')}
         <h2 class="card-title">${esc(w.joinTitle)}</h2>
         <p>In the InneRISE app: <strong>Protection → Organizations → Join with a code.</strong></p>
-        <p class="muted">They see your ${esc(w.org)}'s name and confirmed email domain before they join, and they choose what to share.</p>
+        <p class="muted">They see your ${esc(w.org)}'s name${((S.data.details && S.data.details.domains) || []).length ? ' and confirmed email domain' : ''} before they join, and they choose what to share.</p>
       </aside>
     </div>
     ${label('Open codes')}
@@ -2329,6 +2341,13 @@ function openChoosePlan(key) {
           if (!Number.isInteger(seats) || seats < 1 || seats > 100000) throw new Error('Choose between 1 and 100,000 seats.');
         }
       }
+      if (DEMO) {
+        // Walkthrough round 3: the demo "pays" at once; close the window and show the plan on every page, as the return from
+        // Stripe would, instead of leaving Billing on "No plan yet" until Check again.
+        try { await billing.checkout(org(), el.value, seats); } catch (e) { toast(e.message); }
+        await refresh(['billing', 'planState', 'commitment']);
+        return false;
+      }
       const url = await billing.checkout(org(), el.value, seats);
       location.assign(url);
       return true; // the page is leaving for Stripe
@@ -2524,6 +2543,8 @@ function settingsPage() {
       ${canTakeOver ? '' : '<p class="field-help">No one can take over yet: it has to be an active adult member who isn\'t a student.</p>'}`;
   }
   const co = currentOrg();
+  // Walkthrough round 3: a restaurant doesn't need its staff to join by email domain (that's for workplace programs).
+  const hideDomain = !!co && co.kind === 'partner' && !workplaceShown(co) && !domains;
   const wpCard = co && co.kind === 'partner' && focusOffered(co) ? `${label('Workplace App Management')}
     <section class="glass card">
       <p class="muted">Focus hours, lunch and breaks for your own staff's phones, and Bulk enrollment to invite many places at once. Most businesses don't need these${workplaceShown(co) ? '.' : ', so they\'re hidden from your menu.'}</p>
@@ -2541,8 +2562,8 @@ function settingsPage() {
         <div class="form-actions"><button class="btn btn-primary" type="submit">Save details</button></div>
       </form>
     </section>
-    ${label('Email domain')}
-    <section class="glass card">
+    ${hideDomain ? '' : label('Email domain')}
+    <section class="glass card"${hideDomain ? ' hidden' : ''}>
       ${domainExplainer(w)}
       ${domains ? `<div class="list inset">${domains}</div>` : '<p class="muted">No confirmed domain yet.</p>'}
       ${S.domainCode && S.domainCode.org === org()
@@ -5405,7 +5426,7 @@ function planCard(o, planner) {
   const off = FEATURE_WORDS.filter(([k]) => ps.allowed && !ps.allowed[k]);
   const source = ps.source === 'grant' ? `<span class="chip chip-ok">${icon('star')}<span>Set by InneRISE</span></span>` : '';
   return `<div class="card-head-row"><h2 class="card-title">${esc(ps.plan_name || 'No plan yet')}</h2>${source}</div>
-    ${ps.limits_on ? '' : `<p class="muted">Until plans start, everything stays open for ${esc(o.name)}.</p>`}
+    ${ps.limits_on || ps.plan ? '' : `<p class="muted">Until plans start, everything stays open for ${esc(o.name)}.</p>`}
     ${on.length ? `<ul class="ticks">${on.map(([, t]) => `<li>${icon('check')}<span>${esc(t)}</span></li>`).join('')}</ul>` : ''}
     ${ps.limits_on && off.length ? `<p class="field-help">Not in this plan: ${esc(off.map(([, t]) => t.toLowerCase()).join(', '))}.</p>` : ''}
     ${billingLink}`;
@@ -5570,7 +5591,7 @@ function huntStopRow(s, i) {
 }
 // Bonus Challenges and results (BONUS_CHALLENGES.sql, RESULTS_CONFIRM.sql): one button on a running Challenge, hunt or
 // Sponsored Challenge opens its bonuses and where its results stand; the business confirms winners there.
-const bonusButton = (ch) => `<button class="btn btn-sm" data-act="bo-open" data-ch="${esc(ch)}">${icon('star')}<span>Bonuses &amp; results</span></button>`;
+const bonusButton = (ch) => `<button class="btn btn-sm" data-act="bo-open" data-ch="${esc(ch)}">${icon('star')}<span>Add a bonus or see results</span></button>`;
 // Before it's approved and running: the same place, saying when bonuses open.
 const bonusLater = () => `<button class="btn btn-sm" data-act="bo-later">${icon('star')}<span>Add a bonus</span></button>`;
 const BONUS_METRIC = { steps: ['Steps', 'steps'], walk_run_distance: ['Walking + running distance', 'km'], cycling_distance: ['Cycling distance', 'km'], floors: ['Floors', 'floors'] };

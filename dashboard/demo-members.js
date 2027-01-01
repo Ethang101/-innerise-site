@@ -33,7 +33,8 @@ export function membersFunctions(h) {
     if (!all[o]) {
       const day = (k) => new Date(Date.now() - k * 864e5).toISOString();
       all[o] = { code: code(8), code_on: true, approve: true, invites: [],
-        members: SAMPLE.map(([first_name, username, status, how, note], k) => ({ user_id: h.newId(), first_name, username, status, how, note, since: day(40 - k * 9) })) };
+        // Made-up members only for the ready-made samples; a business registered now starts with an empty list.
+        members: ((D().sampleOrgs || []).includes(o) ? SAMPLE : []).map(([first_name, username, status, how, note], k) => ({ user_id: h.newId(), first_name, username, status, how, note, since: day(40 - k * 9) })) };
     }
     return all[o];
   };

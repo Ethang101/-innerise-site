@@ -29,6 +29,7 @@ export function bonusFunctions(h) {
     const now = Date.now();
     if (b.status === 'finished') return 'confirmed';
     if (b.status !== 'approved') return b.status;
+    if (b.demoSettled) return 'verifying'; // the demo shortcut: ended, and the 24 hours for late syncs counted as passed
     if (now < Date.parse(b.starts_at)) return 'upcoming';
     if (now < Date.parse(b.ends_at)) return 'live';
     if (now < Date.parse(b.ends_at) + 864e5) return 'pending';
@@ -85,7 +86,7 @@ export function bonusFunctions(h) {
       const seeded = (D().bonusSeeded = D().bonusSeeded || {});
       // Only for the ready-made sample businesses: a business registered just now has no past bonus (walkthrough round 3).
       const g = h.org(c.org_id);
-      if (!seeded[id] && g && Date.now() - (Date.parse(g.created_at || '') || 0) > 2 * 864e5) {
+      if (!seeded[id] && g && (D().sampleOrgs || []).includes(g.id)) {
         seeded[id] = true;
         const end = new Date(Date.now() - 2 * 864e5); end.setHours(18, 0, 0, 0);
         const start = new Date(end); start.setHours(8, 0, 0, 0);

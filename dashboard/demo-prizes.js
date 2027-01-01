@@ -234,6 +234,7 @@ export function prizeFunctions(h) {
   const consent = (o, uid, k) => { const rows = D().consents.filter((x) => x.org_id === o && x.user_id === uid && x.kind === k); return rows.length ? rows[rows.length - 1].granted : null; };
   // The winner's first name, as 072 and 074 allow: an adult who shares their results (072) or chose to share it (074).
   const firstName = (p) => {
+    if (p.demo_first_name) return p.demo_first_name; // the demo shortcut's made-up winner, who agreed to share it
     if (minor(p.user_id)) return null;
     if (p.reward_id && !p.campaign_id) return consent(p.org_id, p.user_id, 'manager_reporting') ? nameOf(p.user_id) : null;
     const claim = p.claim_id ? D().pclaims.find((k) => k.id === p.claim_id) : null;

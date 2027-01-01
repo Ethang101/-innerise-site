@@ -51,7 +51,7 @@ const fail = (code) => {
 };
 // Where the real functions would answer { url } from Stripe. Not one of http.ts's codes: the demo's own.
 const DEMO_STOP = {
-  'billing-checkout': "Payments are off in this demo, so nothing was charged. On innerise.app, this opens Stripe's secure checkout, which shows the price before you pay.",
+  'billing-checkout': "Payments are off in this demo, so nothing was charged. Your plan is on, as it would be after a test payment. On innerise.app, this opens Stripe's secure checkout, which shows the price before you pay.",
   'billing-portal': "Payments are off in this demo. On innerise.app, this opens Stripe's billing portal, where the card, invoices, plan and seats are managed.",
   'billing-card': "Payments are off in this demo, so no card was asked for. On innerise.app, this opens Stripe's secure page, which saves the card and charges nothing. Here it's marked as saved so you can see the next step.",
 };
@@ -138,6 +138,11 @@ export function billingFunctions(h) {
         const n = seats ?? Math.max(1, D().members.filter((m) => m.org_id === o && m.status === 'active').length);
         if (n < 1 || n > 100000) return fail('seats');
       }
+      // Walkthrough round 3: Billing said "No plan yet" after choosing one. What Stripe's sandbox would then report
+      // (checkout.session.completed, customer.subscription.created): the plan, active, test mode.
+      const end = new Date(); end.setMonth(end.getMonth() + (p.billing_interval === 'year' ? 12 : 1));
+      stripe(o, { plan_key: p.key, status: 'active', livemode: false, stripe_customer_id: (b && b.stripe_customer_id) || `cus_demo${o.slice(0, 8)}`,
+        stripe_subscription_id: `sub_demo${o.slice(0, 8)}`, current_period_end: end.toISOString(), last_paid_at: new Date().toISOString() });
     } else {
       // org_billing_portal_start(o, uid, live = false)
       if (!g) return fail('not_found');

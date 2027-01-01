@@ -45,8 +45,8 @@ import { FOUNDING_SIGNATURES, foundingFunctions, seedFounding } from './demo-fou
 import { PERSONAL_SIGNATURES, personalFunctions, seedPersonal } from './demo-personal.js?v=zp1223';
 import { seedSamplePartners, WOODLAND, NEWBERRY } from './sample-partners.js';
 import { HUNT_SIGNATURES, huntFunctions } from './demo-hunts.js?v=cm0101f';
-import { BONUS_SIGNATURES, bonusFunctions } from './demo-bonus.js?v=cm0101m';
-import { MEMBERS_SIGNATURES, membersFunctions } from './demo-members.js?v=cm0101m';
+import { BONUS_SIGNATURES, bonusFunctions } from './demo-bonus.js?v=cm0101o';
+import { MEMBERS_SIGNATURES, membersFunctions } from './demo-members.js?v=cm0101o';
 
 const DAY = 864e5;
 const LATENCY = 90;
@@ -434,6 +434,9 @@ export function createDemoClient(asked = 'sample', carried = null) {
     : ['partner', 'sponsor', 'counter', 'gymdesk'].includes(start) ? PEAK : start === 'dealers' ? LAKESHORE : start === 'staff' ? INNERISE_TEAM
       : NORTHSIDE; // redeemer: Northside
   let db = seedPersonal(seed(start), asked);
+  // The ready-made sample organizations (walkthrough round 3): anything registered later is brand new and gets no made-up history.
+  const S_SAMPLE = new Set(db.orgs.map((g) => g.id));
+  db.sampleOrgs = [...S_SAMPLE];
   if (asked === 'child') Object.assign(db.users[ME], { first_name: 'Riley', email: 'riley.harbor@hotmail.com' });
   let session = null;
   const listeners = new Set();
@@ -588,6 +591,8 @@ export function createDemoClient(asked = 'sample', carried = null) {
         offers_challenges: true, min_report_group: 5, time_zone: zone || 'America/New_York', created_by: uid, created_at: iso(Date.now()),
         legal_name: null, website: null, contact_email: null, contact_phone: null, street: null, city: null, region: null,
         postal_code: null, country: null });
+      // Walkthrough round 3: records said "by Sam" after Dana Lee registered. A brand-new demo account takes the name given here.
+      if (work && start === 'new' && db.users[uid]) db.users[uid].first_name = work.split(/\s+/)[0];
       db.members.push({ org_id: o, user_id: uid, member_type: ['business', 'partner'].includes(k) ? 'employee' : 'staff',
         age_band: 'adult', status: 'active', joined_at: iso(Date.now()), ended_at: null, work_name: work || null });
       db.roles.push({ id: newId(), org_id: o, user_id: uid, role: 'admin', unit_id: null, granted_by: uid, granted_at: iso(Date.now()) });
@@ -999,8 +1004,12 @@ export function createDemoClient(asked = 'sample', carried = null) {
     org_plan_state({ o }) {
       if (!commercial(o)) return { error: 'not_for_this_kind' };
       const all = ['profile', 'qr', 'rewards', 'offers', 'redeem', 'results', 'venue_partner', 'own_challenges', 'hunts', 'lead_events'];
-      return { ok: true, commercial: true, limits_on: false, plan: 'challenge_partner', plan_name: 'Challenge Partner', source: 'billing',
-        billing_status: 'active', features: all, allowed: Object.fromEntries(all.map((k) => [k, true])) };
+      // The plan Billing shows (walkthrough round 3: the two disagreed). The ready-made samples are on Challenge Partner.
+      const b = (db.billing || []).find((x) => x.org_id === o && ['active', 'trialing', 'past_due'].includes(x.status));
+      const key = b ? String(b.plan_key || '').replace(/_year$/, '') : (S_SAMPLE.has(o) ? 'challenge_partner' : null);
+      const name = key === 'rewards_partner' ? 'Rewards Partner' : key === 'challenge_partner' ? 'Challenge Partner' : null;
+      return { ok: true, commercial: true, limits_on: false, plan: key, plan_name: name, source: key ? 'billing' : null,
+        billing_status: b ? b.status : 'none', features: all, allowed: Object.fromEntries(all.map((k) => [k, true])) };
     },
     partner_offer_qualify_get({ campaign }) {
       const c = (db.campaigns || []).find((x) => x.id === campaign);
@@ -1058,6 +1067,10 @@ export function createDemoClient(asked = 'sample', carried = null) {
         for (const c of (db.campaigns || []).filter((x) => x.org_id === o && x.status === 'submitted')) {
           const r = fns.staff_partner_decide({ campaign: c.id, approve: true, note: null }); if (r && r.ok) n += 1; else refused.push(r && r.error);
         }
+        // The prize terms a reward waits on (078's staff_prize_terms), reviewed with it.
+        for (const t of ((db.prize && db.prize.terms) || []).filter((x) => x.org_id === o && x.state === 'waiting' && x.campaign_id)) {
+          const r = fns.staff_prize_terms({ campaign: t.campaign_id, approve: true, note: '' }); if (r && r.ok) n += 1;
+        }
       } finally { if (!was) db.staff = staff.filter((x) => x !== me()); }
       for (const [cid, x] of Object.entries(db.hunts || {})) {
         const c = (db.challenges || []).find((y) => y.id === cid);
@@ -1082,12 +1095,14 @@ export function createDemoClient(asked = 'sample', carried = null) {
     }
     if (step === 'end_bonus') {
       let n = 0;
-      for (const b of (db.bonuses || []).filter((x) => x.org_id === o && x.status === 'approved' && Date.now() < Date.parse(x.ends_at) + 864e5)) {
-        const end = Date.now() - 864e5 - 60000;
-        const len = Math.max(Date.parse(b.ends_at) - Date.parse(b.starts_at), 3600000);
-        b.starts_at = new Date(end - len).toISOString(); b.ends_at = new Date(end).toISOString(); n += 1;
+      for (const b of (db.bonuses || []).filter((x) => x.org_id === o && x.status === 'approved' && !x.demoSettled)) {
+        // Its window closes now (its start stays, or moves to an hour ago if it hadn't begun); the 24 hours for late syncs
+        // are counted as passed. Walkthrough round 3: moving its times into the past showed it before the Challenge began.
+        const now = Date.now();
+        if (Date.parse(b.starts_at) > now - 900000) b.starts_at = new Date(now - 3600000).toISOString();
+        b.ends_at = new Date(now).toISOString(); b.demoSettled = true; n += 1;
       }
-      return n ? { ok: true, done: 'The bonus has ended and the 24 hours for late syncs have passed. Its winners are ready for you to confirm.' } : { error: 'no_bonus_running' };
+      return n ? { ok: true, done: 'The bonus has ended. The shortcut skipped the 24 hours InneRISE waits for late syncs, so its winners are ready for you to confirm now.' } : { error: 'no_bonus_running' };
     }
     if (step === 'winner_code') {
       const b = (db.bonuses || []).filter((x) => x.org_id === o && x.status === 'finished').pop();
@@ -1097,7 +1112,7 @@ export function createDemoClient(asked = 'sample', carried = null) {
       const AL = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       const pick = (k) => Array.from({ length: k }, () => AL[Math.floor(Math.random() * AL.length)]).join('');
       const manual = `IR${pick(12)}`;
-      const t = { prize_type: 'service', method: 'voucher', code_mode: 'rotating', barcode: 'code128', instructions: null, contact_email: null, units: null,
+      const t = { prize_type: 'free_item', method: 'voucher', code_mode: 'rotating', barcode: 'code128', instructions: null, contact_email: null, units: null,
         min_age: null, country: null, region: null, city: null, fulfillment: 'none', pickup_unit: null, valid_days: 30, valid_from: null, valid_until: null };
       const won = new Date().toISOString();
       const p = { id: newId(), ref: pick(10), org_id: o, user_id: w.user_id, reward_id: null, campaign_id: null, earned_id: null, claim_id: null,
@@ -1108,7 +1123,7 @@ export function createDemoClient(asked = 'sample', carried = null) {
         request_key: null, reverses: null, reason: null, detail: null });
       const shown = `${manual.slice(0, 2)}-${manual.slice(2, 6)}-${manual.slice(6, 10)}-${manual.slice(10)}`;
       return { ok: true, code: shown, first_name: w.first_name, title: b.reward.title,
-        done: `${w.first_name} is at your counter with ${b.reward.title.replace(/^(A|An|The) /, (m) => m.toLowerCase())}. Their typed code is ${shown}.` };
+        done: `${w.first_name} is at your counter with ${b.reward.title.replace(/^(A|An|The) /, (m) => m.toLowerCase())}. Their typed code is ${shown}. Type it in Redeem prizes.` };
     }
     return { error: 'step' };
   };
