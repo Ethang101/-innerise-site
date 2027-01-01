@@ -4753,6 +4753,7 @@ function campaignCard(c, all, details) {
     pt !== undefined && !ended ? `<button class="btn btn-sm" data-act="pt-edit" data-k="campaign" data-target="${esc(c.id)}">${icon('tag')}<span>${hasTerms(pt) ? 'Prize terms' : 'Add prize terms'}</span></button>` : '',
     listCodes(pt) && c.state !== 'withdrawn' ? `<button class="btn btn-sm" data-act="pt-codes" data-k="campaign" data-target="${esc(c.id)}">${icon('key')}<span>Upload business codes</span></button>` : '',
     c.approved_at ? `<a class="btn btn-sm" href="${esc(sectionUrl('performance'))}" data-nav data-campaign="${esc(c.id)}">${icon('trend')}<span>Performance</span></a>` : '',
+    sponsored && c.challenge && c.state !== 'withdrawn' && sectionsFor(currentOrg()).includes('sponsored') ? `<button class="btn btn-sm" data-act="sp-again" data-campaign="${esc(c.id)}">${icon('refresh')}<span>Start again from this one</span></button>` : '',
     canWithdraw ? `<button class="link-btn small btn-danger danger-link" data-act="cp-withdraw" data-campaign="${esc(c.id)}">Withdraw</button>` : '',
   ].join('');
   return `<article class="glass card ch-card campaign" data-campaign="${esc(c.id)}">
@@ -5062,14 +5063,15 @@ function readCampaign(form, kind, rtype, c) {
   if (kind === 'reward_offer' && rtype === 'offer' && !c) d.reward_type = 'offer';
   return d;
 }
-function openCampaignForm(kind, rtype, c) {
+// from: start a new one from an earlier one (Ethan 01-01 15:18Z): everything copied, new dates, a new draft for review.
+function openCampaignForm(kind, rtype, c, from = null) {
   const sponsors = (S.data.campaigns ? S.data.campaigns.list : []).filter((x) => x.kind === 'sponsored_challenge' && x.status !== 'withdrawn' && x.state !== 'ended');
   if (rtype === 'achievement' && !c) { openRewardStep(null); return; }
   const rewardsToo = kind === 'sponsored_challenge' && !c && sectionsFor(currentOrg()).includes('offers');
   const what = kind === 'sponsored_challenge' ? 'Sponsored Challenge' : rtype === 'achievement' ? 'challenge reward' : 'offer';
   openModal({
-    title: c ? `Edit ${esc(c.title)}` : `New ${what}`,
-    body: (kind === 'reward_offer' ? sponsorTermsCard('modal') : '') + campaignForm(kind, rtype, c, sponsors),
+    title: c ? `Edit ${esc(c.title)}` : from ? `Start again from ${esc(from.title)}` : `New ${what}`,
+    body: (kind === 'reward_offer' ? sponsorTermsCard('modal') : '') + campaignForm(kind, rtype, c || (from && againFrom(from)), sponsors),
     submit: c ? 'Save changes' : 'Save draft',
     onOpen: (form) => {
       if (kind === 'sponsored_challenge') { wireRules(form); wireIdeas(form); wireRuleTip(form); wireJoin(form); }
@@ -5095,6 +5097,14 @@ function openCampaignForm(kind, rtype, c) {
       await refresh(['campaigns'], ['summary', 'partner', 'perf']);
     },
   });
+}
+// A copy of an earlier Sponsored Challenge as a new draft: its words, area and rules, starting a week from today for as many
+// days as before.
+function againFrom(c) {
+  const start = dayIn(orgTz(), 7);
+  const ch = c.challenge ? { ...c.challenge, starts_on: start } : null;
+  const span = c.starts_on && c.ends_on ? Math.max(1, daysFrom(c.starts_on, c.ends_on)) : 60;
+  return { ...c, id: null, status: 'draft', approved_at: null, revision: null, state: 'draft', challenge: ch, starts_on: start, ends_on: addDay(start, span) };
 }
 // Rewards on existing InneRISE Challenges (Rewards Partner, commercial launch 2027-01-01): an offer can go only to people
 // who reach a goal in an InneRISE Challenge. Only verified activity recorded after they joined counts, one per person;
@@ -8415,6 +8425,10 @@ Object.assign(actions, {
   async 'cp-qualify'(el) {
     const c = findCampaign(el.dataset.campaign);
     if (c) await tryAct(null, () => openQualify(c));
+  },
+  'sp-again'(el) {
+    const c = findCampaign(el.dataset.campaign);
+    if (c) openCampaignForm(c.kind, c.reward_type, null, c);
   },
   'cp-edit'(el) {
     const c = findCampaign(el.dataset.campaign);
