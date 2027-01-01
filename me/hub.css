@@ -655,3 +655,8 @@ button.ff-back { all: unset; cursor: pointer; font-size: 15px; font-weight: 600;
 /* Set up your business (no organization yet). */
 .biz-start .acct-head { align-items: center; gap: 16px; }
 .biz-start .cc-sub { margin: 4px 0 0; color: rgba(255, 255, 255, 0.78); font-size: 0.92rem; }
+/* Member code (MEMBERS_ONLY.sql) */
+.member-join .cc-sub { margin: 4px 0 10px; color: rgba(255, 255, 255, 0.78); font-size: 0.92rem; }
+.member-join-form { display: flex; gap: 8px; }
+.member-join-form .input { flex: 1 1 auto; min-width: 0; }
+.member-lists { margin: 10px 0 0; padding-left: 18px; font-size: 0.92rem; }

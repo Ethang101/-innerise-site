@@ -45,7 +45,8 @@ import { FOUNDING_SIGNATURES, foundingFunctions, seedFounding } from './demo-fou
 import { PERSONAL_SIGNATURES, personalFunctions, seedPersonal } from './demo-personal.js?v=zp1223';
 import { seedSamplePartners, WOODLAND, NEWBERRY } from './sample-partners.js';
 import { HUNT_SIGNATURES, huntFunctions } from './demo-hunts.js?v=cm0101f';
-import { BONUS_SIGNATURES, bonusFunctions } from './demo-bonus.js?v=cm0101i';
+import { BONUS_SIGNATURES, bonusFunctions } from './demo-bonus.js?v=cm0101k';
+import { MEMBERS_SIGNATURES, membersFunctions } from './demo-members.js?v=cm0101k';
 
 const DAY = 864e5;
 const LATENCY = 90;
@@ -99,7 +100,7 @@ const SIGNATURES = {
   org_domain_code_check: { args: ['o', 'addr', 'code'], required: ['o', 'addr', 'code'], uuids: ['o'] },
   org_details: { args: ['o'], required: ['o'], uuids: ['o'] },
 };
-Object.assign(SIGNATURES, HUNT_SIGNATURES, BONUS_SIGNATURES, PROGRAM_SIGNATURES, FOCUS_SIGNATURES, LIBRARY_SIGNATURES, BILLING_SIGNATURES, PRIZE_SIGNATURES, STAFF_SIGNATURES, FOUNDING_SIGNATURES, PERSONAL_SIGNATURES);
+Object.assign(SIGNATURES, HUNT_SIGNATURES, BONUS_SIGNATURES, MEMBERS_SIGNATURES, PROGRAM_SIGNATURES, FOCUS_SIGNATURES, LIBRARY_SIGNATURES, BILLING_SIGNATURES, PRIZE_SIGNATURES, STAFF_SIGNATURES, FOUNDING_SIGNATURES, PERSONAL_SIGNATURES);
 const SERVICE_ROLE_ONLY = ['org_staff_set_status', 'org_staff_set_offerings', 'org_staff_set_admin', 'org_last_admin_of',
   'org_challenge_award', 'partner_staff_queue', 'partner_staff_approve', 'partner_staff_reject', ...FOCUS_SERVICE_ROLE,
   ...LIBRARY_SERVICE_ROLE, ...BILLING_SERVICE_ROLE, ...PRIZE_SERVICE_ROLE];
@@ -984,6 +985,7 @@ export function createDemoClient(asked = 'sample', carried = null) {
   // A Partner's scavenger hunts (PARTNER_HUNTS.sql, commercial launch 2027-01-01).
   Object.assign(fns, huntFunctions({ db: () => db, me, org, hasRole, newId }).fns);
   Object.assign(fns, bonusFunctions({ db: () => db, me, org, hasRole, newId }).fns);
+  Object.assign(fns, membersFunctions({ db: () => db, me, org, hasRole, newId }).fns);
   // Commercial plans (commercial launch 2027-01-01), made up: a partner is on Challenge Partner, with plan limits not started
   // yet (as on the server until InneRISE switches them on), and has its own link and QR code.
   const demoLinks = new Map();

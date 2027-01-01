@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=cm0101i';
-import * as API from '../dashboard/api.js?v=cm0101i'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=cm0101i';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=cm0101k';
+import * as API from '../dashboard/api.js?v=cm0101k'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=cm0101k';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js?v=ww1222';
@@ -125,6 +125,8 @@ async function load() {
       S.overview = overview || {};
     }
     // The photo chosen on the phone shows here too (Ethan 12-19 10:04 AM); the letter stays when there's none.
+    // Member lists (MEMBERS_ONLY.sql): the card shows only where the server has them.
+    if (rpc.rosterMine) rpc.rosterMine().then((v) => { if (Array.isArray(v)) { S.rosters = v; S.rosterOn = true; render(); } }).catch(() => {});
     if (rpc.myProfile && API.myPhotoUrl) rpc.myProfile().then((p) => API.myPhotoUrl(p && (p.avatar_path || (p.me && p.me.avatar_path)))).then((u) => { if (u) { S.photo = u; render(); } }).catch(() => {});
   } catch (e) {
     S.error = e.message || "We couldn't load your dashboard. Please try again.";
@@ -944,7 +946,13 @@ function homePage() {
   const biz = (S.orgs || []).length ? '' : `<section class="side-card cc-card biz-start"><div class="acct-head"><div><h3 class="cc-h">${hubArt('grid-organizations', 'cc-h-art')}Run Challenges for your business</h3>
       <p class="cc-sub">Restaurants, clubs, gyms and shops: set up Challenges, scavenger hunts and rewards for your customers or members.</p></div>
       <a class="btn" href="${esc(links().addBusiness)}" data-carry>Set up your business</a></div></section>`;
-  return `${hero}${biz}${nyHome()}${stepChecksNote()}${awayStrip(running, invites, moving, me)}<div class="home-grid"><div class="home-col-main">${globeCard}${chSection}</div><div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
+  // Members-only Challenges (MEMBERS_ONLY.sql, Ethan 01-01 16:29Z): join a club's or business's member list with the code it gave you.
+  const memberCard = S.rosterOn ? `<section class="side-card cc-card member-join"><h3 class="cc-h">${hubArt('grid-organizations', 'cc-h-art')}Member code</h3>
+      <p class="cc-sub">A club or business gave you a member code? Add it to see their members-only Challenges. They'll see your first name and username.</p>
+      <form class="member-join-form" data-member-join><input class="input" name="code" maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="Like J58T 87EA" aria-label="Member code">
+        <button class="btn" type="submit">Add</button></form>
+      ${(S.rosters || []).length ? `<ul class="member-lists">${S.rosters.map((m) => `<li>${esc((m.partner && m.partner.name) || 'A business')} <span class="muted">· ${m.status === 'member' ? 'Member' : 'Waiting for them to approve'}</span></li>`).join('')}</ul>` : ''}</section>` : '';
+  return `${hero}${biz}${nyHome()}${stepChecksNote()}${awayStrip(running, invites, moving, me)}<div class="home-grid"><div class="home-col-main">${globeCard}${chSection}</div><div class="home-col-side">${advCard}${statCard}${peopleCard}${memberCard}</div></div>`;
 }
 
 const loadingCard = () => '<section class="glass card me-loading" role="status"><p class="muted">Loading…</p></section>';
@@ -2829,6 +2837,24 @@ app.addEventListener('input', (e) => {
   if (!e.target.matches('[data-pick-q]')) return;
   S.pickQ = e.target.value; const pos = e.target.selectionStart; render();
   const b = document.querySelector('[data-pick-q]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); }
+});
+app.addEventListener('submit', async (e) => {
+  const f = e.target.closest('[data-member-join]'); if (!f) return;
+  e.preventDefault();
+  const code = f.elements.code.value.trim();
+  if (!code) { toast('Type the member code first.'); return; }
+  const btn = f.querySelector('button'); btn.disabled = true;
+  try {
+    const r = await rpc.rosterJoin(code);
+    const name = (r && r.partner && r.partner.name) || 'the business';
+    const bad = { not_found: "That code doesn't work. Check it with the business.", too_many_tries: 'Too many codes tried today. Try again tomorrow.',
+      own_partner: "That's your own business's code.", not_available: "Member lists aren't available on this account.", sign_in: 'Sign in first.' };
+    if (r && r.error) { toast(bad[r.error] || "That didn't work. Try again."); return; }
+    toast(r.status === 'member' ? `You're a member of ${name}. Its members-only Challenges are open to you.` : `Sent to ${name}. You'll get a message when they approve you.`);
+    f.elements.code.value = '';
+    try { S.rosters = (await rpc.rosterMine()) || S.rosters; } catch { /* keep the list */ }
+    render();
+  } catch { toast("That didn't work. Check your connection and try again."); } finally { btn.disabled = false; }
 });
 app.addEventListener('submit', (e) => { if (!e.target.matches('[data-cn-form]')) return; e.preventDefault(); cnSearch(); });
 app.addEventListener('input', (e) => { if (e.target.matches('[data-adv-label]') && S.advStart) S.advStart.label = e.target.value.slice(0, 40); });

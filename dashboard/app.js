@@ -8,13 +8,13 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101i';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101i';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101k';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101k';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { code128Svg } from './code128.js?v=cm0101b';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101i';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101k';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -353,7 +353,7 @@ const tabStore = {
 // Rewards Library for all of them; Focus for administrators, managers and teachers. A partner's programs follow 074's roles (partner_can).
 const ADMIN_SECTIONS = ['overview', 'people', 'places', 'invites', 'approvals', 'settings', 'billing', 'reports', 'enroll'];
 const PROGRAM_SECTIONS = ['challenges', 'rewards', 'library', 'focus'];
-const PARTNER_SECTIONS = ['sponsored', 'hunts', 'offers', 'performance', 'profile', ...INSIGHT_SECTIONS];
+const PARTNER_SECTIONS = ['sponsored', 'hunts', 'members', 'offers', 'performance', 'profile', ...INSIGHT_SECTIONS];
 // The Prize Wallet (078), wherever prizes are given (a partner, or an organization with challenges): Redeem prizes (the counter)
 // for administrators, rewards managers and people with Can Redeem Prizes; Prizes for administrators and rewards managers.
 const PRIZE_SECTIONS = ['redeem', 'prizes'];
@@ -378,7 +378,7 @@ function programSectionsFor(o) {
   const rewards = hasRoleIn(o, 'rewards_manager');
   const out = [];
   if (o.kind === 'partner') {
-    if (admin || coord) out.push('sponsored', 'hunts'); // hunts: PARTNER_HUNTS.sql (commercial launch 2027-01-01)
+    if (admin || coord) out.push('sponsored', 'hunts', 'members'); // hunts: PARTNER_HUNTS.sql; members: MEMBERS_ONLY.sql (commercial launch 2027-01-01)
     if (admin || rewards) out.push('offers');
     if (redeemerOf(o)) out.push('redeem');
     if (admin || rewards) out.push('prizes');
@@ -574,6 +574,8 @@ const LOADERS = {
   challenges: async () => withHabits((await rpc.challengeList(S.orgId)) || []),
   rewards: () => loadRewards(true),
   hunts: () => loadHunts(),
+  // The member list (MEMBERS_ONLY.sql). Null where the server doesn't have it yet: Members only isn't offered then.
+  roster: async () => { try { return await rpc.rosterGet(S.orgId); } catch (e) { if (e.code === 'signed_out') throw e; return null; } },
   chReport: () => rpc.challengeReport(S.chOpen, 0, 100),
   summary: () => loadSummary(),
   campaigns: () => loadCampaigns(),
@@ -738,7 +740,7 @@ const navGroups = (w, org, route) => {
   // The Prize Wallet's two sections follow the rewards they come from.
   const prizes = [{ id: 'redeem', label: 'Redeem prizes', icon: 'scan' }, { id: 'prizes', label: 'Prizes', icon: 'tag' }];
   const programs = org.kind === 'partner'
-    ? [{ id: 'sponsored', label: 'Sponsored Challenges', icon: 'trophy' }, { id: 'hunts', label: 'Scavenger hunts', icon: 'map' }, { id: 'offers', label: 'Rewards & offers', icon: 'gift' },
+    ? [{ id: 'sponsored', label: 'Sponsored Challenges', icon: 'trophy' }, { id: 'hunts', label: 'Scavenger hunts', icon: 'map' }, { id: 'members', label: 'Members', icon: 'people' }, { id: 'offers', label: 'Rewards & offers', icon: 'gift' },
       ...prizes, { id: 'performance', label: 'Performance', icon: 'trend' }, { id: 'profile', label: 'Business profile & plan', icon: 'store' }]
     : [{ id: 'challenges', label: 'Challenges & Competitions', icon: 'trophy' }, { id: 'rewards', label: 'Rewards', icon: 'gift' }, ...prizes];
   // The library sits with what it makes: after Sponsored Challenges for a partner, after Rewards for everyone else.
@@ -749,7 +751,7 @@ const navGroups = (w, org, route) => {
     const camp = (id) => programs.find((x) => x.id === id);
     return [
       { cls: 'nav-home', name: 'Overview', items: pick([{ id: 'overview', label: 'Overview', icon: 'building' }]) },
-      { cls: 'nav-product', name: 'Campaigns', title: 'Campaigns', items: pick([camp('sponsored'), camp('hunts'), camp('library'), camp('offers'),
+      { cls: 'nav-product', name: 'Campaigns', title: 'Campaigns', items: pick([camp('sponsored'), camp('hunts'), camp('members'), camp('library'), camp('offers'),
         { id: 'boost', label: 'Boost My Challenge', icon: 'spark' }, ...prizes, camp('focus')]) },
       { cls: 'nav-product', name: 'Analytics', title: 'Analytics', items: pick([{ id: 'analytics', label: 'Analytics', icon: 'chart' },
         { id: 'performance', label: 'Performance', icon: 'trend' }, { id: 'investment', label: 'Investment & return', icon: 'card' },
@@ -812,10 +814,10 @@ function partnerOverview() {
 const insight = (section) => () => insightsPage(section, currentOrg(), insightCtx());
 const PAGES = { overview: partnerOverview, analytics: insight('analytics'), investment: insight('investment'), impact: insight('impact'), boost: insight('boost'), people: peoplePage, places: placesPage, invites: invitesPage, approvals: approvalsPage,
   settings: settingsPage, billing: billingPage, reports: reportsPage, enroll: enrollPage, challenges: challengesPage, rewards: rewardsPage,
-  focus: focusPage, library: libraryPage, sponsored: sponsoredPage, hunts: huntsPage, offers: offersPage, redeem: counterPage, prizes: prizesPage, performance: () => (hasInsights(currentOrg()) ? analyticsFor(currentOrg(), insightCtx()) : performancePage()), profile: profilePage };
+  focus: focusPage, library: libraryPage, sponsored: sponsoredPage, hunts: huntsPage, members: membersPage, offers: offersPage, redeem: counterPage, prizes: prizesPage, performance: () => (hasInsights(currentOrg()) ? analyticsFor(currentOrg(), insightCtx()) : performancePage()), profile: profilePage };
 const sectionTitle = (section, w = words()) => ({ overview: 'Overview', people: 'People', places: w.units, invites: 'Invite codes',
   approvals: 'Approvals', settings: 'Settings', billing: 'Billing', reports: 'Reports', enroll: 'Bulk enrollment',
-  challenges: 'Challenges & Competitions', rewards: 'Rewards', library: 'Challenge & Rewards Library', focus: w.focusTitle, sponsored: 'Sponsored Challenges', hunts: 'Scavenger hunts', offers: 'Rewards & offers',
+  challenges: 'Challenges & Competitions', rewards: 'Rewards', library: 'Challenge & Rewards Library', focus: w.focusTitle, sponsored: 'Sponsored Challenges', hunts: 'Scavenger hunts', members: 'Members', offers: 'Rewards & offers',
   redeem: 'Redeem prizes', prizes: 'Prizes', performance: 'Performance', profile: 'Business profile & plan', ...INSIGHT_TITLES }[section] || section);
 
 // Addresses ----------------------------------------------------------------------------------------
@@ -1037,6 +1039,7 @@ function whyNotSection(o, section) {
     library: o.kind === 'partner' ? 'administrators and challenge coordinators' : `administrators, challenge coordinators, rewards managers and ${managers}`,
     sponsored: 'administrators and challenge coordinators',
     hunts: 'administrators and challenge coordinators',
+    members: 'administrators and challenge coordinators',
     offers: 'administrators and rewards managers',
     redeem: 'administrators, rewards managers and people with Can Redeem Prizes',
     prizes: 'administrators and rewards managers',
@@ -4739,7 +4742,7 @@ function campaignCard(c, all, details) {
   if (sponsored && c.challenge) {
     const r = ruleText(c.challenge);
     rows.push(['Counts', esc(r.how)], ['Target', esc(r.target)], ['Dates', esc(fmtRange(c.challenge.starts_on, addDay(c.challenge.starts_on, c.challenge.days - 1)))],
-      ['Open to', esc(openTo(c.challenge.max_people))]);
+      ['How many can join', esc(openTo(c.challenge.max_people))]);
   } else if (c.reward_type === 'achievement') {
     rows.push(['For', esc(c.for_title || 'A Sponsored Challenge')], ['Who gets one', esc(rewardWho(c))],
       ['Available', c.quantity == null ? 'One for everyone who qualifies' : num(c.quantity)]);
@@ -4750,7 +4753,8 @@ function campaignCard(c, all, details) {
     const d = details[c.id];
     rows.push(['Codes', c.code_source === 'pool' ? `Your own codes${d && d.codes_uploaded != null ? ` · ${num(d.codes_uploaded)} of ${num(c.quantity)} uploaded` : ''}` : 'Made by InneRISE']);
   }
-  if (c.reward_type !== 'achievement') rows.push(['Area', esc(areaText(c))]);
+  if (sponsored && isMembersOnly(c)) rows.push(['Who can join', 'Members only: people on your member list']);
+  else if (c.reward_type !== 'achievement') rows.push(['Area', esc(areaText(c))]);
   const linked = sponsored ? all.filter((x) => x.for_campaign === c.id && x.status !== 'withdrawn') : [];
   const canReward = sponsored && !ended && sectionsFor(currentOrg()).includes('offers');
   const acts = [
@@ -4772,7 +4776,7 @@ function campaignCard(c, all, details) {
   return `<article class="glass card ch-card campaign" data-campaign="${esc(c.id)}">
     <div class="ch-top">${ring(sponsored ? 'trophy' : c.reward_type === 'achievement' ? 'star' : 'tag')}
       <div class="ch-head"><h3 class="ch-title">${esc(c.title)}</h3>
-        <div class="chips">${stateChip(c)}${c.paused && c.state !== 'paused' ? '<span class="chip chip-wait"><span>Paused</span></span>' : ''}${rev ? '<span class="chip chip-wait"><span>Changes with InneRISE</span></span>' : ''}<span class="chip"><span>${sponsored ? 'Sponsored Challenge' : c.reward_type === 'achievement' ? 'Challenge reward' : 'Offer'}</span></span></div></div></div>
+        <div class="chips">${stateChip(c)}${c.paused && c.state !== 'paused' ? '<span class="chip chip-wait"><span>Paused</span></span>' : ''}${rev ? '<span class="chip chip-wait"><span>Changes with InneRISE</span></span>' : ''}${sponsored && isMembersOnly(c) ? '<span class="chip"><span>Members only</span></span>' : ''}<span class="chip"><span>${sponsored ? 'Sponsored Challenge' : c.reward_type === 'achievement' ? 'Challenge reward' : 'Offer'}</span></span></div></div></div>
     ${c.summary ? `<p class="ch-desc">${esc(c.summary)}</p>` : ''}
     ${c.review_note ? `<div class="review-note${c.status === 'rejected' ? ' sent-back' : ''}">${icon('mail')}<div><div class="review-note-label">Note from InneRISE</div><p>${esc(c.review_note)}</p></div></div>` : ''}
     ${rev ? `<div class="review-note revision">${icon('clock')}<div>
@@ -4800,9 +4804,9 @@ const campaignGroups = (list) => [['Live and scheduled', ['live', 'scheduled', '
 
 function sponsoredPage() {
   const o = currentOrg();
-  const head = pageHead('Sponsored Challenges', 'Challenges you sponsor, open to everyone on InneRISE. InneRISE reviews each one before it goes live.',
+  const head = pageHead('Sponsored Challenges', 'Challenges you sponsor, for people in your area or only your members. InneRISE reviews each one before it goes live.',
     `<button class="btn btn-primary" data-act="sp-new">${icon('plus')}<span>New Sponsored Challenge</span></button>`);
-  const wait = pageBody(['campaigns']);
+  const wait = pageBody(['campaigns', 'roster']);
   if (wait) return head + partnerVerifyNote(o) + wait;
   const { list, details } = S.data.campaigns;
   const mine = list.filter((c) => c.kind === 'sponsored_challenge');
@@ -4850,11 +4854,16 @@ function partnerPromiseCard() {
 // see anyone's location, only counts. The names are Ethan's (Nov 23): Open, Nationwide, Locals Only, Visitors Welcome.
 const JOINS = [['locals', 'pin', 'Locals Only', 'People who live in your area'], ['visitors', 'map', 'Visitors Welcome', 'People who live in your area, and people visiting it'],
   ['nationwide', 'layers', 'Nationwide', 'Anyone who lives in one country'], ['open', 'globe', 'Open', 'Anyone on InneRISE, wherever they live']];
+// Members only (Ethan 01-01 16:29Z, Challenge Partners): only people on the business's member list, by its code or a personal
+// invitation. Offered once the server has member lists (S.data.roster).
+const MEMBERS_JOIN = ['members', 'key', 'Members only', 'Only people on your member list. Nobody else sees it'];
+const rosterOn = () => !!S.data.roster && currentOrg() && currentOrg().kind === 'partner';
+const isMembersOnly = (c) => !!c && !!S.data.roster && (S.data.roster.members_only || []).includes(c.id);
 // How many places and how many miles are InneRISE settings (partner_options), not fixed here, so a larger regional
 // campaign or several centers needs no rebuild. Until the options load, the same defaults as the server's.
 const joinMax = (k, or) => (S.data.options && Number.isInteger(S.data.options[k]) ? S.data.options[k] : or);
 const areaMax = () => joinMax('max_areas', 100);
-const joinOf = (v) => v.join || ((v.areas && v.areas.length) || (v.centers && v.centers.length) || v.city || v.region ? 'locals' : v.country ? 'nationwide' : 'open');
+const joinOf = (v) => (v.members_only || isMembersOnly(v) ? 'members' : null) || v.join || ((v.areas && v.areas.length) || (v.centers && v.centers.length) || v.city || v.region ? 'locals' : v.country ? 'nationwide' : 'open');
 const areasOf = (v) => (v.areas && v.areas.length ? v.areas : v.country && (v.region || v.city) ? [{ country: v.country, region: v.region || null, city: v.city || null }] : []);
 // M1: each place says what kind it is, so a business can target each one on its own: a city with its neighborhoods
 // (the default: Toronto takes in North York), the official city limits only, one postal place or neighborhood only, or
@@ -4877,7 +4886,9 @@ function joinBlock(v, fromHome) {
   const locs = ((S.data.view && S.data.view.units) || []).filter((u) => u.kind === 'location');
   const center = (v.centers && v.centers[0]) || null; // one center on screen for now; the server keeps a list
   const by = center ? 'distance' : 'places';
-  return `<fieldset class="kind-choice"><legend class="field-label">Who can join</legend><div class="kind-options">${JOINS.map(([k, ic, t, sub]) => `<label class="kind-opt">
+  const locked = !!v.id && !['draft', 'rejected'].includes(v.status || 'draft');
+  const choices = rosterOn() && (!locked || join === 'members') ? [...JOINS, MEMBERS_JOIN] : JOINS;
+  return `<fieldset class="kind-choice"><legend class="field-label">Who can join</legend><div class="kind-options">${choices.map(([k, ic, t, sub]) => `<label class="kind-opt">
       <input type="radio" name="join" value="${k}"${k === join ? ' checked' : ''}>
       <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${esc(t)}</strong><small>${esc(sub)}</small></span></span></label>`).join('')}</div></fieldset>
     <label class="field" data-join-show="nationwide"><span class="field-label">Country</span><select class="input" name="nation">${COUNTRIES
@@ -4905,6 +4916,8 @@ function readJoin(form) {
   const f = form.elements;
   const join = (form.querySelector('input[name=join]:checked') || {}).value || 'open';
   const out = { join, areas: null, centers: null, country: null, region: null, city: null };
+  // Members only: open to any place (being a member is what counts); the choice itself is saved on its own.
+  if (join === 'members') return { ...out, join: 'open', membersOnly: true };
   if (join === 'nationwide') return { ...out, country: f.nation.value };
   if (join === 'open') return out;
   if ((form.querySelector('input[name=area_by]:checked') || {}).value === 'distance') {
@@ -4952,11 +4965,13 @@ function wireJoin(form) {
     form.querySelector('[data-area-full]').hidden = !full;
     const where = !d ? 'in your area' : d.centers ? centerList(d.centers).replace(/^Within/, 'within')
       : d.areas ? `in ${areaList(d.areas)}` : 'in your area';
-    form.querySelector('[data-join-line]').textContent = join === 'open' ? 'Anyone on InneRISE can join, wherever they live.'
+    form.querySelector('[data-join-line]').textContent = join === 'members' ? 'Only people on your member list can join, and only they can find it.'
+      : join === 'open' ? 'Anyone on InneRISE can join, wherever they live.'
       : join === 'nationwide' ? `Anyone who lives in ${d ? countryName(d.country) : 'the country you pick'} can join.`
         : join === 'visitors' ? `People who live ${where} can join, and so can people visiting.`
           : `Only people who live ${where} can join.`;
-    form.querySelector('[data-join-help]').textContent = join === 'open' ? 'Everyone can find it in Discover. You never see where anyone lives or is, only counts.'
+    form.querySelector('[data-join-help]').textContent = join === 'members' ? 'People get on your list with your member code or a personal invitation, on the Members page. You decide who is on it. They see it wherever they are.'
+      : join === 'open' ? 'Everyone can find it in Discover. You never see where anyone lives or is, only counts.'
       : join === 'visitors' ? "Locals join by their home ZIP or postal code. Visitors join while they're there, by sharing an approximate location if they choose to. You never see where anyone lives or is, only counts."
         : join === 'locals' ? "Joining goes by each person's home ZIP or postal code. People traveling nearby can still find it if they share an approximate location, and the app tells them it's for locals. You never see where anyone lives or is, only counts."
           : "Joining goes by each person's home ZIP or postal code. You never see where anyone lives or is, only counts.";
@@ -5076,6 +5091,14 @@ function readCampaign(form, kind, rtype, c) {
   if (kind === 'reward_offer' && rtype === 'offer' && !c) d.reward_type = 'offer';
   return d;
 }
+// Public or Members only, saved with the draft (MEMBERS_ONLY.sql). Only while it can still change.
+async function saveMembersOnly(form, id, c) {
+  if (!rosterOn() || !id || (c && !['draft', 'rejected'].includes(c.status))) return;
+  const want = (form.querySelector('input[name=join]:checked') || {}).value === 'members';
+  if (want === isMembersOnly({ id })) return;
+  await rpc.membersOnlySet(id, want);
+  await refresh(['roster']);
+}
 // from: start a new one from an earlier one (Ethan 01-01 15:18Z): everything copied, new dates, a new draft for review.
 function openCampaignForm(kind, rtype, c, from = null) {
   const sponsors = (S.data.campaigns ? S.data.campaigns.list : []).filter((x) => x.kind === 'sponsored_challenge' && x.status !== 'withdrawn' && x.state !== 'ended');
@@ -5092,14 +5115,17 @@ function openCampaignForm(kind, rtype, c, from = null) {
     },
     onSubmit: async (form) => {
       const d = readCampaign(form, kind, rtype, c);
+      delete d.membersOnly;
       if (c) {
         const res = await rpc.campaignEdit(c.id, d);
+        if (kind === 'sponsored_challenge') await saveMembersOnly(form, c.id, c);
         toast(!res.changed || !res.changed.length ? 'Nothing changed.'
           : res.status === 'approved' ? (res.revision ? 'Saved. Your changes are with InneRISE for review; the live version stays up until then.'
             : 'Saved. It matches the live version again, so nothing waits for review.')
             : res.status === 'submitted' ? `Saved. ${d.title} is still with InneRISE for review, with your changes.` : `Saved ${d.title}.`);
       } else {
         const res = await rpc.campaignCreate(org(), kind, d);
+        if (kind === 'sponsored_challenge' && res) await saveMembersOnly(form, res.campaign_id, null);
         toast(`Saved ${d.title} as a draft.`);
         await refresh(['campaigns'], ['summary', 'partner', 'perf']);
         // The reward is the next step, with everything above carried over.
@@ -5378,6 +5404,58 @@ function huntsPage() {
     ${list.length ? `${intro}<div class="ch-list">${cards}</div>`
       : `<section class="glass list">${emptyRow('map', 'No scavenger hunts yet', 'Start from a ready-made hunt for your kind of business, then change anything.',
         `<button class="btn btn-sm btn-primary" data-act="hunt-new">${icon('plus')}<span>Create Scavenger Hunt</span></button>`)}</section>`}`;
+}
+// Members (MEMBERS_ONLY.sql; Ethan 01-01 16:29Z): the list of people who can join this business's members-only
+// Challenges. People get on it with the member code (straight in, or asking first) or a personal invitation; the business
+// decides who stays. It sees their first name and username only.
+const spaced = (c) => String(c || '').replace(/(.{4})(?=.)/g, '$1 ');
+function membersPage() {
+  const head = pageHead('Members', 'Who can join your members-only Challenges.',
+    `<button class="btn btn-primary" data-act="mb-invite">${icon('plus')}<span>Invite someone</span></button>`);
+  const wait = pageBody(['roster', 'campaigns']);
+  if (wait) return head + wait;
+  const r = S.data.roster;
+  if (!r) return `${head}<section class="glass card"><p class="muted">Member lists open once InneRISE switches them on for businesses.</p></section>`;
+  if (r.error) return `${head}<section class="glass card"><p class="muted">Only administrators and challenge coordinators manage the member list.</p></section>`;
+  const ps = S.data.planState || {};
+  const planNote = r.plan_ok === false || (ps.limits_on && ps.allowed && !ps.allowed.own_challenges)
+    ? `<section class="glass card"><p class="muted">Members-only Challenges are part of the Challenge Partner plan ($99 a month).</p>
+      <div class="form-actions start"><a class="btn btn-primary" href="${esc(sectionUrl('billing'))}" data-nav>${icon('card')}<span>Choose a plan</span></a></div></section>` : '';
+  const requests = r.members.filter((m) => m.status === 'requested');
+  const members = r.members.filter((m) => m.status === 'member');
+  const who = (m) => `${esc(m.first_name || 'Someone')}${m.username ? ` <span class="muted">@${esc(m.username)}</span>` : ''}`;
+  const mo = (S.data.campaigns ? S.data.campaigns.list : []).filter((c) => (r.members_only || []).includes(c.id) && c.status !== 'withdrawn');
+  const codeCard = `<section class="glass card">
+    <h2 class="card-title">Your member code</h2>
+    ${r.code_on ? `<p class="member-code">${esc(spaced(r.code))}</p>` : '<p class="muted">Switched off. Only personal invitations work right now.</p>'}
+    <p class="muted">Share it with your members, at the front desk or in your newsletter. They type it in InneRISE to get on your list.</p>
+    <div class="stack-sm"><span class="field-label">When someone uses it</span><div class="pill-options">
+      <button type="button" class="pill-opt${r.approve ? ' on' : ''}" data-act="mb-mode" data-approve="yes" aria-pressed="${r.approve}"><span class="pill">Ask me first</span></button>
+      <button type="button" class="pill-opt${r.approve ? '' : ' on'}" data-act="mb-mode" data-approve="no" aria-pressed="${!r.approve}"><span class="pill">Let them straight in</span></button></div></div>
+    <div class="form-actions start">
+      ${r.code_on ? `<button class="btn btn-sm" data-act="mb-copy" data-code="${esc(r.code)}">${icon('copy')}<span>Copy code</span></button>
+        <button class="btn btn-sm" data-act="mb-replace">${icon('refresh')}<span>Replace code</span></button>
+        <button class="btn btn-sm" data-act="mb-mode" data-on="off">${icon('pause')}<span>Switch code off</span></button>`
+        : `<button class="btn btn-sm btn-primary" data-act="mb-mode" data-on="on">${icon('play')}<span>Switch code on</span></button>`}</div></section>`;
+  const reqCard = requests.length ? `<section class="glass card"><h2 class="card-title">Asking to join (${num(requests.length)})</h2><div class="list">${requests.map((m) => `<div class="row">
+      <div class="grow row-two"><strong>${who(m)}</strong><small class="muted">Asked ${esc(fmtDay(String(m.since).slice(0, 10)))}</small></div>
+      <div class="row-acts"><button class="btn btn-sm btn-primary" data-act="mb-decide" data-yes="yes" data-person="${esc(m.user_id)}">${icon('check')}<span>Approve</span></button>
+        <button class="btn btn-sm" data-act="mb-decide" data-yes="no" data-person="${esc(m.user_id)}">${icon('x')}<span>Decline</span></button></div></div>`).join('')}</div></section>` : '';
+  const invCard = r.invites.length ? `<section class="glass card"><h2 class="card-title">Invitations not used yet</h2><div class="list">${r.invites.map((v) => `<div class="row">
+      <div class="grow row-two"><strong>${esc(v.label || 'Invitation')}</strong><small class="muted">${esc(spaced(v.code))} · works until ${esc(fmtDay(String(v.expires_at).slice(0, 10)))}</small></div>
+      <div class="row-acts"><button class="btn btn-sm" data-act="mb-copy" data-code="${esc(v.code)}">${icon('copy')}<span>Copy</span></button>
+        <button class="btn btn-sm" data-act="mb-revoke" data-invite="${esc(v.id)}">${icon('x')}<span>Take back</span></button></div></div>`).join('')}</div></section>` : '';
+  const memCard = `<section class="glass card"><h2 class="card-title">On your list (${num(members.length)})</h2>${members.length ? `<div class="list">${members.map((m) => `<div class="row">
+      <div class="grow row-two"><strong>${who(m)}</strong><small class="muted">${m.how === 'invite' ? 'Invitation' : 'Member code'} · since ${esc(fmtDay(String(m.since).slice(0, 10)))}${m.note ? ` · ${esc(m.note)}` : ''}</small></div>
+      <div class="row-acts"><button class="btn btn-sm" data-act="mb-note" data-person="${esc(m.user_id)}" data-name="${esc(m.first_name || 'them')}" data-note="${esc(m.note || '')}">${icon('edit')}<span>Note</span></button>
+        <button class="link-btn small btn-danger danger-link" data-act="mb-remove" data-person="${esc(m.user_id)}" data-name="${esc(m.first_name || 'them')}">Remove</button></div></div>`).join('')}</div>`
+      : '<p class="muted">Nobody yet. Share your member code or invite someone.</p>'}</section>`;
+  const moCard = `<section class="glass card"><h2 class="card-title">Your members-only Challenges</h2>${mo.length
+      ? `<ul class="plain-list">${mo.map((c) => `<li>${esc(c.title)} <span class="muted">· ${esc(REVIEW_CHIP[c.status] ? REVIEW_CHIP[c.status][1] : c.status)}</span></li>`).join('')}</ul>`
+      : '<p class="muted">None yet. When you make a Sponsored Challenge, pick Members only under Who can join.</p>'}
+    <div class="form-actions start"><button class="btn btn-sm" data-act="sp-new">${icon('plus')}<span>Create Challenge</span></button></div></section>`;
+  const privacy = '<p class="muted">You see each member\'s first name and username, and your own notes. Nothing else about them. Removing someone stops them joining new members-only Challenges; they stay in any they already joined.</p>';
+  return `${head}${planNote}<div class="ch-list">${reqCard}${codeCard}${invCard}${memCard}${moCard}</div>${privacy}`;
 }
 function huntStopRow(s, i) {
   return `<div class="hunt-stop" data-stop="${i}">
@@ -8526,7 +8604,7 @@ Object.assign(actions, {
   },
   async 'sp-new'() {
     await tryAct(null, async () => {
-      await ensure(['campaigns']);
+      await ensure(['campaigns', 'roster']);
       try { await ensure(['details']); } catch (e) { if (e.code === 'signed_out') throw e; } // only to carry the website and address over
       openCampaignForm('sponsored_challenge', null, null);
     });
@@ -8557,13 +8635,65 @@ Object.assign(actions, {
     const c = findCampaign(el.dataset.campaign);
     if (c) await tryAct(null, () => openQualify(c));
   },
-  'sp-again'(el) {
+  async 'sp-again'(el) {
+    await tryAct(null, async () => { await ensure(['roster']); });
     const c = findCampaign(el.dataset.campaign);
-    if (c) openCampaignForm(c.kind, c.reward_type, null, c);
+    if (c) openCampaignForm(c.kind, c.reward_type, null, c && isMembersOnly(c) ? { ...c, members_only: true } : c);
   },
-  'cp-edit'(el) {
+  async 'cp-edit'(el) {
     const c = findCampaign(el.dataset.campaign);
+    if (c && c.kind === 'sponsored_challenge') await tryAct(null, async () => { await ensure(['roster']); });
     if (c) openCampaignForm(c.kind, c.reward_type, c);
+  },
+  // The member list (MEMBERS_ONLY.sql).
+  async 'mb-mode'(btn) {
+    await tryAct(btn, async () => {
+      const r = S.data.roster;
+      await rpc.rosterSettings(org(), btn.dataset.on === 'off' ? false : btn.dataset.on === 'on' ? true : r.code_on, btn.dataset.approve ? btn.dataset.approve === 'yes' : r.approve);
+      toast('Saved.');
+      await refresh(['roster']);
+    });
+  },
+  async 'mb-copy'(btn) {
+    if (await copyText(btn.dataset.code)) toast('Copied.');
+  },
+  'mb-replace'(btn) {
+    openModal({ title: 'Replace the member code?', body: '<p>The old code stops working straight away. Everyone already on your list stays on it.</p>', submit: 'Replace code',
+      onSubmit: async () => { await rpc.rosterCodeReplace(org()); toast('A new member code is ready.'); await refresh(['roster']); } });
+  },
+  async 'mb-decide'(btn) {
+    await tryAct(btn, async () => {
+      await rpc.rosterDecide(org(), btn.dataset.person, btn.dataset.yes === 'yes');
+      toast(btn.dataset.yes === 'yes' ? 'Approved. They can join your members-only Challenges now.' : 'Declined.');
+      await refresh(['roster']);
+    });
+  },
+  'mb-remove'(btn) {
+    openModal({ title: `Take ${esc(btn.dataset.name)} off your member list?`, danger: true, submit: 'Remove',
+      body: "<p>They can't join your members-only Challenges after this. They stay in any they already joined, and keep what they earn there.</p>",
+      onSubmit: async () => { await rpc.rosterRemove(org(), btn.dataset.person); toast('Removed.'); await refresh(['roster']); } });
+  },
+  'mb-note'(btn) {
+    openModal({ title: `Your note on ${esc(btn.dataset.name)}`, submit: 'Save',
+      body: `<label class="field"><span class="field-label">Note <span class="opt">only your business sees it</span></span><input class="input" name="note" maxlength="60" value="${esc(btn.dataset.note || '')}" placeholder="Like Member 1042"></label>`,
+      onSubmit: async (form) => { await rpc.rosterNote(org(), btn.dataset.person, form.elements.note.value); toast('Saved.'); await refresh(['roster']); } });
+  },
+  'mb-invite'() {
+    openModal({ title: 'Invite someone', submit: 'Make the invitation',
+      body: `<p class="muted">A personal code for one person. It lets them straight onto your list, once.</p>
+        <label class="field"><span class="field-label">Who it's for <span class="opt">optional, only you see it</span></span><input class="input" name="label" maxlength="60" placeholder="Like Pat Lee or Member 1042"></label>
+        <label class="field"><span class="field-label">Works for</span><select class="input" name="days">${[[7, '1 week'], [30, '30 days'], [90, '90 days'], [365, '1 year']]
+          .map(([d, t]) => `<option value="${d}"${d === 30 ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`,
+      onSubmit: async (form) => {
+        const v = await rpc.rosterInvite(org(), form.elements.label.value.trim() || null, Number(form.elements.days.value));
+        await refresh(['roster']);
+        setTimeout(() => openModal({ title: 'Invitation ready', submit: 'Copy code', cancel: 'Done',
+          body: `<p>Give this code to ${v.label ? esc(v.label) : 'them'}. It works once, until ${esc(fmtDay(String(v.expires_at).slice(0, 10)))}.</p><p class="member-code">${esc(spaced(v.code))}</p>`,
+          onSubmit: async () => { if (await copyText(v.code)) toast('Copied.'); } }), 0);
+      } });
+  },
+  async 'mb-revoke'(btn) {
+    await tryAct(btn, async () => { await rpc.rosterInviteRevoke(org(), btn.dataset.invite); toast('Taken back. That code no longer works.'); await refresh(['roster']); });
   },
   async 'cp-submit'(btn) {
     await tryAct(null, async () => { await ensure(['campaigns']); });

@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=cm0101i');
+    const { createDemoClient } = await import('./demo.js?v=cm0101k');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -577,6 +577,12 @@ Object.assign(BY_FUNCTION, {
   challenge_bonus_confirm: { not_allowed: 'Only administrators and challenge coordinators can confirm winners.', not_verifying: 'These results aren\'t waiting for confirmation.', reason: 'Say why (3 to 300 characters) when you hold someone back.' },
   results_confirm: { not_allowed: 'Only administrators and challenge coordinators can confirm winners.', not_verifying: 'These results aren\'t waiting for confirmation.',
     reason: 'Say why (3 to 300 characters) when you hold someone back.', hunt_review: 'A hunt\'s winners are confirmed in its winner review.' },
+  partner_roster_get: { not_allowed: 'Only administrators and challenge coordinators manage the member list.' },
+  partner_roster_invite: { days: 'Pick from 1 to 365 days.', too_many: 'That\'s the most invitations for one day. Try again tomorrow.' },
+  partner_roster_decide: { not_found: 'That request was already answered.' },
+  partner_roster_remove: { not_found: 'They are no longer on the list.' },
+  partner_campaign_members_only_set: { locked: 'Once it is sent to InneRISE, Public or Members only can\'t change. Withdraw it to change it.',
+    plan_required: 'Members-only Challenges are part of the Challenge Partner plan ($99 a month).', not_allowed: 'Only administrators and challenge coordinators can choose this.' },
   partner_hunt_submit: { already_sent: 'It is already with InneRISE.', not_allowed: 'Only an administrator can send it to InneRISE.', not_verified: 'It can be sent once InneRISE verifies your business.' },
   org_code_format_set: { format: 'Pick the QR code or the barcode.', not_allowed: 'Only administrators and rewards managers can change this.' },
   org_link_get: { not_verified: 'The QR code is ready once InneRISE has verified the business.' },
@@ -889,6 +895,19 @@ export const rpc = {
   bonusConfirm: (b, hold, why) => call('challenge_bonus_confirm', { b, hold, why }),
   resultsStatus: (ch) => call('results_status', { ch }),
   resultsConfirm: (ch, hold, why) => call('results_confirm', { ch, hold, why }),
+  // Members-only Challenges (MEMBERS_ONLY.sql; Ethan 01-01 16:29Z).
+  rosterGet: (o) => call('partner_roster_get', { o }),
+  rosterSettings: (o, codeOn, approve) => call('partner_roster_settings_set', { o, code_on: codeOn, approve }),
+  rosterCodeReplace: (o) => call('partner_roster_code_replace', { o }),
+  rosterInvite: (o, label, days) => call('partner_roster_invite', { o, label, days }),
+  rosterInviteRevoke: (o, invite) => call('partner_roster_invite_revoke', { o, invite }),
+  rosterDecide: (o, person, yes) => call('partner_roster_decide', { o, person, yes }),
+  rosterRemove: (o, person) => call('partner_roster_remove', { o, person }),
+  rosterNote: (o, person, note) => call('partner_roster_note', { o, person, note }),
+  membersOnlySet: (campaign, yes) => call('partner_campaign_members_only_set', { campaign, yes }),
+  rosterJoin: (code) => call('partner_roster_join', { code }),
+  rosterMine: () => call('partner_roster_mine', {}),
+  rosterLeave: (o) => call('partner_roster_leave', { o }),
   offerQualifyGet: (campaign) => call('partner_offer_qualify_get', { campaign }),
   offerQualifySet: (campaign, d) => call('partner_offer_qualify_set', { campaign, d }),
   campaignCreate: (o, k, d) => call('partner_campaign_create', { o, k, d }),
