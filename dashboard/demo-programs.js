@@ -643,12 +643,13 @@ export function programFunctions(h) {
   // 072's helpers, with 074's fence: never a partner's sponsored Challenge.
   const challengeManager = (id, uid) => {
     const c = oc(id);
-    return !!uid && !!c && h.hasRole(c.org_id, uid, ['challenge_coordinator', 'unit_manager', 'teacher'], c.unit_id) && !isPartnerOrg(c.org_id);
+    // A Partner's scavenger hunt is managed as any business's (PARTNER_HUNTS.sql, commercial launch 2027-01-01).
+    return !!uid && !!c && h.hasRole(c.org_id, uid, ['challenge_coordinator', 'unit_manager', 'teacher'], c.unit_id) && (!isPartnerOrg(c.org_id) || !!c.hunt);
   };
   const rewardManager = (id, uid) => {
     const c = oc(id);
     return !!uid && !!c && (h.hasRole(c.org_id, uid, ['rewards_manager'], c.unit_id) || (c.created_by === uid && challengeManager(id, uid)))
-      && !isPartnerOrg(c.org_id);
+      && (!isPartnerOrg(c.org_id) || !!c.hunt);
   };
 
   function rules(o, d, keepStart = null) {
@@ -893,8 +894,8 @@ export function programFunctions(h) {
       const uid = h.me();
       const w = D().rewards.find((x) => x.id === reward);
       if (!w || !h.hasRole(w.org_id, uid, ['admin'])) return err('not_allowed');
-      if (isPartnerOrg(w.org_id)) return err('partner_campaign');
       const c = ch(w.challenge_id);
+      if (isPartnerOrg(w.org_id) && !(c && c.hunt)) return err('partner_campaign');
       if (w.awarded_at) return err('earned');
       if (c.status === 'cancelled') return err('not_open');
       if (yes == null) return err('invalid');

@@ -35,7 +35,7 @@ let client = null;
 export async function connect() {
   if (client) return client;
   if (DEMO) {
-    const { createDemoClient } = await import('./demo.js?v=cm0101b');
+    const { createDemoClient } = await import('./demo.js?v=cm0101d');
     client = createDemoClient(DEMO_START, takeCarried());
     window.inneriseDemo = client; // lets the flow test look inside the demo
   } else {
@@ -559,6 +559,15 @@ Object.assign(BY_FUNCTION, {
     days_met: 'The days it must be met can be at most the number of days, and only for an each-day goal.',
     not_allowed: 'Only the people who manage offers can change this.',
   },
+  org_hunt_create: { not_allowed: 'Only administrators and challenge coordinators can create a scavenger hunt.', not_verified: 'Scavenger hunts open once InneRISE verifies your business.',
+    not_offered: 'Scavenger hunts are not switched on for this business.', too_many: 'You have as many running Challenges as you can. End one first.',
+    plan: 'Scavenger hunts are part of the Challenge Partner plan. Choose it on Billing.', title: 'Give the hunt a name of up to 60 characters.',
+    description: 'Keep the description under 500 characters.', days: 'Choose how many days it runs.', starts_on: 'Pick a start date from today to a year ahead.',
+    stops: 'Add at least one stop (up to 100).', stop_name: 'Give every stop a name.', stop_location: 'A stop location is a latitude and longitude, like 42.3314, -83.0458.',
+    stop_location_needed: 'A printed QR code needs the stop\'s location. Use "Use where I am now" at the stop, or type its latitude and longitude.',
+    stop_radius: 'Use a distance from 20 to 2,000 meters.', no_required_stop: 'At least one stop has to be required.', target: 'The number of stops to find must be one of your stops.',
+    win_rule: 'Pick how the hunt is won.', details: 'Fill in the hunt first.' },
+  partner_hunt_submit: { already_sent: 'It is already with InneRISE.', not_allowed: 'Only an administrator can send it to InneRISE.', not_verified: 'It can be sent once InneRISE verifies your business.' },
   org_code_format_set: { format: 'Pick the QR code or the barcode.', not_allowed: 'Only administrators and rewards managers can change this.' },
   org_link_get: { not_verified: 'The QR code is ready once InneRISE has verified the business.' },
   org_link_replace: { not_verified: 'The QR code is ready once InneRISE has verified the business.', not_allowed: 'Only an administrator can replace the QR code.' },
@@ -855,6 +864,13 @@ export const rpc = {
   commitment: (o) => call('org_billing_commitment', { o }),
   codeFormatGet: (o) => call('org_code_format_get', { o }),
   codeFormatSet: (o, opens_on) => call('org_code_format_set', { o, opens_on }),
+  // A Partner's scavenger hunts (PARTNER_HUNT.sql, PARTNER_HUNTS.sql; commercial launch 2027-01-01).
+  huntCreate: (o, d) => call('org_hunt_create', { o, d }),
+  huntAbout: (ids) => call('org_hunt_about', { ids }),
+  huntCodes: (ch) => call('org_hunt_stop_codes', { ch }),
+  huntReport: (ch) => call('org_hunt_report', { ch }),
+  huntState: (ch) => call('partner_hunt_state', { ch }),
+  huntSubmit: (ch) => call('partner_hunt_submit', { ch }),
   offerQualifyGet: (campaign) => call('partner_offer_qualify_get', { campaign }),
   offerQualifySet: (campaign, d) => call('partner_offer_qualify_set', { campaign, d }),
   campaignCreate: (o, k, d) => call('partner_campaign_create', { o, k, d }),

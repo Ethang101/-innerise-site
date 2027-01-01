@@ -8,13 +8,13 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101b';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=mk1230';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101d';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101d';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { code128Svg } from './code128.js?v=cm0101b';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=st1226';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101d';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -353,7 +353,7 @@ const tabStore = {
 // Rewards Library for all of them; Focus for administrators, managers and teachers. A partner's programs follow 074's roles (partner_can).
 const ADMIN_SECTIONS = ['overview', 'people', 'places', 'invites', 'approvals', 'settings', 'billing', 'reports', 'enroll'];
 const PROGRAM_SECTIONS = ['challenges', 'rewards', 'library', 'focus'];
-const PARTNER_SECTIONS = ['sponsored', 'offers', 'performance', 'profile', ...INSIGHT_SECTIONS];
+const PARTNER_SECTIONS = ['sponsored', 'hunts', 'offers', 'performance', 'profile', ...INSIGHT_SECTIONS];
 // The Prize Wallet (078), wherever prizes are given (a partner, or an organization with challenges): Redeem prizes (the counter)
 // for administrators, rewards managers and people with Can Redeem Prizes; Prizes for administrators and rewards managers.
 const PRIZE_SECTIONS = ['redeem', 'prizes'];
@@ -378,7 +378,7 @@ function programSectionsFor(o) {
   const rewards = hasRoleIn(o, 'rewards_manager');
   const out = [];
   if (o.kind === 'partner') {
-    if (admin || coord) out.push('sponsored');
+    if (admin || coord) out.push('sponsored', 'hunts'); // hunts: PARTNER_HUNTS.sql (commercial launch 2027-01-01)
     if (admin || rewards) out.push('offers');
     if (redeemerOf(o)) out.push('redeem');
     if (admin || rewards) out.push('prizes');
@@ -573,6 +573,7 @@ const LOADERS = {
   // Programs (072 and 074)
   challenges: async () => withHabits((await rpc.challengeList(S.orgId)) || []),
   rewards: () => loadRewards(true),
+  hunts: () => loadHunts(),
   chReport: () => rpc.challengeReport(S.chOpen, 0, 100),
   summary: () => loadSummary(),
   campaigns: () => loadCampaigns(),
@@ -737,7 +738,7 @@ const navGroups = (w, org, route) => {
   // The Prize Wallet's two sections follow the rewards they come from.
   const prizes = [{ id: 'redeem', label: 'Redeem prizes', icon: 'scan' }, { id: 'prizes', label: 'Prizes', icon: 'tag' }];
   const programs = org.kind === 'partner'
-    ? [{ id: 'sponsored', label: 'Sponsored Challenges', icon: 'trophy' }, { id: 'offers', label: 'Rewards & offers', icon: 'gift' },
+    ? [{ id: 'sponsored', label: 'Sponsored Challenges', icon: 'trophy' }, { id: 'hunts', label: 'Scavenger hunts', icon: 'map' }, { id: 'offers', label: 'Rewards & offers', icon: 'gift' },
       ...prizes, { id: 'performance', label: 'Performance', icon: 'trend' }, { id: 'profile', label: 'Business profile & plan', icon: 'store' }]
     : [{ id: 'challenges', label: 'Challenges & Competitions', icon: 'trophy' }, { id: 'rewards', label: 'Rewards', icon: 'gift' }, ...prizes];
   // The library sits with what it makes: after Sponsored Challenges for a partner, after Rewards for everyone else.
@@ -748,7 +749,7 @@ const navGroups = (w, org, route) => {
     const camp = (id) => programs.find((x) => x.id === id);
     return [
       { cls: 'nav-home', name: 'Overview', items: pick([{ id: 'overview', label: 'Overview', icon: 'building' }]) },
-      { cls: 'nav-product', name: 'Campaigns', title: 'Campaigns', items: pick([camp('sponsored'), camp('library'), camp('offers'),
+      { cls: 'nav-product', name: 'Campaigns', title: 'Campaigns', items: pick([camp('sponsored'), camp('hunts'), camp('library'), camp('offers'),
         { id: 'boost', label: 'Boost My Challenge', icon: 'spark' }, ...prizes, camp('focus')]) },
       { cls: 'nav-product', name: 'Analytics', title: 'Analytics', items: pick([{ id: 'analytics', label: 'Analytics', icon: 'chart' },
         { id: 'performance', label: 'Performance', icon: 'trend' }, { id: 'investment', label: 'Investment & return', icon: 'card' },
@@ -775,19 +776,46 @@ const adminNav = (w, edu, route) => [
 // A made-up sample partner in the demo opens on its results; its setup, done, folds away underneath. Performance shows the
 // same sample results, so no page in the demo is empty (Ethan, 12-17 3:54 PM).
 const insightCtx = () => ({ pageHead, sectionUrl });
+// The five main actions at the top of the overview (Ethan 01-01 15:18Z): Create Challenge, Create Scavenger Hunt, Add
+// Reward, Redeem Prize, Manage Active Challenges. Each shows only where this account may do it; a part that isn't in the
+// business's plan goes to Billing instead, once plan limits are on.
+function quickActions(o) {
+  const allowed = sectionsFor(o);
+  const ps = S.data.planState || {};
+  const inPlan = (k) => !ps.limits_on || !ps.allowed || !!ps.allowed[k];
+  const a = (section, then, ic, text, ok = true) => {
+    const to = ok ? section : 'billing';
+    return `<a class="btn quick-act" href="${esc(sectionUrl(to))}" data-nav${ok && then ? ` data-then="${then}"` : ''}>${icon(ic)}<span>${esc(text)}</span>${ok ? '' : '<span class="quick-lock">Challenge Partner</span>'}</a>`;
+  };
+  const partner = o.kind === 'partner';
+  const items = partner ? [
+    allowed.includes('sponsored') && a('sponsored', 'sp-new', 'trophy', 'Create Challenge', inPlan('own_challenges')),
+    allowed.includes('hunts') && a('hunts', 'hunt-new', 'map', 'Create Scavenger Hunt', inPlan('hunts')),
+    allowed.includes('offers') && a('offers', 'of-new', 'gift', 'Add Reward'),
+    allowed.includes('redeem') && a('redeem', '', 'scan', 'Redeem Prize'),
+    allowed.includes('sponsored') && a('sponsored', '', 'layers', 'Manage Active Challenges'),
+  ] : [
+    allowed.includes('challenges') && a('challenges', 'ch-new', 'trophy', 'Create Challenge'),
+    allowed.includes('rewards') && a('rewards', 'rw-new', 'gift', 'Add Reward'),
+    allowed.includes('redeem') && a('redeem', '', 'scan', 'Redeem Prize'),
+    allowed.includes('challenges') && a('challenges', '', 'layers', 'Manage Active Challenges'),
+  ];
+  const list = items.filter(Boolean);
+  return list.length ? `<nav class="quick-acts" aria-label="Main actions">${list.join('')}</nav>` : '';
+}
 function partnerOverview() {
   const org = currentOrg();
   if (!hasInsights(org)) return overviewPage();
-  return `${pageHead('Overview', `${org.name}: what your sponsorship is doing.`)}${insightsOverview(org, insightCtx())}
+  return `${pageHead('Overview', `${org.name}: what your sponsorship is doing.`)}${quickActions(org)}${insightsOverview(org, insightCtx())}
     <details class="pi-setup"><summary>Setup and account details <span class="chip chip-ok"><span class="dot"></span>All done</span></summary>${overviewPage()}</details>`;
 }
 const insight = (section) => () => insightsPage(section, currentOrg(), insightCtx());
 const PAGES = { overview: partnerOverview, analytics: insight('analytics'), investment: insight('investment'), impact: insight('impact'), boost: insight('boost'), people: peoplePage, places: placesPage, invites: invitesPage, approvals: approvalsPage,
   settings: settingsPage, billing: billingPage, reports: reportsPage, enroll: enrollPage, challenges: challengesPage, rewards: rewardsPage,
-  focus: focusPage, library: libraryPage, sponsored: sponsoredPage, offers: offersPage, redeem: counterPage, prizes: prizesPage, performance: () => (hasInsights(currentOrg()) ? analyticsFor(currentOrg(), insightCtx()) : performancePage()), profile: profilePage };
+  focus: focusPage, library: libraryPage, sponsored: sponsoredPage, hunts: huntsPage, offers: offersPage, redeem: counterPage, prizes: prizesPage, performance: () => (hasInsights(currentOrg()) ? analyticsFor(currentOrg(), insightCtx()) : performancePage()), profile: profilePage };
 const sectionTitle = (section, w = words()) => ({ overview: 'Overview', people: 'People', places: w.units, invites: 'Invite codes',
   approvals: 'Approvals', settings: 'Settings', billing: 'Billing', reports: 'Reports', enroll: 'Bulk enrollment',
-  challenges: 'Challenges & Competitions', rewards: 'Rewards', library: 'Challenge & Rewards Library', focus: w.focusTitle, sponsored: 'Sponsored Challenges', offers: 'Rewards & offers',
+  challenges: 'Challenges & Competitions', rewards: 'Rewards', library: 'Challenge & Rewards Library', focus: w.focusTitle, sponsored: 'Sponsored Challenges', hunts: 'Scavenger hunts', offers: 'Rewards & offers',
   redeem: 'Redeem prizes', prizes: 'Prizes', performance: 'Performance', profile: 'Business profile & plan', ...INSIGHT_TITLES }[section] || section);
 
 // Addresses ----------------------------------------------------------------------------------------
@@ -1008,6 +1036,7 @@ function whyNotSection(o, section) {
     rewards: `administrators, rewards managers, challenge coordinators and ${managers}`,
     library: o.kind === 'partner' ? 'administrators and challenge coordinators' : `administrators, challenge coordinators, rewards managers and ${managers}`,
     sponsored: 'administrators and challenge coordinators',
+    hunts: 'administrators and challenge coordinators',
     offers: 'administrators and rewards managers',
     redeem: 'administrators, rewards managers and people with Can Redeem Prizes',
     prizes: 'administrators and rewards managers',
@@ -1395,7 +1424,7 @@ function regSetup(r, kind, w) {
   const pay = partner
     ? `<div class="reg-sub"><h3 class="reg-sub-title">How payment works</h3>
         <ul class="ticks bill-ready">
-          <li>${icon('check')}<span>Setting up and running a free Sponsored Challenge costs nothing.</span></li>
+          <li>${icon('check')}<span>Setting up is free. To run Challenges and rewards, choose a plan on Billing: Rewards Partner $49 a month or Challenge Partner $99 a month, on a 12-month agreement.</span></li>
           <li>${icon('check')}<span>Paid options always show their price first. Nothing is charged until you choose one and accept its terms.</span></li>
           <li>${icon('check')}<span>${r.payments ? 'A card on file lets InneRISE finish verifying your business. It is saved by Stripe, and InneRISE never sees the number.' : 'No card is needed now.'}</span></li></ul>
         ${r.payments ? (r.card === 'saved' ? `<p class="static-value">${icon('check')}<span>Your card is on file. Nothing has been charged.</span></p>`
@@ -1616,7 +1645,7 @@ function overviewPage() {
   const admin = amAdmin();
   const programs = sectionsFor(org).some((x) => ['challenges', 'rewards', 'sponsored', 'offers'].includes(x));
   const guided = admin && org.kind === 'partner';
-  const wait = pageBody([...(admin ? ['view', 'details', 'logo'] : ['view', 'details', 'all']), ...(programs ? ['summary'] : []), ...(guided ? ['partner', 'founding', 'billing'] : [])]);
+  const wait = pageBody([...(admin ? ['view', 'details', 'logo'] : ['view', 'details', 'all']), ...(programs ? ['summary'] : []), ...(guided ? ['partner', 'founding', 'billing', 'planState'] : [])]);
   if (wait) return pageHead('Overview', `${org.name} on InneRISE, at a glance.`) + wait;
   const v = S.data.view;
   const d = S.data.details;
@@ -1660,6 +1689,7 @@ function overviewPage() {
         <p class="muted">Step ${draft.step} of 5 · ${esc(REG_STEPS[draft.step - 1])}. Everything you entered is saved.</p></div>
         <button class="btn btn-primary" type="button" data-act="reg-resume">Continue setup</button></section>` : '';
   return `${pageHead('Overview', `${v.org.name} on InneRISE, at a glance.`)}
+    ${hasInsights(org) ? '' : quickActions(org)}
     ${resume}
     <section class="glass card company-card">
       <div class="company-main">${companyLogo(v.org.name, KIND_CHOICES[v.org.kind] ? KIND_CHOICES[v.org.kind].icon : 'building')}
@@ -5256,6 +5286,183 @@ function linkCard(o) {
         ${admin ? '<p class="field-help">Replacing the code stops the old QR code and link from working, for example after a sign was misused.</p>' : ''}</div>
     </section>`;
 }
+// Scavenger hunts for a Partner business (PARTNER_HUNT.sql engine, PARTNER_HUNTS.sql review; Challenge Partner plan).
+// Ethan 01-01 15:18Z: guided steps, ready-made templates, optional advanced settings. Nobody can join until InneRISE
+// approves the hunt; every stop's printed QR code and typed code come from the server.
+const HUNT_TEMPLATES = {
+  restaurant: { label: 'Restaurant or bar', title: 'Taste Trail', days: 14,
+    description: 'Find every stop around the restaurant. Scan the code at each one with the InneRISE app.',
+    stops: [['Front door', 'Where every visit starts.', true], ['The bar', 'Where drinks are poured.', true], ['The patio', 'Fresh air seating.', true], ['Dessert case', 'Bonus: something sweet.', false]] },
+  club: { label: 'Golf or country club', title: 'Clubhouse Quest', days: 30,
+    description: 'Find every stop around the club this month. Scan the code at each one with the InneRISE app.',
+    stops: [['Pro shop', 'Clubs, gloves and tees.', true], ['Putting green', 'Practice your short game.', true], ['Driving range', 'Where the long ones go.', true],
+      ['Halfway house', 'Snacks at the turn.', true], ['Clubhouse patio', 'Bonus: the best view.', false]] },
+  shop: { label: 'Shop or studio', title: 'Shop Around', days: 14,
+    description: 'Find every stop around the shop. Scan the code at each one with the InneRISE app.',
+    stops: [['Front window', 'What everyone walks past.', true], ['Checkout counter', 'Where you pay.', true], ['New arrivals', 'The newest things.', true], ['Back corner', 'Bonus: hidden away.', false]] },
+  blank: { label: 'Start from scratch', title: '', days: 7, description: '', stops: [['', '', true]] },
+};
+async function loadHunts() {
+  const list = ((await rpc.challengeList(S.orgId)) || []).filter((c) => c.status !== 'cancelled');
+  const about = list.length ? (await rpc.huntAbout(list.map((c) => c.id))) || {} : {};
+  const state = {};
+  await Promise.all(Object.keys(about).map(async (id) => {
+    try { state[id] = await rpc.huntState(id); } catch (e) { if (e.code === 'signed_out') throw e; state[id] = null; }
+  }));
+  return { about, state };
+}
+const REVIEW_CHIP = {
+  draft: ['chip-wait', 'Draft: not sent to InneRISE yet'], submitted: ['chip-wait', 'With InneRISE for review'],
+  approved: ['chip-ok', 'Approved: people can join'], rejected: ['chip-wait', 'InneRISE asked for changes'],
+};
+function huntsPage() {
+  const o = currentOrg();
+  const admin = amAdmin();
+  const head = pageHead('Scavenger hunts', 'People find stops at your business and scan a code at each one.',
+    `<button class="btn btn-primary" data-act="hunt-new">${icon('plus')}<span>Create Scavenger Hunt</span></button>`);
+  const wait = pageBody(['hunts', 'rewards', 'planState']);
+  if (wait) return head + wait;
+  const ps = S.data.planState || {};
+  const locked = ps.limits_on && ps.allowed && !ps.allowed.hunts;
+  const planNote = locked ? `<section class="glass card"><p class="muted">Scavenger hunts are part of the Challenge Partner plan ($99 a month).</p>
+      <div class="form-actions start"><a class="btn btn-primary" href="${esc(sectionUrl('billing'))}" data-nav>${icon('card')}<span>Choose a plan</span></a></div></section>` : '';
+  const { about, state } = S.data.hunts;
+  const r = S.data.rewards;
+  const today = dayIn(orgTz());
+  const list = r.list.filter((c) => about[c.id]);
+  const cards = list.map((c) => {
+    const a = about[c.id];
+    const st = (state[c.id] && state[c.id].status) || null;
+    const [cls, words] = REVIEW_CHIP[st] || ['chip-wait', ''];
+    const when = c.starts_on > today ? `Starts ${fmtDay(c.starts_on)}` : c.ends_on < today || c.status === 'finished' ? `Ended ${fmtDay(c.ends_on)}` : `Running until ${fmtDay(c.ends_on)}`;
+    const note = st === 'rejected' && state[c.id].note ? `<p class="field-help">${icon('flag')}<span>InneRISE: ${esc(state[c.id].note)}</span></p>` : '';
+    const acts = [
+      admin && ['draft', 'rejected'].includes(st) ? `<button class="btn btn-sm btn-primary" data-act="hunt-submit" data-ch="${esc(c.id)}">${icon('send')}<span>Send to InneRISE</span></button>` : '',
+      `<button class="btn btn-sm" data-act="hunt-codes" data-ch="${esc(c.id)}">${icon('printer')}<span>Print stop codes</span></button>`,
+      `<button class="btn btn-sm" data-act="hunt-results" data-ch="${esc(c.id)}">${icon('chart')}<span>Results</span></button>`,
+      `<button class="btn btn-sm" data-act="hunt-again" data-ch="${esc(c.id)}">${icon('refresh')}<span>Start again from this one</span></button>`,
+    ].join('');
+    return `<section class="glass card hunt-card">
+      <div class="card-head-row"><h2 class="card-title">${esc(c.title)}</h2>${words ? `<span class="chip ${cls}"><span>${esc(words)}</span></span>` : ''}</div>
+      <p class="meta">${icon('calendar')}<span>${esc(when)}</span> ${icon('pin')}<span>${plural(a.stops_total, 'stop', 'stops')}, ${num(a.required_total)} required</span>
+        ${icon('trophy')}<span>${a.win_rule === 'first_to_finish' ? 'First to find every required stop wins' : 'Most stops found wins'}</span></p>
+      ${note}<div class="form-actions start">${acts}</div>
+      ${rewardCard(c, r.status[c.id] || [], today)}</section>`;
+  }).join('');
+  const intro = `<p class="muted">InneRISE checks every hunt before anyone can join. Print each stop's code, put it up at the stop, and people scan it with the InneRISE app. A stop can also be checked by location.</p>`;
+  return `${head}${planNote}
+    ${list.length ? `${intro}<div class="ch-list">${cards}</div>`
+      : `<section class="glass list">${emptyRow('map', 'No scavenger hunts yet', 'Start from a ready-made hunt for your kind of business, then change anything.',
+        `<button class="btn btn-sm btn-primary" data-act="hunt-new">${icon('plus')}<span>Create Scavenger Hunt</span></button>`)}</section>`}`;
+}
+function huntStopRow(s, i) {
+  return `<div class="hunt-stop" data-stop="${i}">
+    <label class="field"><span class="field-label">Stop ${i + 1}</span><input class="input" name="stop_name_${i}" maxlength="60" value="${esc(s.name || '')}" placeholder="Name, like Front door"></label>
+    <label class="field"><span class="field-label">Clue <span class="opt">optional</span></span><input class="input" name="stop_clue_${i}" maxlength="300" value="${esc(s.clue || '')}" placeholder="A hint people see"></label>
+    <label class="pick-row"><input type="checkbox" name="stop_req_${i}"${s.required !== false ? ' checked' : ''}><span>Required</span></label>
+    <details class="hunt-more"><summary>Stop settings</summary>
+      <label class="field"><span class="field-label">Where it is <span class="opt">optional</span></span><input class="input" name="stop_place_${i}" maxlength="120" value="${esc(s.place || '')}" placeholder="Like By the host stand"></label>
+      <label class="field"><span class="field-label">Its own location <span class="opt">if it isn't where the others are</span></span><input class="input" name="stop_at_${i}" value="${s.lat != null ? esc(`${s.lat}, ${s.lng}`) : ''}" placeholder="42.3314, -83.0458"></label></details>
+    ${i > 0 ? `<button class="btn btn-sm" type="button" data-hunt-remove="${i}">${icon('x')}<span>Remove stop</span></button>` : ''}</div>`;
+}
+function huntFormBody(d) {
+  const tpl = Object.entries(HUNT_TEMPLATES).map(([k, t]) => `<option value="${k}"${d.template === k ? ' selected' : ''}>${esc(t.label)}</option>`).join('');
+  return `<label class="field"><span class="field-label">Start from</span><select class="input" name="template" data-hunt-template>${tpl}</select>
+      <span class="field-help">A ready-made hunt for your kind of business. Change anything.</span></label>
+    <label class="field"><span class="field-label">Name</span><input class="input" name="title" maxlength="60" value="${esc(d.title || '')}" required></label>
+    <label class="field"><span class="field-label">What people see <span class="opt">optional</span></span><textarea class="input" name="description" maxlength="500" rows="2">${esc(d.description || '')}</textarea></label>
+    <div class="form-grid"><label class="field"><span class="field-label">Starts on</span><input class="input" type="date" name="starts_on" value="${esc(d.starts_on || dayIn(orgTz()))}" min="${esc(dayIn(orgTz()))}"></label>
+      <label class="field"><span class="field-label">Days it runs</span><input class="input" type="number" name="days" min="1" max="90" value="${esc(String(d.days || 14))}"></label></div>
+    <h3 class="reg-sub-title">Stops</h3><div class="hunt-stops">${(d.stops || []).map(huntStopRow).join('')}</div>
+    <button class="btn btn-sm" type="button" data-hunt-add>${icon('plus')}<span>Add a stop</span></button>
+    <h3 class="reg-sub-title">Where the stops are</h3>
+    <p class="field-help">A printed code only counts when it's scanned near the stop. Stand at your business and tap the button, or type the latitude and longitude.</p>
+    <div class="reg-row-actions"><button class="btn" type="button" data-hunt-here>${icon('pin')}<span>Use where I am now</span></button>
+      <input class="input" name="at" value="${esc(d.at || '')}" placeholder="42.3314, -83.0458" aria-label="Latitude and longitude"></div>
+    <details class="hunt-more"><summary>More settings <span class="opt">optional</span></summary>
+      <label class="field"><span class="field-label">How it's won</span><select class="input" name="win_rule">
+        <option value="most_stops"${d.win_rule !== 'first_to_finish' ? ' selected' : ''}>Most stops found</option>
+        <option value="first_to_finish"${d.win_rule === 'first_to_finish' ? ' selected' : ''}>First to find every required stop</option></select></label>
+      <label class="field"><span class="field-label">Stops to find to finish <span class="opt">blank: everyone who takes part</span></span><input class="input" type="number" name="target" min="1" value="${esc(d.target == null ? '' : String(d.target))}"></label>
+      <label class="field"><span class="field-label">Check-in distance in meters</span><input class="input" type="number" name="radius_m" min="20" max="2000" value="${esc(String(d.radius_m || 100))}"></label>
+      <label class="field"><span class="field-label">Most people who can join <span class="opt">blank: no limit</span></span><input class="input" type="number" name="max_people" min="1" value="${esc(d.max_people == null ? '' : String(d.max_people))}"></label></details>`;
+}
+const parseAt = (t) => {
+  const m = String(t || '').trim().match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
+  return m ? { lat: Number(m[1]), lng: Number(m[2]) } : null;
+};
+function huntFormRead(form) {
+  const f = form.elements;
+  const stops = [...form.querySelectorAll('.hunt-stop')].map((el) => {
+    const i = el.dataset.stop;
+    return { name: f[`stop_name_${i}`].value.trim(), clue: f[`stop_clue_${i}`].value.trim(), place: f[`stop_place_${i}`].value.trim(),
+      required: f[`stop_req_${i}`].checked, own: f[`stop_at_${i}`].value.trim() };
+  });
+  return { template: f.template.value, title: f.title.value.trim(), description: f.description.value.trim(), starts_on: f.starts_on.value,
+    days: f.days.value, at: f.at.value.trim(), win_rule: f.win_rule.value, target: f.target.value.trim(), radius_m: f.radius_m.value.trim(),
+    max_people: f.max_people.value.trim(), stops: stops.map((s) => ({ ...s, ...(parseAt(s.own) || {}) })) };
+}
+function openHuntForm(start = null) {
+  let d = start || { template: 'restaurant' };
+  if (!start) {
+    const t = HUNT_TEMPLATES.restaurant;
+    d = { template: 'restaurant', title: t.title, description: t.description, days: t.days, stops: t.stops.map(([name, clue, required]) => ({ name, clue, required })) };
+  }
+  const wire = (form) => {
+    const redraw = (next) => { const keep = { ...huntFormRead(form), ...next }; form.querySelector('.modal-body').innerHTML = huntFormBody(keep); };
+    form.addEventListener('change', (e) => {
+      if (!e.target.matches('[data-hunt-template]')) return;
+      const t = HUNT_TEMPLATES[e.target.value];
+      redraw({ template: e.target.value, title: t.title, description: t.description, days: t.days, stops: t.stops.map(([name, clue, required]) => ({ name, clue, required })) });
+    });
+    form.addEventListener('click', (e) => {
+      const add = e.target.closest('[data-hunt-add]');
+      const rm = e.target.closest('[data-hunt-remove]');
+      const here = e.target.closest('[data-hunt-here]');
+      if (add) { const cur = huntFormRead(form); if (cur.stops.length < 100) redraw({ stops: [...cur.stops, { name: '', clue: '', required: true }] }); }
+      if (rm) { const cur = huntFormRead(form); cur.stops.splice(Number(rm.dataset.huntRemove), 1); redraw({ stops: cur.stops }); }
+      if (here) {
+        if (!navigator.geolocation) { toast('This browser can\'t share a location. Type the latitude and longitude instead.'); return; }
+        here.disabled = true;
+        navigator.geolocation.getCurrentPosition((p) => {
+          form.elements.at.value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; here.disabled = false;
+        }, () => { here.disabled = false; toast('The location wasn\'t shared. Type the latitude and longitude instead.'); }, { enableHighAccuracy: true, timeout: 15000 });
+      }
+    });
+  };
+  openModal({
+    title: start && start.again ? `Start again from ${esc(start.again)}` : 'Create Scavenger Hunt', wide: true,
+    body: huntFormBody(d), submit: 'Create hunt', onOpen: wire,
+    onSubmit: async (form) => {
+      const v = huntFormRead(form);
+      const at = parseAt(v.at);
+      if (v.at && !at) throw new Error('Type the location as latitude, longitude, like 42.3314, -83.0458.');
+      const int = (x) => { if (!x) return null; const n = Number(x); if (!Number.isInteger(n)) throw new Error('Use whole numbers.'); return n; };
+      const stops = v.stops.filter((s) => s.name || s.clue).map((s) => {
+        if (s.own && s.lat == null) throw new Error(`Type stop "${s.name || '…'}"'s location as latitude, longitude.`);
+        const loc = s.lat != null ? { lat: s.lat, lng: s.lng } : at ? { lat: at.lat, lng: at.lng } : {};
+        return { name: s.name, clue: s.clue || null, place: s.place || null, required: s.required, proof: 'qr', qr_mode: 'static', radius_m: int(v.radius_m) || 100, ...loc };
+      });
+      const r = await rpc.huntCreate(S.orgId, { title: v.title, description: v.description || null, starts_on: v.starts_on, days: int(v.days),
+        win_rule: v.win_rule, target: int(v.target), max_people: int(v.max_people), stops });
+      toast(amAdmin() ? `Created ${v.title}. Add its rewards, then send it to InneRISE.` : `Created ${v.title}. An administrator sends it to InneRISE.`);
+      await refresh(['hunts', 'rewards'], ['challenges', 'summary']);
+    },
+  });
+}
+function printHuntCodes(title, stops) {
+  const w = window.open('', '_blank', 'width=820,height=1000');
+  if (!w) { toast('Allow pop-ups for innerise.app to print the stop codes.'); return; }
+  const pages = stops.filter((s) => s.qr).map((s) => `<section class="page"><h1>${esc(title)}</h1><h2>Stop ${num(s.position)}: ${esc(s.name)}</h2>
+      <div class="qr">${qrSvg(s.qr)}</div><p>Scan with the InneRISE app</p><p class="code">Or type ${esc(s.code)}</p></section>`).join('');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}: stop codes</title><style>
+    body{font-family:Inter,system-ui,sans-serif;margin:0;color:#0b2a3f;text-align:center}
+    .page{padding:48px;page-break-after:always}h1{font-size:30px;margin:0 0 6px}h2{font-size:24px;margin:0 0 24px;color:#2b4a5f}
+    .qr svg{width:320px;height:320px}p{font-size:18px;margin:12px 0 0}.code{font-family:ui-monospace,monospace;letter-spacing:2px}</style></head><body>${pages}</body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 300);
+}
 function printSign(name, url, fmt) {
   const w = window.open('', '_blank', 'width=820,height=1000');
   if (!w) { toast('Allow pop-ups for innerise.app to print the sign.'); return; }
@@ -8141,6 +8348,41 @@ Object.assign(actions, {
   },
 
   // Sponsored Challenges, Rewards & offers
+  // Scavenger hunts (PARTNER_HUNTS.sql, commercial launch 2027-01-01).
+  'hunt-new'() { openHuntForm(); },
+  async 'hunt-submit'(btn) {
+    await tryAct(btn, async () => {
+      await rpc.huntSubmit(btn.dataset.ch);
+      toast('Sent to InneRISE. People can join once it is approved.');
+      await refresh(['hunts']);
+    });
+  },
+  async 'hunt-codes'(btn) {
+    await tryAct(btn, async () => {
+      const r = await rpc.huntCodes(btn.dataset.ch);
+      if (!(r.stops || []).some((x) => x.qr)) { toast('No stop here has a printed code.'); return; }
+      printHuntCodes(r.title, r.stops);
+    });
+  },
+  async 'hunt-results'(btn) {
+    await tryAct(btn, async () => {
+      const r = await rpc.huntReport(btn.dataset.ch);
+      const rows = (r.stops || []).map((x) => `<div class="row"><div class="grow"><div class="uname">${esc(x.name)}</div></div><span class="usub">Found by ${esc(countWords(x.found))}</span></div>`).join('');
+      openModal({ title: esc(r.card ? r.card.title : 'Results'), cancel: 'Done',
+        body: `<p class="muted">Joined: ${esc(countWords(r.joined))} · finished: ${esc(countWords(r.completed))}. Small numbers are shown as "fewer than 5" so nobody can be picked out.</p>
+          <div class="list inset">${rows}</div>` });
+    });
+  },
+  async 'hunt-again'(btn) {
+    await tryAct(btn, async () => {
+      const r = await rpc.huntReport(btn.dataset.ch);
+      const c = r.card || {};
+      const h = c.hunt || {};
+      openHuntForm({ again: c.title, template: 'blank', title: c.title, description: c.description || '', days: c.days || 14, win_rule: h.win_rule,
+        target: c.target ?? null, max_people: c.max_people ?? null,
+        stops: (h.stops || []).map((x) => ({ name: x.name, clue: x.clue || '', place: x.place || '', required: x.required })) });
+    });
+  },
   async 'sp-new'() {
     await tryAct(null, async () => {
       await ensure(['campaigns']);
