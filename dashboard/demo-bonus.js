@@ -20,7 +20,10 @@ export function bonusFunctions(h) {
   const D = h.db;
   const bonuses = () => (D().bonuses = D().bonuses || []);
   const confirmed = () => (D().resultsConfirmed = D().resultsConfirmed || {});
-  const ch = (id) => (D().challenges || []).find((c) => c.id === id);
+  // A sample Sponsored Challenge in the demo has no engine Challenge of its own: it stands in for one here.
+  const ch = (id) => (D().challenges || []).find((c) => c.id === id)
+    || (() => { const k = (D().campaigns || []).find((x) => x.id === id && x.kind === 'sponsored_challenge' && x.status === 'approved');
+      return k ? { id: k.id, org_id: k.org_id, status: 'active', ends_on: k.ends_on, starts_on: k.starts_on, title: k.title } : null; })();
   const can = (c) => !!c && h.hasRole(c.org_id, h.me(), ['challenge_coordinator']);
   const stage = (b) => {
     const now = Date.now();

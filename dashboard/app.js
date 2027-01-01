@@ -8,13 +8,13 @@
 // ?section=register&kind=business|school|partner. InneRISE staff (082's innerise_is_staff()) also have InneRISE
 // administration, in the same dashboard: ?section=staff (?staff for short), staff-orgs, staff-org&id=<organization>,
 // staff-partners, staff-library and staff-prizes. PORTAL_MAP.md, next to the portal, maps every page.
-import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101h';
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101h';
+import { DEMO, connect, auth, rpc, billing, domainCode, logos, PRIZE_REASON, redirectError, useWords, demoStartOrg, HANDOFF, carrySession } from './api.js?v=cm0101i';
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, lastDashboard, links as accountLinks, loadMenuLogos } from './account-menu.js?v=cm0101i';
 import { APP_SCHEME } from './config.js';
 import { icon } from './icons.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4.mjs';
 import { code128Svg } from './code128.js?v=cm0101b';
-import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101h';
+import { INSIGHT_SECTIONS, INSIGHT_TITLES, insightsPage, insightsOverview, hasInsights, wireInsights, analyticsFor } from './partner-insights.js?v=cm0101i';
 
 // Sign-in methods switched on in Supabase. Google and phone (text message) are not enabled on the
 // server yet (phone texts cost money), so their buttons stay hidden until Ethan turns them on (12-18).
@@ -2165,7 +2165,7 @@ function billingPage() {
         <li>${icon('check')}<span>Prices are shown on Stripe's secure checkout before anyone pays.</span></li>
       </ul></section>`;
   } else {
-    const why = reason === 'not_verified' ? `InneRISE hasn't verified ${o.name} yet, so it can't subscribe yet. You can see the plans now.`
+    const why = reason === 'not_verified' ? `Three steps: 1. add a card on Stripe (nothing is charged), 2. InneRISE verifies ${o.name}, 3. choose your plan here. You can compare the plans now.`
       : reason === 'already_subscribed' ? (o.kind === 'partner' ? 'To change plans, write to InneRISE.'
         : `To switch plans${b.plan && b.plan.seat_based ? ' or change seats' : ''}, use Manage billing.`) : '';
     const rowsHtml = v.plans.map((p) => {
@@ -4327,7 +4327,7 @@ function waysBlock(v, ch, { locked = false } = {}) {
       <input class="input input-narrow" name="${name}" type="number" inputmode="numeric" min="1" step="1" value="${esc(val)}"${dis}></label>`;
   return `<fieldset class="kind-choice"${dis}><legend class="field-label">Who gets one</legend><div class="kind-options">
       ${WAYS.map(([k, ic, t, s]) => `<label class="kind-opt" data-way="${k}"><input type="radio" name="way" value="${k}"${k === way ? ' checked' : ''}>
-        <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${t}</strong><small>${s}</small></span></span></label>`).join('')}
+        <span class="kind-card">${ring(ic, 'sm')}<span class="kind-text"><strong>${t}</strong><small>${k === 'top_n' && ch && ch.target != null ? `By place at the end. Only people who ${esc(reachWords(ch, true))} can place, so if nobody does, nobody gets one.` : s}</small></span></span></label>`).join('')}
     </div></fieldset>
     <div class="form-grid">
       ${n('first_n', 'How many get one', v && v.earns === 'first_n' ? v.quantity : 25)}
@@ -4758,7 +4758,7 @@ function campaignCard(c, all, details) {
     canEdit ? `<button class="btn btn-sm" data-act="cp-edit" data-campaign="${esc(c.id)}">${icon('edit')}<span>Edit</span></button>` : '',
     c.kind === 'reward_offer' && c.reward_type === 'offer' && !ended ? `<button class="btn btn-sm" data-act="cp-qualify" data-campaign="${esc(c.id)}">${icon('trophy')}<span>Who can get it</span></button>` : '',
     canReward ? `<button class="btn btn-sm" data-act="sp-reward" data-campaign="${esc(c.id)}">${icon('gift')}<span>${linked.length ? 'Add another reward' : 'Add a reward'}</span></button>` : '',
-    sponsored && live && (c.challenge_id || (c.challenge && c.challenge.id)) && c.state !== 'withdrawn' ? bonusButton(c.challenge_id || c.challenge.id) : '',
+    sponsored && c.state !== 'withdrawn' && !ended ? (live ? bonusButton(c.challenge_id || (c.challenge && c.challenge.id) || c.id) : bonusLater()) : '',
     sponsored && c.challenge && !ended ? `<button class="btn btn-sm" data-act="sp-preview" data-campaign="${esc(c.id)}">${icon('eye')}<span>Preview</span></button>` : '',
     canPause ? `<button class="btn btn-sm" data-act="cp-pause" data-campaign="${esc(c.id)}">${icon('pause')}<span>Pause</span></button>` : '',
     canResume ? `<button class="btn btn-sm" data-act="cp-resume" data-campaign="${esc(c.id)}">${icon('play')}<span>Resume</span></button>` : '',
@@ -5364,7 +5364,7 @@ function huntsPage() {
       `<button class="btn btn-sm" data-act="hunt-codes" data-ch="${esc(c.id)}">${icon('printer')}<span>Print stop codes</span></button>`,
       `<button class="btn btn-sm" data-act="hunt-results" data-ch="${esc(c.id)}">${icon('chart')}<span>Results</span></button>`,
       `<button class="btn btn-sm" data-act="hunt-again" data-ch="${esc(c.id)}">${icon('refresh')}<span>Start again from this one</span></button>`,
-      st === 'approved' ? bonusButton(c.id) : '',
+      st === 'approved' ? bonusButton(c.id) : bonusLater(),
     ].join('');
     return `<section class="glass card hunt-card">
       <div class="card-head-row"><h2 class="card-title">${esc(c.title)}</h2>${words ? `<span class="chip ${cls}"><span>${esc(words)}</span></span>` : ''}</div>
@@ -5392,6 +5392,8 @@ function huntStopRow(s, i) {
 // Bonus Challenges and results (BONUS_CHALLENGES.sql, RESULTS_CONFIRM.sql): one button on a running Challenge, hunt or
 // Sponsored Challenge opens its bonuses and where its results stand; the business confirms winners there.
 const bonusButton = (ch) => `<button class="btn btn-sm" data-act="bo-open" data-ch="${esc(ch)}">${icon('star')}<span>Bonuses &amp; results</span></button>`;
+// Before it's approved and running: the same place, saying when bonuses open.
+const bonusLater = () => `<button class="btn btn-sm" data-act="bo-later">${icon('star')}<span>Add a bonus</span></button>`;
 const BONUS_METRIC = { steps: ['Steps', 'steps'], walk_run_distance: ['Walking + running distance', 'km'], cycling_distance: ['Cycling distance', 'km'], floors: ['Floors', 'floors'] };
 const RESULT_STAGE = { live: ['chip', 'In progress'], upcoming: ['chip', 'Starts soon'], pending: ['chip-wait', 'Results pending'], verifying: ['chip-wait', 'Verification in progress'],
   confirmed: ['chip-ok', 'Winner confirmed'], final: ['chip-ok', 'Final'], draft: ['chip', 'Draft'], submitted: ['chip-wait', 'With InneRISE for review'],
@@ -8491,6 +8493,10 @@ Object.assign(actions, {
     });
   },
   async 'bo-open'(btn) { await tryAct(btn, () => openBonuses(btn.dataset.ch)); },
+  'bo-later'() {
+    openModal({ title: 'Add a bonus', cancel: 'OK', body: `<p>A bonus is a short extra goal inside a running Challenge, for example "the first 3 to reach 15,000 steps today win a free appetizer".</p>
+      <p class="muted">You can add one here as soon as this Challenge is approved and running${verified() ? '' : ', after InneRISE verifies your business'}. Bonuses are part of the Challenge Partner plan.</p>` });
+  },
   'bo-new'(btn) { openBonusForm(btn.dataset.ch); },
   async 'bo-submit'(btn) {
     await tryAct(btn, async () => {

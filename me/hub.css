@@ -651,3 +651,7 @@ button.ff-back { all: unset; cursor: pointer; font-size: 15px; font-weight: 600;
 .cn-sent[disabled] { opacity: .75; cursor: default; pointer-events: none; }
 /* Very narrow screens or big text: the buttons drop under the page title instead of covering it (Ethan 12-23 1:27 PM) */
 @media (max-width: 440px) { .hub-head { flex-wrap: wrap; } .hub-head .page-head-text { flex: 1 1 100%; } .page-title { overflow-wrap: anywhere; } }
+
+/* Set up your business (no organization yet). */
+.biz-start .acct-head { align-items: center; gap: 16px; }
+.biz-start .cc-sub { margin: 4px 0 0; color: rgba(255, 255, 255, 0.78); font-size: 0.92rem; }

@@ -6,9 +6,9 @@
 // invitation code, org_invite_preview and org_join, as in the app), ?section=account (the account and its organizations).
 // A child account (my_family_role() = 'child') sees only that a parent manages the account for now (roadmap 12-02, decision 4).
 // Nothing here shows an organization anyone's personal activity or health information: this page is the person's own.
-import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=cm0101h';
-import * as API from '../dashboard/api.js?v=cm0101h'; // optional parts: an older cached api.js must never blank the page (12-19)
-import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=cm0101h';
+import { DEMO, connect, auth, rpc, logos } from '../dashboard/api.js?v=cm0101i';
+import * as API from '../dashboard/api.js?v=cm0101i'; // optional parts: an older cached api.js must never blank the page (12-19)
+import { accountMenu, dashSwitcher, wireAccountMenu, rememberDashboard, links, loadMenuLogos } from '../dashboard/account-menu.js?v=cm0101i';
 import { setProgress as setWorldProgress, current as currentWorld } from '../dashboard/world.js';
 import { icon } from '../dashboard/icons.js';
 import { art, challengeArt, adventureArt, statArt } from './art.js?v=ww1222';
@@ -940,7 +940,11 @@ function homePage() {
     : `<p class="side-empty"><a class="side-link" href="${esc(sectionUrl('connections'))}">Find people</a></p>`}
   </div></section>`;
 
-  return `${hero}${nyHome()}${stepChecksNote()}${awayStrip(running, invites, moving, me)}<div class="home-grid"><div class="home-col-main">${globeCard}${chSection}</div><div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
+  // No business yet: one clear way to set one up for customers or members (commercial launch walkthrough, 2027-01-01).
+  const biz = (S.orgs || []).length ? '' : `<section class="side-card cc-card biz-start"><div class="acct-head"><div><h3 class="cc-h">${hubArt('grid-organizations', 'cc-h-art')}Run Challenges for your business</h3>
+      <p class="cc-sub">Restaurants, clubs, gyms and shops: set up Challenges, scavenger hunts and rewards for your customers or members.</p></div>
+      <a class="btn" href="${esc(links().addBusiness)}" data-carry>Set up your business</a></div></section>`;
+  return `${hero}${biz}${nyHome()}${stepChecksNote()}${awayStrip(running, invites, moving, me)}<div class="home-grid"><div class="home-col-main">${globeCard}${chSection}</div><div class="home-col-side">${advCard}${statCard}${peopleCard}</div></div>`;
 }
 
 const loadingCard = () => '<section class="glass card me-loading" role="status"><p class="muted">Loading…</p></section>';
